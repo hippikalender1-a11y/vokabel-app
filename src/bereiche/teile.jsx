@@ -1,4 +1,4 @@
-import { BLITZ_MS, TYPEN } from "../speicher.js";
+import { BLITZ_MS, SK, TYPEN, lsGet } from "../speicher.js";
 import { fv } from "../farben.js";
 import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, ARTIKEL_KAT, ART_KURZ, artikelInfo, vokSprache, GRUPPE_BALKEN, MODI_REIHENFOLGE, QUIZ_ARTEN, STANDARD_ANTWORT_MODUS, hatAkzentWort, istRunde, LERNSTAND_TEILE, lernProzent, mitHinweis, modiVon, modusErlaubt, scoreSymbole, umbruch } from "../quiz.jsx";
 import { AUFTEILEN_GROESSEN, SUCH_SPALTEN, sucheVokabeln } from "../raster.js";
@@ -96,12 +96,48 @@ export function renderRundenErgebnis(app, q, r, f, titel) {
 
 export function renderKopfFortschritt(app, q) {
   const { sessionStandImQuiz, tt } = app;
+    if (q.istSessionModus) return null;   // 365: Pakete – eigene Leiste unter der Kopfzeile (renderPaketLeiste)
     const { erledigt, gesamt } = sessionStandImQuiz(q);
     const pct = gesamt ? Math.min(100, erledigt / gesamt * 100) : 0;
     return (
       <span className="kopf-balken" data-kopf-fortschritt={`${erledigt}/${gesamt}`} {...tt(`Fortschritt des Quiz: ${erledigt} von ${gesamt} Vokabeln abgefragt`)}>
         <span style={{width:`${pct}%`}}/>
       </span>
+    );
+  }
+
+// 365: Fortschritt des ganzen Quiz beim Abfragen in Paketen – je Paket ein Rechteck, so breit wie seine Vokabelzahl;
+// abgefragte gefüllt, kommende leer, das laufende etwas höher und füllt sich mit jeder beantworteten Vokabel.
+// Frühere Pakete: gespeicherte Größen (paketGroessen), kommende: Rest in der gewählten Paketgröße. Rechts die Gesamtzahl.
+export function renderPaketLeiste(app, q) {
+  const { quizPaketGroesse, tt } = app;
+    if (!q?.istSessionModus) return null;
+    const slot = lsGet(SK.sessionAktiv);
+    const akt = q.sessionVokIds || q.vokabeln.map(v => v.id), aktSet = new Set(akt);
+    const vorher = (slot?.abgefragt || []).filter(id => !aktSet.has(id)).length;
+    const gesamt = Math.max(Object.keys(slot?.startScores || {}).length, q.sessionGesamt || 0, vorher + akt.length);
+    const pg = Math.max(1, quizPaketGroesse || slot?.paketGroesse || akt.length);
+    const stuecke = (n, g) => { const r = []; for (let x = n; x > 0; x -= g) r.push(Math.min(g, x)); return r; };
+    let frueher = (slot?.paketGroessen || []).filter(n => n > 0);
+    if (frueher.reduce((a, b) => a + b, 0) !== vorher) frueher = stuecke(vorher, pg);   // ältere Stände ohne Größen
+    const kommend = stuecke(Math.max(0, gesamt - vorher - akt.length), pg);
+    const imPaket = q.wiederholungDurchgang ? akt.length : Math.min(q.index || 0, akt.length);
+    const teile = [...frueher.map(n => ({ n, fuell: 1 })), { n: akt.length, fuell: akt.length ? imPaket / akt.length : 0, aktuell: true }, ...kommend.map(n => ({ n, fuell: 0 }))];
+    const eng = teile.length > 60 ? 3 : teile.length > 25 ? 2 : teile.length > 12 ? 1 : 0;
+    const erledigt = vorher + imPaket;
+    return (
+      <div className="paket-leiste" data-kopf-fortschritt={`${erledigt}/${gesamt}`} data-paket-leiste={teile.length} data-eng={eng || undefined}
+        {...tt(`Fortschritt des Quiz: ${frueher.length} von ${teile.length} Paketen abgefragt, ${erledigt} von ${gesamt} Vokabeln`)}>
+        <div className="paket-teile">
+          {teile.map((t, i) => (
+            <span key={i} className={`paket-teil${t.aktuell ? " aktuell" : ""}${t.fuell >= 1 ? " voll" : ""}`} style={{flexGrow: t.n}}
+              data-paket-teil={t.aktuell ? "aktuell" : t.fuell >= 1 ? "voll" : "leer"} data-paket-n={t.n}>
+              {t.aktuell && t.fuell > 0 && t.fuell < 1 && <span style={{width: `${t.fuell * 100}%`}}/>}
+            </span>
+          ))}
+        </div>
+        <span className="quiz-fortschritt paket-gesamt" data-paket-gesamt={gesamt}>{gesamt}</span>
+      </div>
     );
   }
 

@@ -329,12 +329,13 @@ export function updateSessionSlotFortschritt(app, neueIds, isDurchlaufEnde) {
     const neuAbgefragt = isDurchlaufEnde ? [] : [...new Set([...(slot.abgefragt || []), ...neueIds])];
     // Durchlauf-Ende: Auswertungsdaten zurücksetzen (der nächste Durchlauf beginnt mit neuen Start-Scores)
     const updated = isDurchlaufEnde
-      ? { ...slot, abgefragt: [], startScores: {}, startZeit: null, erst: {}, pakete: 0, ...(slot.faelligZiel != null ? { faelligZiel: null, faelligIds: [] } : {}) }
+      ? { ...slot, abgefragt: [], startScores: {}, startZeit: null, erst: {}, pakete: 0, paketGroessen: [], ...(slot.faelligZiel != null ? { faelligZiel: null, faelligIds: [] } : {}) }
       : { ...slot, abgefragt: neuAbgefragt,
           ...(quiz?.faelligIds?.length ? { faelligIds: [...new Set([...(slot.faelligIds || []), ...neueIds.filter(id => quiz.faelligIds.includes(id))])],   // 267
             faelligStart: { ...(slot.faelligStart || {}), ...Object.fromEntries(neueIds.filter(id => quiz.faelligIds.includes(id) && !(id in (slot.faelligStart || {}))).map(id => [id, quiz.rundeStartScores?.[id] ?? null])) } } : {}),   // 268
           ...(slot.erst ? { erst: { ...slot.erst, ...erstAusQuiz(quiz) } } : {}),
-          ...(slot.pakete != null ? { pakete: slot.pakete + 1 } : {}) };
+          ...(slot.pakete != null ? { pakete: slot.pakete + 1 } : {}),
+          ...(neueIds.length ? { paketGroessen: [...(slot.paketGroessen || []), new Set(neueIds).size] } : {}) };   // 365: Größe je abgefragtem Paket
     lsSet(SK.sessionAktiv, updated);
     setSessionSlotAktiv(updated);
     const { slotTyp, slotId } = slot;

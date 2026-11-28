@@ -58,11 +58,11 @@ await page.evaluate(() => { window._vib = []; navigator.vibrate = m => { window.
 const hinter = sel => page.evaluate(s => getComputedStyle(document.querySelector(s)).backgroundColor, sel);
 
 // ── 232/234: kurz halten färbt die Kachel ein (Auswahl), noch nicht angehoben ──
-const vorher = await hinter('[data-slot-id="s2"]');
+void hinter;   // 367: die Fläche ändert sich beim Markieren nicht mehr
 let p = await mitte('[data-slot-id="s2"]'); await sleep(150);
 await finger("touchStart", p.x, p.y); await sleep(450);
-const kurz = await page.evaluate(() => { const el = document.querySelector('[data-slot-id="s2"]'); return { an: el.hasAttribute("data-angehoben"), bg: getComputedStyle(el).backgroundColor }; });
-ok(!kurz.an && kurz.bg !== vorher, `234: kurz gehalten – eingefärbt, nicht angehoben (${vorher} → ${kurz.bg})`);
+const kurz = await page.evaluate(() => { const el = document.querySelector('[data-slot-id="s2"]'); return { an: el.hasAttribute("data-angehoben"), gew: el.classList.contains("kachel-gewaehlt"), ring: getComputedStyle(el).boxShadow }; });
+ok(!kurz.an && kurz.gew && kurz.ring !== "none", `234: kurz gehalten – markiert (367: Rahmen außen), nicht angehoben (${JSON.stringify(kurz)})`);
 await finger("touchEnd"); await sleep(450);
 ok(await page.evaluate(() => window._vib.length) === 0, "232: kurzes Halten – keine Vibration der App");
 let k = await kopf();

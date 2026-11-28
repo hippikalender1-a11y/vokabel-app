@@ -247,7 +247,11 @@ export function renderSlotKopf(app, statistik) {
         erklaerung: `${text === "Auswahl" ? "Bereich" : "Alle Vokabeln"}: ${voks.length} – antippen: alle Gruppen einblenden${!multi && statistikListenIds ? "; lang drücken: Bereich wählen" : ""}` };
     })();
     // 358: Statistik – ‹ › blättern durch die aktuelle Ebene der Auswahl (im Kreis)
-    const pfeile = statistik && zu && !wahl && !lwahl && !vorschauE && !aendern && !bw && statistikBlaetterElemente().elemente.length > 1;
+    const blaetter = statistik && zu && !wahl && !lwahl && !vorschauE && !aendern && !bw ? statistikBlaetterElemente() : null;
+    const pfeile = !!blaetter && blaetter.elemente.length > 1;
+    // 368: Punkte – ein Punkt je Element der Ebene, das geladene größer; viele Elemente → kleiner und enger, immer eine Linie
+    const punkteN = pfeile ? blaetter.elemente.length : 0;
+    const punkteEng = punkteN > 40 ? 3 : punkteN > 24 ? 2 : punkteN > 12 ? 1 : 0;
     const pfeil = r => (
       <button className={`toggle-opt aktiv kopf-pfeil${eckigKopf ? " eckig" : ""}`} data-kopf-pfeil={r < 0 ? "zurueck" : "weiter"} onClick={() => statistikBlaettern(r)}
         {...tt(r < 0 ? "Vorherige Liste bzw. vorheriges Quiz dieser Ebene (wie in der Auswahl)" : "Nächste Liste bzw. nächstes Quiz dieser Ebene (wie in der Auswahl)")}>{r < 0 ? "‹" : "›"}</button>);
@@ -292,6 +296,12 @@ export function renderSlotKopf(app, statistik) {
             </span>
           )}
         </div>
+        {pfeile && (
+          <div className="kopf-punkte" data-kopf-punkte={punkteN} data-kopf-punkt-aktiv={blaetter.index} data-eng={punkteEng || undefined}
+            {...tt(blaetter.index >= 0 ? `${blaetter.index + 1} von ${punkteN} dieser Ebene` : `${punkteN} auf dieser Ebene`)}>
+            {blaetter.elemente.map((x, i) => <span key={x.id} className={i === blaetter.index ? "aktiv" : undefined}/>)}
+          </div>
+        )}
       </div>
     );
   }

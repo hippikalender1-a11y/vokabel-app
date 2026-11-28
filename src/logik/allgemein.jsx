@@ -1,7 +1,7 @@
 import { SK, lsGet } from "../speicher.js";
 import { ansichtVon, ebeneVon, ebenenSpalten, eintraegeImOrdner, ordneEbeneAn } from "../raster.js";
 import { STIMMEN_WAHL, aeusserung, naechsteStimme, normLang, vorleseTeile } from "../sprache.js";
-import { zeigeInfo } from "../infoEreignisse.js";
+import { zeigeInfo, schliesseInfo, infoQuelle } from "../infoEreignisse.js";
 
 // Stufe 2 (Aufteilung): Logik aus App.jsx. app = die Namen der Komponente, die eine Funktion braucht
 // (die Hülle in App.jsx baut das Objekt beim Aufruf).
@@ -71,6 +71,8 @@ export function wechsleStimme(app, text, lang) {
 // 322: Android meldet einen langen Druck zusätzlich als Kontextmenü – eine Lang-Aktion läuft nur einmal
 let letzteLangAktion = { t: 0, quelle: null };   // nur Touch + Kontextmenü desselben Drucks zusammenfassen
 const langEinmal = (f, quelle) => { const t = Date.now(); if (t - letzteLangAktion.t < 900 && letzteLangAktion.quelle !== quelle) return; letzteLangAktion = { t, quelle }; f(); };
+// 363: Öffnen merkt sich den Druck ebenso – das nachgeschobene Kontextmenü desselben Drucks schließt die Tafel nicht gleich wieder
+const langEinmalFrei = quelle => { let frei = false; langEinmal(() => { frei = true; }, quelle); return frei; };
 export function tt(app, text, aktionen, opts = {}) {
   const { farbModusRef, kachelGesteRef, lassoRef, slotZiehenRef, tooltipShown, tooltipStart, tooltipTimer } = app;
     if (!text) return {};
@@ -82,15 +84,18 @@ export function tt(app, text, aktionen, opts = {}) {
         // 171: Android meldet den Lang-Druck zusätzlich als Kontextmenü – bei Kacheln läuft schon die eigene Geste (sonst rein + wieder heraus)
         if (opts.eigeneGeste && (kachelGesteRef.current || lassoRef.current?.aktiv || e.nativeEvent.sourceCapabilities?.firesTouchEvents || e.nativeEvent.pointerType === "touch")) return;
         if (opts.lang && !farbModusRef.current) { langEinmal(opts.lang, "kontext"); return; }   // 299: langer Druck = Aktion (z. B. Bereich wählen); Farbmodus: Farbfeld
+        const quelle = e.currentTarget;
+        if (!opts.auswahl && !opts.beimLang && infoQuelle() === quelle) { langEinmal(() => schliesseInfo(true), "kontext"); return; }   // 363: erneuter langer Druck schließt (Kacheln mit Auswahl nehmen sich heraus, beimLang = Aktion je Druck)
+        if (!langEinmalFrei("kontext")) return;   // Android: Touch-Timer hat diesen Druck schon behandelt
         opts.beimLang?.();
-        if (aktionen) opts.beimMenue?.(); zeigeInfo(langText, e.clientX, e.clientY, aktionen, { ...(opts.auswahl ? { auswahl: opts.auswahl } : {}), ...(opts.regler ? { regler: opts.regler() } : {}), ...(opts.zusatz ? { zusatz: opts.zusatz() } : {}) }); },
+        if (aktionen) opts.beimMenue?.(); zeigeInfo(langText, e.clientX, e.clientY, aktionen, { quelle, ...(opts.auswahl ? { auswahl: opts.auswahl } : {}), ...(opts.regler ? { regler: opts.regler() } : {}), ...(opts.zusatz ? { zusatz: opts.zusatz() } : {}) }); },
       title: text,
       "data-info": text,
       onTouchStart(e) {
         if (e.nativeEvent._ttMenue) return;
         if (aktionen) e.nativeEvent._ttMenue = true;
         if (opts.eigeneGeste) return;   // Kacheln: Haltestufen (Verschieben / Auswählen) statt Erklärung
-        const t = e.touches[0];
+        const t = e.touches[0], quelle = e.currentTarget;
         tooltipStart.current = { x: t.clientX, y: t.clientY };
         clearTimeout(tooltipTimer.current);
         tooltipShown.current = false;
@@ -98,7 +103,9 @@ export function tt(app, text, aktionen, opts = {}) {
           if (slotZiehenRef.current?.aktiv) return;   // beim Verschieben im Raster keine Erklärung einblenden
           if (farbModusRef.current) return;            // Farbmodus: langer Druck öffnet das Farbfeld
           if (opts.lang) { tooltipShown.current = true; langEinmal(opts.lang, "touch"); return; }   // 299/322
-          tooltipShown.current = true; opts.beimLang?.(); zeigeInfo(langText, t.clientX, t.clientY, aktionen, { ...(opts.auswahl ? { auswahl: opts.auswahl } : {}), ...(opts.regler ? { regler: opts.regler() } : {}), ...(opts.zusatz ? { zusatz: opts.zusatz() } : {}) });
+          if (!opts.auswahl && !opts.beimLang && infoQuelle() === quelle) { tooltipShown.current = true; langEinmal(() => schliesseInfo(true), "touch"); return; }   // 363
+          langEinmalFrei("touch");
+          tooltipShown.current = true; opts.beimLang?.(); zeigeInfo(langText, t.clientX, t.clientY, aktionen, { quelle, ...(opts.auswahl ? { auswahl: opts.auswahl } : {}), ...(opts.regler ? { regler: opts.regler() } : {}), ...(opts.zusatz ? { zusatz: opts.zusatz() } : {}) });
           if (aktionen) opts.beimMenue?.();
           opts.beimZeigen?.(t.clientX, t.clientY);
         }, 500);

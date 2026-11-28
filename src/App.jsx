@@ -18,7 +18,7 @@ import { EinstellungenTab } from "./bereiche/EinstellungenTab.jsx";
 import { LernenAnsicht } from "./bereiche/LernenAnsicht.jsx";
 import { DiktatAnsicht } from "./bereiche/DiktatAnsicht.jsx";
 import { AbfrageAnsicht } from "./bereiche/AbfrageAnsicht.jsx";
-import { renderAufteilenKasten as renderAufteilenKastenTeil, renderExportArtWahl as renderExportArtWahlTeil, renderKopfFortschritt as renderKopfFortschrittTeil, renderLernBilanz as renderLernBilanzTeil, renderMiniKreise as renderMiniKreiseTeil, renderModusKnoepfe as renderModusKnoepfeTeil, renderRueckblick as renderRueckblickTeil, renderRundenErgebnis as renderRundenErgebnisTeil, renderSessionAuswertung as renderSessionAuswertungTeil, renderSuchleiste as renderSuchleisteTeil, renderVokabelEditor as renderVokabelEditorTeil } from "./bereiche/teile.jsx";
+import { renderAufteilenKasten as renderAufteilenKastenTeil, renderExportArtWahl as renderExportArtWahlTeil, renderKopfFortschritt as renderKopfFortschrittTeil, renderPaketLeiste as renderPaketLeisteTeil, renderLernBilanz as renderLernBilanzTeil, renderMiniKreise as renderMiniKreiseTeil, renderModusKnoepfe as renderModusKnoepfeTeil, renderRueckblick as renderRueckblickTeil, renderRundenErgebnis as renderRundenErgebnisTeil, renderSessionAuswertung as renderSessionAuswertungTeil, renderSuchleiste as renderSuchleisteTeil, renderVokabelEditor as renderVokabelEditorTeil } from "./bereiche/teile.jsx";
 import { gruppenKurz as gruppenKurzTeil, listeOeffnenKopf as listeOeffnenKopfTeil, listenWahlKopf as listenWahlKopfTeil, renderListeInfo as renderListeInfoTeil, renderSlotInfo as renderSlotInfoTeil, renderSlotKopf as renderSlotKopfTeil, renderVollbildKopf as renderVollbildKopfTeil } from "./bereiche/koepfe.jsx";
 import { renderFarbschemata as renderFarbschemataTeil } from "./bereiche/farbenAnsicht.jsx";
 import { auswahlOrdnerZelle as auswahlOrdnerZelleTeil, listenAuswahlPfad as listenAuswahlPfadTeil, listenNavi as listenNaviTeil, listenRasterPlaetze as listenRasterPlaetzeTeil, ordnerNavi as ordnerNaviTeil, pfadTeile as pfadTeileTeil, quizListenUmschalter as quizListenUmschalterTeil, renderListenRaster as renderListenRasterTeil, renderSlotBereiche as renderSlotBereicheTeil, wahlLeiste as wahlLeisteTeil, schalterRaster as schalterRasterTeil } from "./bereiche/kacheln.jsx";
@@ -2042,20 +2042,20 @@ export default function VokabelApp() {
     const slotId = forceId ?? aktiverSlot?.id ?? null;
     const art = quizAbfrageArt;
     const sessionObj = { slotTyp, slotId, art, listenIds: [...quizTabListen], vokabelAuswahl: Array.from(quizCheckboxAuswahl), bereichTyp: quizBereichTyp, abgefragt: [], gesamt: gesamtVoks, paketGroesse, startScores,
-      startZeit: Date.now(), erst: {}, pakete: 0, ...extra };
+      startZeit: Date.now(), erst: {}, pakete: 0, paketGroessen: [], ...extra };
     lsSet(SK.sessionAktiv, sessionObj);
     setSessionSlotAktiv(sessionObj);
     if (slotTyp && slotId) updateSlotSF(slotTyp, slotId, sessionSF(sessionObj), art);
     return sessionObj;
   }
   // Teil des Quiz-Objekts, der im Slot-Eintrag je Abfrageart gespeichert wird
-  const sessionSF = x => ({ abgefragt: x.abgefragt, gesamt: x.gesamt, paketGroesse: x.paketGroesse, startScores: x.startScores, startZeit: x.startZeit, erst: x.erst, pakete: x.pakete,
+  const sessionSF = x => ({ abgefragt: x.abgefragt, gesamt: x.gesamt, paketGroesse: x.paketGroesse, startScores: x.startScores, startZeit: x.startZeit, erst: x.erst, pakete: x.pakete, paketGroessen: x.paketGroessen || [],
     ...(x.faelligZiel != null ? { faelligZiel: x.faelligZiel, faelligIds: x.faelligIds || [], faelligStart: x.faelligStart || {} } : {}) });   // 267/268
   // Neuer Durchlauf einer bestehenden Quiz (nach „Nochmal“ / Durchlauf-Ende): Start-Scores, Startzeit,
   // erste Bewertungen und Paketzahl neu beginnen – für die Quiz-Auswertung am Ende
   function sessionDurchlaufStarten(slot, voks, feld) {
     if (slot.startScores && Object.keys(slot.startScores).length > 0) { setSessionSlotAktiv(slot); return; }
-    const neu = { ...slot, startScores: Object.fromEntries(voks.map(v => [v.id, v[feld]?.score ?? null])), startZeit: Date.now(), erst: {}, pakete: 0 };
+    const neu = { ...slot, startScores: Object.fromEntries(voks.map(v => [v.id, v[feld]?.score ?? null])), startZeit: Date.now(), erst: {}, pakete: 0, paketGroessen: [] };
     lsSet(SK.sessionAktiv, neu);
     setSessionSlotAktiv(neu);
     if (neu.slotTyp && neu.slotId) updateSlotSF(neu.slotTyp, neu.slotId, sessionSF(neu), neu.art || "uebersetzung");
@@ -2114,6 +2114,7 @@ export default function VokabelApp() {
   // Paket; in der Wiederholung gilt das Paket als durch. Ohne Pakete: diese Runde.
   function sessionStandImQuiz(...args) { return sessionStandImQuizTeil({  }, ...args); }
   function renderKopfFortschritt(...args) { return renderKopfFortschrittTeil({ sessionStandImQuiz, tt }, ...args); }
+  function renderPaketLeiste(...args) { return renderPaketLeisteTeil({ quizPaketGroesse, tt }, ...args); }   // 365
 
   // ── Quiz-Auswertung (zweiter Bildschirm nach „Weiter →“) ──
   // Quiz mit Paketen: alle Vokabeln des Quiz seit Durchlauf-Start; sonst: diese Runde
@@ -2591,17 +2592,19 @@ export default function VokabelApp() {
     const sichtbar = x => x.istOrdner ? eintraegeImOrdner(daten, x.id).some(y => art === "liste" ? sichtbarL.has(y.id) : slotSichtbar(y))
       : art === "liste" ? sichtbarL.has(x.id) : slotSichtbar(x);
     const a = ebenenAnsicht(art, offen);
-    return { art, elemente: autoReihe(ebeneVon(daten, offen), a.auto ? a.sort : null, art).filter(sichtbar) };
-  }
-  function statistikBlaettern(richtung) {
-    const { art, elemente } = statistikBlaetterElemente();
-    if (!elemente.length) return;
+    const elemente = autoReihe(ebeneVon(daten, offen), a.auto ? a.sort : null, art).filter(sichtbar);
+    // 368: Stelle des Geladenen in der Ebene (−1: keins davon)
     const gleich = (a, b) => a.length === b.length && a.every(x => b.includes(x));
     const geladen = x => art === "liste"
       ? (x.istOrdner ? gleich(wahlListenIds([x.id]), quizTabListen) : quizTabListen.length === 1 && quizTabListen[0] === x.id)
       : (x.istOrdner ? blaetternRef.current?.id === x.id : statistikAktiverSlot?.typ === "gespeichert" && statistikAktiverSlot.id === x.id);
-    let i = elemente.findIndex(x => blaetternRef.current?.art === art && blaetternRef.current.id === x.id && geladen(x));
-    if (i < 0) i = elemente.findIndex(geladen);
+    let index = elemente.findIndex(x => blaetternRef.current?.art === art && blaetternRef.current.id === x.id && geladen(x));
+    if (index < 0) index = elemente.findIndex(geladen);
+    return { art, elemente, index };
+  }
+  function statistikBlaettern(richtung) {
+    const { art, elemente, index: i } = statistikBlaetterElemente();
+    if (!elemente.length) return;
     const n = elemente.length, ziel = elemente[i < 0 ? (richtung > 0 ? 0 : n - 1) : (i + richtung + n) % n];
     blaetternRef.current = { art, id: ziel.id };
     if (art === "liste") zeigeListenStatistik([ziel.id]);
@@ -3138,12 +3141,12 @@ export default function VokabelApp() {
 
   if (ansicht === "quiz" && quiz && quiz.rueckIdx != null && quiz.rueckblick?.[quiz.rueckIdx] && ["eingabe", "aufgedeckt", "weitere", "richtig"].includes(quiz.phase)) return renderRueckblick();   // 175
   if (ansicht === "quiz" && quiz && quiz.modus === "diktat") {
-    return DiktatAnsicht({ beendeQuiz, blitzKey, diktatListeAufgeklappt, diktatManualPlays, eingabeRef, farbModusUI, farbRadUI, heuteGesperrtOffen, naechsteDiktatVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeDiktatAntwort, quiz, renderKopfFortschritt, renderVokabelEditor, sessionAuswertungSeite, setDiktatListeAufgeklappt, setDiktatManualPlays, setQuiz, setQuizPaketGroesse, sprichDiktatNochmal, starteDiktat, tt, ttFeld, updateSessionSlotFortschritt, verlasseRunde, vokLang, weiterZurAuswertung, zeigeDiktatLoesung, zurRundenStatistik, zurueckZumLernen });
+    return DiktatAnsicht({ beendeQuiz, blitzKey, diktatListeAufgeklappt, diktatManualPlays, eingabeRef, farbModusUI, farbRadUI, heuteGesperrtOffen, naechsteDiktatVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeDiktatAntwort, quiz, renderKopfFortschritt, renderPaketLeiste, renderVokabelEditor, sessionAuswertungSeite, setDiktatListeAufgeklappt, setDiktatManualPlays, setQuiz, setQuizPaketGroesse, sprichDiktatNochmal, starteDiktat, tt, ttFeld, updateSessionSlotFortschritt, verlasseRunde, vokLang, weiterZurAuswertung, zeigeDiktatLoesung, zurRundenStatistik, zurueckZumLernen });
   }
 
   // ── Render: Quiz-Aktiv ────────────────────────────────────────────────────
   if (ansicht === "quiz" && quiz) {
-    return AbfrageAnsicht({ setzeQuizFort, aendereStimmen, akzentStand, beendeQuiz, beendeVerzoegerung, bewerteKarte, blitzKey, brecheQuizAb, brecheWiederholungAb, deckeKarteAuf, eingabeRef, einstellungen, farbModusUI, farbRadUI, geheZurueck, getAktVok, heuteGesperrtOffen, kachelMitAkzent, karteWeiter, klickeButton, memoryTippe, naechsteVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeAkzente, pruefeAntwort, quiz, quizRegeln, renderKopfFortschritt, renderRundenErgebnis, renderVokabelEditor, sessionAuswertungSeite, setQuiz, setQuizPaketGroesse, setzeAkzentVariante, speichereEinst, starteQuiz, starteWiederholung, tt, ttFeld, ueberspringeWeitere, updateSessionSlotFortschritt, verlasseRunde, vokLang, waehleAkzentKachel, wechsleStimme, weiterZurAuswertung, zeigeLosung, zuordnungMixWeiter, zuordnungRunde, zuordnungTippe, zurRundenStatistik, zurueckZumLernen, zurueckZurStatistik });
+    return AbfrageAnsicht({ setzeQuizFort, aendereStimmen, akzentStand, beendeQuiz, beendeVerzoegerung, bewerteKarte, blitzKey, brecheQuizAb, brecheWiederholungAb, deckeKarteAuf, eingabeRef, einstellungen, farbModusUI, farbRadUI, geheZurueck, getAktVok, heuteGesperrtOffen, kachelMitAkzent, karteWeiter, klickeButton, memoryTippe, naechsteVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeAkzente, pruefeAntwort, quiz, quizRegeln, renderKopfFortschritt, renderPaketLeiste, renderRundenErgebnis, renderVokabelEditor, sessionAuswertungSeite, setQuiz, setQuizPaketGroesse, setzeAkzentVariante, speichereEinst, starteQuiz, starteWiederholung, tt, ttFeld, ueberspringeWeitere, updateSessionSlotFortschritt, verlasseRunde, vokLang, waehleAkzentKachel, wechsleStimme, weiterZurAuswertung, zeigeLosung, zuordnungMixWeiter, zuordnungRunde, zuordnungTippe, zurRundenStatistik, zurueckZumLernen, zurueckZurStatistik });
   }
 
 

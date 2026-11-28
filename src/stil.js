@@ -19,6 +19,19 @@ export const CSS_BASIS = `
   .mc-raster > button{min-height:72px;width:100%;overflow-wrap:anywhere;line-height:1.25;}
   .kopf-balken{display:block;height:5px;margin:5px auto 0;width:min(150px,80%);background:var(--flaeche);border-radius:3px;overflow:hidden;}
   .kopf-balken > span{display:block;height:100%;background:var(--haupt-hell);border-radius:3px;transition:width .3s;}
+  /* 365: Pakete – je Paket ein Rechteck (Breite = Vokabelzahl), gefüllt = abgefragt; das laufende höher, füllt sich mit */
+  .paket-leiste{display:flex;align-items:center;gap:12px;padding:7px 16px 8px;background:var(--app-kopf);border-bottom:1px solid var(--rahmen);}
+  .paket-teile{flex:1;min-width:0;display:flex;align-items:center;gap:4px;height:14px;}
+  .paket-leiste[data-eng="1"] .paket-teile{gap:3px;}
+  .paket-leiste[data-eng="2"] .paket-teile{gap:2px;}
+  .paket-leiste[data-eng="3"] .paket-teile{gap:1px;}
+  .paket-teil{flex-basis:0;min-width:1px;height:8px;box-sizing:border-box;border:1.5px solid var(--haupt-hell);border-radius:3px;overflow:hidden;position:relative;}
+  .paket-leiste[data-eng] .paket-teil{border-width:1px;border-radius:2px;}
+  .paket-teil.voll{background:var(--haupt-hell);}
+  .paket-teil.aktuell{height:14px;border-color:var(--haupt);}
+  .paket-teil.aktuell.voll{background:var(--haupt);}
+  .paket-teil > span{position:absolute;left:0;top:0;bottom:0;background:var(--haupt);transition:width .3s;}
+  .paket-gesamt{flex:0 0 auto;}
   .info-schalter{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:1.5px solid var(--haupt);background:var(--app-kopf);color:var(--haupt);font-size:1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit;}
   body.info-modus .info-schalter{background:var(--haupt);color:var(--auf-haupt);}
   body.info-modus [data-info]{outline:1.5px dashed var(--haupt-hell) !important;outline-offset:2px;}
@@ -31,8 +44,8 @@ export const CSS_BASIS = `
   .eckig{border-radius:var(--liste-ecke) !important;}
   .listen-raster .karte-zeile > .auswahl-nr, .eckig > .auswahl-nr{border-radius:var(--liste-ecke);}   /* 263: Nummer der Listen-Auswahl eckig */
   .liste-detail-header{background:var(--kopfzeile);color:var(--kopf-schrift);border-bottom:1px solid var(--rahmen);padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;z-index:9;}
-  .tab{flex:1;padding:12px 4px;font-size:0.82rem;font-weight:600;color:var(--app-kopf-schrift-leise);background:none;border:none;cursor:pointer;}
-  .tab.aktiv{color:var(--tab-aktiv);background:var(--tab-aktiv-flaeche);}   /* 356: hinterlegt statt unterstrichen */
+  .tab{flex:1;padding:12px 4px;font-size:0.82rem;font-weight:600;color:var(--tab-schrift);background:var(--tab-flaeche);border:none;cursor:pointer;}
+  .tab.aktiv{color:var(--tab-aktiv);background:var(--tab-aktiv-flaeche);}   /* 369: gewählter Tab hell, die anderen farbig hinterlegt */
   .sektion{padding:20px 16px 0;}
   .sektion-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
   .sektion-label{font-size:0.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text2);}
@@ -341,7 +354,6 @@ export const CSS_BASIS = `
   .kachel-balken.voll > span{background:var(--gelernt);}
   .kachel-voll{font-size:0.7rem;font-weight:900;color:var(--auf-gelernt);background:var(--gelernt);border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
   .raster-chip{--heute-farbe:color-mix(in srgb, var(--haupt) 26%, transparent);}   /* 181/183: heute geübt – abgeschwächte Füllung */
-  .raster-chip.kachel-gewaehlt{--heute-farbe:color-mix(in srgb, var(--bestaetigen) 42%, transparent);}   /* 182: auf der gewählten Kachel grün */
   .mini-kreise{display:flex;gap:3px;}
   .mini-kreise > span{border-radius:50%;}
   .kopf-kreise{position:absolute;right:12px;gap:4px;}
@@ -451,6 +463,18 @@ export const CSS_BASIS = `
   .slot-kopf-text{display:block;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .slot-kopf-name .kopf-balken{position:static;order:2;display:block;flex:0 0 auto;width:auto;height:5px;margin:3px 2px 4px;border-radius:3px;}
   .slot-kopf-anzahl{gap:3px;padding:6px 10px;line-height:1;}
+  /* 368: Position beim Blättern – ein Punkt je Element der Ebene, das geladene größer; viele → kleiner und enger */
+  .kopf-punkte{display:flex;justify-content:center;align-items:center;gap:6px;height:12px;margin-top:6px;overflow:hidden;}
+  .kopf-punkte > span{flex:0 1 7px;min-width:2px;height:7px;border-radius:50%;background:var(--kopf-schrift-leise);opacity:0.55;}
+  .kopf-punkte > span.aktiv{flex:0 0 11px;height:11px;opacity:1;background:var(--kopf-schrift);}
+  .slot-kopf.gruen .kopf-punkte > span{background:var(--auf-haupt);}
+  .kopf-punkte[data-eng="1"]{gap:4px;}
+  .kopf-punkte[data-eng="1"] > span{flex-basis:6px;height:6px;}
+  .kopf-punkte[data-eng="2"]{gap:3px;}
+  .kopf-punkte[data-eng="2"] > span{flex-basis:5px;height:5px;}
+  .kopf-punkte[data-eng="2"] > span.aktiv,.kopf-punkte[data-eng="3"] > span.aktiv{flex-basis:9px;height:9px;}
+  .kopf-punkte[data-eng="3"]{gap:2px;}
+  .kopf-punkte[data-eng="3"] > span{flex-basis:4px;height:4px;}
   .slot-kopf-anzahl b{display:block;font-size:0.95rem;line-height:18px;}
   .slot-kopf-anzahl span{display:block;font-size:0.7rem;line-height:12px;font-weight:600;opacity:0.9;}
   .slot-kopf-anzahl.toggle-opt.aktiv.mit-auswahl{background:var(--bestaetigen);color:var(--auf-bestaetigen);border-color:var(--bestaetigen);}   /* 336: Bereich gewählt = grün */
@@ -491,7 +515,7 @@ export const CSS_BASIS = `
   .info-klapp-zeile{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:0.85rem;font-weight:600;color:var(--text-stark);cursor:pointer;}
   [data-wahl-bereich] .toggle-opt.aktiv,[data-wahl-bereich] .typ-btn.aktiv,[data-wahl-bereich].toggle-btn .toggle-opt.aktiv{background:var(--bestaetigen) !important;color:var(--auf-bestaetigen) !important;border-color:var(--bestaetigen) !important;}
   .kachel-gewaehlt{box-shadow:0 0 0 2px var(--karte),0 0 0 5px var(--bestaetigen) !important;}
-  .kachel-gewaehlt:not(.leuchten){background-color:var(--karte) !important;background-color:color-mix(in srgb, var(--bestaetigen) 22%, var(--karte)) !important;border-color:var(--bestaetigen) !important;}
+  /* 367: gewählt – nur der äußere Rahmen; Fläche, Rand und Heute-Füllung bleiben wie bei den anderen Kacheln (Stand vergleichbar) */
   .vorschau-zeile{display:flex;align-items:baseline;gap:8px;padding:5px 2px;border-bottom:1px solid var(--rahmen);font-size:0.85rem;}
   .vorschau-nr{min-width:28px;text-align:right;color:var(--text3);font-variant-numeric:tabular-nums;font-size:0.75rem;}
   .vorschau-wort{font-weight:700;}

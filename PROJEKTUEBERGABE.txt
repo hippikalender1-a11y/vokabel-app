@@ -4252,8 +4252,66 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   361: vonBisAbschliessen (App.jsx) kehrt jede Vokabel im Bereich um; vonBisLangDruck: Anfang gesetzt → langer Druck =
        „Bis“ (auf dem Anfang: abbrechen, Tafel zu).
   362: vokAuswahlAbbrechen: Stand beim Öffnen (vokWahlStartRef) zurück, sonst wie „← Zurück“; mittlere Anzahl dann aus.
-- 363 GESAMMELT: Langer Druck schließt, was er geöffnet hat
+- 363 UMGESETZT: Langer Druck schließt, was er geöffnet hat
   Löst ein langer Druck etwas aus (Menü/Info-Tafel anzeigen, Regler wie „Vokabeln je Paket“, Auswahl-Tafel o. ä.), soll ein
   erneuter langer Druck auf DASSELBE Objekt den Kontext wieder schließen (Umschalten). Stellen: tt() in logik/allgemein.jsx
   (onContextMenu/Touch-Timer → zeigeInfo), InfoTafel.jsx (offene Tafel merkt sich ihr Ursprungs-Element; gleicher Ursprung →
   schließen statt neu öffnen), Sonderfälle mit opts.lang (Aktion statt Tafel) prüfen.
+- 364 UMGESETZT: „In mehrere Quiz aufteilen“ ins Untermenü „Lernen“ verschieben
+  Im Menü der Liste (Quiz-Tab, langer Druck auf den Kopf, z. B. „Eng 6“) gibt es die Untermenüs „📊 Lernen ›“ und
+  „📚 Inhalt ›“. Der Eintrag „▦ In mehrere Quiz aufteilen“ steht bisher unter „Inhalt“ und soll nach „📊 Lernen ›“.
+  Stellen: listenMenue (logik/quizStart.jsx), Info-Text Einstellungen (EinstellungenTab.jsx, „Übersicht“), e2e-Tests
+  zum Aufteilen (Menüpfad anpassen).
+- 365 UMGESETZT: Gesamtfortschritt beim Paket-Quiz (segmentierter Balken)
+  Bei der Abfrage in Paketen (Umfang „Je n“) zeigt der Kopf nur den Stand im Paket („1 / 5“, Score). Dazu kommt ein
+  Fortschrittsbalken für das ganze Quiz:
+  - keine durchgehende Linie, sondern nebeneinander liegende längliche Rechtecke, eines je Paket;
+  - Rechteck leer (nur Umriss) = Paket noch nicht abgefragt, gefüllt = bereits abgefragt;
+  - Breite jedes Rechtecks entspricht der Vokabelzahl des Pakets (3 gleich große Pakete → 3 gleich breite Teile; wechselt
+    die Paketgröße zwischendurch, sind die Teile entsprechend breiter/schmaler – Stand und Größe der Pakete stimmen so immer);
+  - rechts neben dem Balken steht die Gesamtzahl der Vokabeln im Quiz (Schrift wie der Score);
+  - „1 / 5“ (Vokabel im aktuellen Paket) bleibt oben an der jetzigen Stelle in der Kopfzeile;
+  - das laufende Paket ist etwas höher als die anderen und füllt sich schon während der Abfrage (je beantwortete Vokabel);
+    im Paket steht KEINE Nummer (die laufende Vokabelnummer des ganzen Quiz war überlegt, entfällt – hohe Zahlen
+    sollen nicht abschrecken).
+  Offen: Platz des Balkens (vermutlich unter der Kopfzeile).
+  Stellen: quiz.jsx Kopf (Zähler „i / n“, Score), istPaketQuiz, quizPaketGroesse, Paket-Historie (Größen der bisherigen Pakete).
+- 366 UMGESETZT: Mindeststreifen für „heute abgefragt“ auf der Quiz-Kachel
+  Die Kachel-Füllung (heuteAnteil, gerundet auf ganze %) bleibt bei großen Quiz leer (z. B. 5 von 1060 = 0,5 % → 0 %).
+  Sobald heute mindestens eine Vokabel abgefragt wurde, einen kleinen Mindeststreifen zeigen: gerade so groß, dass er
+  wahrgenommen wird, aber so klein, dass er nicht lange gleich bleibt (wächst sichtbar, sobald der echte Anteil ihn
+  überholt). Vorschlag: Mindestbreite ca. 4–6 px statt Prozent; Füllung = max(echter Anteil, Mindestbreite), ohne Runden
+  auf 0. Stellen: kacheln.jsx heuteProzent / heuteAnteil (quiz.jsx, Rundung), linear-gradient data-heute; Ordner-Kachel
+  gleich behandeln.
+- 367 UMGESETZT: Gewählte Kachel nur mit äußerem Rahmen, ohne Umfärbung
+  In den Rastern (Quiz- und Listen-Kacheln) zeigt die gewählte/geladene Kachel bisher den orangen Außenrahmen UND eine
+  orange Innenfläche (Hintergrund umgefärbt). Künftig nur noch der äußere Auswahlrahmen; die Kachel selbst bleibt in
+  ihren normalen Farben (Grün je nach Stand, „heute“-Füllung, Balken), damit man ihren Stand mit den anderen Kacheln
+  vergleichen kann. Stellen: kacheln.jsx (Stil der gewählten Kachel: gewaehltE / slotRef / slotVorschau, aktive Liste),
+  stil.js (Klassen für gewählt/aktiv), farben.js (Rolle der Auswahl-Fläche ggf. entfallen lassen).
+- 368 UMGESETZT: Punkte-Anzeige der Position beim Blättern im Statistik-Kopf
+  Im Statistik-Tab (Kopf mit ‹ Name ›, 358) unter dem Namen/Balken eine Reihe Punkte: ein Punkt je Element der aktuellen
+  Ebene (dieselben Elemente, durch die ‹ › blättern: statistikBlaetterElemente), alle in einer Linie; das aktuelle Element
+  als größerer Punkt. So sieht man beim Durchschalten, wo man in der Liste gerade ist.
+  Entschieden: bei vielen Elementen (z. B. 40+ Quiz im Ordner) werden die Punkte kleiner und rücken enger – immer eine Linie.
+  Stellen: koepfe.jsx (pfeile / Name-Knopf im Statistik-Kopf), App.jsx statistikBlaetterElemente, stil.js.
+- 369 UMGESETZT: Tab-Leiste – gewählter Tab hell (wie der App-Kopf), die anderen farbig hinterlegt
+  Nicht gewählte Tabs grün (etwas dunkler), Schrift darauf gut lesbar; ersetzt die dezente Hinterlegung aus 356.
+  Umsetzung 363–369:
+  363: infoEreignisse.js merkt das auslösende Element (infoQuelle, zeigeInfo extra.quelle); tt(): langer Druck (Touch und
+       Kontextmenü) auf das Element der offenen Tafel schließt sie (schliesseInfo(true) – Auswahl-Tafel wie Antippen).
+       langEinmalFrei: das nachgeschobene Android-Kontextmenü desselben Drucks schließt nicht gleich wieder. Ausgenommen:
+       Auswahl-Tafeln (opts.auswahl – Kacheln nehmen sich beim erneuten Druck heraus) und opts.beimLang (jeder Druck ist
+       eine Aktion, z. B. Antwort-Spalte dazu/weg).
+  367: Test punkte230 prüft das Markieren jetzt am Ring statt an der Fläche; 364: Erwartungen listenraster/punkte235.
+  364: listenMenue (quizStart.jsx): Eintrag in GRUPPE.lernen. Kachel-Menü der Listen (323: Lernen-Punkte flach) zeigt ihn
+       damit ebenfalls.
+  365: renderPaketLeiste (teile.jsx) unter der Kopfzeile in Abfrage und Diktat (nur Pakete, istSessionModus); Session-Slot
+       merkt paketGroessen (updateSessionSlotFortschritt; setzeQuizFort nimmt das Teil-Paket der Pause wieder heraus;
+       sessionSF/aktiviereSlotFortschritt); ältere Stände ohne Größen: in Paketgröße gestückelt. renderKopfFortschritt bei
+       Paketen leer. data-kopf-fortschritt jetzt an der Leiste.
+  366: heuteAnteil(…, genau) ungerundet; Kachel-Füllung linear-gradient mit max(5px, x%) (Quiz- und Ordner-Kachel).
+  367: stil.js – .kachel-gewaehlt ohne Flächen-/Randfarbe und ohne eigene Heute-Farbe, nur der äußere Ring (box-shadow).
+  368: statistikBlaetterElemente liefert index; koepfe.jsx .kopf-punkte unter der Kopfzeile (ab 13/25/41 Elementen kleiner).
+  369: farben.js Rollen tab-flaeche / tab-schrift (neu), tab-aktiv-flaeche Standard = App-Kopf; .tab / .tab.aktiv in stil.js.
+  Test: e2e/punkte363.mjs (in alle.sh).

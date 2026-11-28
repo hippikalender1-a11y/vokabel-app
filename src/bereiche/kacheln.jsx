@@ -477,7 +477,9 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     const lernstand = x => { const e = kachelEintrag(x); if (!e.ls || e.lsSchwelle !== schwelleLS) { e.ls = lernstandJeArt(e.voks); e.lsSchwelle = schwelleLS; } return e.ls; };
     // 181: Anteil der heute (in der gewählten Abfrageart) abgefragten Vokabeln eines Quiz
     const heuteFeld = FORTSCHRITT_FELD[aktArt] || "fortschritt";
-    const heuteProzent = x => heuteAnteil(kachelVoks(x).filter(y => !y.herausgenommen), heuteFeld, einstellungen.gelerntSchwelle ?? 0);
+    const heuteProzent = x => heuteAnteil(kachelVoks(x).filter(y => !y.herausgenommen), heuteFeld, einstellungen.gelerntSchwelle ?? 0, true);
+    // 366: heute schon etwas abgefragt → mindestens ein schmaler Streifen (5 px), auch unter 1 %; größer, sobald der Anteil ihn überholt
+    const heuteFuellung = g => g > 0 ? { backgroundImage: `linear-gradient(to right, var(--heute-farbe) max(5px, ${g}%), transparent max(5px, ${g}%))` } : {};
     const verlauf = slots.verlauf.filter(slotSichtbar);
     const label = {fontSize:"0.72rem", color:"var(--text3)", fontWeight:600, textTransform:"uppercase", letterSpacing:"0.04em"};
     // Raster: alle Einträge (auch andere Sprache) belegen ihren Platz; sichtbar nur die der gewählten Sprache
@@ -587,9 +589,10 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
           ? (kinder.length ? Math.round(kinder.reduce((a, k) => a + lernstand(k).uebersetzung.pct, 0) / kinder.length) : 0)
           : Math.round(lernstand(x).uebersetzung.pct);
         // 200: Ordner – Anteil über alle Vokabeln darin (samt Unterordnern), jede Vokabel einmal
-        const heuteP = x.istOrdner
-          ? heuteAnteil([...new Map(kinder.flatMap(kachelVoks).filter(y => !y.herausgenommen).map(y => [y._key, y])).values()], heuteFeld, einstellungen.gelerntSchwelle ?? 0)
+        const heuteG = x.istOrdner
+          ? heuteAnteil([...new Map(kinder.flatMap(kachelVoks).filter(y => !y.herausgenommen).map(y => [y._key, y])).values()], heuteFeld, einstellungen.gelerntSchwelle ?? 0, true)
           : heuteProzent(x);
+        const heuteP = Math.round(heuteG);
         const multiNr = multiAuswahl ? multiAuswahl.indexOf(x.id) + 1 : 0;
         // geladenes Multiquiz (nichts angetippt): seine Quiz angewählt, mit Nummer
         const multiTeile = !multiAuswahl && !slotVorschau ? (multiVonSlot(slotRef) || []).map(m => m.id) : [];
@@ -633,7 +636,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
             data-multi-nr={multiNr || undefined} data-auswahl-durchlass
             className={`slot-chip belegt raster-chip ordner-kachel${slotRef?.typ === "gespeichert" && kinder.some(k => k.id === slotRef.id) ? " ordner-aktiv" : ""}${multiNr || (lasso?.art === "slot" && lasso.ids.includes(x.id)) ? " kachel-gewaehlt" : ""}`}
             data-heute={heuteP}
-            style={{position:"relative", ...(heuteP > 0 ? { backgroundImage: `linear-gradient(to right, var(--heute-farbe) ${heuteP}%, transparent ${heuteP}%)` } : {})}}
+            style={{position:"relative", ...heuteFuellung(heuteG)}}
             onClick={() => { if (slotGezogenRef.current) { slotGezogenRef.current = false; return; } setSlotOrdner(x.id); }}   // 234: öffnen – die Auswahl endet (Ebene wechselt)
             {...(() => {
               const tafel = tafelInhalt(multiAuswahl ? wahlMit(x) : [x.id]);
@@ -651,7 +654,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
               multiNr || teilNr || (lasso?.art === "slot" && lasso.ids.includes(x.id)) || (!multiAuswahl && (slotVorschau ? slotVorschau.typ === "gespeichert" && slotVorschau.id === x.id : slotRef?.typ === "gespeichert" && slotRef?.id === x.id)) ? " kachel-gewaehlt" : ""}${blitzt(`slot:${x.id}`)}`}
             data-vorschau={(slotVorschau?.typ === "gespeichert" && slotVorschau.id === x.id) || (multiAuswahl?.length === 1 && multiAuswahl[0] === x.id) ? "" : undefined}
             style={{...chipStil('gespeichert', x.id, slotRef), position:"relative",
-              ...(heuteP > 0 ? { backgroundImage: `linear-gradient(to right, var(--heute-farbe) ${heuteP}%, transparent ${heuteP}%)` } : {})}}
+              ...heuteFuellung(heuteG)}}
             onClick={() => vonBis?.art === "slot" ? wahlUmschaltenRef.current("slot", x.id)   // 243: Von–Bis – antippen wählt das Ende
               : multiAuswahl
               ? (auswahlTafelRef.current = "slot", setSlotVorschauListe(false), setMultiAuswahl([x.id]), leuchte(`slot:${x.id}`, BLITZ_MS / 2))   // 234: Auswahl beginnt neu mit dieser Kachel

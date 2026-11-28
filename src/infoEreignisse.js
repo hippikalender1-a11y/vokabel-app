@@ -16,12 +16,19 @@ export function inGruppe(aktionen, name, punkt) {
   const neu = aktionen.map(a => a.gruppe && a.label === label ? (drin = true, { ...a, gruppe: [...a.gruppe, punkt] }) : a);
   return drin ? neu : [...neu, punkt];
 }
+// 363: Element, dessen langer Druck die offene Tafel geöffnet hat – ein erneuter langer Druck darauf schließt sie wieder
+let infoQuelleEl = null;
+export function infoQuelle() { return infoQuelleEl; }
+export function setzeInfoQuelle(el) { infoQuelleEl = el; }
 export function zeigeInfo(text, x, y, aktionen, extra) {
-  window.dispatchEvent(new CustomEvent("vokabel-info", { detail: { text, x, y, aktionen, ...extra } }));
+  const { quelle, ...rest } = extra || {};
+  if (quelle !== undefined || x != null) infoQuelleEl = quelle || null;   // Auswahl-Tafel aktualisiert (ohne Stelle): Ursprung behalten
+  window.dispatchEvent(new CustomEvent("vokabel-info", { detail: { text, x, y, aktionen, ...rest } }));
 }
 // offene Erklärung sofort schließen (z. B. sobald ein Lang-Druck in ein Ziehen übergeht)
-export function schliesseInfo() {
-  window.dispatchEvent(new CustomEvent("vokabel-info-schliessen"));
+// wieAntippen: wie Antippen der Tafel (Auswahl-Tafel beendet dann auch die Auswahl)
+export function schliesseInfo(wieAntippen = false) {
+  window.dispatchEvent(new CustomEvent("vokabel-info-schliessen", { detail: { wieAntippen } }));
 }
 export function schalteInfoModus() {
   window.dispatchEvent(new CustomEvent("vokabel-infomodus"));

@@ -102,7 +102,7 @@ await halte('[data-liste-id="l_a"]', 450);
 m = await menue();
 ok(m.filter(x => !/^(Neue \(|✗ Negative \(|✓ Gelernt \(|Heute \(|(\+ )?(🔁 )?Fällige \()/.test(x)).join("|") === "📂 Liste öffnen|↔ Von–Bis|🗂 Ablage ›", `Liste: Hauptebene (323/324: Öffnen oben, Von–Bis · Ablage; Inhalt › und Speichern stehen im Kopf) (${m.join(" | ")})`);
 await aktion("🗂 Ablage ›");
-ok((await menue()).join("|") === "‹ zurück|↺ Lernstand zurücksetzen|✎ Umbenennen|⧉ Duplizieren|⇄ Verschieben|📁 In Ordner…|🗑 Löschen|☑ Alle auswählen", `Liste: Ablage (${(await menue()).join(" | ")})`);
+ok((await menue()).join("|") === "‹ zurück|↺ Lernstand zurücksetzen|▦ In mehrere Quiz aufteilen|✎ Umbenennen|⧉ Duplizieren|⇄ Verschieben|📁 In Ordner…|🗑 Löschen|☑ Alle auswählen", `Liste: Ablage (${(await menue()).join(" | ")})`);
 await aktion("‹ zurück");
 
 // ── mehrere Listen: Export, Fällige direkt, Ablage-Gruppe ──

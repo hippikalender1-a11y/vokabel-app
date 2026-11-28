@@ -68,6 +68,7 @@ export function listenMenue(app, l, imKopf = false) {
       ...gruppe(GRUPPE.lernen, [
         herausN && { label: `🚫 Herausgenommene (${herausN})`, fn: () => { oeffneListeDetail(l.id); setListenBereich("vokabeln"); setListeNurAus(true); } },
         { label: "↺ Lernstand zurücksetzen", fn: () => { setListeMenueId(l.id); setZuruecksetzenArten(new Set(Object.keys(SCORE_FELD))); setModal("liste-zuruecksetzen"); } },
+        { label: "▦ In mehrere Quiz aufteilen", fn: () => starteAufteilen(l.id) },   // 364: unter Lernen
       ]),
       ...(imKopf ? [] : gruppe(GRUPPE.ablage, [   // 327: im Kopf der geöffneten Liste ohne Ablage
         { label: "✎ Umbenennen", fn: () => { setListeMenueId(l.id); setModalInput(l.name); setModalFehler(""); setModal("umbenennen"); } },
@@ -88,7 +89,6 @@ export function listenMenue(app, l, imKopf = false) {
           if (!imKopf) oeffneListeDetail(l.id);
           setKlammerZiel(ll?.spalten.i1?.aktiv && ll?.spalten.i2?.aktiv ? "i2" : "i1"); setModal("klammern");
         } },
-        { label: "▦ In mehrere Quiz aufteilen", fn: () => starteAufteilen(l.id) },
       ]),
       ...(imKopf ? [] : [{ label: "☑ Auswählen", behalten: true, fn: () => { setListenSortModus(false); setListenWahl([l.id]); } }]),
     ];
@@ -243,7 +243,7 @@ export function setzeQuizFort(app) {
     if (!p) return;
     if (p.gezaehlt) {
       const slot = lsGet(SK.sessionAktiv);
-      if (slot && slot.pakete > 0) { const neu = { ...slot, pakete: slot.pakete - 1 }; lsSet(SK.sessionAktiv, neu); setSessionSlotAktiv(neu); }
+      if (slot && slot.pakete > 0) { const neu = { ...slot, pakete: slot.pakete - 1, ...(slot.paketGroessen?.length ? { paketGroessen: slot.paketGroessen.slice(0, -1) } : {}) }; lsSet(SK.sessionAktiv, neu); setSessionSlotAktiv(neu); }   // 365: Teil-Paket der Pause wieder heraus
     }
     setQuiz(prev => { if (!prev?.pause) return prev; const { pause, ...rest } = prev; return { ...rest, phase: pause.phase, abgebrochen: false }; });
   }

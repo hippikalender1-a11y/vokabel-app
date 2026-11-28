@@ -498,10 +498,11 @@ export function heuteAbgefragt(f) {
 // 180: Tagessperre – nur die automatischen Tests (ältere Abläufe mit mehrfachen Runden) schalten sie über einen unsichtbaren Schlüssel ab
 // 189: Tagesstand – Anteil der heute abgefragten an dem, was heute ansteht: Gelernte (nicht fällig, heute nicht abgefragt) zählen nicht mit,
 // voll also, wenn alles außer den Gelernten heute dran war
-export function heuteAnteil(voks, feld, schwelle) {
+export function heuteAnteil(voks, feld, schwelle, genau = false) {   // genau: ungerundet (366)
   const gelerntRuht = v => schwelle > 0 && (v[feld]?.score ?? -Infinity) >= schwelle && !istFaellig(v[feld]);
   const ansteh = voks.filter(v => heuteAbgefragt(v[feld]) || !gelerntRuht(v));
-  return ansteh.length ? Math.round(ansteh.filter(v => heuteAbgefragt(v[feld])).length / ansteh.length * 100) : 0;
+  const p = ansteh.length ? ansteh.filter(v => heuteAbgefragt(v[feld])).length / ansteh.length * 100 : 0;
+  return genau ? p : Math.round(p);
 }
 // 274: Schalter-Gruppen ohne Doppelungen – fällig > heute > gelernt > negativ > grund (nie abgefragt bzw. Score 0…2)
 export function schalterGruppe(f, schwelle, faellig = false, heuteSperre = false) {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { schalteInfoModus, farbeImMenueAn, farbeHier } from "./infoEreignisse.js";
+import { schalteInfoModus, farbeImMenueAn, farbeHier, setzeInfoQuelle } from "./infoEreignisse.js";
 import { mitSymbolen } from "./symbole.jsx";
 import { blinke } from "./speicher.js";
 
@@ -16,6 +16,8 @@ export default function InfoTafel() {
   const fingerAufRef = useRef(0);          // aktuell aufliegende Finger
   const haltenRef = useRef(false);         // Tafel ging bei aufliegendem Finger auf
   const sperreBisRef = useRef(0);          // Klicks bis dahin ignorieren (nach dem Loslassen)
+  const infoRef = useRef(null);
+  useEffect(() => { infoRef.current = info; if (!info) setzeInfoQuelle(null); }, [info]);   // 363
 
   useEffect(() => {
     const runter = e => { fingerAufRef.current = e.touches.length; };
@@ -40,7 +42,7 @@ export default function InfoTafel() {
       setInfo(alt => e.detail.x == null && alt ? { ...e.detail, x: alt.x, y: alt.y } : e.detail);
     };
     const umschalten = () => setModus(m => !m);
-    const schliessen = () => setInfo(null);
+    const schliessen = e => { const alt = infoRef.current; setInfo(null); if (e.detail?.wieAntippen) alt?.auswahl?.zu?.(false); };
     window.addEventListener("vokabel-info", zeigen);
     window.addEventListener("vokabel-infomodus", umschalten);
     window.addEventListener("vokabel-info-schliessen", schliessen);
