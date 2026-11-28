@@ -331,6 +331,7 @@ export function QuizTab(app) {
                           naechste: quizGrund === true ? "nur schon geübte" : quizGrund === "abgefragt" ? "aus" : "alle zu lernenden" },
                         { k: "faellig", label: langStufe === "gelernt" ? "Gelernte" : "Fällige", stufe: langStufe, zeichen: langStufe === "gelernt" ? "✓" : <SymWdh/>, plus: true,   // 333: aus = die fälligen
                           n: langStufe === "gelernt" ? gruppenAnz.gelernt + eigeneFAnz : eigeneFAnz, an: langStufe !== "aus", frei: schwelle > 0 && gruppenAnz.gelernt + eigeneFAnz > 0,
+                          zusatz: langStufe === "aus" && fp.fremde.length ? ` (${eigeneFAnz + fp.fremde.length})` : "",   // 374: aus – kommt dazu (insgesamt fällig in dieser Sprache)
                           weiter: () => { if (langStufe === "faellig") { setQuizFaellig(f => ({ ...f, an: false })); setQuizGelerntEinschliessen(true); }
                             else if (langStufe === "gelernt") { setQuizFaellig(f => ({ ...f, an: false })); setQuizGelerntEinschliessen(false); }
                             else { setQuizFaellig(f => ({ ...f, an: true })); setQuizGelerntEinschliessen(false); } },
@@ -345,8 +346,8 @@ export function QuizTab(app) {
                         <button className={`quiz-zeile-knopf${x.an ? " an" : ""}`} data-schalter={x.k} data-an={x.an ? "an" : "aus"} data-filter-stufe={x.stufe} {...gesperrtAttr(!x.frei)}
                           {...(x.k === "heute" ? { "data-heute": x.an ? "an" : "aus" } : x.k === "faellig" ? { "data-gelernte": x.stufe === "gelernt" ? "an" : "aus" } : {})}
                           onClick={e => { if (!x.frei) { blinke(e.currentTarget); return; } schliesseQuizBereiche(null); x.weiter(); setStartLeerHinweis(false); }}
-                          {...tt(`${x.text}: ${x.n} – ${x.an ? "werden abgefragt" : "ausgeschaltet"}; antippen: ${x.naechste}`)}>
-                          {x.plus && x.an && "+ "}{x.zeichen && <>{x.zeichen} </>}{x.n}
+                          {...tt(`${x.text}: ${x.n}${x.zusatz ? ` – kommen beim Einschalten dazu; in Klammern: alle fälligen dieser Sprache` : ""} – ${x.an ? "werden abgefragt" : "ausgeschaltet"}; antippen: ${x.naechste}`)}>
+                          {x.plus && x.an && "+ "}{x.zeichen && <>{x.zeichen} </>}{x.n}{x.zusatz && <span data-faellig-gesamt>{x.zusatz}</span>}
                         </button></div>
                       ));
                     })()}

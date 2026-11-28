@@ -33,7 +33,7 @@ export const CSS_BASIS = `
   .paket-teil > span{position:absolute;left:0;top:0;bottom:0;background:var(--haupt);transition:width .3s;}
   .paket-gesamt{flex:0 0 auto;}
   .info-schalter{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:1.5px solid var(--haupt);background:var(--app-kopf);color:var(--haupt);font-size:1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit;}
-  body.info-modus .info-schalter{background:var(--haupt);color:var(--auf-haupt);}
+  body.info-modus .info-schalter{background:var(--bestaetigen);color:var(--auf-bestaetigen);border-color:var(--bestaetigen);}   /* 371: an = Hervorhebungsfarbe */
   body.info-modus [data-info]{outline:1.5px dashed var(--haupt-hell) !important;outline-offset:2px;}
   @media (max-width:480px){.sprach-chip-name{display:none;}}
   .topbar-back{background:var(--haupt);color:var(--auf-haupt);font-size:0.88rem;font-weight:600;cursor:pointer;border:none;padding:8px 12px;border-radius:10px;font-family:inherit;transition:opacity .15s;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;}

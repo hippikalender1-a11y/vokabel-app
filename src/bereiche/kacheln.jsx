@@ -118,11 +118,12 @@ export function schalterRaster(app, art, ids) {
       naechste: quizGrund === true ? "nur schon geübte" : quizGrund === "abgefragt" ? "aus" : "alle zu lernenden" },
     { schalter: "faellig", titel: st === "gelernt" ? "Gelernte" : "Fällige", stufe: st, zeichen: st === "gelernt" ? "✓ " : "🔁 ", plus: true,   // 333: aus = die fälligen
       n: st === "gelernt" ? z.gelernt + z.eigeneF : z.eigeneF, an: st !== "aus", aus: !z.faelligMoeglich || z.gelernt + z.eigeneF === 0,
+      zusatz: st === "aus" && z.faelligGesamt > z.eigeneF ? ` (${z.faelligGesamt})` : "",   // 374: aus – kommt dazu (insgesamt fällig)
       fn: () => { setQuizFaellig(f => ({ ...f, an: st === "aus" })); setQuizGelerntEinschliessen(st === "faellig"); },
       naechste: st === "faellig" ? "alle gelernten" : st === "gelernt" ? "aus" : "die fälligen" },
     { schalter: "heute", titel: "Heute", stufe: quizHeuteEinschliessen ? "an" : "aus", plus: true, n: z.heute, an: quizHeuteEinschliessen, aus: !tagesSperre() || z.heute === 0,
       fn: () => setQuizHeuteEinschliessen(v => !v), naechste: quizHeuteEinschliessen ? "aus" : "ein" },
-  ].map(x => ({ ...x, raster: true, label: `${x.plus && x.an ? "+ " : ""}${x.zeichen || ""}${x.n}` }));   // 334: „+“ auch bei 0
+  ].map(x => ({ ...x, raster: true, label: `${x.plus && x.an ? "+ " : ""}${x.zeichen || ""}${x.n}${x.zusatz || ""}` }));   // 334: „+“ auch bei 0
 }
 
 export function mitSchalterRaster(app, d, art, ids) {

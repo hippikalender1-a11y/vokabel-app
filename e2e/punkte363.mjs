@@ -35,12 +35,14 @@ await page.goto(URL);
 await page.evaluate(() => {
   localStorage.clear(); localStorage.setItem("vokabel_test_ohne_tagessperre", "1");
   const sp = Object.fromEntries(["E1","E2","E3","D1","D2","i1","i2"].map(t => [t, { name: {E1:"Englisch",D1:"Deutsch"}[t] || "", aktiv: ["E1","D1"].includes(t) }]));
-  const liste = (id, name, n, heute = 0) => { localStorage.setItem(`vokabel_liste_${id}`, JSON.stringify({ id, name, sprache: "en", spalten: sp, naechste_id: n + 1,
+  const alt = new Date(Date.now() - 20 * 86400000).toISOString();   // fällig: gelernt (Score 3), Stufe seit 20 Tagen
+  const liste = (id, name, n, heute = 0, faellig = []) => { localStorage.setItem(`vokabel_liste_${id}`, JSON.stringify({ id, name, sprache: "en", spalten: sp, naechste_id: n + 1,
     vokabeln: Array.from({ length: n }, (_, i) => ({ id: i + 1, E1: { wert: `w${i}`, falsch: [] }, D1: { wert: `W${i}`, falsch: [] },
-      ...(i < heute ? { fortschritt: { score: 1, letzteAbfrage: Date.now() } } : {}) })) })); return { id, name, sprache: "en" }; };
+      ...(i < heute ? { fortschritt: { score: 1, letzteAbfrage: Date.now() } } : faellig.includes(i) ? { fortschritt: { score: 3, letzteAbfrage: alt, stufeSeit: alt } } : {}) })) })); return { id, name, sprache: "en" }; };
   const b = liste("liste_1700000000001", "Beta", 12);
-  const g = liste("liste_1700000000002", "Gross", 1100, 3);   // 3 von 1100 heute = 0,27 %
-  localStorage.setItem("vokabel_listen_index", JSON.stringify([{ ...b, platz:{z:0,s:0} }, { ...g, platz:{z:1,s:0} }]));
+  const g = liste("liste_1700000000002", "Gross", 1100, 3, [10, 11, 12]);   // 3 von 1100 heute = 0,27 %; 3 fällige
+  const d = liste("liste_1700000000003", "Delta", 8, 0, [0, 1]);   // 374: 2 eigene fällige, mit Gross 5 in der Sprache
+  localStorage.setItem("vokabel_listen_index", JSON.stringify([{ ...b, platz:{z:0,s:0} }, { ...g, platz:{z:1,s:0} }, { ...d, platz:{z:2,s:0} }]));
   const k = ids => ({ listenIds: ids, vokabelAuswahl: [], bereichTyp:"alle", quizBereichTyp:"alle", quizAusgewaehlt:["D1","E1"], quizFrageTyp:"D1", quizAntwortTypenGeordnet:["E1"],
     quizInfoTypenSession:[], quizSpalteModus:{E1:"karte"}, quizZeigeInfo:{}, quizModus:"sequenziell", quizReihenfolge:"listennr" });
   localStorage.setItem("vokabel_slots", JSON.stringify({ verlauf:[], ordner:[], gespeichert: [
@@ -127,6 +129,32 @@ let p1 = await punkte();
 const breiten = (p1?.gross || "").split(",").map(Number);
 await bild("b368", 260);
 ok(p1?.aktiv === "1" && breiten[1] > breiten[0], `368: › rückt den großen Punkt weiter (${JSON.stringify(p1)})`);
+
+// ── 370: keine Kreise Ü / D / A im Statistik-Kopf ──
+await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(600);
+ok(!(await page.$("[data-slot-kopf] [data-statistik-art]")) && !(await page.$("[data-statistik-arten]")), "370: Statistik-Kopf ohne Kreise Ü / D / A");
+// ── 371: Info-Modus – kein „beenden“-Knopf, das ⓘ oben ist orange (Hervorhebungsfarbe) ──
+await page.click(".info-schalter"); await sleep(300);
+const info = await page.evaluate(() => { const probe = document.createElement("span"); probe.style.color = "var(--bestaetigen)"; document.body.appendChild(probe);
+  const f = getComputedStyle(probe).color; probe.remove();
+  return { an: document.body.classList.contains("info-modus"), bg: getComputedStyle(document.querySelector(".info-schalter")).backgroundColor, orange: f,
+    knopf: [...document.querySelectorAll("button")].some(b => /Info-Modus beenden/.test(b.textContent)) }; });
+ok(info.an && info.bg === info.orange && !info.knopf, `371: ⓘ im Info-Modus in der Hervorhebungsfarbe, kein Beenden-Knopf (${JSON.stringify(info)})`);
+await page.click(".info-schalter"); await sleep(300);
+ok(!(await page.evaluate(() => document.body.classList.contains("info-modus"))), "371: ⓘ oben beendet den Info-Modus");
+
+// ── 374: Fällige aus – „kommt dazu (insgesamt)“ ──
+await tab("Quiz");
+await listeWaehlen(page, "Delta");
+for (let i = 0; i < 3 && await page.evaluate(() => document.querySelector('[data-schalter="faellig"]')?.dataset.an === "an"); i++) { await page.click('[data-schalter="faellig"]'); await sleep(400); }
+const fk = await page.evaluate(() => { const k = document.querySelector('[data-schalter="faellig"]'); return k ? { an: k.dataset.an, text: __txt(k).replace(/\s+/g, " ").trim() } : null; });
+// der Paket-Test oben mischt fällige anderer Listen der Sprache mit ein – erwartet: 2 eigene + die noch fälligen aus „Gross“
+const nochGross = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_liste_liste_1700000000002")).vokabeln
+  .filter(v => v.fortschritt?.score === 3 && Date.now() - Date.parse(v.fortschritt.stufeSeit) > 3 * 86400000).length);
+ok(fk?.an === "aus" && nochGross > 0 && fk.text.endsWith(`2 (${2 + nochGross})`), `374: aus – 2 kommen dazu, in Klammern alle fälligen der Sprache (${2 + nochGross}) (${JSON.stringify(fk)})`);
+await page.click('[data-schalter="faellig"]'); await sleep(400);
+const fk2 = await page.evaluate(() => __txt(document.querySelector('[data-schalter="faellig"]')).replace(/\s+/g, " ").trim());
+ok(/^\+ .*2$/.test(fk2), `374: an – „+ 🔁 2“ ohne Klammer (${fk2})`);
 
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

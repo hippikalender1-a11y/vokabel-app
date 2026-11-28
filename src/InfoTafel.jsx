@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { schalteInfoModus, farbeImMenueAn, farbeHier, setzeInfoQuelle } from "./infoEreignisse.js";
+import { farbeImMenueAn, farbeHier, setzeInfoQuelle } from "./infoEreignisse.js";
 import { mitSymbolen } from "./symbole.jsx";
 import { blinke } from "./speicher.js";
 
@@ -195,14 +195,7 @@ export default function InfoTafel() {
           })()}
         </div>
       )}
-      {modus && (
-        <button data-info-schalter onClick={schalteInfoModus} style={{
-          position: "fixed", left: 12, bottom: 12, zIndex: 10002,
-          background: "var(--haupt)", color: "var(--auf-haupt)", border: "none", borderRadius: 20,
-          padding: "8px 14px", fontSize: "0.8rem", fontWeight: 600, fontFamily: "system-ui,sans-serif",
-          boxShadow: "0 2px 10px rgba(0,0,0,0.25)", cursor: "pointer",
-        }}>ⓘ Info-Modus beenden</button>
-      )}
+      {/* 371: kein eigener „Info-Modus beenden“-Knopf – das ⓘ oben (orange im Info-Modus) schaltet ihn aus */}
     </>
   );
 }

@@ -4315,3 +4315,51 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   368: statistikBlaetterElemente liefert index; koepfe.jsx .kopf-punkte unter der Kopfzeile (ab 13/25/41 Elementen kleiner).
   369: farben.js Rollen tab-flaeche / tab-schrift (neu), tab-aktiv-flaeche Standard = App-Kopf; .tab / .tab.aktiv in stil.js.
   Test: e2e/punkte363.mjs (in alle.sh).
+- 370 UMGESETZT: Kreise Ü / D / A im Statistik-Kopf entfernen
+  Im geöffneten Statistik-Kopf stehen rechts die Mini-Kreise der Abfragearten (Ü, D, A – Lernstand je Art, antippen
+  wechselt die Statistik-Art). Sie entfallen. Die Art bleibt über den Knopf „Übersetzung ⇄“ in der Statistik wählbar.
+  Stellen: koepfe.jsx (mini-kreise data-statistik-arten, nur Statistik), Tests mit data-statistik-art prüfen.
+- 371 UMGESETZT: Knopf „ⓘ Info-Modus beenden“ unten entfernen
+  Im Info-Modus schwebt unten links „ⓘ Info-Modus beenden“ (InfoTafel.jsx, modus && …). Er entfällt; beendet wird der
+  Info-Modus über das ⓘ oben links (App.jsx info-schalter, data-info-schalter – bleibt im Info-Modus antippbar).
+  Im Info-Modus wird das ⓘ oben in der Hervorhebungsfarbe Orange (var(--bestaetigen), Schrift var(--auf-bestaetigen))
+  gefüllt statt grün – stil.js body.info-modus .info-schalter.
+  Stellen: InfoTafel.jsx, Tests mit „Info-Modus beenden“ prüfen.
+- 372 UMGESETZT: Aufleuchten des gewählten Elements im Kopf kürzer
+  Nach dem Laden/Blättern leuchtet der Name im Kopf (Quiz- und Statistik-Kopf, leuchte("slotkopf"), BLITZ_MS = 700 ms)
+  in der Hervorhebungsfarbe (var(--bestaetigen)) – dauert zu lange. Entschieden: nur der Knopf im Kopf, 400 ms; andere
+  Stellen mit BLITZ_MS bleiben (der Nutzer achtet beim Testen darauf, ob es dort auch zu lang wirkt). Stellen: App.jsx leuchte("slotkopf", …),
+  statistikBlaettern, koepfe.jsx blitzt("slotkopf"); Tests, die das Leuchten abfragen (Wartezeiten), prüfen.
+- 373 ZURÜCKGESTELLT (Idee – der Nutzer denkt noch darüber nach, NICHT mit umsetzen): Schwierigkeit je Vokabel → Wiederholabstände anpassen
+  Wunsch: ein Wert, der zeigt, wie schwer eine Vokabel zu lernen war (schnell gewusst vs. mal gewusst, mal nicht).
+  Schwere Vokabeln sollen in der Langzeit-Wiederholung früher drankommen; mit der Zeit soll sich der Wert an den der
+  leichten angleichen (sie werden ja durch häufigeres Wiederholen sicherer). Einstellungen einfach halten.
+  Stand heute: je Vokabel/Art nur fortschritt { score, letzteAbfrage, stufeSeit, extraGewusst }, keine Antwort-Historie;
+  Abstände fest je Stufe (wiederholTage() [3, 10, 30, 60], istFaellig in quiz.jsx).
+  Vorschlag (zur Abstimmung):
+  - neuer Wert „schwer“ in fortschritt (je Art getrennt), Start 0; falsch/aufgedeckt → +1, richtig → −0,25 (nie unter 0,
+    max. z. B. 6) – so sinkt er nach und nach wieder, wenn die Vokabel sitzt;
+  - Abstand der Stufe × Faktor, z. B. 1 / (1 + 0,15 × schwer) (schwer 0 → voller Abstand, 6 → etwa die Hälfte);
+  - Einstellung nur ein Schalter „Schwere Vokabeln früher wiederholen“ (an/aus), evtl. Stärke wenig/mittel/stark;
+  - Anzeige optional: kleines Zeichen in Statistik/Vokabelliste; Sortierung „Schwerste zuerst“ möglich.
+  Offen: welche Ereignisse zählen (falsch, aufgedeckt, Fehlklick bei MC, Antwortzeit?), Gewichte, ob Stufen-Rückfall
+  (gelernte nicht gewusst) stärker zählt, ob vorhandene Vokabeln einen Startwert bekommen (z. B. aus negativem Score).
+  Umsetzung 370–372:
+  370: koepfe.jsx – mini-kreise (data-statistik-arten) im Statistik-Kopf entfernt.
+  371: InfoTafel.jsx ohne „Info-Modus beenden“; stil.js body.info-modus .info-schalter in var(--bestaetigen). App.jsx:
+       Ansichten ohne das ⓘ oben (Abfrage, Lernen, maximierte Vokabelliste – ohneInfoKnopf) beenden den Info-Modus.
+  372: App.jsx leuchte(): "slotkopf" standardmäßig 400 ms (sonst BLITZ_MS 700).
+  Tests: punkte363 (370/371), info.mjs (Beenden über das ⓘ oben).
+- 374 UMGESETZT: Langzeit-Knopf (🔁 Fällige) – im Aus-Zustand „kommt dazu (insgesamt)“
+  Der Knopf der Langzeit-Vokabeln (Schalter „faellig“ in kacheln.jsx schalterRaster: aus → Fällige → Gelernte → aus)
+  zeigt aus nur die Zahl aller verfügbaren fälligen Vokabeln. Gewünscht im Aus-Zustand: die Zahl, die beim Einschalten
+  tatsächlich zum Quiz dazukäme, und in Klammern die Gesamtzahl der fälligen, z. B. „🔁 3 (12)“.
+  Prüfen: was z.eigeneF heute zählt (alle fälligen des Quiz vs. die nicht schon über andere Schalter/Bereich enthaltenen),
+  „dazu“ = fällige, die eingeschaltet zusätzlich in die Abfrage kämen. Stellen: kacheln.jsx (label/n des Schalters),
+  schalterZaehlung (App.jsx). Entschieden: nur die Aus-Stufe; „Gelernte“ bleibt wie sie ist (dort kommen alle gelernten
+  dieser Liste bzw. dieses Quiz dazu – zwei Zahlen wären doppelt).
+  Umsetzung 374: QuizTab.jsx Schalterzeile (fp.eigene / fp.fremde) und kacheln.jsx schalterRaster (schalterZaehlung →
+       faelligGesamt): aus = „🔁 n (gesamt)“ – n = eigene fällige (kommen beim Einschalten dazu), Klammer = alle fälligen der
+       Sprache(n), nur wenn es außerhalb weitere gibt; an und „Gelernte“ unverändert. Korrektur in starteQuiz: im laufenden
+       Paket-Quiz erst eingeschaltete Fällige kommen jetzt dazu (ziel mindestens eigeneFQ.length; vorher blieb faelligZiel
+       vom Start = 0). Test: punkte363 (Liste „Delta“).

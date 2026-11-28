@@ -445,7 +445,7 @@ export default function VokabelApp() {
   // Kurzes Aufleuchten in der Bestätigen-Farbe – schaltet sofort an und aus (keine Überblendung)
   const [blitz, setBlitz] = useState({});
   const blitzTimer = useRef({});
-  const leuchte = (k, ms = BLITZ_MS) => {
+  const leuchte = (k, ms = k === "slotkopf" ? 400 : BLITZ_MS) => {   // 372: der Knopf im Kopf leuchtet kürzer (0,4 s)
     clearTimeout(blitzTimer.current[k]);
     setBlitz(b => ({ ...b, [k]: true }));
     blitzTimer.current[k] = setTimeout(() => setBlitz(b => { const n = { ...b }; delete n[k]; return n; }), ms);
@@ -486,6 +486,9 @@ export default function VokabelApp() {
   }, [offenerKnopf]);   // eslint-disable-line react-hooks/exhaustive-deps
   const leuchtet = k => blitz[k] && !offenerKnopf ? " leuchten" : "";
   useEffect(() => { if (tab === "quiz") window.scrollTo(0, 0); }, [quizFokus]);   // Bereich auf/zu: von oben
+  // 371: ohne eigenen „Beenden“-Knopf – Ansichten ohne das ⓘ oben (Abfrage, Lernen, maximierte Liste) beenden den Info-Modus
+  const ohneInfoKnopf = (ansicht === "quiz" && !!quiz) || (!!lernen && !lernen.imQuiz) || !!quizVokMax;
+  useEffect(() => { if (ohneInfoKnopf && document.body.classList.contains("info-modus")) schalteInfoModus(); }, [ohneInfoKnopf]);
 
 
   // Aufteilen endet, sobald andere Listen oder eine gespeicherte Konfiguration gewählt werden
@@ -2797,13 +2800,20 @@ export default function VokabelApp() {
       const sprachen = new Set(listenIndex.filter(l => eigene.has(l.id)).map(listeSprache));
       listenIndex.filter(l => sprachen.has(listeSprache(l))).forEach(l => { pool += vonListe(l.id).filter(v => !v.herausgenommen && !voks.has(`${l.id}__${v.id}`) && faellig(v)).length; });
     }
+    // 374: alle fälligen in den Listen der Sprache(n) dieses Quiz (Anzeige „🔁 dazu (insgesamt)“)
+    let faelligGesamt = anz.eigeneF;
+    if (schwelle > 0) {
+      const eigene = new Set([...voks.keys()].map(k => k.split("__")[0]));
+      const sprachen = new Set(listenIndex.filter(l => eigene.has(l.id)).map(listeSprache));
+      listenIndex.filter(l => sprachen.has(listeSprache(l))).forEach(l => { faelligGesamt += vonListe(l.id).filter(v => !v.herausgenommen && !voks.has(`${l.id}__${v.id}`) && faellig(v)).length; });
+    }
     const stufe = langStufeVon(quizGelerntEinschliessen, quizFaellig.an);
     const auswahlAlle = anz.nie + anz.abgefragt + anz.negativ, auswahlAbgefragt = anz.abgefragt + anz.negativ;
     const regulaer = (quizGrund === true ? auswahlAlle : quizGrund === "abgefragt" ? auswahlAbgefragt : 0)
       + (stufe === "gelernt" ? anz.gelernt + anz.eigeneF : 0) + (quizHeuteEinschliessen ? anz.heute : 0);
     const eigeneDazu = stufe === "faellig" ? anz.eigeneF : 0;
     const fremde = quizFaellig.modus === "sprache" ? Math.min(pool, Math.round(regulaer * quizFaellig.anteil / 100)) : 0;
-    return { ...anz, auswahlAlle, auswahlAbgefragt, stufe, pool, fremde, faellig: eigeneDazu + fremde, regulaer, summe: regulaer + eigeneDazu + fremde, faelligMoeglich: schwelle > 0 };
+    return { ...anz, faelligGesamt, auswahlAlle, auswahlAbgefragt, stufe, pool, fremde, faellig: eigeneDazu + fremde, regulaer, summe: regulaer + eigeneDazu + fremde, faelligMoeglich: schwelle > 0 };
   }
   // 272: fällige Vokabeln (Übersetzung) je Sprache über alle Listen – nur beim langen Drücken berechnet
   function faelligJeSprache() {
@@ -2922,7 +2932,7 @@ export default function VokabelApp() {
     if (faelligAn) {
       const s = isPaketeQ ? lsGet(SK.sessionAktiv) : null;
       const ziel = nurFaellig ? (quizPaketGroesse && quizPaketGroesse < PAKET_ALLE ? quizPaketGroesse : faelligPool.length)
-        : isPaketeQ ? Math.max(0, (s?.faelligZiel ?? eigeneFQ.length + Math.round((s?.gesamt ?? restNeu) * quizFaellig.anteil / 100)) - (s?.faelligIds?.length || 0)) : faelligZielNeu;
+        : isPaketeQ ? Math.max(eigeneFQ.length, (s?.faelligZiel ?? eigeneFQ.length + Math.round((s?.gesamt ?? restNeu) * quizFaellig.anteil / 100)) - (s?.faelligIds?.length || 0)) : faelligZielNeu;   // 374: erst unterwegs eingeschaltet – die eigenen fälligen kommen trotzdem dazu
       faelligQ = faelligPool.slice(0, Math.min(faelligPool.length, ziel));
     }
     if (faelligQ.length) {

@@ -145,7 +145,6 @@ export function renderSlotKopf(app, statistik) {
       voks = quizBereichTyp === "bereich" && quizCheckboxAuswahl.size > 0 ? quizKombiListe.vokabeln.filter(v => quizCheckboxAuswahl.has(v.id)) : quizKombiListe.vokabeln;
       listenIds = quizTabListen;
     }
-    const ls = lernstandJeArt(voks);
     const listenText = listenIds.map(id => listenIndex.find(l => l.id === id)?.name).filter(Boolean).join(" + ") || "keine Liste";
     let bereichText = "";
     const bereichAktiv = statistik ? statistikBereichTyp === "bereich" && statistikCheckboxAuswahl.size > 0 : quizBereichTyp === "bereich" && quizCheckboxAuswahl.size > 0;
@@ -289,12 +288,7 @@ export function renderSlotKopf(app, statistik) {
               <b>{anzahlSeg.n} V</b><span>{anzahlSeg.text}</span>
             </button>
           )}
-          {voks.length > 0 && !zu && statistik && (
-            <span className="mini-kreise" {...(statistik ? { "data-statistik-arten": true } : { "data-quiz-arten": true })} style={{gap:4, flexShrink:0}}>
-              {renderMiniKreise(ls, { aktiv: statistik ? statistikArt : quizArt, beiKlick: a => statistik ? setStatistikArt(a) : wechsleQuizArt(a),
-                groesse: 30, aufGruen: gruen, attr: statistik ? "data-statistik-art" : "data-quiz-art", nurVerfuegbar: true })}
-            </span>
-          )}
+          {/* 370: keine Kreise Ü / D / A im Statistik-Kopf – die Art wählt der Knopf „Übersetzung ⇄“ in der Statistik */}
         </div>
         {pfeile && (
           <div className="kopf-punkte" data-kopf-punkte={punkteN} data-kopf-punkt-aktiv={blaetter.index} data-eng={punkteEng || undefined}

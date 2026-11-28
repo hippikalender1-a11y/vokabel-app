@@ -68,8 +68,9 @@ await page.evaluate(() => document.querySelector("[data-abfragemodus]")?.click()
 const t2 = await tafel();
 ok(t2 && t2.text !== t.text, "Info-Modus: anderes Element antippen zeigt dessen Erklärung");
 await page.screenshot({ path: "info_modus.png" });
-await page.evaluate(() => [...document.querySelectorAll("button")].find(x => /Info-Modus beenden/.test(x.textContent)).click()); await sleep(300);
-ok(!(await page.evaluate(() => document.body.classList.contains("info-modus"))) && !(await tafel()), "„Info-Modus beenden“: Modus aus, Tafel weg");
+ok(!(await page.evaluate(() => [...document.querySelectorAll("button")].some(x => /Info-Modus beenden/.test(x.textContent)))), "371: kein eigener „Info-Modus beenden“-Knopf");
+await page.evaluate(() => document.querySelector(".info-schalter").click()); await sleep(300);
+ok(!(await page.evaluate(() => document.body.classList.contains("info-modus"))) && !(await tafel()), "ⓘ oben: Modus aus, Tafel weg");
 await page.evaluate(() => document.querySelector("[data-reihenfolge]").click()); await sleep(300);
 ok(await page.evaluate(() => [...document.querySelectorAll(".toggle-opt")].some(b => b.textContent.trim() === "Zufällig" && b.offsetParent)), "Danach funktionieren Knöpfe wieder normal (Reihenfolge öffnet sich)");
 
