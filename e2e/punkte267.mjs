@@ -51,7 +51,7 @@ const stand = () => page.evaluate(() => ({ knopf: __txt(document.querySelector("
 
 // ── Standard: die 2 fälligen von Unit 1 ganz; außerhalb (Unit 2: 3; fr nicht) 25 % von 9 (8 neue + die negative) = 2 ──
 let s = await stand();
-ok(s.an === "an" && s.modus === "sprache" && s.knopf === "+ 🔁 2 (3 insgesamt)" && s.eigene === "faellig:+ 🔁 2" && /^0\/9 Vokabeln \+ 🔁 0\/4$/.test(s.titel), `Standard: eigene 2 + Langzeit 2 von 3 (374: Klammer = alle verfügbaren) (${JSON.stringify(s)})`);
+ok(s.an === "an" && s.modus === "sprache" && s.knopf === "+ 🔁 3 (3 insgesamt)" && s.eigene === "faellig:+ 🔁 2" && /^0\/9 Vokabeln \+ 🔁 0\/5$/.test(s.titel), `Standard: eigene 2 + Langzeit 3 von 3 (376: 25 % von 9 + 2 eigenen Fälligen; 374: Klammer = alle verfügbaren) (${JSON.stringify(s)})`);
 
 // ── lang drücken (Langzeitgedächtnis): nur der Anteil (Herkunft fest) + Info je Sprache ──
 const lang = async () => { await page.evaluate(() => { const el = document.querySelector("[data-langzeit]"); const r = el.getBoundingClientRect();

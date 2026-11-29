@@ -2805,7 +2805,7 @@ export default function VokabelApp() {
     const regulaer = (quizGrund === true ? auswahlAlle : quizGrund === "abgefragt" ? auswahlAbgefragt : 0)
       + (stufe === "gelernt" ? anz.gelernt + anz.eigeneF : 0) + (quizHeuteEinschliessen ? anz.heute : 0);
     const eigeneDazu = stufe === "faellig" ? anz.eigeneF : 0;
-    const fremde = quizFaellig.modus === "sprache" ? Math.min(pool, Math.round(regulaer * quizFaellig.anteil / 100)) : 0;
+    const fremde = quizFaellig.modus === "sprache" ? Math.min(pool, Math.round((regulaer + eigeneDazu) * quizFaellig.anteil / 100)) : 0;   // 376: Grundlage = alles Eingeschaltete (auch eigene Fällige)
     return { ...anz, auswahlAlle, auswahlAbgefragt, stufe, pool, fremde, faellig: eigeneDazu + fremde, regulaer, summe: regulaer + eigeneDazu + fremde, faelligMoeglich: schwelle > 0 };
   }
   // 272: fällige Vokabeln (Übersetzung) je Sprache über alle Listen – nur beim langen Drücken berechnet
@@ -2886,7 +2886,7 @@ export default function VokabelApp() {
     const isPaketeQ = isPakete && !nurFaellig;   // „Nur Fällige“: eine Runde, der Quiz-Fortschritt bleibt
     const sessionGesamt = isPaketeQ ? voks.length : 0;
     const sessionIds = isPaketeQ ? voks.map(v => v.id) : null;
-    const faelligZielNeu = eigeneFQ.length + Math.min(fremdeFQ.length, Math.round(voks.length * quizFaellig.anteil / 100));   // 267/313: eigene ganz, fremde bezogen auf die übrigen
+    const faelligZielNeu = eigeneFQ.length + Math.min(fremdeFQ.length, Math.round((voks.length + eigeneFQ.length) * quizFaellig.anteil / 100));   // 376: Grundlage samt eigener Fälliger   // 267/313: eigene ganz, fremde bezogen auf die übrigen
 
     if (isPaketeQ) {
       const existingSlot = lsGet(SK.sessionAktiv);
@@ -2925,7 +2925,7 @@ export default function VokabelApp() {
     if (faelligAn) {
       const s = isPaketeQ ? lsGet(SK.sessionAktiv) : null;
       const ziel = nurFaellig ? (quizPaketGroesse && quizPaketGroesse < PAKET_ALLE ? quizPaketGroesse : faelligPool.length)
-        : isPaketeQ ? Math.max(eigeneFQ.length, (s?.faelligZiel ?? eigeneFQ.length + Math.round((s?.gesamt ?? restNeu) * quizFaellig.anteil / 100)) - (s?.faelligIds?.length || 0)) : faelligZielNeu;   // 374: erst unterwegs eingeschaltet – die eigenen fälligen kommen trotzdem dazu
+        : isPaketeQ ? Math.max(eigeneFQ.length, (s?.faelligZiel ?? eigeneFQ.length + Math.round(((s?.gesamt ?? restNeu) + eigeneFQ.length) * quizFaellig.anteil / 100)) - (s?.faelligIds?.length || 0)) : faelligZielNeu;   // 374: erst unterwegs eingeschaltet – die eigenen fälligen kommen trotzdem dazu
       faelligQ = faelligPool.slice(0, Math.min(faelligPool.length, ziel));
     }
     if (faelligQ.length) {

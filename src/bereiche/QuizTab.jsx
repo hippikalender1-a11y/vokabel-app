@@ -132,7 +132,7 @@ export function QuizTab(app) {
           // 267: Fällige kommen hinzu – Ziel bezogen auf die neuen (im laufenden Quiz fest), davon schon abgefragt, noch offen
           // 273: auch ausgeschaltet zeigt der Knopf, wie viele dazukämen
           const eigeneDazu = langStufe === "faellig" ? eigeneFAnz : 0;
-          const fremdeWenn = Math.min(fp.fremde.length, Math.round(anzeigeGesamt * quizFaellig.anteil / 100));   // 313: Anteil nur für die fremden
+          const fremdeWenn = Math.min(fp.fremde.length, Math.round((anzeigeGesamt + eigeneDazu) * quizFaellig.anteil / 100));   // 313: Anteil nur für die fremden; 376: Grundlage samt eigener Fälliger
           const fZiel = !faelligMoeglich ? 0 : langStufe === "faellig" && sessionHatFortschritt && sessionSlotAktiv.faelligZiel != null ? sessionSlotAktiv.faelligZiel   // im laufenden Quiz fest
             : eigeneDazu + (fremdeAn ? fremdeWenn : 0);
           const fGemacht = sessionHatFortschritt ? (sessionSlotAktiv.faelligIds || []).length : 0;

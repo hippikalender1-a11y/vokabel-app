@@ -4389,5 +4389,10 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
        Standard) – sonst nähme der Kopf die Schalter des vorher geladenen Quiz mit. Ordner antippen öffnet weiter.
        Hilfetexte (tt, Info-Seite) angepasst; Tests: hilfen.listeWaehlen und alle, die per Antippen luden, tippen
        danach [data-slot-laden]; punkte190 prüft „antippen wählt aus, Kopf lädt“.
+- 376 UMGESETZT: Langzeitgedächtnis-Anteil bezogen auf alles Eingeschaltete
+  Bisher: Anteil (z. B. 25 %) nur von den „Zu lernen“-Vokabeln (1 Vokabel → 0 aus dem Langzeitgedächtnis, obwohl 22 eigene
+  Fällige an waren). Jetzt zählen eigene Fällige (Schalter Fällige), Gelernte und – wenn an – heute schon geübte mit.
+  Umsetzung: schalterZaehlung (regulaer + eigeneDazu), starteQuiz faelligZielNeu und Paket-Nachzug (voks + eigeneFQ),
+  QuizTab fremdeWenn (anzeigeGesamt + eigeneDazu). Gelernte und Heute steckten schon in der Grundlage.
   Nachtrag 374: Langzeit-Knopf zeigt die Gesamtzahl immer (sobald es überhaupt fremde fällige gibt): „+ 🔁 5 (13 insgesamt)“,
        Klammer kleiner (.langzeit-gesamt), „insgesamt“ entfällt unter 360 px Breite. Gelernte bleiben ohne fällige erreichbar.
