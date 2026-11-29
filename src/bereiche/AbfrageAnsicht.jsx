@@ -459,7 +459,7 @@ export function AbfrageAnsicht(app) {
             <span className="topbar-title">
               {quiz.wiederholungDurchgang ? <span className="wiederholung-marke" {...tt("Diese Vokabeln werden wiederholt, weil sie noch nicht sicher sitzen")}><SymWdh/> Wiederholung </span> : null}
               {quiz.spielZaehler != null ? <span data-spiel-zaehler>{quiz.abfrageZiel?.modus === "blitz" ? "⚡" : "🔥"} {quiz.spielZaehler}</span>
-                : <span>{quiz.index + 1} / {quiz.vokabeln.length}</span>}
+                : <span data-kopf-zaehler style={{whiteSpace:"nowrap"}}>{quiz.index + 1} / {quiz.vokabeln.length}</span>}   {/* 381: „15 / 15“ nie umbrechen */}
               {quiz.spielZaehler == null && renderKopfFortschritt(quiz)}
             </span>
             <span className="quiz-fortschritt" {...tt(akz ? "Eigener Akzent-Score dieser Vokabel" : "Score dieser Vokabel")}>{akz ? "Akzente" : "Score"}: {score > 0 ? "+" : ""}{score}</span>

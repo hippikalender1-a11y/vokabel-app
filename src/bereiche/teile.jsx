@@ -169,6 +169,15 @@ export function renderSessionAuswertung(app, d) {
     ];
     const lernBalken = (
       <div className="st-reihe" data-auswertung-balken>
+        {/* 380: Nie abgefragt als Balken wie in der Statistik (links, abgesetzt) */}
+        <div className="st-spalte" style={{marginRight:14, paddingRight:8, borderRight:"1px dashed var(--rahmen)"}}>
+          <div className="st-balken" data-ausw-balken="nie" data-ausw-nie data-vorher={zv.nie} data-nachher={zn.nie} {...ttFeld(`Nie abgefragt: vorher ${zv.nie}, jetzt ${zn.nie}`)}>
+            {(zn.nie > 0 || zv.nie > 0) && n > 0 && <span className="st-teil ausw-wachsen" style={{bottom:0, height:`${zn.nie / n * 100}%`, "--b0":"0%", "--h0":`${zv.nie / n * 100}%`, background:"var(--nie)"}}/>}
+            {n > 0 && zv.nie > 0 && <span className="st-vorher" style={{bottom:`${zv.nie / n * 100}%`}}/>}
+          </div>
+          <div className="st-name" style={{color:"var(--text2)"}}>Nie abgefragt</div>
+          <div className="st-zahl"><ZaehlZahl von={zv.nie} nach={zn.nie}/></div>
+        </div>
         {BALKEN.map(b => {
           const vorN = b.teile.reduce((x, [, f]) => x + anz(vorher, f), 0), nachN = b.teile.reduce((x, [, f]) => x + anz(nachher, f), 0);
           let unten = 0, unten0 = 0;
@@ -227,7 +236,6 @@ export function renderSessionAuswertung(app, d) {
             {d.mitSession ? "Ganzes Quiz" : "Diese Runde"} · {d.ohneAkzent != null ? `${n} ${n === 1 ? "Wort" : "Wörter"} mit Akzent` : `${n} Vokabel${n !== 1 ? "n" : ""}`}
           </div>
           {lernBalken}
-          {zv.nie + zn.nie > 0 && <div style={{fontSize:"0.72rem", color:"var(--text3)", textAlign:"center", marginTop:6}} data-ausw-nie data-vorher={zv.nie} data-nachher={zn.nie}>nie abgefragt: <ZaehlZahl von={zv.nie} nach={zn.nie}/></div>}
           {langzeitBalken}
         </div>
         {fae.length > 0 && (

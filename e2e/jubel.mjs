@@ -72,7 +72,7 @@ await page.screenshot({ path: "jubel.png" });
 ok(await page.$("[data-zur-auswertung]") && !(await page.$("[data-nochmal]")), "erster Bildschirm: nur „Weiter →“, kein „Nochmal!“");
 await weiterZurAuswertung(); await new Promise(r => setTimeout(r, 1600));   // 355: Zahlen zählen hoch
 const ausw = await page.evaluate(() => ({ titel: document.querySelector(".topbar-title")?.textContent.trim(), text: document.querySelector("[data-session-auswertung]")?.innerText.replace(/\s+/g, " ") || "",
-  balken: [...document.querySelectorAll("[data-ausw-balken]")].map(b => b.dataset.auswBalken).join(",") }));
+  balken: [...document.querySelectorAll('[data-ausw-balken]:not([data-ausw-balken="nie"])')].map(b => b.dataset.auswBalken).join(",") }));
 console.log("     Auswertung:", ausw.text.slice(0, 260));
 ok(ausw.titel === "Quiz-Auswertung" && ausw.balken === "negativ,arbeit,gelernt", "„Weiter →“: Quiz-Auswertung mit den Lernstand-Balken (268)");
 ok(/Ganzes Quiz · 4 Vokabeln/i.test(ausw.text) && /Neu gelernt/.test(ausw.text) && /Lernfortschritt 33 %/.test(ausw.text), "Kennzahlen: ganze Quiz, Lernfortschritt zählt auf 33 % (355)");

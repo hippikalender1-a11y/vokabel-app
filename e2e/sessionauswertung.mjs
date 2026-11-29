@@ -38,7 +38,7 @@ const paket = async (nicht = []) => {
   }
 };
 const auswertung = () => page.evaluate(() => {
-  const b = [...document.querySelectorAll("[data-ausw-balken]")];
+  const b = [...document.querySelectorAll('[data-ausw-balken]:not([data-ausw-balken="nie"])')];
   const nE = document.querySelector("[data-ausw-nie]"), nie = nE ? [null, nE.dataset.vorher, nE.dataset.nachher] : [];   // 355: nur Endwert im Text
   const map = feld => Object.fromEntries([...b.filter(x => +x.dataset[feld] > 0).map(x => [x.dataset.auswBalken, x.dataset[feld]]), ...(nie.length && +nie[feld === "vorher" ? 1 : 2] > 0 ? [["nie", nie[feld === "vorher" ? 1 : 2]]] : [])]);
   return { text: document.querySelector("[data-session-auswertung]")?.innerText.replace(/\s+/g, " ") || "", start: map("vorher"), ende: map("nachher") };

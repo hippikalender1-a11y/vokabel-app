@@ -175,6 +175,14 @@ ok(lz0?.n === "0" && !lz0.klasse && lz0.gesperrt && lz0.text === "🔁 0", `377:
 await page.click("[data-langzeit]"); await sleep(400);
 ok((await langzeit())?.an === lz0?.an, "377: antippen ändert nichts");
 
+// ── 378: „Zu lernen“ bei 0 inaktiv dargestellt (alle übrigen gelernt) ──
+await page.evaluate(() => { const k = "vokabel_liste_liste_1700000000003", l = JSON.parse(localStorage.getItem(k)), jetzt = new Date().toISOString();
+  l.vokabeln.forEach(v => { if (!v.fortschritt) v.fortschritt = { score: 3, letzteAbfrage: jetzt, stufeSeit: jetzt }; }); localStorage.setItem(k, JSON.stringify(l)); });
+await page.reload(); await sleep(900);
+await listeWaehlen(page, "Delta");
+const g0 = await page.evaluate(() => { const k = document.querySelector('[data-schalter="grund"]'); return k ? { an: k.dataset.an, klasse: k.classList.contains("an"), gesperrt: k.hasAttribute("data-gesperrt"), text: k.textContent.trim() } : null; });
+ok(g0?.text === "0" && g0.an === "aus" && !g0.klasse && g0.gesperrt, `378: „Zu lernen“ 0 – inaktiv dargestellt und gesperrt (${JSON.stringify(g0)})`);
+
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");
 process.exit(fehler ? 1 : 0);

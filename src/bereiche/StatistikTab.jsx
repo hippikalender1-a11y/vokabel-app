@@ -195,7 +195,7 @@ export function StatistikTab(app) {
                         titel: { text: "✓ " + NAME.gelernt, farbe: TEXTFARBE.gelernt }, unter: `${gel} · ${pct(gel)} %` })}
                       </div>
                       <div className="st-klammer" {...tt(`Schon abgefragt: ${abgefragt} von ${alleVoks.length}${nieAus ? " – nie abgefragte ausgeblendet, die drei Balken beziehen sich nur auf diese" : ""}`)}>
-                        <span>{abgefragt} abgefragt{nieAus ? " = 100 %" : ""}</span></div>
+                        <span data-st-abgefragt-pct={alleVoks.length ? Math.round(abgefragt / alleVoks.length * 100) : 0}>{abgefragt} abgefragt{nieAus ? " = 100 %" : ` · ${alleVoks.length ? Math.round(abgefragt / alleVoks.length * 100) : 0} %`}</span></div>   {/* 379: Anteil in Prozent */}
                       </div>
                     </div>
                     {langzeit && (<>

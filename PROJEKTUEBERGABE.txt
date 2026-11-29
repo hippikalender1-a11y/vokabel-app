@@ -4397,5 +4397,13 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
 - 377 UMGESETZT: Langzeit-Knopf inaktiv, wenn nichts dazukäme (z. B. 0 zu lernen und keine fälligen in anderen Listen)
   Wie der Fällige-Schalter bei 0: hell (ohne „an“), „🔁 0“ ohne „+“, gesperrt (antippen blinkt nur); die Einstellung
   selbst bleibt erhalten. QuizTab: langzeitGeht = faelligMoeglich && fremdeWenn > 0. Test: punkte363 (377).
+  Hinweis 377: gemeint war eigentlich „Zu lernen“ (→ 378); 377 ist trotzdem veröffentlicht.
+- 378 UMGESETZT: „Zu lernen“ / „Schon geübt“ bei 0 inaktiv dargestellt (hell, data-an aus) – gesperrt war er schon
+  (frei: auswahlAlle > 0). QuizTab-Schalterzeile und schalterRaster (Auswahl-Tafel). Test: punkte363 (378).
+- 379 UMGESETZT: Statistik – Klammer unter den drei Balken mit Prozent: „25 abgefragt · 100 %“ (Anteil an allen Vokabeln;
+  mit ausgeblendeten Nie-abgefragten bleibt „= 100 %“). StatistikTab .st-klammer, data-st-abgefragt-pct. Test: kreis.
+- 380 UMGESETZT: Quiz-Auswertung – „Nie abgefragt“ als Balken links (wie Statistik, gestrichelt abgesetzt), statt der
+  Textzeile „nie abgefragt: n“. teile.jsx (data-ausw-balken="nie", data-ausw-nie). Tests: Selektoren ohne nie angepasst.
+- 381 UMGESETZT: Quiz-Kopf – Zähler „15 / 15“ bricht nicht mehr um (white-space:nowrap, data-kopf-zaehler), auch Diktat.
   Nachtrag 374: Langzeit-Knopf zeigt die Gesamtzahl immer (sobald es überhaupt fremde fällige gibt): „+ 🔁 5 (13 insgesamt)“,
        Klammer kleiner (.langzeit-gesamt), „insgesamt“ entfällt unter 360 px Breite. Gelernte bleiben ohne fällige erreichbar.

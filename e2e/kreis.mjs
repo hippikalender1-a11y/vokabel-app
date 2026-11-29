@@ -65,7 +65,7 @@ const g = await page.evaluate(() => ({ ...Object.fromEntries([...document.queryS
   gesamt: document.querySelector("[data-st-anzahl]")?.textContent }));   // 299: Gesamtzahl steht im Art-Knopf
 ok(g.gesamt === "10" && b.nie.zahl === "1 · 10 %" && b.nie.teile.nie === 10 && g.gelernt === "3" && g.faellig === "1" && !(await page.$(".st-kacheln")) && !(await page.$('input[type="checkbox"][data-nie-aus]')),
   `286: Lernstand · 10 Vokabeln, Nie-Balken 1, Langzeit 3 gelernte · 🔁 1 fällig, keine Kacheln/Schalter mehr (${JSON.stringify(g)}, ${b.nie.zahl})`);
-ok(await page.evaluate(() => document.querySelector("[data-st-abgefragt]")?.dataset.stAbgefragt === "9" && __txt(document.querySelector(".st-klammer")).trim() === "9 abgefragt"), "286: Klammer „9 abgefragt“ unter den drei Balken");
+ok(await page.evaluate(() => document.querySelector("[data-st-abgefragt]")?.dataset.stAbgefragt === "9" && __txt(document.querySelector(".st-klammer")).trim() === "9 abgefragt · 90 %"), "286/379: Klammer „9 abgefragt · 90 %“ unter den drei Balken");
 await page.screenshot({ path: "balken.png" });
 
 // Nie abgefragte ausblenden → 100 % = 9 abgefragte; Kopf zählt weiter alle 10

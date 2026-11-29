@@ -328,7 +328,7 @@ export function QuizTab(app) {
                       const keineF = eigeneFAnz === 0, langSt = langStufe === "faellig" && keineF ? "aus" : langStufe;   // 374
                       const kn = [
                         { k: "grund", label: quizGrund === "abgefragt" ? "Schon geübt" : "Zu lernen", stufe: quizGrund === true ? "alle" : quizGrund || "aus",
-                          n: quizGrund === "abgefragt" ? auswahlAbg : auswahlAlle, an: quizGrund !== false, frei: auswahlAlle > 0,
+                          n: quizGrund === "abgefragt" ? auswahlAbg : auswahlAlle, an: quizGrund !== false && (quizGrund === "abgefragt" ? auswahlAbg : auswahlAlle) > 0, frei: auswahlAlle > 0,   // 378: bei 0 inaktiv dargestellt
                           weiter: () => setQuizGrund(g => g === true ? "abgefragt" : g === "abgefragt" ? false : true),
                           text: quizGrund === "abgefragt" ? "Schon geübt: zu lernende, die schon einmal abgefragt wurden" : "Zu lernen: alle noch nicht gelernten Vokabeln",
                           naechste: quizGrund === true ? "nur schon geübte" : quizGrund === "abgefragt" ? "aus" : "alle zu lernenden" },

@@ -105,7 +105,7 @@ const paket = await page.evaluate(() => ({ zahlen: document.querySelector("[data
   kreis: !!document.querySelector("svg[data-ergebniskreis]") }));
 ok(paket.zahlen === "14|0" && paket.faellig === "5" && !paket.kreis, `268: Paket-Ergebnis knapp: ✓ 14 · ✗ 0, davon 🔁 5 Fällige (${JSON.stringify(paket)})`);
 await page.evaluate(() => document.querySelector("[data-zur-auswertung]")?.click()); await sleep(600);
-const ausw = await page.evaluate(() => ({ balken: [...document.querySelectorAll("[data-ausw-balken]")].map(b => `${b.dataset.auswBalken}:${b.dataset.vorher}→${b.dataset.nachher}`).join(","),
+const ausw = await page.evaluate(() => ({ balken: [...document.querySelectorAll('[data-ausw-balken]:not([data-ausw-balken="nie"])')].map(b => `${b.dataset.auswBalken}:${b.dataset.vorher}→${b.dataset.nachher}`).join(","),
   lang: document.querySelector("[data-ausw-langzeit]")?.dataset.auswLangzeit, weiter: document.querySelector('[data-ausw-faellig="weiter"] b')?.textContent,
   zusatz: document.querySelector("[data-zusatzdaten]")?.innerText.replace(/\s+/g, " ") }));
 ok(ausw.balken === "negativ:1→0,arbeit:0→9,gelernt:0→0" && ausw.lang === "5" && ausw.weiter === "5",

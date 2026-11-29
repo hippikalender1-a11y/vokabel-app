@@ -113,7 +113,7 @@ export function schalterRaster(app, art, ids) {
   const keineF = z.eigeneF === 0, st = z.stufe === "faellig" && keineF ? "aus" : z.stufe;   // 374: ohne fällige wie „Heute“ – Stufe „Fällige“ übersprungen
   return [
     { schalter: "grund", titel: quizGrund === "abgefragt" ? "Schon geübt" : "Zu lernen", stufe: quizGrund === true ? "alle" : quizGrund || "aus",
-      n: quizGrund === "abgefragt" ? z.auswahlAbgefragt : z.auswahlAlle, an: quizGrund !== false, aus: z.auswahlAlle === 0,
+      n: quizGrund === "abgefragt" ? z.auswahlAbgefragt : z.auswahlAlle, an: quizGrund !== false && (quizGrund === "abgefragt" ? z.auswahlAbgefragt : z.auswahlAlle) > 0, aus: z.auswahlAlle === 0,   // 378: bei 0 inaktiv dargestellt
       fn: () => setQuizGrund(g => g === true ? "abgefragt" : g === "abgefragt" ? false : true),
       naechste: quizGrund === true ? "nur schon geübte" : quizGrund === "abgefragt" ? "aus" : "alle zu lernenden" },
     { schalter: "faellig", titel: st === "gelernt" ? "Gelernte" : "Fällige", stufe: st, zeichen: st === "gelernt" ? "✓ " : "🔁 ", plus: true,   // 333: aus = die fälligen
