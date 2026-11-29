@@ -4394,5 +4394,8 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   Fällige an waren). Jetzt zählen eigene Fällige (Schalter Fällige), Gelernte und – wenn an – heute schon geübte mit.
   Umsetzung: schalterZaehlung (regulaer + eigeneDazu), starteQuiz faelligZielNeu und Paket-Nachzug (voks + eigeneFQ),
   QuizTab fremdeWenn (anzeigeGesamt + eigeneDazu). Gelernte und Heute steckten schon in der Grundlage.
+- 377 UMGESETZT: Langzeit-Knopf inaktiv, wenn nichts dazukäme (z. B. 0 zu lernen und keine fälligen in anderen Listen)
+  Wie der Fällige-Schalter bei 0: hell (ohne „an“), „🔁 0“ ohne „+“, gesperrt (antippen blinkt nur); die Einstellung
+  selbst bleibt erhalten. QuizTab: langzeitGeht = faelligMoeglich && fremdeWenn > 0. Test: punkte363 (377).
   Nachtrag 374: Langzeit-Knopf zeigt die Gesamtzahl immer (sobald es überhaupt fremde fällige gibt): „+ 🔁 5 (13 insgesamt)“,
        Klammer kleiner (.langzeit-gesamt), „insgesamt“ entfällt unter 360 px Breite. Gelernte bleiben ohne fällige erreichbar.

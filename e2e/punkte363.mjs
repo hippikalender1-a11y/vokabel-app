@@ -164,6 +164,17 @@ await page.click("[data-langzeit]"); await sleep(400);
 lz = await langzeit(); m = /🔁 (\d+) \((\d+) insgesamt\)$/.exec(lz?.text || "");
 ok(lz?.an === "aus" && !lz.text.startsWith("+") && m && m[1] === anDazu && m[2] === lz.n, `374: Langzeit aus – zeigt, was beim Einschalten dazukäme, in Klammern alle (${JSON.stringify(lz)})`);
 
+// ── 377: kämen aus dem Langzeitgedächtnis keine dazu (keine fälligen in anderen Listen), ist der Knopf inaktiv ──
+for (let i = 0; i < 2 && (await langzeit())?.an !== "an"; i++) { await page.click("[data-langzeit]"); await sleep(400); }   // eingeschaltet lassen
+await page.evaluate(() => { const k = "vokabel_liste_liste_1700000000002", l = JSON.parse(localStorage.getItem(k));
+  l.vokabeln.forEach(v => { if (v.fortschritt?.score === 3) delete v.fortschritt; }); localStorage.setItem(k, JSON.stringify(l)); });
+await page.reload(); await sleep(900);
+await listeWaehlen(page, "Delta");
+const lz0 = await page.evaluate(() => { const k = document.querySelector("[data-langzeit]"); return k ? { an: k.dataset.langzeit, klasse: k.classList.contains("an"), gesperrt: k.hasAttribute("data-gesperrt"), n: k.dataset.langzeitN, text: __txt(k).replace(/\s+/g, " ").trim() } : null; });
+ok(lz0?.n === "0" && !lz0.klasse && lz0.gesperrt && lz0.text === "🔁 0", `377: keine fälligen anderswo – Langzeit inaktiv „🔁 0“ (${JSON.stringify(lz0)})`);
+await page.click("[data-langzeit]"); await sleep(400);
+ok((await langzeit())?.an === lz0?.an, "377: antippen ändert nichts");
+
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");
 process.exit(fehler ? 1 : 0);

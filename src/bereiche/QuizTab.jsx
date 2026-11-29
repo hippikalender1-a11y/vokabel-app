@@ -142,11 +142,12 @@ export function QuizTab(app) {
           // 283: gesperrt statt disabled – Antippen lässt den Knopf nur kurz aufleuchten
           const gesperrtAttr = g => g ? { "aria-disabled": true, "data-gesperrt": "" } : {};
           // 313: Langzeitgedächtnis – fällige außerhalb der Auswahl (andere Listen derselben Sprache, übrige der Liste) dazu; lang: Anteil
+          const langzeitGeht = faelligMoeglich && fremdeWenn > 0;   // 377: kämen keine dazu, inaktiv dargestellt (wie Fällige bei 0)
           const langzeitKnopf = (
             <div className="quiz-zeile-zelle"><span className="quiz-zeile-label">{quizFaellig.anteil} % Langzeitgedächtnis</span>
-            <button className={`quiz-zeile-knopf${fremdeAn && faelligMoeglich ? " an" : ""}`} data-langzeit={fremdeAn ? "an" : "aus"} data-faellig-modus={quizFaellig.modus} data-faellig-anteil-quiz={quizFaellig.anteil}
-              data-langzeit-n={fp.fremde.length} {...gesperrtAttr(!faelligMoeglich)}
-              onClick={e => { if (!faelligMoeglich) { blinke(e.currentTarget); return; } schliesseQuizBereiche(null); setQuizFaellig(f => ({ ...f, modus: f.modus === "sprache" ? "quiz" : "sprache" })); setStartLeerHinweis(false); }}
+            <button className={`quiz-zeile-knopf${fremdeAn && langzeitGeht ? " an" : ""}`} data-langzeit={fremdeAn ? "an" : "aus"} data-faellig-modus={quizFaellig.modus} data-faellig-anteil-quiz={quizFaellig.anteil}
+              data-langzeit-n={fp.fremde.length} {...gesperrtAttr(!langzeitGeht)}
+              onClick={e => { if (!langzeitGeht) { blinke(e.currentTarget); return; } schliesseQuizBereiche(null); setQuizFaellig(f => ({ ...f, modus: f.modus === "sprache" ? "quiz" : "sprache" })); setStartLeerHinweis(false); }}
               {...tt(`Langzeitgedächtnis: fällige Vokabeln außerhalb der Auswahl (andere Listen ${sprachKurz || "der Sprache"}) – ${fremdeAn ? `${quizFaellig.anteil} % zusätzlich zu den übrigen, jetzt ${fp.fremde.length} fällig; antippen schaltet aus` : `aus – ${fremdeWenn} kämen dazu (${fp.fremde.length} fällig); antippen schaltet ein`}; lang drücken: Anteil`,
                 null, { langText: "🔁 Langzeitgedächtnis",
                   zusatz: () => { const akt = new Set(quizTabListen.map(spracheVonListe)), z = faelligJeSprache();
@@ -155,7 +156,7 @@ export function QuizTab(app) {
                   regler: () => ({ label: "Anteil (zusätzlich zu den übrigen)", min: 5, max: 100, step: 5, wert: quizFaellig.anteil, format: v => `${v} %`,
                     aendern: v => setQuizFaellig(f => ({ ...f, anteil: v, modus: "sprache" })) }) })}>
               {/* 374: an wie aus „🔁 dazu (insgesamt)“ – dazu = Anteil der fremden, in Klammern alle verfügbaren */}
-              {faelligMoeglich ? <>{fremdeAn && "+ "}<SymWdh/> {fremdeWenn}{fp.fremde.length > 0 && <span className="langzeit-gesamt" data-langzeit-gesamt={fp.fremde.length}> ({fp.fremde.length}<span className="langzeit-wort"> insgesamt</span>)</span>}</> : <><SymWdh/> 0</>}
+              {faelligMoeglich ? <>{fremdeAn && langzeitGeht && "+ "}<SymWdh/> {fremdeWenn}{fp.fremde.length > 0 && <span className="langzeit-gesamt" data-langzeit-gesamt={fp.fremde.length}> ({fp.fremde.length}<span className="langzeit-wort"> insgesamt</span>)</span>}</> : <><SymWdh/> 0</>}
             </button></div>
           );
           // 311: Anzahl je Runde – lang auf den Start-Knopf (Raster in der Tafel)
