@@ -51,7 +51,7 @@ const stand = () => page.evaluate(() => ({ knopf: __txt(document.querySelector("
 
 // ── Standard: die 2 fälligen von Unit 1 ganz; außerhalb (Unit 2: 3; fr nicht) 25 % von 9 (8 neue + die negative) = 2 ──
 let s = await stand();
-ok(s.an === "an" && s.modus === "sprache" && s.knopf === "+ 🔁 2" && s.eigene === "faellig:+ 🔁 2" && /^0\/9 Vokabeln \+ 🔁 0\/4$/.test(s.titel), `Standard: eigene 2 + Langzeit 2 (${JSON.stringify(s)})`);
+ok(s.an === "an" && s.modus === "sprache" && s.knopf === "+ 🔁 2 (3 insgesamt)" && s.eigene === "faellig:+ 🔁 2" && /^0\/9 Vokabeln \+ 🔁 0\/4$/.test(s.titel), `Standard: eigene 2 + Langzeit 2 von 3 (374: Klammer = alle verfügbaren) (${JSON.stringify(s)})`);
 
 // ── lang drücken (Langzeitgedächtnis): nur der Anteil (Herkunft fest) + Info je Sprache ──
 const lang = async () => { await page.evaluate(() => { const el = document.querySelector("[data-langzeit]"); const r = el.getBoundingClientRect();
@@ -64,11 +64,11 @@ ok(/en:5:800/.test(jeSprache) && /fr:2:$/.test(jeSprache), `272: Info „Jetzt f
 await page.evaluate(() => { const i = document.querySelector("[data-info-regler] input"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, "100"); i.dispatchEvent(new Event("input", { bubbles: true })); }); await sleep(300);
 await page.mouse.click(5, 400); await sleep(300);
 s = await stand();
-ok(s.knopf === "+ 🔁 3" && /\+ 🔁 0\/5$/.test(s.titel), `Anteil 100 %: alle 3 außerhalb, zusammen 🔁 5 (${JSON.stringify(s)})`);
+ok(s.knopf === "+ 🔁 3 (3 insgesamt)" && /\+ 🔁 0\/5$/.test(s.titel), `Anteil 100 %: alle 3 außerhalb, zusammen 🔁 5 (${JSON.stringify(s)})`);
 // Langzeit antippen: aus – nur noch die eigenen
 await page.evaluate(() => document.querySelector("[data-langzeit]").click()); await sleep(200);
 s = await stand();
-ok(s.an === "aus" && s.modus === "quiz" && s.knopf === "🔁 3" && /\+ 🔁 0\/2$/.test(s.titel), `Langzeit aus: nur die 2 eigenen, Knopf zeigt „🔁 3“ (${JSON.stringify(s)})`);
+ok(s.an === "aus" && s.modus === "quiz" && s.knopf === "🔁 3 (3 insgesamt)" && /\+ 🔁 0\/2$/.test(s.titel), `Langzeit aus: nur die 2 eigenen, Knopf zeigt „🔁 3“ (${JSON.stringify(s)})`);
 ok(await page.evaluate(() => { const b = document.querySelector("[data-langzeit]"), c = getComputedStyle(b); return c.backgroundColor !== c.color && !b.classList.contains("an"); }), "273: ausgeschaltet invertiert (Klasse ohne „an“)");
 await page.evaluate(() => document.querySelector("[data-langzeit]").click()); await sleep(200);
 // Fällige-Knopf der Filterzeile: Fällige → Gelernte → aus → Fällige (Kreislauf)
@@ -76,7 +76,7 @@ const fk = async () => { await page.evaluate(() => document.querySelector('[data
 s = await fk();
 ok(s.eigene === "gelernt:+ ✓ 2" && /^0\/11 Vokabeln \+ 🔁 0\/3$/.test(s.titel), `310: „Gelernte“ – alle gelernten (2) bei den übrigen (${JSON.stringify(s)})`);
 s = await fk();
-ok(s.eigene === "aus:🔁 2 (5)" && /^0\/9 Vokabeln \+ 🔁 0\/3$/.test(s.titel), `310/374: aus – keine eigenen, Knopf „dazu (alle fälligen der Sprache)“ (${JSON.stringify(s)})`);
+ok(s.eigene === "aus:🔁 2" && /^0\/9 Vokabeln \+ 🔁 0\/3$/.test(s.titel), `310: aus – keine eigenen (${JSON.stringify(s)})`);
 s = await fk();
 ok(s.eigene === "faellig:+ 🔁 2", `310: Kreislauf – wieder „Fällige“ (${JSON.stringify(s)})`);
 

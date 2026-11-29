@@ -40,8 +40,8 @@ await page.evaluate(() => {
     vokabeln: Array.from({ length: n }, (_, i) => ({ id: i + 1, E1: { wert: `w${i}`, falsch: [] }, D1: { wert: `W${i}`, falsch: [] },
       ...(i < heute ? { fortschritt: { score: 1, letzteAbfrage: Date.now() } } : faellig.includes(i) ? { fortschritt: { score: 3, letzteAbfrage: alt, stufeSeit: alt } } : {}) })) })); return { id, name, sprache: "en" }; };
   const b = liste("liste_1700000000001", "Beta", 12);
-  const g = liste("liste_1700000000002", "Gross", 1100, 3, [10, 11, 12]);   // 3 von 1100 heute = 0,27 %; 3 fällige
-  const d = liste("liste_1700000000003", "Delta", 8, 0, [0, 1]);   // 374: 2 eigene fällige, mit Gross 5 in der Sprache
+  const g = liste("liste_1700000000002", "Gross", 1100, 3, Array.from({ length: 14 }, (_, i) => 10 + i));   // 3 von 1100 heute = 0,27 %; 14 fällige
+  const d = liste("liste_1700000000003", "Delta", 20, 0, [0, 1]);   // 374: 2 eigene fällige; Langzeit: die fälligen aus Gross
   localStorage.setItem("vokabel_listen_index", JSON.stringify([{ ...b, platz:{z:0,s:0} }, { ...g, platz:{z:1,s:0} }, { ...d, platz:{z:2,s:0} }]));
   const k = ids => ({ listenIds: ids, vokabelAuswahl: [], bereichTyp:"alle", quizBereichTyp:"alle", quizAusgewaehlt:["D1","E1"], quizFrageTyp:"D1", quizAntwortTypenGeordnet:["E1"],
     quizInfoTypenSession:[], quizSpalteModus:{E1:"karte"}, quizZeigeInfo:{}, quizModus:"sequenziell", quizReihenfolge:"listennr" });
@@ -143,18 +143,26 @@ ok(info.an && info.bg === info.orange && !info.knopf, `371: ⓘ im Info-Modus in
 await page.click(".info-schalter"); await sleep(300);
 ok(!(await page.evaluate(() => document.body.classList.contains("info-modus"))), "371: ⓘ oben beendet den Info-Modus");
 
-// ── 374: Fällige aus – „kommt dazu (insgesamt)“ ──
+// ── 374: Fällige-Schalter ohne fällige wie „Heute“; Langzeit-Knopf „🔁 dazu (alle verfügbaren)“ ──
 await tab("Quiz");
-await listeWaehlen(page, "Delta");
-for (let i = 0; i < 3 && await page.evaluate(() => document.querySelector('[data-schalter="faellig"]')?.dataset.an === "an"); i++) { await page.click('[data-schalter="faellig"]'); await sleep(400); }
-const fk = await page.evaluate(() => { const k = document.querySelector('[data-schalter="faellig"]'); return k ? { an: k.dataset.an, text: __txt(k).replace(/\s+/g, " ").trim() } : null; });
-// der Paket-Test oben mischt fällige anderer Listen der Sprache mit ein – erwartet: 2 eigene + die noch fälligen aus „Gross“
-const nochGross = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_liste_liste_1700000000002")).vokabeln
-  .filter(v => v.fortschritt?.score === 3 && Date.now() - Date.parse(v.fortschritt.stufeSeit) > 3 * 86400000).length);
-ok(fk?.an === "aus" && nochGross > 0 && fk.text.endsWith(`2 (${2 + nochGross})`), `374: aus – 2 kommen dazu, in Klammern alle fälligen der Sprache (${2 + nochGross}) (${JSON.stringify(fk)})`);
+const schalterF = () => page.evaluate(() => { const k = document.querySelector('[data-schalter="faellig"]'); return k ? { an: k.dataset.an, gesperrt: k.hasAttribute("data-gesperrt"), text: __txt(k).replace(/\s+/g, " ").trim() } : null; });
+const langzeit = () => page.evaluate(() => { const k = document.querySelector("[data-langzeit]"); return k ? { an: k.dataset.langzeit, n: k.dataset.langzeitN, text: __txt(k).replace(/\s+/g, " ").trim() } : null; });
+await listeWaehlen(page, "Beta");   // keine eigenen fälligen, nichts gelernt
+const fb = await schalterF();
+ok(fb?.an === "aus" && fb.gesperrt && /0$/.test(fb.text) && !fb.text.startsWith("+"), `374: ohne fällige – Schalter aus und gesperrt wie „Heute“ (${JSON.stringify(fb)})`);
 await page.click('[data-schalter="faellig"]'); await sleep(400);
-const fk2 = await page.evaluate(() => __txt(document.querySelector('[data-schalter="faellig"]')).replace(/\s+/g, " ").trim());
-ok(/^\+ .*2$/.test(fk2), `374: an – „+ 🔁 2“ ohne Klammer (${fk2})`);
+ok((await schalterF())?.an === "aus", "374: antippen schaltet ihn nicht ein");
+await listeWaehlen(page, "Delta");
+const fd = await schalterF();
+ok(/2$/.test(fd?.text || "") && !/\(/.test(fd.text), `374: Fällige-Schalter mit 2 eigenen, ohne Klammer (${JSON.stringify(fd)})`);
+for (let i = 0; i < 2 && (await langzeit())?.an !== "an"; i++) { await page.click("[data-langzeit]"); await sleep(400); }
+let lz = await langzeit(), m = /🔁 (\d+) \((\d+) insgesamt\)$/.exec(lz?.text || "");
+ok(lz?.an === "an" && lz.text.startsWith("+") && m && m[2] === lz.n && Number(m[1]) < Number(m[2]), `374: Langzeit an – „+ 🔁 dazu (alle verfügbaren)“ (${JSON.stringify(lz)})`);
+const anDazu = m?.[1];
+if (process.env.BILD) { await page.evaluate(() => document.querySelector("[data-langzeit]").scrollIntoView({ block: "center" })); await sleep(200); await page.screenshot({ path: `${process.env.BILD}/b374.png` }); }
+await page.click("[data-langzeit]"); await sleep(400);
+lz = await langzeit(); m = /🔁 (\d+) \((\d+) insgesamt\)$/.exec(lz?.text || "");
+ok(lz?.an === "aus" && !lz.text.startsWith("+") && m && m[1] === anDazu && m[2] === lz.n, `374: Langzeit aus – zeigt, was beim Einschalten dazukäme, in Klammern alle (${JSON.stringify(lz)})`);
 
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

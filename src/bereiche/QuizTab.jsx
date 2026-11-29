@@ -147,14 +147,15 @@ export function QuizTab(app) {
             <button className={`quiz-zeile-knopf${fremdeAn && faelligMoeglich ? " an" : ""}`} data-langzeit={fremdeAn ? "an" : "aus"} data-faellig-modus={quizFaellig.modus} data-faellig-anteil-quiz={quizFaellig.anteil}
               data-langzeit-n={fp.fremde.length} {...gesperrtAttr(!faelligMoeglich)}
               onClick={e => { if (!faelligMoeglich) { blinke(e.currentTarget); return; } schliesseQuizBereiche(null); setQuizFaellig(f => ({ ...f, modus: f.modus === "sprache" ? "quiz" : "sprache" })); setStartLeerHinweis(false); }}
-              {...tt(`Langzeitgedächtnis: fällige Vokabeln außerhalb der Auswahl (andere Listen ${sprachKurz || "der Sprache"}) – ${fremdeAn ? `${quizFaellig.anteil} % zusätzlich zu den übrigen, jetzt ${fp.fremde.length} fällig; antippen schaltet aus` : `aus – ${fp.fremde.length} wären fällig; antippen schaltet ein`}; lang drücken: Anteil`,
+              {...tt(`Langzeitgedächtnis: fällige Vokabeln außerhalb der Auswahl (andere Listen ${sprachKurz || "der Sprache"}) – ${fremdeAn ? `${quizFaellig.anteil} % zusätzlich zu den übrigen, jetzt ${fp.fremde.length} fällig; antippen schaltet aus` : `aus – ${fremdeWenn} kämen dazu (${fp.fremde.length} fällig); antippen schaltet ein`}; lang drücken: Anteil`,
                 null, { langText: "🔁 Langzeitgedächtnis",
                   zusatz: () => { const akt = new Set(quizTabListen.map(spracheVonListe)), z = faelligJeSprache();
                     return z.length ? <div data-faellig-sprachen>Jetzt fällig: {z.map((x, i) => <Fragment key={x.code}>{i ? " · " : ""}<span data-faellig-sprache={x.code} data-n={x.n}
                       style={akt.has(x.code) ? { fontWeight: 800, textDecoration: "underline" } : { opacity: 0.85 }}>{x.kurz} {x.n}</span></Fragment>)}</div> : null; },
                   regler: () => ({ label: "Anteil (zusätzlich zu den übrigen)", min: 5, max: 100, step: 5, wert: quizFaellig.anteil, format: v => `${v} %`,
                     aendern: v => setQuizFaellig(f => ({ ...f, anteil: v, modus: "sprache" })) }) })}>
-              {fremdeAn && faelligMoeglich ? <>+ <SymWdh/> {fremdeWenn}</> : <><SymWdh/> {faelligMoeglich ? fp.fremde.length : 0}</>}
+              {/* 374: an wie aus „🔁 dazu (insgesamt)“ – dazu = Anteil der fremden, in Klammern alle verfügbaren */}
+              {faelligMoeglich ? <>{fremdeAn && "+ "}<SymWdh/> {fremdeWenn}{fp.fremde.length > 0 && <span className="langzeit-gesamt" data-langzeit-gesamt={fp.fremde.length}> ({fp.fremde.length}<span className="langzeit-wort"> insgesamt</span>)</span>}</> : <><SymWdh/> 0</>}
             </button></div>
           );
           // 311: Anzahl je Runde – lang auf den Start-Knopf (Raster in der Tafel)
@@ -323,20 +324,22 @@ export function QuizTab(app) {
                     {(() => {
                       // 310: Stufen-Knöpfe – antippen schaltet weiter (Kreislauf)
                       const auswahlAlle = gruppenAnz.nie + gruppenAnz.abgefragt + gruppenAnz.negativ, auswahlAbg = gruppenAnz.abgefragt + gruppenAnz.negativ;
+                      const keineF = eigeneFAnz === 0, langSt = langStufe === "faellig" && keineF ? "aus" : langStufe;   // 374
                       const kn = [
                         { k: "grund", label: quizGrund === "abgefragt" ? "Schon geübt" : "Zu lernen", stufe: quizGrund === true ? "alle" : quizGrund || "aus",
                           n: quizGrund === "abgefragt" ? auswahlAbg : auswahlAlle, an: quizGrund !== false, frei: auswahlAlle > 0,
                           weiter: () => setQuizGrund(g => g === true ? "abgefragt" : g === "abgefragt" ? false : true),
                           text: quizGrund === "abgefragt" ? "Schon geübt: zu lernende, die schon einmal abgefragt wurden" : "Zu lernen: alle noch nicht gelernten Vokabeln",
                           naechste: quizGrund === true ? "nur schon geübte" : quizGrund === "abgefragt" ? "aus" : "alle zu lernenden" },
-                        { k: "faellig", label: langStufe === "gelernt" ? "Gelernte" : "Fällige", stufe: langStufe, zeichen: langStufe === "gelernt" ? "✓" : <SymWdh/>, plus: true,   // 333: aus = die fälligen
-                          n: langStufe === "gelernt" ? gruppenAnz.gelernt + eigeneFAnz : eigeneFAnz, an: langStufe !== "aus", frei: schwelle > 0 && gruppenAnz.gelernt + eigeneFAnz > 0,
-                          zusatz: langStufe === "aus" && fp.fremde.length ? ` (${eigeneFAnz + fp.fremde.length})` : "",   // 374: aus – kommt dazu (insgesamt fällig in dieser Sprache)
-                          weiter: () => { if (langStufe === "faellig") { setQuizFaellig(f => ({ ...f, an: false })); setQuizGelerntEinschliessen(true); }
-                            else if (langStufe === "gelernt") { setQuizFaellig(f => ({ ...f, an: false })); setQuizGelerntEinschliessen(false); }
+                        { k: "faellig", label: langSt === "gelernt" ? "Gelernte" : "Fällige", stufe: langSt, zeichen: langSt === "gelernt" ? "✓" : <SymWdh/>, plus: true,   // 333: aus = die fälligen
+                          n: langSt === "gelernt" ? gruppenAnz.gelernt + eigeneFAnz : eigeneFAnz, an: langSt !== "aus", frei: schwelle > 0 && (keineF ? gruppenAnz.gelernt > 0 : gruppenAnz.gelernt + eigeneFAnz > 0),
+                          // 374: ohne fällige wie „Heute“ – 0, aus; die Stufe „Fällige“ wird übersprungen (aus → Gelernte, falls es welche gibt)
+                          weiter: () => { if (langSt === "faellig") { setQuizFaellig(f => ({ ...f, an: false })); setQuizGelerntEinschliessen(true); }
+                            else if (langSt === "gelernt") { setQuizFaellig(f => ({ ...f, an: false })); setQuizGelerntEinschliessen(false); }
+                            else if (keineF) { setQuizFaellig(f => ({ ...f, an: false })); setQuizGelerntEinschliessen(true); }
                             else { setQuizFaellig(f => ({ ...f, an: true })); setQuizGelerntEinschliessen(false); } },
                           text: langStufe === "gelernt" ? "Alle gelernten der Auswahl" : "Gelernte der Auswahl, die jetzt zur Prüfung fällig sind",
-                          naechste: langStufe === "faellig" ? "alle gelernten" : langStufe === "gelernt" ? "aus" : "die fälligen" },
+                          naechste: langSt === "faellig" ? "alle gelernten" : langSt === "gelernt" ? "aus" : keineF ? "alle gelernten" : "die fälligen" },
                         { k: "heute", label: "Heute", stufe: quizHeuteEinschliessen ? "an" : "aus", n: gruppenAnz.heute, an: quizHeuteEinschliessen, frei: heuteSperre && gruppenAnz.heute > 0, plus: true,
                           weiter: () => setQuizHeuteEinschliessen(v => !v), text: "Heute schon abgefragte Vokabeln – sonst kommen sie erst morgen wieder",
                           naechste: quizHeuteEinschliessen ? "aus" : "ein" },
@@ -346,8 +349,8 @@ export function QuizTab(app) {
                         <button className={`quiz-zeile-knopf${x.an ? " an" : ""}`} data-schalter={x.k} data-an={x.an ? "an" : "aus"} data-filter-stufe={x.stufe} {...gesperrtAttr(!x.frei)}
                           {...(x.k === "heute" ? { "data-heute": x.an ? "an" : "aus" } : x.k === "faellig" ? { "data-gelernte": x.stufe === "gelernt" ? "an" : "aus" } : {})}
                           onClick={e => { if (!x.frei) { blinke(e.currentTarget); return; } schliesseQuizBereiche(null); x.weiter(); setStartLeerHinweis(false); }}
-                          {...tt(`${x.text}: ${x.n}${x.zusatz ? ` – kommen beim Einschalten dazu; in Klammern: alle fälligen dieser Sprache` : ""} – ${x.an ? "werden abgefragt" : "ausgeschaltet"}; antippen: ${x.naechste}`)}>
-                          {x.plus && x.an && "+ "}{x.zeichen && <>{x.zeichen} </>}{x.n}{x.zusatz && <span data-faellig-gesamt>{x.zusatz}</span>}
+                          {...tt(`${x.text}: ${x.n} – ${x.an ? "werden abgefragt" : "ausgeschaltet"}; antippen: ${x.naechste}`)}>
+                          {x.plus && x.an && "+ "}{x.zeichen && <>{x.zeichen} </>}{x.n}
                         </button></div>
                       ));
                     })()}

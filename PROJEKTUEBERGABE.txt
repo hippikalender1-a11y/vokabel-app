@@ -4363,3 +4363,24 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
        Sprache(n), nur wenn es außerhalb weitere gibt; an und „Gelernte“ unverändert. Korrektur in starteQuiz: im laufenden
        Paket-Quiz erst eingeschaltete Fällige kommen jetzt dazu (ziel mindestens eigeneFQ.length; vorher blieb faelligZiel
        vom Start = 0). Test: punkte363 (Liste „Delta“).
+- 374 KORRIGIERT (Missverständnis): „dazu (insgesamt)“ gehört an den Knopf „Langzeitgedächtnis“, nicht an den Fällige-Schalter.
+  Langzeit-Knopf (QuizTab.jsx langzeitKnopf): an „+ 🔁 dazu (alle)“, aus „🔁 dazu (alle)“ – dazu = fremdeWenn (Anteil),
+  Klammer = fp.fremde.length, nur wenn größer. Fällige-Schalter (QuizTab-Schalterzeile und kacheln.jsx schalterRaster):
+  Klammer wieder entfernt; ohne eigene fällige wie „Heute“: „🔁 0“, aus – die Stufe „Fällige“ wird übersprungen
+  (antippen → Gelernte, falls es welche gibt; sonst gesperrt). Die Korrektur „im laufenden Paket-Quiz eingeschaltete
+  Fällige kommen dazu“ bleibt. Tests: punkte363 (Beta ohne fällige, Delta + Gross mit 14 fälligen), punkte267.
+- 375 GESAMMELT: Quiz-/Listenauswahl – kein Einzel-Antippen mehr, ein Tipp führt direkt in die Mehrfachauswahl
+  Bisher: Kachel antippen = (einzeln) auswählen/laden; Mehrfachauswahl erst über Halten. Künftig gibt es nur noch die
+  Mehrfachauswahl, mit dem Verhalten, das sie heute zeigt:
+  - antippen: nur dieses Element ist ausgewählt (die übrige Auswahl fällt weg);
+  - antippen und ziehen: alle Elemente, über die der Finger fährt, werden ausgewählt (Einsammeln wie heute);
+  - lang drücken: ein weiteres Element hinzufügen bzw. wieder herausnehmen.
+  Übernehmen wie bisher über den Namens-Knopf im Kopf – in der Auswahl orange hervorgehoben (Bestätigen-Farbe):
+  eines → laden, mehrere → Multiquiz bzw. mehrere Listen.
+  Klarstellung des Nutzers: keine neuen Gesten – die Bedienung bleibt genau so, wie sie im Mehrfachauswahl-Modus heute ist
+  (Scrollen, Einsammeln, Halten/Verschieben, Menü, Ordner wie dort). Einzige Änderung: Ein einfacher Tipp außerhalb des
+  Modus lädt nicht mehr direkt, sondern startet sofort die Mehrfachauswahl mit diesem Element.
+  Stellen: kacheln.jsx (onClick der Kacheln außerhalb von multiAuswahl / listenWahl), koepfe.jsx (Kopf übernimmt),
+  Tests, die per Antippen laden (viele – prüfen).
+  Nachtrag 374: Langzeit-Knopf zeigt die Gesamtzahl immer (sobald es überhaupt fremde fällige gibt): „+ 🔁 5 (13 insgesamt)“,
+       Klammer kleiner (.langzeit-gesamt), „insgesamt“ entfällt unter 360 px Breite. Gelernte bleiben ohne fällige erreichbar.

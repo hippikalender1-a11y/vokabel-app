@@ -110,20 +110,19 @@ export function schalterRaster(app, art, ids) {
   if (!ids.length) return null;
   const z = schalterZaehlung(ids, art);
   // 310: Stufen-Knöpfe (antippen schaltet weiter, Kreislauf): Auswahl → Bereits abgefragte → aus; Fällige → Gelernte → aus; Heute
-  const st = z.stufe;
+  const keineF = z.eigeneF === 0, st = z.stufe === "faellig" && keineF ? "aus" : z.stufe;   // 374: ohne fällige wie „Heute“ – Stufe „Fällige“ übersprungen
   return [
     { schalter: "grund", titel: quizGrund === "abgefragt" ? "Schon geübt" : "Zu lernen", stufe: quizGrund === true ? "alle" : quizGrund || "aus",
       n: quizGrund === "abgefragt" ? z.auswahlAbgefragt : z.auswahlAlle, an: quizGrund !== false, aus: z.auswahlAlle === 0,
       fn: () => setQuizGrund(g => g === true ? "abgefragt" : g === "abgefragt" ? false : true),
       naechste: quizGrund === true ? "nur schon geübte" : quizGrund === "abgefragt" ? "aus" : "alle zu lernenden" },
     { schalter: "faellig", titel: st === "gelernt" ? "Gelernte" : "Fällige", stufe: st, zeichen: st === "gelernt" ? "✓ " : "🔁 ", plus: true,   // 333: aus = die fälligen
-      n: st === "gelernt" ? z.gelernt + z.eigeneF : z.eigeneF, an: st !== "aus", aus: !z.faelligMoeglich || z.gelernt + z.eigeneF === 0,
-      zusatz: st === "aus" && z.faelligGesamt > z.eigeneF ? ` (${z.faelligGesamt})` : "",   // 374: aus – kommt dazu (insgesamt fällig)
-      fn: () => { setQuizFaellig(f => ({ ...f, an: st === "aus" })); setQuizGelerntEinschliessen(st === "faellig"); },
-      naechste: st === "faellig" ? "alle gelernten" : st === "gelernt" ? "aus" : "die fälligen" },
+      n: st === "gelernt" ? z.gelernt + z.eigeneF : z.eigeneF, an: st !== "aus", aus: !z.faelligMoeglich || (keineF ? z.gelernt === 0 : z.gelernt + z.eigeneF === 0),
+      fn: () => { setQuizFaellig(f => ({ ...f, an: st === "aus" && !keineF })); setQuizGelerntEinschliessen(st === "faellig" || (st === "aus" && keineF)); },
+      naechste: st === "faellig" ? "alle gelernten" : st === "gelernt" ? "aus" : keineF ? "alle gelernten" : "die fälligen" },
     { schalter: "heute", titel: "Heute", stufe: quizHeuteEinschliessen ? "an" : "aus", plus: true, n: z.heute, an: quizHeuteEinschliessen, aus: !tagesSperre() || z.heute === 0,
       fn: () => setQuizHeuteEinschliessen(v => !v), naechste: quizHeuteEinschliessen ? "aus" : "ein" },
-  ].map(x => ({ ...x, raster: true, label: `${x.plus && x.an ? "+ " : ""}${x.zeichen || ""}${x.n}${x.zusatz || ""}` }));   // 334: „+“ auch bei 0
+  ].map(x => ({ ...x, raster: true, label: `${x.plus && x.an ? "+ " : ""}${x.zeichen || ""}${x.n}` }));   // 334: „+“ auch bei 0
 }
 
 export function mitSchalterRaster(app, d, art, ids) {

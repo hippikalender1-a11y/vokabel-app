@@ -32,6 +32,9 @@ export const CSS_BASIS = `
   .paket-teil.aktuell.voll{background:var(--haupt);}
   .paket-teil > span{position:absolute;left:0;top:0;bottom:0;background:var(--haupt);transition:width .3s;}
   .paket-gesamt{flex:0 0 auto;}
+  /* 374: Langzeit-Knopf – Gesamtzahl immer, etwas leiser; „insgesamt“ fällt auf sehr schmalen Bildschirmen weg */
+  .langzeit-gesamt{font-size:0.8em;font-weight:600;opacity:0.85;white-space:nowrap;}
+  @media (max-width:360px){.langzeit-wort{display:none;}}
   .info-schalter{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:1.5px solid var(--haupt);background:var(--app-kopf);color:var(--haupt);font-size:1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit;}
   body.info-modus .info-schalter{background:var(--bestaetigen);color:var(--auf-bestaetigen);border-color:var(--bestaetigen);}   /* 371: an = Hervorhebungsfarbe */
   body.info-modus [data-info]{outline:1.5px dashed var(--haupt-hell) !important;outline-offset:2px;}
