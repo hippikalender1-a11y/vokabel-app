@@ -43,7 +43,7 @@ await page.evaluate(() => { const el = document.querySelector("[data-alle-sessio
 // 290: „🔁 Fällige wiederholen“ gibt es nicht mehr – Quiz laden, Vokabeln und Negative aus, Fällige an (Schalter)
 await page.mouse.click(5, 830); await sleep(300);
 await page.evaluate(() => document.querySelector("[data-info-blase]")?.click()); await sleep(200);
-await klick('[data-slot-id="g_1"]'); await sleep(900);
+await klick('[data-slot-id="g_1"]'); await sleep(400); await klick("[data-slot-laden]"); await sleep(600);   // 375: antippen wählt aus, der Kopf lädt
 const schalter = async (k, soll) => { const ist = await page.evaluate(k => { const b = document.querySelector(`[data-schalter-zeile] [data-schalter="${k}"]`); return b ? (b.dataset.an || b.dataset.faellig) : null; }, k);
   if (ist && ist !== soll) { await page.evaluate(k => document.querySelector(`[data-schalter-zeile] [data-schalter="${k}"]`).click(), k); await sleep(300); } };
 // 310: Stufen-Knöpfe – Auswahl bis „aus“ weiterschalten, Fällige auf Stufe „Fällige“
@@ -85,7 +85,7 @@ ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellun
 
 // Stufen-Punkte an den Vokabeln
 await zuListen(page);
-await page.evaluate(() => document.querySelector('[data-liste-id="l_a"]')?.click()); await sleep(300); await listeOeffnen(page);
+await page.evaluate(() => document.querySelector('[data-liste-id="l_a"]')?.click()); await sleep(300); await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click()); await sleep(600); await listeOeffnen(page);   // 375: Kopf lädt
 await page.evaluate(() => document.querySelector('[data-liste-bereich="vokabeln"]')?.click()); await sleep(300);
 const punkte = await page.evaluate(() => [...document.querySelectorAll(".score-symbole")].map(s => s.dataset.scoreSymbole).join(","));
 ok(/4/.test(punkte) && /3/.test(punkte), `162: Kreise/Rauten an den Vokabeln (${punkte})`);

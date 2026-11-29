@@ -65,7 +65,7 @@ await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click());
 // ── 212: neuer Verlauf-Eintrag – es bleiben 10 ──
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k?.dataset.slotKopf === "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(300);
 await zuListen(page);
-await page.evaluate(() => document.querySelector('[data-liste-id="l_c"]')?.click()); await sleep(500);   // antippen öffnet
+await page.evaluate(() => document.querySelector('[data-liste-id="l_c"]')?.click()); await sleep(500); await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click()); await sleep(600);   // 375: Kopf lädt   // antippen öffnet
 await page.evaluate(() => [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Quiz starten")?.click()); await sleep(600);
 // ── 216: ungespeichertes Quiz aus einer Liste ──
 k = await kopf();

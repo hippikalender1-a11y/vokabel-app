@@ -140,8 +140,8 @@ await clickText(".modal .btn-danger", "Löschen", true);
 pl = await plaetze();
 ok(!pl["Gamma (Kopie)"] && pl.Gamma === "0|0" && await page.evaluate(() => !localStorage.getItem("vokabel_liste_" + JSON.parse(localStorage.getItem("vokabel_listen_index")).find(l => l.name === "Gamma (Kopie)")?.id)), "gelöscht, andere bleiben auf ihren Plätzen");
 
-// 192: Antippen öffnet die Liste direkt (kurz halten wählt nur aus – siehe punkte190)
-await page.evaluate(() => [...document.querySelectorAll("[data-liste-id]")].find(d => d.textContent.includes("Gamma")).click()); await sleep(400);
+// 192: 375: Antippen wählt aus, der Kopf lädt (kurz halten wählt nur aus – siehe punkte190)
+await page.evaluate(() => [...document.querySelectorAll("[data-liste-id]")].find(d => d.textContent.includes("Gamma")).click()); await sleep(400); await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click()); await sleep(600);   // 375: Kopf lädt
 console.log("     geöffnet:", await page.evaluate(() => document.querySelector(".topbar")?.innerText.replace(/\s+/g, " ")));
 ok(await page.evaluate(() => /Gamma/.test(document.body.innerText) && !document.querySelector("[data-liste-id]")), "Antippen öffnet die Liste");
 await page.evaluate(() => document.querySelector(".topbar-back")?.click()); await sleep(300);

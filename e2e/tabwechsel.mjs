@@ -113,7 +113,7 @@ ok(await gesamt() === "5" && /2 Listen/.test(await page.evaluate(() => document.
 // eine Liste antippen → ihre Statistik
 await oeffneKopf();
 await page.evaluate(() => document.querySelector('[data-auswahl-umschalter="quiz"]')?.click()); await sleep(300);
-await page.evaluate(() => document.querySelector('[data-liste-id="l_b"]').click()); await sleep(800);
+await page.evaluate(() => document.querySelector('[data-liste-id="l_b"]').click()); await sleep(800); await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click()); await sleep(600);   // 375: Kopf lädt
 const nameF = await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.textContent || "");
 ok(await gesamt() === "3" && /Farben/.test(nameF), `294: Liste antippen → Statistik „Farben“ (${await gesamt()} · ${nameF})`);
 ok(!(await page.$("button.zeile-rechts[title^='Listen für']")), "294: keine Zeile „Listen-Auswahl“ in der Statistik");

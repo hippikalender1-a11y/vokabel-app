@@ -253,7 +253,8 @@ export async function listeWaehlen(page, name) {   // 298: Liste in der Auswahl 
     await page.evaluate(() => document.querySelector("[data-alle-listen]")?.click()); await s(300);
     if (!(await finde(name))) throw new Error("Liste nicht gefunden: " + name);
   }
-  await page.evaluate(n => [...document.querySelectorAll('[data-kachel-geste="liste"][data-liste-id]')].find(e => e.textContent.includes(n))?.click(), name); await s(900);
+  await page.evaluate(n => [...document.querySelectorAll('[data-kachel-geste="liste"][data-liste-id]')].find(e => e.textContent.includes(n))?.click(), name); await s(400);
+  await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click()); await s(700);   // 375: antippen wählt nur aus – der Kopf lädt
   await page.evaluate(() => [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Schließen" && b.closest("[data-farbfeld], [data-farben-hier], .farbfeld"))?.click()); await s(200);   // Farbmodus: Farbfeld zu
   await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf === "offen" && !document.querySelector("[data-wahl-fertig]")) document.querySelector("[data-slot-kopf-name]")?.click(); }); await s(400);
 }

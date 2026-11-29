@@ -83,7 +83,7 @@ if (await page.$("[data-listen-kopf]")) {
 } else {
   await page.click("[data-slot-kopf-name]"); await sleep(400);
   await page.evaluate(() => { const b = document.querySelector('[data-auswahl-umschalter]'); if (b && b.dataset.auswahlUmschalter !== "listen") b.click(); }); await sleep(300);
-  await page.evaluate(() => [...document.querySelectorAll("[data-liste-id]")].find(e => e.textContent.includes("Vocabulaire"))?.click()); await sleep(700);
+  await page.evaluate(() => [...document.querySelectorAll("[data-liste-id]")].find(e => e.textContent.includes("Vocabulaire"))?.click()); await sleep(700); await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click()); await sleep(600);   // 375: Kopf lädt
 }
 await paketGroesse(page, "alle"); await sleep(300);
 await sleep(400);

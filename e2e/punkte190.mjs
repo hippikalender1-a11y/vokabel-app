@@ -68,10 +68,13 @@ ok(farbe !== GELB, `197: oben „Alle Quiz“ ohne Gelb (${farbe})`);
 const spaltenAnz = () => page.evaluate(() => document.querySelector(".slot-raster")?.dataset.rasterSpaltenAnz);
 ok(await spaltenAnz() === "1", `196: Quiz nur in Spalte 1 → eine Spalte (${await spaltenAnz()})`);
 
-// ── 192: antippen übernimmt sofort ──
+// ── 375: antippen wählt nur „Teil 1“ aus (Mehrfachauswahl), der Name im Kopf lädt ──
 await halte('[data-slot-id="s1"]', 60); await sleep(500);
 let k = await kopf();
-ok(k.zustand !== "offen" && /Teil 1/.test(k.name), `antippen lädt „Teil 1“ sofort, Auswahl zu (${JSON.stringify(k)})`);
+ok(k.zustand === "offen" && k.laden === "gespeichert:s1" && k.multi === "s1", `375: antippen wählt „Teil 1“ aus, nicht geladen (${JSON.stringify(k)})`);
+await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click()); await sleep(600);
+k = await kopf();
+ok(k.zustand !== "offen" && /Teil 1/.test(k.name), `375: Kopf lädt „Teil 1“, Auswahl zu (${JSON.stringify(k)})`);
 
 // 234: kurz halten wählt aus (nicht geladen) – antippen beginnt die Auswahl neu
 await auswahlAuf();
@@ -205,10 +208,11 @@ await page.evaluate(id => document.querySelector(`[data-lordner-id="${id}"]`)?.c
 const drin = await page.evaluate(() => ({ listen: [...document.querySelectorAll("[data-liste-id]")].map(e => e.dataset.listeId).join(","), name: document.querySelector('[data-ordner-navi="liste"] [data-ordner-name]')?.textContent.trim() }));
 ok(drin.listen === "l_a" && /Englisch/.test(drin.name || ""), `Ordner geöffnet: „Unit 1“, Pfad „Englisch“ (${JSON.stringify(drin)})`);
 ok(await bg("[data-alle-listen]") === GELB, "197: im Ordner ist „← Alle Listen“ gelb");
-// Liste antippen öffnet sie sofort (192)
+// Liste antippen wählt sie aus (375), der Kopf lädt sie
 await halte('[data-liste-id="l_a"]', 60); await sleep(300);
+await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click()); await sleep(600);
 const offen = await page.evaluate(() => !!document.querySelector("[data-liste-detail], [data-listen-bereich]") || !document.querySelector('[data-liste-id="l_a"]'));
-ok(offen, "Liste antippen öffnet sie direkt");
+ok(offen, "375: Liste antippen + Kopf lädt sie");
 await zuListen(page);
 await page.evaluate(() => { document.querySelectorAll(".topbar-back").forEach(b => { if (/Zurück|Schließen|←/.test(b.textContent)) b.click(); }); }); await sleep(300);
 

@@ -4369,7 +4369,7 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   Klammer wieder entfernt; ohne eigene fällige wie „Heute“: „🔁 0“, aus – die Stufe „Fällige“ wird übersprungen
   (antippen → Gelernte, falls es welche gibt; sonst gesperrt). Die Korrektur „im laufenden Paket-Quiz eingeschaltete
   Fällige kommen dazu“ bleibt. Tests: punkte363 (Beta ohne fällige, Delta + Gross mit 14 fälligen), punkte267.
-- 375 GESAMMELT: Quiz-/Listenauswahl – kein Einzel-Antippen mehr, ein Tipp führt direkt in die Mehrfachauswahl
+- 375 UMGESETZT: Quiz-/Listenauswahl – kein Einzel-Antippen mehr, ein Tipp führt direkt in die Mehrfachauswahl
   Bisher: Kachel antippen = (einzeln) auswählen/laden; Mehrfachauswahl erst über Halten. Künftig gibt es nur noch die
   Mehrfachauswahl, mit dem Verhalten, das sie heute zeigt:
   - antippen: nur dieses Element ist ausgewählt (die übrige Auswahl fällt weg);
@@ -4382,5 +4382,12 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   Modus lädt nicht mehr direkt, sondern startet sofort die Mehrfachauswahl mit diesem Element.
   Stellen: kacheln.jsx (onClick der Kacheln außerhalb von multiAuswahl / listenWahl), koepfe.jsx (Kopf übernimmt),
   Tests, die per Antippen laden (viele – prüfen).
+  Umsetzung: kacheln.jsx – Quiz-Kachel und Listen-Kachel (Quiz- und Statistik-Tab) setzen beim Antippen immer
+       multiAuswahl bzw. listenWahl = [id] (Auswahl beginnt bzw. beginnt neu), Vorschau weg; das direkte Laden
+       (uebernimmSlots / uebernimmListe / ladeSlotStatistik) und der Blätter-Zweig beim Antippen entfallen.
+       Die Schalter werden dabei wie beim Laden gesetzt (Auswahl/Negative an, Heute aus, Fällige = Konfiguration bzw.
+       Standard) – sonst nähme der Kopf die Schalter des vorher geladenen Quiz mit. Ordner antippen öffnet weiter.
+       Hilfetexte (tt, Info-Seite) angepasst; Tests: hilfen.listeWaehlen und alle, die per Antippen luden, tippen
+       danach [data-slot-laden]; punkte190 prüft „antippen wählt aus, Kopf lädt“.
   Nachtrag 374: Langzeit-Knopf zeigt die Gesamtzahl immer (sobald es überhaupt fremde fällige gibt): „+ 🔁 5 (13 insgesamt)“,
        Klammer kleiner (.langzeit-gesamt), „insgesamt“ entfällt unter 360 px Breite. Gelernte bleiben ohne fällige erreichbar.

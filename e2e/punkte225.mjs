@@ -70,7 +70,7 @@ ok(/6 Vokabeln/.test(info) && !/Listen-Auswahl/.test(info), "226/230: das Quiz e
 await zuListen(page);
 ok(await wahl() === "l_a,l_b", `251: zurück in den Listen ist das Paket wieder ausgewählt (${await wahl()})`);
 await auswahlEnde(page); await sleep(300);
-await tippe('[data-liste-id="l_a"]');   // antippen: lädt „Unit A“ als Quiz
+await tippe('[data-liste-id="l_a"]'); await tippe("[data-slot-laden]");   // 375: antippen wählt aus, der Kopf lädt „Unit A“ als Quiz
 await zuListen(page);
 ok(await gewaehlt() === "l_a", `geladene „Unit A“ ist markiert (${await gewaehlt()})`);
 await halte('[data-liste-id="l_b"]', 450);

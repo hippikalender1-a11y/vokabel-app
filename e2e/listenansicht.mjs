@@ -36,7 +36,7 @@ ok(await page.evaluate(() => document.querySelector(".tab.aktiv")?.textContent.t
 
 // ── 76: Kopf ──
 await zuListen(page);
-await page.click('[data-liste-id="l_a"]'); await sleep(500); await listeOeffnen(page);
+await page.click('[data-liste-id="l_a"]'); await sleep(500); await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click()); await sleep(600); await listeOeffnen(page);   // 375: Kopf lädt
 const kopf = await page.evaluate(() => ({ name: document.querySelector("[data-liste-kopf-name] .slot-kopf-text")?.textContent, info: document.querySelector("[data-liste-kopf-info]")?.textContent,
   stift: !!document.querySelector(".liste-detail-header .btn-ghost-filled"), pfeil: !!document.querySelector(".liste-detail-header .btn-icon") }));
 ok(/Unit 1$/.test(kopf.name) && /Englisch · 60 Vokabeln/.test(kopf.info) && !kopf.stift && !kopf.pfeil, `Kopf: Namens-Knopf mit Info-Zeile, ohne Pfeil und Stift (${JSON.stringify(kopf)})`);

@@ -40,7 +40,7 @@ await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.tex
 const ladeQuiz = async () => {
   await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) u.click(); } }); await sleep(400);
   await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter !== "quiz") b.click(); }); await sleep(300);
-  await page.evaluate(() => document.querySelector('[data-slot-id="sA"]').click()); await sleep(900);
+  await page.evaluate(() => document.querySelector('[data-slot-id="sA"]').click()); await sleep(900); await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click()); await sleep(600);   // 375: Kopf lädt
 };
 await ladeQuiz();
 // 310/313: Fällige der Auswahl über den Filter-Knopf (ganz), Fällige außerhalb über „Langzeitgedächtnis“ (Anteil)
@@ -127,7 +127,7 @@ await page.evaluate(() => document.querySelector('[data-quiz-art="uebersetzung"]
 await page.evaluate(alt => { const l = JSON.parse(localStorage.getItem("vokabel_liste_l_c")); l.vokabeln.forEach(v => { v.fortschritt = { score: 3, streak: 0, aufgedecktStreak: 0, letzteAbfrage: alt, stufeSeit: alt }; });
   localStorage.setItem("vokabel_liste_l_c", JSON.stringify(l)); }, alt);
 await zuListen(page);
-await page.evaluate(() => document.querySelector('[data-liste-id="l_c"]').click()); await sleep(900);
+await page.evaluate(() => document.querySelector('[data-liste-id="l_c"]').click()); await sleep(900); await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click()); await sleep(600);   // 375: Kopf lädt
 await page.evaluate(() => { if (document.querySelector('[data-quiz-ansicht="auswahl"]')) document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(500);
 s = await stand();
 ok(s.nurF === "2", `Unité: keine neuen, 2 fällig – Knopf „🔁 Nur Fällige“ (${JSON.stringify(s)})`);

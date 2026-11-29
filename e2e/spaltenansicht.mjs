@@ -30,7 +30,7 @@ const text = () => page.evaluate(() => document.body.innerText);
 const knopf = typ => page.$eval(`[data-ansicht-spalte="${typ}"]`, b => b.classList.contains("aktiv"));
 const oeffneListe = async () => {
   await zuListen(page);
-  await clickText(".karte-zeile", "Verbes"); await listeOeffnen(page);
+  await clickText(".karte-zeile", "Verbes"); await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click()); await sleep(600); await listeOeffnen(page);   // 375: Kopf lädt
   await listeBereich(page, "vokabeln");
 };
 
