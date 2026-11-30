@@ -4432,5 +4432,12 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
        uebernimmListenWahl, ersetzt heuteGeladenRef); heuteMarke = gleiche Listen + gleiche Auswahl → "heute" bzw. Datum.
        koepfe.jsx – heuteVermerk() hinter dem Namen (data-kopf-heute), auch in der offenen Auswahl der Stufe „Heute“;
        „nicht gespeichert“ entfällt dann. Test: heute385.
+- 387 UMGESETZT (Erprobung wie 385): Filter in der Stufe „Heute“ – über den Kacheln drei Knöpfe „Negativ n“, „Auf einem guten Weg n“,
+  „✓ Gelernt n“ (Farben wie in der Statistik). Antippen blendet die Gruppe aus (durchgestrichen, gestrichelt) bzw. ein; eine bleibt immer an.
+  Lang drücken: Erklärung + „Nur …“ / „Alle Gruppen“. Zahlen der Kacheln, „Alles von heute“ und das Laden gelten nur für die eingeschalteten
+  Gruppen. Gruppe je Vokabel = schlechtester heutiger Stand (Übersetzung, Diktat, Akzente): < 0 negativ, ab 3 gelernt, sonst guter Weg.
+  Umsetzung 387: App.jsx – heuteFilter (gespeichert unter „vokabel_heute_filter“), heuteStand() liefert keys (gefiltert) + gruppen (Anzahl);
+       Heute-Effekt vergleicht die Schlüssel und hängt am Filter. kacheln.jsx – Zeile data-heute-filter (gridColumn 1/-1) vor „Alles von heute“.
+       Test: heute387.
   Nachtrag 374: Langzeit-Knopf zeigt die Gesamtzahl immer (sobald es überhaupt fremde fällige gibt): „+ 🔁 5 (13 insgesamt)“,
        Klammer kleiner (.langzeit-gesamt), „insgesamt“ entfällt unter 360 px Breite. Gelernte bleiben ohne fällige erreichbar.

@@ -152,7 +152,7 @@ export function mitSchalterRaster(app, d, art, ids) {
 }
 
 export function renderListenRaster(app) {
-  const { auswahlHeute, heuteStand, ladeHeute, vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, setQuizGrund, setQuizNegativ, setQuizHeuteEinschliessen, setQuizFaellig, tab, ladeSlotStatistik, statistikAktiverSlot, wahlListenIds, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, einstellungen, gruppenZiel, lasso, lernstandJeArt, leuchte, listeVorschau, listenAuswahl, listenFlagge, listenIndex, listenMenue, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, listenWahlMenue, loeseListenOrdnerAuf, minSpalten, neuListePlatzRef, oeffneListeDetail, plaetzeRef, renderMiniKreise, resetImport, satzStand, setAnsicht, setBlaettern, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setOrdnerUmbenennen, setSlotVorschau, setTab, setVonBis, setzeListenPlaetze, sichtbareListen, slotDragId, slotDragZiel, slotGezogenRef, slotVorschau, slotZiehenRef, sprachFilter, tt, uebernimmListe, verschiebeListenInOrdner, verweilGeht, vokabelAnzahl, wahlUmschaltenRef } = app;
+  const { heuteFilter, setHeuteFilter, HEUTE_GRUPPEN, auswahlHeute, heuteStand, ladeHeute, vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, setQuizGrund, setQuizNegativ, setQuizHeuteEinschliessen, setQuizFaellig, tab, ladeSlotStatistik, statistikAktiverSlot, wahlListenIds, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, einstellungen, gruppenZiel, lasso, lernstandJeArt, leuchte, listeVorschau, listenAuswahl, listenFlagge, listenIndex, listenMenue, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, listenWahlMenue, loeseListenOrdnerAuf, minSpalten, neuListePlatzRef, oeffneListeDetail, plaetzeRef, renderMiniKreise, resetImport, satzStand, setAnsicht, setBlaettern, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setOrdnerUmbenennen, setSlotVorschau, setTab, setVonBis, setzeListenPlaetze, sichtbareListen, slotDragId, slotDragZiel, slotGezogenRef, slotVorschau, slotZiehenRef, sprachFilter, tt, uebernimmListe, verschiebeListenInOrdner, verweilGeht, vokabelAnzahl, wahlUmschaltenRef } = app;
     const groesse = rasterGroesse(einstellungen, "listenRaster");
     // 193: die geöffnete Ebene (oberste oder ein Ordner) – Ordner-Kacheln und Listen
     const ordnerDaten = { ordner: listenOrdner, gespeichert: listenIndex };
@@ -164,8 +164,9 @@ export function renderListenRaster(app) {
     const hoch = offen ? listenOrdner.find(o => o.id === offen)?.ordner || null : null;
     const ordnerHierGeht = ordnerPfad(listenOrdner, offen).length < ORDNER_TIEFE_MAX;
     // 385: Stufe „Heute“ – nur Listen mit heute abgefragten Vokabeln, ohne Ordner, die zuletzt geübte zuerst
-    const heuteN = new Map();
-    const heuteListen = auswahlHeute ? sichtbareListen.map(l => ({ l, st: heuteStand(l.id) })).filter(x => x.st.keys.length)
+    const heuteN = new Map(), heuteGruppen = { negativ: 0, arbeit: 0, gelernt: 0 };   // 387: Anzahl je Filter-Gruppe (alle Listen)
+    const heuteListen = auswahlHeute ? sichtbareListen.map(l => ({ l, st: heuteStand(l.id) }))
+      .filter(x => { Object.keys(heuteGruppen).forEach(g => { heuteGruppen[g] += x.st.gruppen[g]; }); return x.st.keys.length; })
       .sort((a, b) => b.st.zuletzt.localeCompare(a.st.zuletzt)).map(x => { heuteN.set(x.l.id, x.st.keys.length); return x.l; }) : null;
     plaetzeRef.current.liste = heuteListen ? heuteListen.map((l, i) => ({ id: l.id, z: i, s: 0 }))
       : ebene.filter(x => !x.istOrdner && sichtbarE(x)).map((l, i) => ({ id: l.id, z: l.platz?.z ?? i, s: l.platz?.s ?? 0 }));
@@ -329,6 +330,24 @@ export function renderListenRaster(app) {
       // 385: vorne „Alles von heute“ (alle Listen mit ihren heute abgefragten Vokabeln), dann die Listen
       const alleIds = heuteListen.map(l => l.id), alleN = alleIds.reduce((m, id) => m + heuteN.get(id), 0);
       const alleGewaehlt = alleIds.length > 1 && listenWahl?.length === alleIds.length && alleIds.every(id => listenWahl.includes(id));
+      // 387: Filter über den Kacheln – antippen blendet die Gruppe aus/ein (eine bleibt immer an), lang drücken: nur diese / alle
+      const HF = { negativ: ["Negativ", "var(--falsch)", "Negativ (Score unter 0)"], arbeit: ["Auf einem guten Weg", "var(--gelb-dunkel)", "Auf einem guten Weg (Score 0 bis 2)"],
+        gelernt: ["✓ Gelernt", "var(--haupt)", "Gelernt (ab Score 3)"] };
+      const heuteSumme = HEUTE_GRUPPEN.reduce((m, g) => m + heuteGruppen[g], 0);
+      zellen.push(
+        <div key="_heute_filter" data-heute-filter style={{gridColumn:"1 / -1", display:"flex", flexWrap:"wrap", gap:6}}>
+          {HEUTE_GRUPPEN.map(g => { const an = heuteFilter.includes(g), [name, farbe, lang] = HF[g], n = heuteGruppen[g];
+            return (
+              <button key={g} data-heute-filter-gruppe={g} data-an={an ? "an" : "aus"} data-auswahl-durchlass
+                onClick={() => { const neu = an ? heuteFilter.filter(x => x !== g) : HEUTE_GRUPPEN.filter(x => x === g || heuteFilter.includes(x)); if (neu.length) setHeuteFilter(neu); }}
+                style={{fontFamily:"inherit", fontSize:"0.78rem", fontWeight:600, padding:"4px 10px", borderRadius:14, cursor:"pointer", whiteSpace:"nowrap",
+                  color: an ? farbe : "var(--text3)", background: an ? "var(--flaeche-hell)" : "transparent",
+                  border: `1.5px ${an ? "solid" : "dashed"} ${an ? farbe : "var(--rahmen)"}`, textDecoration: an ? "none" : "line-through"}}
+                {...tt(`${lang}: ${n} von ${heuteSumme} heute abgefragten Vokabeln (nach ihrem schlechtesten heutigen Stand in Übersetzung, Diktat oder Akzenten) – antippen ${an ? "blendet sie aus" : "nimmt sie dazu"}; Zahlen und Laden gelten nur für die eingeschalteten Gruppen`,
+                  [{ label: `Nur ${name.replace("✓ ", "")}`, fn: () => setHeuteFilter([g]) }, { label: "Alle Gruppen", fn: () => setHeuteFilter(HEUTE_GRUPPEN) }])}>
+                {name} <span data-heute-filter-zahl style={{fontWeight:500}}>{n}</span>
+              </button>); })}
+        </div>);
       zellen.push(
         <div key="_heute_alle" className={`karte-zeile${alleGewaehlt ? " kachel-gewaehlt" : ""}${blitzt("lw:_heute_alle")}`} data-heute-alle={alleN} data-auswahl-durchlass
           style={{cursor: alleN ? "pointer" : "default", opacity: alleN ? 1 : 0.55, position:"relative"}}
@@ -336,10 +355,10 @@ export function renderListenRaster(app) {
             if (vokabelgruppeGeaendert) { auswahlTafelRef.current = "liste"; setSlotVorschau(null); setListenWahl(alleIds); }
             else { ladeHeute(alleIds); auswahlTafelRef.current = "liste"; setListenWahl(alleIds); clearTimeout(slotZuTimerRef.current); setTimeout(() => clearTimeout(slotZuTimerRef.current), 0); }
             leuchte("lw:_heute_alle", BLITZ_MS / 2); }}
-          {...tt(alleN ? `Alles von heute: ${alleN} Vokabel${alleN !== 1 ? "n" : ""} aus ${alleIds.length} Liste${alleIds.length !== 1 ? "n" : ""} – antippen lädt sie` : "Heute wurde noch nichts abgefragt")}>
+          {...tt(alleN ? `Alles von heute: ${alleN} Vokabel${alleN !== 1 ? "n" : ""} aus ${alleIds.length} Liste${alleIds.length !== 1 ? "n" : ""} – antippen lädt sie` : heuteSumme ? "Keine heute abgefragte Vokabel in den eingeschalteten Gruppen" : "Heute wurde noch nichts abgefragt")}>
           <div className="karte-zeile-info">
             <div className="karte-zeile-name">📅 Alles von heute</div>
-            <div className="karte-zeile-sub">{alleN ? <><b data-heute-zahl>{alleN}</b> Vokabel{alleN !== 1 ? "n" : ""} · {alleIds.length} Liste{alleIds.length !== 1 ? "n" : ""}</> : "Heute noch nichts abgefragt"}</div>
+            <div className="karte-zeile-sub">{alleN ? <><b data-heute-zahl>{alleN}</b> Vokabel{alleN !== 1 ? "n" : ""} · {alleIds.length} Liste{alleIds.length !== 1 ? "n" : ""}</> : heuteSumme ? "Nichts im Filter" : "Heute noch nichts abgefragt"}</div>
           </div>
         </div>);
       heuteListen.forEach(l => zellen.push(zelle(l, l.id)));
