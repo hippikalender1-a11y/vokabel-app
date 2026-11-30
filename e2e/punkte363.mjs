@@ -92,6 +92,17 @@ await bild("b365", 260);
 ok(l?.stand === "2/12" && l.fuell === "40%", `365: das laufende Paket füllt sich (2 von 5 → 40 %) (${JSON.stringify(l)})`);
 await antworte(3);
 await page.evaluate(() => document.querySelector("[data-zur-auswertung]")?.click()); await sleep(400);
+// 391: „Paket fertig“ – unter „Nächstes Paket“ auch „Alle“ (die übrigen in einem Paket)
+const pa = () => page.evaluate(() => ({ alle: document.querySelector("[data-paket-alle]")?.className, n: document.querySelector("[data-naechstes-paket]")?.dataset.naechstesPaket,
+  knoepfe: [...document.querySelectorAll("[data-paket-groessen] button")].map(b => b.textContent.trim()).join(),
+  rest: (m => m ? String(Number(m[2]) - Number(m[1])) : null)(document.body.innerText.match(/(\d+) von (\d+) Vokabeln abgefragt/)),
+  text: document.querySelector("[data-naechstes-paket]")?.textContent.trim() }));
+let p = await pa();
+ok(p.knoepfe === "5,Alle" && !/aktiv/.test(p.alle) && p.n === "5", `391: Knöpfe „5, Alle“, Paket 5 gewählt (${JSON.stringify(p)})`);
+await page.evaluate(() => document.querySelector("[data-paket-alle]").click()); await sleep(300);
+p = await pa();
+ok(/aktiv/.test(p.alle) && p.rest && p.n === p.rest && p.text === `Letzte ${p.rest} Vokabeln`, `391: „Alle“ → nächstes Paket mit allen übrigen (${JSON.stringify(p)})`);
+await page.evaluate(() => [...document.querySelectorAll("[data-paket-groessen] button")].find(b => b.textContent.trim() === "5").click()); await sleep(300);
 await page.evaluate(() => document.querySelector("[data-naechstes-paket]")?.click()); await sleep(900);
 l = await leiste();
 ok(l?.teile === "voll:5,aktuell:5,leer:2" && l.stand === "5/12", `365: zweites Paket – erstes gefüllt (${JSON.stringify(l)})`);

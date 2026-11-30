@@ -83,6 +83,14 @@ await auswahlAuf();
 await tippe("arbeit"); await tippe("gelernt");
 ok(await alle() === "5", `alle wieder an: 5 (${await alle()})`);
 
+// 390: Quiz – Liste antippen: die Listen-Info zählt sofort nur die heute abgefragten (ohne Filter-Umweg)
+await tab("Quiz"); await auswahlAuf(); await zuStufe("heute");
+await page.evaluate(() => document.querySelector('[data-liste-id="l_alpha"]').click()); await sleep(1500);
+const lInfo = () => page.evaluate(() => { const i = document.querySelector("[data-liste-info], [data-slot-info]"); return i?.querySelector("[data-info-zu-anzahl]")?.dataset.infoZuAnzahl ?? i?.querySelector("[data-liste-info-zahlen], [data-vorschau-zahlen]")?.getAttribute("data-liste-info-zahlen") ?? i?.querySelector("[data-vorschau-zahlen]")?.dataset.vorschauZahlen; });
+ok(await lInfo() === "4", `390: Info nach dem Antippen: 4 heute abgefragte von Alpha (${await lInfo()})`);
+await page.evaluate(() => document.querySelector("[data-heute-alle]").click()); await sleep(1500);
+ok(await lInfo() === "5", `390: „Alles von heute“ → Info 5 (${await lInfo()})`);
+
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");
 await browser.close();
 process.exit(fehler ? 1 : 0);

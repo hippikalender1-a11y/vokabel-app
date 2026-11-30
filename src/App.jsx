@@ -2225,6 +2225,9 @@ export default function VokabelApp() {
                 <button {...tt(`Nächstes Paket mit ${g} Vokabeln`)} key={g} className={`typ-btn${quizPaketGroesse===g?" aktiv":""}`}
                   onClick={() => setQuizPaketGroesse(g)}>{g}</button>
               ))}
+              {/* 391: „Alle“ – die übrigen Vokabeln in einem Paket (wie Umfang „Alle“) */}
+              <button {...tt(`Alle übrigen ${rest} Vokabeln in einem Paket abfragen`)} data-paket-alle className={`typ-btn${letzte ? " aktiv" : ""}`}
+                onClick={() => setQuizPaketGroesse(PAKET_ALLE)}>Alle</button>
             </div>
           </div>
         )}
@@ -2603,7 +2606,7 @@ export default function VokabelApp() {
   function listenWahlKopf(...args) { return listenWahlKopfTeil({ blitzt, exportKopiert, headerH, listenWahl, listenWahlMenue, setListenWahl, tt }, ...args); }
   // Einstellungen › Listen: angetippte Liste – Knopfzeile wird grün „‹Name› öffnen“, darunter die Info (wie bei den Quiz)
   function listeOeffnenKopf(...args) { return listeOeffnenKopfTeil({ blitzt, headerH, listenMenue, oeffneListeDetail, setListeVorschau, tt }, ...args); }
-  function renderListeInfo(...args) { return renderListeInfoTeil({ einstellungen, gruppenKurz, infoKlapp, infoZu, lernstandJeArt, renderMiniKreise, satzStand, tt }, ...args); }
+  function renderListeInfo(...args) { return renderListeInfoTeil({ auswahlHeute, tafelBereich, gleicheListen, einstellungen, gruppenKurz, infoKlapp, infoZu, lernstandJeArt, renderMiniKreise, satzStand, tt }, ...args); }
   // 193: Pfad über den Listen – „Alle Listen › 📁 A › 📁 B“ (gelb), lang drücken: neue Liste / neuer Ordner hier
   // 247/248: Menü einer Ebene (Pfad-Element bzw. freier Platz). voll = die sichtbare Ebene (Neu, Fällige, Neuer Ordner,
   // Spalten, Anordnen, Gelernte); Ordner darüber im Pfad: nur Fällige + Gelernte (Quiz) bzw. kein Menü (Listen).

@@ -70,12 +70,14 @@ export function listeOeffnenKopf(app, l) {
   }
 
 export function renderListeInfo(app, l, mehrere = null) {
-  const { einstellungen, gruppenKurz, infoKlapp, infoZu, lernstandJeArt, renderMiniKreise, satzStand, tt } = app;
+  const { auswahlHeute, tafelBereich, gleicheListen, einstellungen, gruppenKurz, infoKlapp, infoZu, lernstandJeArt, renderMiniKreise, satzStand, tt } = app;
     const gruppeL = (mehrere || [l]).map(x => ({ x, liste: lsLesen(SK.liste(x.id)) })).filter(y => y.liste);
     if (!gruppeL.length) return null;
     const liste = gruppeL[0].liste;
     const ausAnz = gruppeL.reduce((a, y) => a + y.liste.vokabeln.filter(v => v.herausgenommen).length, 0);   // 176
-    const voks = gruppeL.flatMap(y => y.liste.vokabeln.filter(v => !v.herausgenommen).map(v => ({ ...v, _listeId: y.x.id })));
+    // 390: Stufe „Heute“ – nur die heute abgefragten (und gefilterten) Vokabeln dieser Listen zählen
+    const nur = auswahlHeute && tafelBereich && gleicheListen(tafelBereich.ids, gruppeL.map(y => y.x.id)) ? tafelBereich.auswahl : null;
+    const voks = gruppeL.flatMap(y => y.liste.vokabeln.filter(v => !v.herausgenommen && (!nur || nur.has(`${y.x.id}__${v.id}`))).map(v => ({ ...v, _listeId: y.x.id })));
     const schwelle = einstellungen.gelerntSchwelle ?? 0;
     const gruppe = v => !v.fortschritt ? "nie" : v.fortschritt.score < 0 ? "negativ" : schwelle > 0 && v.fortschritt.score >= schwelle ? "gelernt" : "arbeit";
     const anz = { gelernt: 0, arbeit: 0, nie: 0, negativ: 0 };

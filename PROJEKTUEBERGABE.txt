@@ -4446,5 +4446,11 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   gefilterten: Screenshot „Eng 6 📅 heute“ zeigte 266 statt 209). quizStart.jsx infoEintrag – istListe → Konfiguration aus quizTabListen/
   quizBereichTyp/quizCheckboxAuswahl (Statistik: statistik…). Eingeklappte Info-Zeile: „Name · n Vokabeln“ statt „· ✓ n % gelernt“
   (renderSlotInfo und renderListeInfo, data-info-zu-anzahl); aufgeklappt bleibt „✓ n % gelernt“. Tests: heute387 (389), punkte190 angepasst.
+- 390 UMGESETZT: Quiz, Stufe „Heute“ – nach dem Antippen einer Liste bzw. „Alles von heute“ ist sie ausgewählt (listenWahl), die Info
+  kommt dann aus renderListeInfo und zählte die ganze Liste (Screenshot: „Eng 6 · 1056 Vokabeln“ statt 266; erst Filter an/aus half).
+  koepfe.jsx renderListeInfo – in „Heute“ mit passendem tafelBereich zählen nur dessen Schlüssel. Test: heute387 (390).
+- 391 UMGESETZT: „Paket fertig“ – unter „Nächstes Paket:“ fehlte „Alle“ (Screenshot 20/95). Jetzt hinter 5 … 50 der Knopf „Alle“
+  (data-paket-alle, setzt PAKET_ALLE wie Umfang „Alle“; aktiv, wenn das nächste Paket alle übrigen umfasst → „Letzte n Vokabeln“).
+  App.jsx naechstesPaketUI. Test: punkte363 (391; Rest aus „x von n abgefragt“ – der Test beantwortet manchmal eine Karte zu wenig).
   Nachtrag 374: Langzeit-Knopf zeigt die Gesamtzahl immer (sobald es überhaupt fremde fällige gibt): „+ 🔁 5 (13 insgesamt)“,
        Klammer kleiner (.langzeit-gesamt), „insgesamt“ entfällt unter 360 px Breite. Gelernte bleiben ohne fällige erreichbar.
