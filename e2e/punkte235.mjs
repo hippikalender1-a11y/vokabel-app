@@ -64,7 +64,7 @@ let m = await menue();
 ok(m.join("|") === "🗂 Ablage ›|↔ Von–Bis", `Quiz: Hauptebene (274: Schalter-Raster oben) (${m.join(" | ")})`);
 await aktion("🗂 Ablage ›");
 m = await menue();
-ok(await gruppeOffen() === "🗂 Ablage ›" && m.join("|") === "‹ zurück|📝 Vokabeln ändern|✎ Umbenennen|⧉ Duplizieren|⇄ Verschieben|📁 In Ordner…|🗑 Löschen|☑ Alle auswählen", `Ablage ersetzt das Menü, oben „‹ zurück“ (${m.join(" | ")})`);
+ok(await gruppeOffen() === "🗂 Ablage ›" && m.join("|") === "‹ zurück|📝 Vokabeln ändern|⇄ Verschieben|✎ Umbenennen|⧉ Duplizieren|📁 In Ordner…|☑ Alle auswählen|🗑 Löschen", `Ablage ersetzt das Menü, oben „‹ zurück“ (${m.join(" | ")})`);
 ok((await kopf()).multi === "s1", "Gruppe öffnen lässt die Auswahl stehen");
 await aktion("‹ zurück");
 ok(!(await gruppeOffen()) && (await menue())[0] === "🗂 Ablage ›", "‹ zurück: wieder die Hauptebene");
@@ -85,7 +85,7 @@ await halte('[data-slot-id="s1"]', 450);
 m = await menue();
 ok(m.join("|") === "🗂 Ablage ›|↔ Von–Bis", `mehrere Quiz: Hauptebene (${m.join(" | ")})`);
 await aktion("🗂 Ablage ›");
-ok((await menue()).join("|") === "‹ zurück|⇄ Verschieben|📁 In Ordner… (2)|🗑 Löschen (2)|☑ Alle auswählen", `mehrere: Ablage (${(await menue()).join(" | ")})`);
+ok((await menue()).join("|") === "‹ zurück|⇄ Verschieben|📁 In Ordner… (2)|☑ Alle auswählen|🗑 Löschen (2)", `mehrere: Ablage (${(await menue()).join(" | ")})`);
 await aktion("‹ zurück"); await tafelZu();
 
 // ── Quiz-Ordner: Öffnen direkt, Ablage-Gruppe ──
@@ -102,7 +102,7 @@ await halte('[data-liste-id="l_a"]', 450);
 m = await menue();
 ok(m.filter(x => !/^(Neue \(|✗ Negative \(|✓ Gelernt \(|Heute \(|(\+ )?(🔁 )?Fällige \()/.test(x)).join("|") === "📂 Liste öffnen|↔ Von–Bis|🗂 Ablage ›", `Liste: Hauptebene (323/324: Öffnen oben, Von–Bis · Ablage; Inhalt › und Speichern stehen im Kopf) (${m.join(" | ")})`);
 await aktion("🗂 Ablage ›");
-ok((await menue()).join("|") === "‹ zurück|↺ Lernstand zurücksetzen|▦ In mehrere Quiz aufteilen|✎ Umbenennen|⧉ Duplizieren|⇄ Verschieben|📁 In Ordner…|🗑 Löschen|☑ Alle auswählen", `Liste: Ablage (${(await menue()).join(" | ")})`);
+ok((await menue()).join("|") === "‹ zurück|↺ Lernstand zurücksetzen|▦ In mehrere Quiz aufteilen|✎ Umbenennen|⧉ Duplizieren|⇄ Verschieben|📁 In Ordner…|☑ Alle auswählen|🗑 Löschen", `Liste: Ablage (${(await menue()).join(" | ")})`);
 await aktion("‹ zurück");
 
 // ── mehrere Listen: Export, Fällige direkt, Ablage-Gruppe ──
@@ -110,7 +110,7 @@ await halte('[data-liste-id="l_b"]', 450);
 m = await menue();
 ok(m.filter(x => !/^(Neue \(|✗ Negative \(|✓ Gelernt \(|Heute \(|(\+ )?(🔁 )?Fällige \()/.test(x)).join("|") === "↔ Von–Bis|🗂 Ablage ›", `mehrere Listen: Hauptebene (${m.join(" | ")})`);
 await aktion("🗂 Ablage ›");
-ok((await menue()).join("|") === "‹ zurück|📤 Exportieren (2)|⇄ Verschieben|📁 In Ordner… (2)|🗑 Löschen (2)|☑ Alle auswählen", `mehrere Listen: Ablage (${(await menue()).join(" | ")})`);
+ok((await menue()).join("|") === "‹ zurück|📤 Exportieren (2)|⇄ Verschieben|📁 In Ordner… (2)|☑ Alle auswählen|🗑 Löschen (2)", `mehrere Listen: Ablage (${(await menue()).join(" | ")})`);
 await aktion("‹ zurück"); await tafelZu();
 
 // ── Listen-Ordner ──

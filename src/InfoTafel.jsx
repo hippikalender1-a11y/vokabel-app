@@ -64,7 +64,9 @@ export default function InfoTafel() {
     const klick = e => {
       // Nachzügler-Klick vom Loslassen des Lang-Drucks: verschlucken, Tafel bleibt offen
       if (info && (haltenRef.current || Date.now() < sperreBisRef.current)) { e.preventDefault(); e.stopPropagation(); return; }
-      if (e.target.closest("[data-info-schalter]") || e.target.closest("[data-info-aktion]") || e.target.closest("[data-info-farbe]") || e.target.closest("[data-info-regler]")) return;
+      if (e.target.closest("[data-info-schalter]") || e.target.closest("[data-info-aktion]") || e.target.closest("[data-info-farbe]") || e.target.closest("[data-info-regler]") || e.target.closest("[data-info-schliessen]")) return;
+      // 395: Antippen im Panel neben den Knöpfen – Panel bleibt offen (die Erklärung oben schließt wie bisher)
+      if (e.target.closest("[data-info-panel]") && !e.target.closest("[data-info-blase]")) { e.preventDefault(); e.stopPropagation(); return; }
       // Auswahl-Tafel: Kacheln wählen weiter aus, die Tafel selbst beendet die Auswahl, sonst passiert nichts
       if (info?.auswahl) {
         if (e.target.closest("[data-auswahl-durchlass]")) return;
@@ -125,15 +127,74 @@ export default function InfoTafel() {
   const breite = unten ? Math.min(480, window.innerWidth - 24) : Math.min(300, window.innerWidth - 24);
   const links = unten ? (window.innerWidth - breite) / 2 : info ? Math.max(12, Math.min(info.x - breite / 2, window.innerWidth - breite - 12)) : 0;
   // Menü: Aktionen des Elements, dazu „🎨 Farbe ändern“ (startet den Farbmodus an dieser Stelle)
-  // 235: geöffnete Gruppe – ihre Unterpunkte ersetzen das Menü, oben „‹ zurück“
+  // 235: geöffnete Gruppe – ihre Unterpunkte ersetzen das Menü; 395: „‹ zurück“ am Rand des Panels
   const grp = info && gruppeOffen?.text === info.text ? (info.aktionen || []).find(a => a.gruppe && a.label === gruppeOffen.label) : null;
-  const menue = !info ? [] : grp ? [{ label: "‹ zurück", zurueck: true }, ...grp.gruppe]
+  const menue = !info ? [] : grp ? [...grp.gruppe]
     : [...(info.aktionen || []), ...(!modus && farbeImMenueAn() && info.x != null ? [{ label: "🎨 Farbe ändern", farbe: true, fn: () => farbeHier(info.x, info.y) }] : [])];
-  const mitMenue = menue.length > 0;
+  const mitMenue = menue.length > 0 || !!grp;
   const obenHin = info && info.y != null && info.y > window.innerHeight / 2;
+  const ausfuehren = a => { setGruppeOffen(null); setInfo(null); info.auswahl?.zu?.(!!a.behalten); a.fn(); };
+  // 395: ✕ – Panel ganz zu (wie Abbrechen; die Auswahl-Tafel beendet dabei die Auswahl wie bisher das Antippen der Tafel)
+  const schliessen = () => { setGruppeOffen(null); setInfo(null); info?.auswahl?.zu?.(false); };
+  const knopf = (a, klein) => (
+    <button key={a.label} className={a.schalter ? `quiz-zeile-knopf${a.an ? " an" : ""}` : `panel-knopf${klein ? " klein" : ""}${a.gefahr ? " gefahr" : ""}${a.haupt ? " haupt" : ""}`}
+      data-info-aktion={a.label} data-info-gruppe={a.gruppe ? a.gruppe.map(u => u.label).join("|") : undefined}
+      data-schalter={a.schalter} data-an={a.schalter ? (a.an ? "an" : "aus") : undefined}
+      disabled={a.aus && !a.schalter} data-info-aus={a.aus ? "" : undefined} {...(a.aus && a.schalter ? { "aria-disabled": true, "data-gesperrt": "" } : {})}
+      onContextMenu={a.lang ? e => { e.preventDefault(); e.stopPropagation(); if (!a.aus || a.langImmer) a.lang(e.clientX, e.clientY); } : undefined}
+      onTouchStart={a.lang ? e => { const t = e.touches[0]; clearTimeout(langRef.current?.t); langRef.current = { t: setTimeout(() => { langRef.current = { fertig: true }; if (!a.aus || a.langImmer) a.lang(t.clientX, t.clientY); }, 500) }; } : undefined}
+      onTouchMove={a.lang ? () => { clearTimeout(langRef.current?.t); } : undefined}
+      onTouchEnd={a.lang ? e => { if (langRef.current?.fertig) e.preventDefault(); clearTimeout(langRef.current?.t); } : undefined}
+      onClick={e => {
+        if (langRef.current?.fertig) { langRef.current = null; return; }
+        if (a.aus) { if (a.schalter) blinke(e.currentTarget); return; }   // 283: gesperrter Schalter leuchtet kurz
+        if (a.schalter) { a.fn(); return; }   // 274: Schalter – Tafel bleibt offen
+        if (a.gruppe) { setGruppeOffen({ text: info.text, label: a.label }); return; }   // 235: Gruppe öffnen, Tafel bleibt
+        ausfuehren(a);
+      }} style={a.schalter ? { gridColumn: a.breit ? "1 / -1" : undefined } : { opacity: a.aus ? 0.45 : 1, gridColumn: a.breit ? "1 / -1" : undefined, cursor: a.aus ? "default" : "pointer" }}>{mitSymbolen(a.label)}</button>
+  );
   return (
     <>
-      {info && (
+      {info && mitMenue && (() => {
+        // 395: Panel unten über die ganze Breite – oben am Rand ‹ zurück, Titel, 🎨, ✕; darunter die Schalter (2 Spalten),
+        // dann die Aktionen im festen Raster (2 Spalten, Gleichartiges zusammen in einer Zeile), Löschen abgesetzt rechts unten
+        const raster = menue.filter(a => a.raster);
+        const farbe = menue.find(a => a.farbe);
+        const rest = menue.filter(a => !a.raster && !a.farbe);
+        const klein = unten && (raster.length > 0 || !!info.auswahl) && !grp;   // 281/305: Auswahl-Tafel knapp
+        const reihen = panelReihen(rest.filter(a => !a.gefahr));
+        const gefahr = rest.filter(a => a.gefahr);
+        const titel = grp ? grp.label.replace(/\s*›$/, "") : null;
+        return (
+        <div ref={tafelRef} className="info-panel" data-info-panel data-auswahl-tafel={unten ? "" : undefined} style={{
+          position: "fixed", left: 0, right: 0, bottom: 0, margin: "0 auto", width: "100%", maxWidth: 560, zIndex: 10001, boxSizing: "border-box",
+          maxHeight: "calc(100vh - 24px)", overflowY: "auto", background: "var(--dialog)", color: "var(--dialog-schrift)",
+          borderRadius: "18px 18px 0 0", boxShadow: "0 -6px 28px rgba(0,0,0,0.28)", borderTop: "1px solid var(--rahmen)",
+          padding: `${klein ? 8 : 10}px 12px calc(${klein ? 10 : 14}px + env(safe-area-inset-bottom, 0px))`,
+          display: "flex", flexDirection: "column", gap: klein ? 6 : 10, fontFamily: "system-ui,sans-serif",
+        }}>
+          <div data-panel-kopf style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+            {grp && <button className="panel-rand" data-info-aktion="‹ zurück" data-info-zurueck onClick={() => setGruppeOffen(null)} title="Zurück">‹ zurück</button>}
+            <div style={{ flex: 1, minWidth: 0, alignSelf: "center" }}>
+              {titel && <div data-panel-titel style={{ fontWeight: 700, fontSize: "0.85rem", color: "var(--text2)" }}>{mitSymbolen(titel)}</div>}
+              {!grp && !info.auswahl?.ohneText && <div role="status" data-info-blase style={{ fontSize: "0.95rem", fontWeight: 700, lineHeight: 1.4, overflowWrap: "anywhere", cursor: unten ? "pointer" : undefined }}>{mitSymbolen(info.text)}</div>}
+              {!grp && info.zusatz && <div data-info-zusatz style={{ marginTop: 4, fontSize: "0.85rem", lineHeight: 1.45, color: "var(--text2)" }}>{info.zusatz}</div>}
+            </div>
+            {farbe && <button className="panel-rand" data-info-farbe="" title="Farbe ändern" onClick={() => ausfuehren(farbe)}>🎨</button>}
+            <button className="panel-rand" data-info-schliessen title="Schließen" aria-label="Schließen" onClick={schliessen}>✕</button>
+          </div>
+          {info.regler && <TafelRegler key={info.text} regler={info.regler}/>}
+          <div data-info-menue data-info-gruppe-offen={grp ? grp.label : undefined} style={{ display: "flex", flexDirection: "column", gap: klein ? 6 : 8 }}>
+            {raster.length > 0 && <div data-schalter-raster style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>{raster.map(a => knopf(a, klein))}</div>}
+            {reihen.length > 0 && <div data-tafel-unten={klein ? "klein" : undefined} data-panel-raster style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+              {reihen.flatMap((r, i) => r.map((a, j) => a.leer ? <span key={`leer${i}_${j}`} aria-hidden="true"/> : knopf(a, klein)))}
+            </div>}
+            {gefahr.length > 0 && <div data-panel-gefahr style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 4, paddingTop: 8, borderTop: "1px dashed var(--rahmen)" }}>
+              <span aria-hidden="true"/>{gefahr.map(a => knopf(a, klein))}
+            </div>}
+          </div>
+        </div>); })()}
+      {info && !mitMenue && (
         <div ref={tafelRef} data-auswahl-tafel={unten ? "" : undefined} style={{
           position: "fixed", left: links, width: breite, zIndex: 10001,
           ...(unten ? { bottom: 12 } : obenHin ? { top: 12 } : { bottom: 12 }), maxHeight: "calc(100vh - 24px)", overflowY: "auto",
@@ -144,60 +205,36 @@ export default function InfoTafel() {
             background: "rgba(28,24,20,0.95)", color: "var(--auf-haupt)", borderRadius: 14, cursor: unten ? "pointer" : undefined,
             padding: "12px 14px", boxShadow: "0 6px 24px rgba(0,0,0,0.3)", boxSizing: "border-box",
           }}>
-            <div style={{ fontSize: mitMenue ? "1.05rem" : "0.95rem", fontWeight: mitMenue ? 700 : 400, lineHeight: 1.5, overflowWrap: "anywhere" }}>{mitSymbolen(info.text)}</div>
+            <div style={{ fontSize: "0.95rem", fontWeight: 400, lineHeight: 1.5, overflowWrap: "anywhere" }}>{mitSymbolen(info.text)}</div>
             {info.zusatz && <div data-info-zusatz style={{ marginTop: 8, fontSize: "0.88rem", lineHeight: 1.5 }}>{info.zusatz}</div>}
           </div>}
           {info.regler && <TafelRegler key={info.text} regler={info.regler}/>}
-          {mitMenue && (() => {
-            // 274: Schalter-Raster (raster: true) oben als Gitter 2 Spalten (breit = ganze Zeile); in der Tafel unten danach
-            // „🎨 Farbe ändern“, dann die übrigen Knöpfe
-            const raster = menue.filter(a => a.raster);
-            let rest = menue.filter(a => !a.raster);
-            const mitHaupt = rest.some(a => a.haupt);   // 324: ein Hauptknopf (breit oben), 🎨 klein rechts unten
-            if (unten && (raster.length || info.auswahl) && !mitHaupt) rest = [...rest.filter(a => a.farbe), ...rest.filter(a => !a.farbe)];
-            const farbeRechts = mitHaupt ? rest.filter(a => a.farbe) : [];
-            if (mitHaupt) rest = rest.filter(a => !a.farbe);
-            const klein = unten && (raster.length > 0 || !!info.auswahl) && !grp;   // 281/305: Auswahl-Tafel nur eine kleine Zeile
-            const knopf = a => (
-                <button key={a.label} className={a.schalter ? `quiz-zeile-knopf${a.an ? " an" : ""}` : undefined} data-info-aktion={a.farbe ? undefined : a.label} data-info-farbe={a.farbe ? "" : undefined}
-                  data-info-gruppe={a.gruppe ? a.gruppe.map(u => u.label).join("|") : undefined} data-info-zurueck={a.zurueck ? "" : undefined}
-                  data-schalter={a.schalter} data-an={a.schalter ? (a.an ? "an" : "aus") : undefined}
-                  disabled={a.aus && !a.schalter} data-info-aus={a.aus ? "" : undefined} {...(a.aus && a.schalter ? { "aria-disabled": true, "data-gesperrt": "" } : {})}
-                  onContextMenu={a.lang ? e => { e.preventDefault(); e.stopPropagation(); if (!a.aus || a.langImmer) a.lang(e.clientX, e.clientY); } : undefined}
-                  onTouchStart={a.lang ? e => { const t = e.touches[0]; clearTimeout(langRef.current?.t); langRef.current = { t: setTimeout(() => { langRef.current = { fertig: true }; if (!a.aus || a.langImmer) a.lang(t.clientX, t.clientY); }, 500) }; } : undefined}
-                  onTouchMove={a.lang ? () => { clearTimeout(langRef.current?.t); } : undefined}
-                  onTouchEnd={a.lang ? e => { if (langRef.current?.fertig) e.preventDefault(); clearTimeout(langRef.current?.t); } : undefined}
-                  onClick={e => {
-                    if (langRef.current?.fertig) { langRef.current = null; return; }
-                    if (a.aus) { if (a.schalter) blinke(e.currentTarget); return; }   // 283: gesperrter Schalter leuchtet kurz
-                    if (a.schalter) { a.fn(); return; }   // 274: Schalter – Tafel bleibt offen
-                    if (a.gruppe) { setGruppeOffen({ text: info.text, label: a.label }); return; }   // 235: Gruppe öffnen, Tafel bleibt
-                    if (a.zurueck) { setGruppeOffen(null); return; }
-                    setGruppeOffen(null); setInfo(null); info.auswahl?.zu?.(!!a.behalten); a.fn();
-                  }} style={a.schalter ? { gridColumn: a.breit ? "1 / -1" : undefined } : {   // 280: Schalter wie im Quiz-Tab (Klasse quiz-zeile-knopf)
-                  opacity: a.aus ? 0.45 : 1,
-                  background: a.schalter && a.an ? "var(--haupt)" : "var(--karte)", color: a.schalter && a.an ? "var(--auf-haupt)" : a.gefahr ? "var(--falsch)" : a.farbe || a.zurueck ? "var(--text2)" : "var(--haupt)",
-                  textAlign: a.schalter || mitHaupt ? "center" : "left", whiteSpace: "nowrap", gridColumn: a.breit ? "1 / -1" : undefined,
-                  ...(mitHaupt && !a.farbe ? (a.haupt ? { flexBasis: "100%", background: "var(--haupt)", color: "var(--auf-haupt)", fontSize: "0.92rem", padding: "9px 12px" } : { flex: "1 1 0" }) : {}),
-                  border: `1.5px solid ${a.gefahr ? "var(--falsch-zart)" : "var(--haupt-zart)"}`, borderRadius: 22, padding: klein ? "4px 10px" : unten ? "8px 12px" : "11px 18px",
-                  fontSize: klein ? "0.78rem" : unten ? "0.85rem" : "0.95rem", fontWeight: 700, fontFamily: "inherit", cursor: a.aus ? "default" : "pointer",
-                  boxShadow: klein ? "0 2px 8px rgba(0,0,0,0.18)" : "0 4px 16px rgba(0,0,0,0.22)",
-                  ...(mitHaupt && a.haupt ? { padding: "11px 18px", fontSize: "0.95rem" } : {}),   /* 338: Liste öffnen so hoch wie die Knöpfe im Kopf-Menü */
-                }}>{mitSymbolen(a.label)}</button>
-            );
-            return (
-              <div data-info-menue data-info-gruppe-offen={grp ? grp.label : undefined} style={{ display: "flex", flexDirection: "column", gap: unten ? 6 : 8 }}>
-                {raster.length > 0 && <div data-schalter-raster style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>{raster.map(knopf)}</div>}
-                {rest.length > 0 && <div data-tafel-unten={klein ? "klein" : undefined} style={{ display: "flex", flexDirection: unten ? "row" : "column", flexWrap: unten ? "wrap" : undefined, gap: unten ? 6 : 8, justifyContent: klein ? "center" : undefined }}>{rest.map(knopf)}</div>}
-                {farbeRechts.length > 0 && <div style={{ display: "flex", justifyContent: "flex-end" }}>{farbeRechts.map(knopf)}</div>}
-              </div>
-            );
-          })()}
         </div>
       )}
       {/* 371: kein eigener „Info-Modus beenden“-Knopf – das ⓘ oben (orange im Info-Modus) schaltet ihn aus */}
     </>
   );
+}
+
+// 395: Aktionen in Zeilen zu je 2 – Gleichartiges (z. B. In Ordner / Aus dem Ordner) steht zusammen in einer Zeile,
+// Einzelne füllen die Lücken in ihrer Reihenfolge; der Hauptknopf (haupt) und breite Knöpfe nehmen eine ganze Zeile
+const PANEL_ARTEN = [["ordner", /In Ordner|Aus dem Ordner|Neuer Ordner/], ["name", /Umbenennen|Duplizieren/], ["auswahl", /Auswählen|Von–Bis/],
+  ["neu", /^＋/], ["ansicht", /Listenansicht|Gelernte (aus|ein)blenden/]];
+function panelReihen(aktionen) {
+  const art = a => a.haupt || a.breit || a.gruppe ? null : PANEL_ARTEN.find(([, re]) => re.test(a.label))?.[0] || null;
+  const bloecke = [], je = new Map();
+  aktionen.forEach(a => { const k = art(a);
+    if (k && je.has(k)) { je.get(k).push(a); return; }
+    const b = [a]; bloecke.push(b); if (k) je.set(k, b); });
+  const reihen = []; let offen = null;
+  const einzeln = a => { if (a.haupt || a.breit) { reihen.push([a]); return; } if (offen) { offen.push(a); offen = null; } else { offen = [a]; reihen.push(offen); } };
+  bloecke.forEach(b => {
+    if (b.length < 2) { einzeln(b[0]); return; }
+    for (let i = 0; i + 1 < b.length; i += 2) reihen.push([b[i], b[i + 1]]);
+    if (b.length % 2) einzeln(b[b.length - 1]);
+  });
+  // eine halbe Zeile bleibt halb (festes Raster); die Paar-Zeilen beginnen immer links
+  return reihen.map(r => r.length === 1 && !(r[0].haupt || r[0].breit) ? [...r, { leer: true }] : r);
 }
 
 // Regler in der Tafel (z. B. Gesamt-Tempo beim Vorlesen): ändert sofort, beim Loslassen „fertig“ (z. B. Probe vorlesen)

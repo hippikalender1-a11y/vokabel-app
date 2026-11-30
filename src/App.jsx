@@ -3505,7 +3505,7 @@ export default function VokabelApp() {
             </div>
             {st.modus === "auto" && (
             <div style={{display:"flex", flexDirection:"column", gap:6}}>
-              {[["name", "Nach Name", "A–Z, Zahlen der Reihe nach (A1-02 vor A1-10)"], ["datum", "Nach Datum", "älteste zuerst"],
+              {[["name", "Nach Name", "A–Z, Zahlen der Reihe nach (A1-02 vor A1-10)"], ["datum", "Nach Datum", "neueste zuerst"],
                 ["lernstand", "Nach Lernstand", "am meisten gelernt zuerst (Stand von jetzt)"]].map(([k, titel, sub]) => (
                 <button key={k} className={`neue-session-wahl${st.sort === k ? " gewaehlt" : ""}`} data-anordnen={k} data-anordnen-aktiv={st.sort === k ? "" : undefined}
                   onClick={() => setAnordnen(x => x && { ...x, sort: k })}

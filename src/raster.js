@@ -127,7 +127,7 @@ export function ansichtVon(einst, ordnerListe, art, ordnerId) {
 export const datumVon = (x, art) => art === "liste" ? Number(String(x.id).match(/(\d{10,})/)?.[1] || 0) : (x.timestamp || 0);
 export function sortVergleich(sort, art) {
   return sort === "name" ? nameVergleich
-    : sort === "datum" ? (a, b) => (a.istOrdner || b.istOrdner ? nameVergleich(a, b) : datumVon(a, art) - datumVon(b, art)) : null;
+    : sort === "datum" ? (a, b) => (a.istOrdner || b.istOrdner ? nameVergleich(a, b) : datumVon(b, art) - datumVon(a, art)) : null;   // 394: neueste zuerst
 }
 // 359: automatische Anordnung – Ordner zuerst, dann die Einträge, je nach Sortierung (sonst Plätze spaltenweise)
 export function autoReihe(eintraege, sort, art) {

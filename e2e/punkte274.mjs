@@ -54,7 +54,8 @@ const tafelRoh = () => page.evaluate(() => ({ raster: [...document.querySelector
 await menue('[data-slot-id="sA"]'); await menue('[data-slot-id="sB"]');
 let t = await tafel();
 console.log("     ", JSON.stringify(t));
-ok(t.rest.join("|") === "🎨|🗂 Ablage ›|↔ Von–Bis", `darunter Farbe · Ablage · Von–Bis (${t.rest.join("|")})`);
+ok(t.rest.join("|") === "🗂 Ablage ›|↔ Von–Bis" && await page.$("[data-panel-kopf] [data-info-farbe]")   // 395: 🎨 oben am Rand
+  , `darunter Farbe · Ablage · Von–Bis (${t.rest.join("|")})`);
 ok(t.kopf === "2 ausgewählt · 10 Vokabeln + 🔁 5", `Kopf: 10 Vokabeln + 🔁 5, nichts doppelt (${t.kopf})`);
 ok(t.raster.length === 0, "351: keine Filter in der Auswahl");
 // Kopf antippen → Multiquiz geladen; 351: die Filter-Zeile ist immer offen

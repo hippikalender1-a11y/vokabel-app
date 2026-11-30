@@ -4482,3 +4482,13 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   Quiz / Listen / Heute: Menü „▥ 1 Spalte … ▥ 5 Spalten“ (aktuelle mit ✓), ein Tipp setzt sofort die Spaltenzahl der angezeigten
   Ebene (Quiz: geöffneter Quiz-Ordner, Listen: geöffneter Listen-Ordner, Heute: oberste Listen-Ebene). Heute nimmt bei lückenloser
   Anordnung genau diese Zahl (vorher zählten auch belegte Spalten). kacheln.jsx quizListenUmschalter. Test: punkte392 (393).
+- 394 UMGESETZT: „Nach Datum“ sortiert die neuesten zuerst (raster.js sortVergleich; Fenster: „neueste zuerst“).
+- 395 UMGESETZT (Erprobung): Kontextmenü (Lang-Druck-Menü und Auswahl-Tafel) als Panel, das von unten hereinfährt (stil.js
+  .info-panel/panelRein) – statt frei schwebender, unterschiedlich langer Knöpfe. Oben am Rand: „‹ zurück“ (in einer Gruppe, mit
+  deren Namen), der Erklärtext als Titel (data-info-blase), 🎨 (data-info-farbe, klein) und ✕ (data-info-schliessen: ganz zu wie
+  Abbrechen; Auswahl-Tafel: beendet die Auswahl wie das Antippen der Tafel). Darunter die Schalter (2 Spalten) und die Aktionen
+  im festen Raster: 2 gleich breite Spalten (.panel-knopf), Hauptknopf über die ganze Zeile, Gleichartiges zusammen in einer
+  Zeile (InfoTafel.jsx PANEL_ARTEN: In Ordner/Aus dem Ordner/Neuer Ordner · Umbenennen/Duplizieren · Auswählen/Von–Bis · ＋ Neu ·
+  Listenansicht/Gelernte), Einzelne füllen der Reihe nach auf. Gefährliches (gefahr, z. B. Löschen) abgesetzt rechts unten unter
+  einer gestrichelten Linie. Antippen im Panel neben den Knöpfen lässt es offen. Lang-Druck-Erklärungen (nur 🎨) kommen ebenso
+  im Panel (Text oben); nur Erklärungen ganz ohne Knöpfe (Info-Modus) bleiben die dunkle Sprechblase. Test: punkte395.

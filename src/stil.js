@@ -267,6 +267,15 @@ export const CSS_BASIS = `
   .st-teil.ausw-wachsen{animation:auswWachsen 1s cubic-bezier(.33,1,.68,1) .3s both;}   /* 355: vom alten Stand (--b0/--h0) zum neuen */
   @keyframes auswWachsen{from{bottom:var(--b0);height:var(--h0);}}
   @media (prefers-reduced-motion: reduce){.st-teil.ausw-wachsen{animation:none;}}
+  /* 395: Kontextmenü als Panel – fährt von unten herein, Knöpfe im festen Raster */
+  .info-panel{animation:panelRein .22s cubic-bezier(.33,1,.68,1);}
+  @keyframes panelRein{from{transform:translateY(100%);opacity:.6;}to{transform:translateY(0);opacity:1;}}
+  @media (prefers-reduced-motion: reduce){.info-panel{animation:none;}}
+  .panel-knopf{min-height:44px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--haupt-zart);background:var(--knopf);color:var(--haupt);font-weight:700;font-size:.88rem;font-family:inherit;line-height:1.2;text-align:center;white-space:normal;overflow-wrap:anywhere;cursor:pointer;display:flex;align-items:center;justify-content:center;box-sizing:border-box;}
+  .panel-knopf.klein{min-height:36px;padding:5px 8px;font-size:.8rem;}
+  .panel-knopf.gefahr{color:var(--falsch);border-color:var(--falsch-zart);}
+  .panel-knopf.haupt{background:var(--haupt);color:var(--auf-haupt);border-color:var(--haupt);grid-column:1 / -1;font-size:.95rem;}
+  .panel-rand{min-height:34px;min-width:34px;padding:4px 10px;border-radius:17px;border:1.5px solid var(--rahmen);background:var(--knopf);color:var(--text2);font-weight:700;font-size:.85rem;font-family:inherit;cursor:pointer;flex-shrink:0;}
   .st-hohl{box-sizing:border-box;border:3px solid var(--gelernt);min-height:6px;}   /* 285: fällige hohl – Rand in Balkenfarbe */
   .st-abgefragt{flex:3;min-width:0;display:flex;flex-direction:column;}   /* 286: die drei abgefragten Balken mit Klammer */
   [data-st-lernstand] > .st-spalte{flex:1;margin-right:14px;padding-right:8px;border-right:1px dashed var(--rahmen);}   /* Nie abgesetzt */

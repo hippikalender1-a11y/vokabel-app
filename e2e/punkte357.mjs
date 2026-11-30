@@ -74,7 +74,7 @@ ok(d1.ebene === "diese" && d1.aktiv === "name", `359: Fenster – „Nur diese E
 await page.evaluate(() => document.querySelector('[data-anordnen="datum"]').click()); await sleep(200);
 await page.evaluate(() => document.querySelector("[data-listenansicht-ok]").click()); await sleep(400);   // 392: erst OK übernimmt
 r = await raster();
-ok((await einst()).ebenenSortierung?.liste === "datum" && r.Mappe === "0|0" && r.Beta === "1|0" && r.Alpha === "0|1", `359: nach Datum – bleibt so sortiert (${JSON.stringify(r)})`);
+ok((await einst()).ebenenSortierung?.liste === "datum" && r.Mappe === "0|0" && r.Alpha === "1|0" && r.Beta === "0|1", `359/394: nach Datum (neueste zuerst) – bleibt so sortiert (${JSON.stringify(r)})`);
 
 // Spalten für alle Ebenen
 await kontext("[data-alle-listen]"); await aktion("Listenansicht");
@@ -88,7 +88,7 @@ await page.evaluate(() => document.querySelector('[data-ebenen="alle"]').click()
 await page.evaluate(() => document.querySelector('[data-modus-wahl="luecken"]').click()); await sleep(200);
 await page.evaluate(() => document.querySelector("[data-listenansicht-ok]").click()); await sleep(400);
 const idx = await page.evaluate(() => Object.fromEntries(JSON.parse(localStorage.getItem("vokabel_listen_index")).map(l => [l.name, `${l.platz.z}|${l.platz.s}`])));
-ok((await einst()).ebenenAnordnung?.liste === "luecken" && (await ordner())[0].anordnung === "luecken" && (await ordner())[0].platz?.z === 0 && idx.Beta === "1|0" && idx.Alpha === "2|0",
+ok((await einst()).ebenenAnordnung?.liste === "luecken" && (await ordner())[0].anordnung === "luecken" && (await ordner())[0].platz?.z === 0 && idx.Alpha === "1|0" && idx.Beta === "2|0",
   `359/392: „Frei“ für alle Ebenen – Reihenfolge wie angezeigt (${JSON.stringify(idx)})`);
 await kontext("[data-alle-listen]");
 ok((await menue()).includes("⇅ Listenansicht (Frei · 3 Sp.)…"), "359/392: Menü zeigt „Frei · 3 Sp.“");
