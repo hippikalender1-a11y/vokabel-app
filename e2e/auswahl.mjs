@@ -72,9 +72,10 @@ ok(await anzahl() === "2", "zwei per lang drücken");
 await aktion("⇄ Verschieben");
 ok(await page.$("[data-listen-fertig]") && await page.evaluate(() => document.querySelectorAll("[data-auswahl-nr]").length) === 2 && await anzahl() === null,
   "„Verschieben“: Verschieben-Modus mit beiden markiert");
-await klick('[data-raster-zelle="4|0"]');
+await klick('.listen-raster [data-raster-zelle="1|1"]');   // 392: lückenlos – der freie Platz hinter der letzten Liste
 let idx = await index();
-ok(idx.find(l => l.id === "l_a").platz.z === 4 && idx.find(l => l.id === "l_b").platz.z === 5, "beide an den freien Platz (untereinander)");
+const folge = [...idx].sort((a, b) => a.platz.s - b.platz.s || a.platz.z - b.platz.z).map(l => l.id).join(",");
+ok(folge === "l_c,l_a,l_b", `392: beide ans Ende gesetzt (nacheinander), ohne Lücke (${folge})`);
 await klick("[data-listen-fertig]");
 
 // mehrere löschen

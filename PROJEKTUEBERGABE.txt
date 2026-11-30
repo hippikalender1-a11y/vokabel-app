@@ -4454,3 +4454,31 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   App.jsx naechstesPaketUI. Test: punkte363 (391; Rest aus „x von n abgefragt“ – der Test beantwortet manchmal eine Karte zu wenig).
   Nachtrag 374: Langzeit-Knopf zeigt die Gesamtzahl immer (sobald es überhaupt fremde fällige gibt): „+ 🔁 5 (13 insgesamt)“,
        Klammer kleiner (.langzeit-gesamt), „insgesamt“ entfällt unter 360 px Breite. Gelernte bleiben ohne fällige erreichbar.
+- 392 UMGESETZT (Erprobung; vorher gesammelt): Fenster „Anordnen“ – Auswahl erst mit OK bestätigen. Bisher wirkt ein Tipp auf
+  „Nach Name“ usw. sofort (ordneAn) und schließt das Fenster; man kann nichts weiter einstellen (z. B. zusätzlich „Frei“,
+  „Nur diese Ebene | Alle Ebenen“). Wunsch: Antippen markiert nur (vorgemerkt), unten „Abbrechen | OK“; erst OK führt aus.
+  Offen klären: Name/Datum/Lernstand und Frei schließen sich bisher aus (auto vs. frei) – was heißt „zusätzlich frei“?
+  (z. B. einmal nach Name sortieren und danach frei weiterschieben = „Nach Name“ + „danach frei“). Evtl. gleich für „Spalten“.
+  Stelle: App.jsx Fenster data-anordnen-dialog (setAnordnen/ordneAn, ebenenWahl).
+  Nachtrag 392: Die UI macht nicht klar, dass Automatisch (Name/Datum/Lernstand) und Frei sich AUSSCHLIESSEN (entweder–oder).
+  Muss verdeutlicht werden. Idee: oben Umschalter „Automatisch | Frei“ (eine Wahl, wie Radio); bei Automatisch darunter
+  „Name · Datum · Lernstand“, bei Frei darunter „Lücken schließen“ (und Hinweis per Langdruck: Frei = eigene Plätze,
+  Neues sortiert sich nicht ein). Dazu „Nur diese Ebene | Alle Ebenen“ und unten „Abbrechen | OK“; erst OK führt aus.
+  UMGESETZT 392 (Wünsche danach): „Anordnen“ heißt jetzt „⇅ Listenansicht (Name · 2 Sp.)…“ (Quiz: „Quizansicht“) und enthält
+  auch die Spalten (1–5) – der eigene Punkt „▥ Spalten“ entfällt. Fenster: Nur diese Ebene | Alle Ebenen · Spalten · Anordnung
+  „Automatisch | Frei“ (bei Automatisch: Name/Datum/Lernstand) · Abbrechen | OK (data-listenansicht, data-listenansicht-ok,
+  data-modus-wahl, data-spalten-wahl). Erst OK ruft ordneAn(art, ordner, nach, alle, spalten) auf.
+  „Frei“ = neuer Modus „luecken“: eigene Reihenfolge, IMMER lückenlos (Anzeige spaltenweise wie automatisch), gespeichert als
+  Plätze untereinander in Spalte 0 (Neues ohne Platz kommt so ans Ende). Ziehen (Finger und Verschieben-Modus): die Kacheln landen
+  genau auf dem Platz unter dem Finger, die übrigen rücken nach (nach oben: davor, nach unten: dahinter, freier Platz: ans Ende),
+  kein Tauschen; Vorschau „rückt“ entsprechend. Ziehen in „automatisch“ wechselt die Ebene von selbst zu „Frei“ (Start = die
+  angezeigte Sortierung). Verweilen über einer Kachel bildet weiter einen Ordner (Ziel = Kachel unter dem Finger).
+  „Frei mit Lücken“ (Modus „frei“) bleibt im Code, wird aber nicht angeboten: raster.js FREI_ANGEBOTEN = false – gespeichertes
+  „frei“ gilt dann als „luecken“ (ältere Tests mit vokabel_test_alte_ansicht behalten „frei“). Zurück: FREI_ANGEBOTEN = true.
+  Code: raster.js ansichtVon (modus/lueckenlos), eigeneReihe, anzeigeReihe, reiheEinsetzen, rueckendeInReihe, ebeneNachReihe;
+  App.jsx lueckenlosSetzen (vor setzeListenPlaetze/setzeSlotPlaetze), Fenster; kacheln.jsx plaetzeRef.current.anzeige
+  (angezeigter Platz → id) für Ablegen/Gruppieren; Von–Bis nimmt die angezeigte Reihenfolge. Test: punkte392 (+202/244/255/260/357).
+- 393 UMGESETZT: auch bei den Quiz heißt der Punkt „⇅ Listenansicht …“ (Fenstertitel ebenso). Lang drücken auf den Knopf
+  Quiz / Listen / Heute: Menü „▥ 1 Spalte … ▥ 5 Spalten“ (aktuelle mit ✓), ein Tipp setzt sofort die Spaltenzahl der angezeigten
+  Ebene (Quiz: geöffneter Quiz-Ordner, Listen: geöffneter Listen-Ordner, Heute: oberste Listen-Ebene). Heute nimmt bei lückenloser
+  Anordnung genau diese Zahl (vorher zählten auch belegte Spalten). kacheln.jsx quizListenUmschalter. Test: punkte392 (393).

@@ -66,29 +66,32 @@ ok(anz === "2" && r.Mappe === "0|0" && r.Alpha === "1|0" && r.Beta === "0|1", `3
 // Menü: Anordnen zeigt die aktuelle Anordnung; Fenster mit „Nur diese Ebene | Alle Ebenen“
 await kontext("[data-alle-listen]");
 const m = await menue();
-ok(m.includes("⇅ Anordnen (Name)…") && !m.some(x => /Automatische Anordnung|Freie Anordnung/.test(x)), `359: Menü „⇅ Anordnen (Name)…“, kein eigener Schalter mehr (${m.join(" | ")})`);
-await aktion("Anordnen");
+ok(m.includes("⇅ Listenansicht (Name · 2 Sp.)…") && !m.some(x => /Automatische Anordnung|Freie Anordnung/.test(x)), `359/392: Menü „⇅ Listenansicht (Name · 2 Sp.)…“, kein eigener Schalter mehr (${m.join(" | ")})`);
+await aktion("Listenansicht");
 const d1 = await page.evaluate(() => ({ ebene: document.querySelector("[data-ebenen-wahl]")?.dataset.ebenenWahl, aktiv: document.querySelector("[data-anordnen-aktiv]")?.dataset.anordnen }));
 if (process.env.BILD) await page.screenshot({ path: `${process.env.BILD}/b359.png` });
 ok(d1.ebene === "diese" && d1.aktiv === "name", `359: Fenster – „Nur diese Ebene“ vorgewählt, „Nach Name“ aktiv (${JSON.stringify(d1)})`);
-await page.evaluate(() => document.querySelector('[data-anordnen="datum"]').click()); await sleep(400);
+await page.evaluate(() => document.querySelector('[data-anordnen="datum"]').click()); await sleep(200);
+await page.evaluate(() => document.querySelector("[data-listenansicht-ok]").click()); await sleep(400);   // 392: erst OK übernimmt
 r = await raster();
 ok((await einst()).ebenenSortierung?.liste === "datum" && r.Mappe === "0|0" && r.Beta === "1|0" && r.Alpha === "0|1", `359: nach Datum – bleibt so sortiert (${JSON.stringify(r)})`);
 
 // Spalten für alle Ebenen
-await kontext("[data-alle-listen]"); await aktion("Spalten");
+await kontext("[data-alle-listen]"); await aktion("Listenansicht");
 await page.evaluate(() => document.querySelector('[data-ebenen="alle"]').click()); await sleep(200);
-await page.evaluate(() => document.querySelector('[data-spalten-wahl="3"]').click()); await sleep(400);
+await page.evaluate(() => document.querySelector('[data-spalten-wahl="3"]').click()); await sleep(200);
+await page.evaluate(() => document.querySelector("[data-listenansicht-ok]").click()); await sleep(400);
 ok((await einst()).ebenenSpalten?.liste === 3 && (await ordner())[0].spalten === 3, `359: „Alle Ebenen“ – 3 Spalten oben und im Ordner (${JSON.stringify((await einst()).ebenenSpalten)}, ${(await ordner())[0].spalten})`);
-// Anordnen „Frei“ für alle Ebenen: die bisherige Reihenfolge wird zu festen Plätzen
-await kontext("[data-alle-listen]"); await aktion("Anordnen");
+// 392: „Frei“ für alle Ebenen – die angezeigte Reihenfolge (Mappe, Beta, Alpha) wird die eigene, ohne Lücken
+await kontext("[data-alle-listen]"); await aktion("Listenansicht");
 await page.evaluate(() => document.querySelector('[data-ebenen="alle"]').click()); await sleep(200);
-await page.evaluate(() => document.querySelector('[data-anordnen="frei"]').click()); await sleep(400);
+await page.evaluate(() => document.querySelector('[data-modus-wahl="luecken"]').click()); await sleep(200);
+await page.evaluate(() => document.querySelector("[data-listenansicht-ok]").click()); await sleep(400);
 const idx = await page.evaluate(() => Object.fromEntries(JSON.parse(localStorage.getItem("vokabel_listen_index")).map(l => [l.name, `${l.platz.z}|${l.platz.s}`])));
-ok((await einst()).ebenenAnordnung?.liste === "frei" && (await ordner())[0].anordnung === "frei" && idx.Beta === "0|0" && idx.Alpha === "1|0",
-  `359: „Frei“ für alle Ebenen – die eigenen Plätze bleiben (${JSON.stringify(idx)})`);
+ok((await einst()).ebenenAnordnung?.liste === "luecken" && (await ordner())[0].anordnung === "luecken" && (await ordner())[0].platz?.z === 0 && idx.Beta === "1|0" && idx.Alpha === "2|0",
+  `359/392: „Frei“ für alle Ebenen – Reihenfolge wie angezeigt (${JSON.stringify(idx)})`);
 await kontext("[data-alle-listen]");
-ok((await menue()).includes("⇅ Anordnen (Frei)…"), "359: Menü zeigt „Frei“");
+ok((await menue()).includes("⇅ Listenansicht (Frei · 3 Sp.)…"), "359/392: Menü zeigt „Frei · 3 Sp.“");
 await page.keyboard.press("Escape"); await page.mouse.click(5, 830); await sleep(300);
 
 // ── 362/361: Vokabelauswahl – Abbrechen, Von–Bis per langem Druck, Auswahl umkehren ──

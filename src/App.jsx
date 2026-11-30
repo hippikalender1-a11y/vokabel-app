@@ -5,7 +5,7 @@ import { F, FARB_BASIS, FARB_ROLLEN, FLAECHEN, STUFE_VON, TEXT_FLAECHEN, flaeche
 import { SPALTEN_TAG, dateiVorschau, findeJsonListen, generiereExportText, generierePrompt, istBinaer, parseKolumne, parseKopfZeile, parseZeile } from "./importexport.js";
 import { FarbRad, GelerntSterne, IcoBack, IcoCollapse, IcoDown, IcoExpand, IcoPencil, IcoSpk, IcoSpkOn, IcoUp, IcoX, MiniKreis } from "./komponenten.jsx";
 import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, AKZENT_HINWEIS, AKZENT_OHNE_ANTEILE, ANTWORT_MODUS_NAMEN, ART_KURZ, BLITZ_SEKUNDEN, FAELLIG_ANTEIL_WAHL, FESTES_ZEICHEN, FORTSCHRITT_BALKEN, GELERNT_SCHWELLE, GRUPPE_BALKEN, LERNEN_STANDARD, LERNEN_TIPPEN, LIGATUR_TEILE, MAX_STUFE, MC_FEHLKLICK_HINWEIS, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, REKORDE_KEY, SATZ_ARTEN, SATZ_CACHE, SCORE_FELD, STANDARD_ABFRAGE_ZIEL, STANDARD_ANTWORT_GEWICHTE, STANDARD_ANTWORT_MODUS, STANDARD_MAX_SCORE, STANDARD_PAKET_GROESSE, STANDARD_REIHENFOLGE, STANDARD_SESSION_MODUS, STANDARD_UNBEANTWORTET_ZUERST, START_TEXT, STATISTIK_ARTEN, STUFEN_REGELN, WIEDERHOL_TAGE_WAHL, ZUORDNUNG_FARBEN, ZUORDNUNG_SEKUNDEN, ZUORDNUNG_ZEITEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, akzentOhneAnteil, akzentVarianten, alternativen, antwortSpaltenFuer, antwortStatus, artBereinigt, artFelderAus, artVonKonfig, artikelInfo, berechneDiktatScore, berechneNeuenScore, clampScore, diktatHint, ersteAlt, faelligAnteil, gelerntScore, generiereButtons, getQuizFeedback, gewichtetWaehlen, hatAkzentWort, hatAkzente, heuteAbgefragt, heuteAnteil, hinweiseAus, istFaellig, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, jubelText, lernLesezeit, lernProzent, loeseSpaltenModusAuf, lueckenPositionen, mischeFaellige, mitHinweis, modiVon, modusErlaubt, negativUmstellen, nrText, ohneAkzent, ohneHinweis, ordneVokabeln, puzzleKacheln, satzFuer, schalterGruppe, scoreSymbole, slotKonfigArt, slotSFAlle, speichereAkzentScore, speichereDiktatScore, speichereScore, standardArtEinstellungen, statistikSicht, stufenRegeln, stufenUmstellen, tagesSperre, umbruch, vokSprache, wiederholTage, zufallMitSeed, zuordnungEinst, setzeAKZENTE_FUER_LISTE, setzeANTWORT_GEWICHTE, imFilter, langStufeVon } from "./quiz.jsx";
-import { ansichtVon, autoReihe, AUFTEILEN_GROESSEN, GRUPPE_VERWEILEN_MS, haltenHaptik, KACHEL_WAEHLEN_MS, KACHEL_ZIEHEN_MS, KACHEL_LASSO_FREI, MISCH_ARTEN, ORDNER_KNOPF, ORDNER_TIEFE_MAX, RASTER_FREI_ZEILEN, SUCHE_LEER, SUCH_SPALTEN, aufteilenGruppen, ebeneVon, ebenenSpalten, eintraegeImOrdner, gruppenName, nachPlatz, legeInOrdner, loeseOrdnerDaten, nachOrdnerBaum, nameVergleich, neuerOrdnerIn, ordneEbeneAn, ordneRaster, ordnerBereinigen, ordnerPasst, ordnerPfad, ordnerUnter, platziereGruppe, belegteZeilen, rasterGroesse, setzeEbene, sucheVokabeln, zahlDe, zielUnter } from "./raster.js";
+import { ansichtVon, anzeigeReihe, ebeneNachReihe, reiheEinsetzen, FREI_ANGEBOTEN, RASTER_MAX_SPALTEN, AUFTEILEN_GROESSEN, GRUPPE_VERWEILEN_MS, haltenHaptik, KACHEL_WAEHLEN_MS, KACHEL_ZIEHEN_MS, KACHEL_LASSO_FREI, MISCH_ARTEN, ORDNER_KNOPF, ORDNER_TIEFE_MAX, RASTER_FREI_ZEILEN, SUCHE_LEER, SUCH_SPALTEN, aufteilenGruppen, ebeneVon, ebenenSpalten, eintraegeImOrdner, gruppenName, nachPlatz, legeInOrdner, loeseOrdnerDaten, nachOrdnerBaum, nameVergleich, neuerOrdnerIn, ordneEbeneAn, ordneRaster, ordnerBereinigen, ordnerPasst, ordnerPfad, ordnerUnter, platziereGruppe, belegteZeilen, rasterGroesse, setzeEbene, sucheVokabeln, zahlDe, zielUnter } from "./raster.js";
 import { SATZ_ANZAHLEN, SATZ_BEGLEITSATZ, SATZ_PORTION, istSynonymSpalte, listenInhalt, saetzeAusAntwort, saetzeLaden, saetzeSpeichern, satzPrompt, satzStandAlle, synPrompt, synonymeAus, synonymeAusAntwort } from "./saetze.js";
 import { APP_VERSION, BLITZ_MS, SICHERUNG_TAGE, SICHERUNG_TAG_MS, SK, SLOT_ZU_VERZOEGERUNG, TYPEN, WAHL_ZU_MS, defaultEinstellungen, defaultSlots, ergaenzeSpalten, erstelleSicherung, formatDatum, formatSlotDatum, formatTag, istSicherung, leseDateiAlsText, listenAusSicherung, lsDel, lsGet, lsSet, neueListeObjekt, neuerSlotId, splitInSeiten, stelleSicherungWiederHer, lsLesen } from "./speicher.js";
 import { SPRACHEN, SPRACH_KUERZEL, mitKuerzel, sprachKuerzelFuer, STIMMEN_PROBE, STIMMEN_WAHL, aeusserung, aktiveStimmen, erkenneSprache, gewaehlteStimme, listeSprache, naechsteStimme, normLang, setzeStimmenWahl, spalteLang, sprachInfo, sprich, sprichAuto, stimmeFuer, stimmeGeschlecht, stimmenFuerSprache, stimmenVarianten, varianteText, vorleseTeile } from "./sprache.js";
@@ -1375,8 +1375,26 @@ export default function VokabelApp() {
   function verweilGeht(...args) { return verweilGehtTeil({ getSlotsData, listenOrdnerDaten, listenOrdnerOffenRef, slotOrdnerRef }, ...args); }
   function listenOrdnerDaten(...args) { return listenOrdnerDatenTeil({  }, ...args); }
   const speichereListenOrdnerDaten = (d, einst) => speichereIndex(d.gespeichert, einst, d.ordner);
+  // 392: lückenlose Ebene (automatisch bzw. frei ohne Lücken) – ids landen genau auf dem Platz unter dem Finger
+  // (angezeigte Reihenfolge), die übrigen rücken nach; aus „automatisch“ wird dabei „frei“ (eigene Reihenfolge)
+  function lueckenlosSetzen(art, ids, ziel) {
+    const liste = art === "liste", anzeige = plaetzeRef.current.anzeige?.[art];
+    if (!anzeige) return false;
+    const einst = lsGet(SK.einstellungen, defaultEinstellungen());
+    const ordnerId = liste ? listenOrdnerOffenRef.current : slotOrdnerRef.current;
+    let data = liste ? listenOrdnerDaten() : rasterEinordnen(getSlotsData(), einst);
+    const an = ansichtVon(einst, data.ordner, art, ordnerId);
+    if (!an.lueckenlos) return false;
+    const zielId = ziel ? anzeige.get(`${ziel.z}|${ziel.s}`) ?? null : null;
+    data = ebeneNachReihe(data, ordnerId, reiheEinsetzen(anzeigeReihe(ebeneVon(data, ordnerId), an, art).map(x => x.id), ids, zielId));
+    if (ordnerId) data = { ...data, ordner: data.ordner.map(o => o.id === ordnerId ? { ...o, anordnung: "luecken" } : o) };
+    else if (an.modus !== "luecken") speichereEinst({ ...einst, ebenenAnordnung: { ...(einst.ebenenAnordnung || {}), [art]: "luecken" } });
+    if (liste) { speichereListenOrdnerDaten(data); setListenAuswahl([]); } else { setSlotsData(rasterEinordnen(data)); setSlotAuswahl([]); }
+    return true;
+  }
   // Listen (ids) untereinander ab Platz ziel in der geöffneten Ebene; Raster wächst bei Bedarf
   function setzeListenPlaetze(ids, ziel) {
+    if (lueckenlosSetzen("liste", ids, ziel)) return;   // 392
     const einst = lsGet(SK.einstellungen, defaultEinstellungen());
     const g = rasterGroesse(einst, "listenRaster");
     const data = listenOrdnerDaten();
@@ -1416,7 +1434,7 @@ export default function VokabelApp() {
     setListenIndex(r.index); lsSet(SK.listenIndex, r.index);
     setListenOrdner(r.ordner); lsSet(SK.listenOrdner, r.ordner);
   }
-  function legeGezogenAb(...args) { return legeGezogenAbTeil({ gruppenZielRef, gruppiere, gruppiereListen, listenOrdnerOffenRef, rasterAuswahlRef, setzeListenPlaetze, setzeSlotPlaetze, slotOrdnerRef, verschiebeInOrdner, verschiebeListenInOrdner }, ...args); }
+  function legeGezogenAb(...args) { return legeGezogenAbTeil({ plaetzeRef, gruppenZielRef, gruppiere, gruppiereListen, listenOrdnerOffenRef, rasterAuswahlRef, setzeListenPlaetze, setzeSlotPlaetze, slotOrdnerRef, verschiebeInOrdner, verschiebeListenInOrdner }, ...args); }
   // Auswahl-Tafel zeigen bzw. aktualisieren (Inhalt aus dem letzten Render)
   function zeigeAuswahlTafel(...args) { return zeigeAuswahlTafelTeil({ auswahlTafel, auswahlTafelDaten, auswahlTafelRef, auswahlTafelStelle }, ...args); }
   function auswahlTafel(...args) { return auswahlTafelTeil({ auswahlTafelRef, auswahlTafelStelle, setListenWahl, setMultiAuswahl }, ...args); }
@@ -1766,7 +1784,7 @@ export default function VokabelApp() {
 
   // Raster: Plätze vergeben und bei Bedarf Zeilen anhängen (Einstellung wird mitgespeichert)
   function rasterEinordnen(...args) { return rasterEinordnenTeil({ speichereEinst }, ...args); }
-  function setzeSlotPlaetze(...args) { return setzeSlotPlaetzeTeil({ getSlotsData, rasterEinordnen, setSlotAuswahl, setSlotsData, slotOrdnerRef, speichereEinst }, ...args); }
+  function setzeSlotPlaetze(...args) { if (lueckenlosSetzen("slot", ...args)) return; return setzeSlotPlaetzeTeil({ getSlotsData, rasterEinordnen, setSlotAuswahl, setSlotsData, slotOrdnerRef, speichereEinst }, ...args); }
   // Quiz in eine Gruppe (oder mit null heraus auf die oberste Ebene); sie kommen dort ans Ende
   function verschiebeInOrdner(...args) { return verschiebeInOrdnerTeil({ getSlotsData, rasterEinordnen, setInGruppe, setMultiAuswahl, setSlotAuswahl, setSlotSortModus, setSlotsData }, ...args); }
   // neuer Ordner (193/194) in der geöffneten Ebene – aus Quiz/Ordnern (nimmt den Platz des ersten ein) oder leer (platz)
@@ -2623,8 +2641,11 @@ export default function VokabelApp() {
           {...tt(alle ? `Für alle Ebenen: oberste Ebene und alle Ordner der ${st.art === "liste" ? "Listen" : "Quiz"}` : "Nur für die Ebene, in der du gerade bist")}>{text}</button>
       ))}
     </div>);
+  // 392: „Listenansicht“ (auch bei den Quiz, 393) – Spalten und Anordnung in einem Fenster, erst OK übernimmt
+  const MODUS_NAMEN = { luecken: "Frei", frei: "Mit Lücken" };
   const anordnenEintrag = (art, ordnerId) => { const a = ebenenAnsicht(art, ordnerId);
-    return { label: `⇅ Anordnen (${a.auto ? ANORDNUNG_NAMEN[a.sort] || "Name" : "Frei"})…`, fn: () => setAnordnen({ art, ordner: ordnerId, alle: false }) }; };
+    return { label: `⇅ Listenansicht (${a.auto ? ANORDNUNG_NAMEN[a.sort] || "Name" : MODUS_NAMEN[a.modus]} · ${a.spalten} Sp.)…`,
+      fn: () => setAnordnen({ art, ordner: ordnerId, alle: false, spalten: a.spalten, modus: a.modus, sort: a.sort }) }; };
   function slotEbenenMenue(ordnerId, { voll = true, platz = null, ohneNeu = false } = {}) {
     const daten = getSlotsData();
     const gelernt = { label: einstellungen.gelernteAusblenden ? "👁 Gelernte einblenden" : "🙈 Gelernte ausblenden",
@@ -2634,8 +2655,7 @@ export default function VokabelApp() {
       ...(ohneNeu ? [] : [{ label: "＋ Neues Quiz aus Listen", fn: () => { neuImOrdnerRef.current = ordnerId; if (platz) neuPlatzRef.current = { ordner: ordnerId, platz }; setNeueSessionSchritt("art"); setModal("neue-session"); } }]),
       ...(ordnerPfad(daten.ordner || [], ordnerId).length < ORDNER_TIEFE_MAX ? [{ label: "📁 Neuer Ordner", fn: () => setInGruppe(platz ? { ids: [], name: "", platz } : { ids: [], name: "", eltern: ordnerId }) }] : []),
       ...gruppe(GRUPPE.ansicht, [   // 261: Spalten, Anordnen, Lückenlos unter „Ansicht“
-        { label: `▥ Spalten (${minSpalten("slot", ordnerId)})`, fn: () => setSpaltenWahl({ art: "slot", ordner: ordnerId, alle: false }) },   // 203
-        anordnenEintrag("slot", ordnerId),   // 208/359
+        anordnenEintrag("slot", ordnerId),   // 208/359/392: mit den Spalten
         gelernt,   // 290: unter „Ansicht“
       ]),
     ];
@@ -2646,8 +2666,7 @@ export default function VokabelApp() {
       { label: "＋ Neue Liste", fn: () => { setListenOrdnerOffen(ordnerId); resetImport(); if (platz) neuListePlatzRef.current = { ordner: ordnerId, platz }; setTab("listen"); setAnsicht("import"); } },
       ...(ordnerPfad(listenOrdner, ordnerId).length < ORDNER_TIEFE_MAX ? [{ label: "📁 Neuer Ordner", fn: () => setInGruppe(platz ? { art: "liste", ids: [], name: "", platz } : { art: "liste", ids: [], name: "", eltern: ordnerId }) }] : []),
       ...gruppe(GRUPPE.ansicht, [   // 261
-        { label: `▥ Spalten (${minSpalten("liste", ordnerId)})`, fn: () => setSpaltenWahl({ art: "liste", ordner: ordnerId, alle: false }) },
-        anordnenEintrag("liste", ordnerId),   // 359
+        anordnenEintrag("liste", ordnerId),   // 359/392: mit den Spalten
       ]),
     ];
   }
@@ -2668,7 +2687,7 @@ export default function VokabelApp() {
     const sichtbar = x => x.istOrdner ? eintraegeImOrdner(daten, x.id).some(y => art === "liste" ? sichtbarL.has(y.id) : slotSichtbar(y))
       : art === "liste" ? sichtbarL.has(x.id) : slotSichtbar(x);
     const a = ebenenAnsicht(art, offen);
-    const elemente = autoReihe(ebeneVon(daten, offen), a.auto ? a.sort : null, art).filter(sichtbar);
+    const elemente = anzeigeReihe(ebeneVon(daten, offen), a, art).filter(sichtbar);   // 392
     // 368: Stelle des Geladenen in der Ebene (−1: keins davon)
     const gleich = (a, b) => a.length === b.length && a.every(x => b.includes(x));
     const geladen = x => art === "liste"
@@ -2712,7 +2731,7 @@ export default function VokabelApp() {
   function pfadTeile(...args) { return pfadTeileTeil({ listenWahl, multiAuswahl, setListenWahl, setMultiAuswahl, slotDragId, slotDragZiel, tt }, ...args); }
   // 217/222: EIN Umschalt-Knopf in der Pfad-Zeile – zeigt, was im Raster steht („Listen“ bzw. „Quiz“), antippen wechselt;
   // so hoch wie der Pfad (zweizeiliger Pfad → zweizeilig hoher Knopf)
-  function quizListenUmschalter(...args) { return quizListenUmschalterTeil({ auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt }, ...args); }
+  function quizListenUmschalter(...args) { return quizListenUmschalterTeil({ minSpalten, setzeMinSpalten, slotOrdner, listenOrdnerOffen, auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt }, ...args); }
   // 217: Pfad über den Listen in der Quiz-Auswahl
   // 217: Listen als Quiz-Kacheln – antippen fragt die Liste ab, kurz halten wählt nur (Blätter-Modus), Ordner antippen öffnet
   function uebernimmListe(...args) { return uebernimmListeTeil({ setQuizBereichTyp, setQuizCheckboxAuswahl, ladeSlot, leuchte, setBlaettern, setSlotVorschau, setSlotVorschauListe }, ...args); }
@@ -3459,34 +3478,49 @@ export default function VokabelApp() {
       {/* ── Modals (global) ── */}
       {inGruppe && DialogInGruppe(app)}
       {erstellenFenster && DialogErstellenFenster(app)}
-      {anordnen && (
+      {anordnen && (() => { const st = anordnen;   // 392: Listenansicht – Spalten und Anordnung vormerken, OK übernimmt
+        const modi = [["auto", "Automatisch"], ["luecken", "Frei"], ...(FREI_ANGEBOTEN ? [["frei", "Mit Lücken"]] : [])];
+        return (
         <div className="overlay" onClick={() => setAnordnen(null)}>
-          <div className="modal" data-anordnen-dialog onClick={e => e.stopPropagation()}>
-            <div className="modal-titel">Anordnen{anordnen.ordner ? ` – „${((anordnen.art === "liste" ? listenOrdner : slots.ordner) || []).find(o => o.id === anordnen.ordner)?.name || ""}“` : ""}</div>
-            {ebenenWahl(anordnen, setAnordnen)}
-            {(() => { const a = ebenenAnsicht(anordnen.art, anordnen.ordner), akt = k => k === "frei" ? !a.auto : a.auto && a.sort === k;   // 359
-              return (
-            <div style={{display:"flex", flexDirection:"column", gap:6}}>
-              <div className="inp-label" style={{margin:"2px 0 0"}}>Automatisch – lückenlos, Neues sortiert sich ein</div>
-              {[["name", "Nach Name", "A–Z, Zahlen der Reihe nach (A1-02 vor A1-10)"], ["datum", "Nach Datum", "älteste zuerst"],
-                ["lernstand", "Nach Lernstand", "am meisten gelernt zuerst (Stand von jetzt)"], ["frei", "Frei", "eigene Plätze (wie zuletzt frei angeordnet) – verschieben, Lücken lassen"], ["luecken", "Lücken schließen", "freie Plätze: Reihenfolge bleibt, leere Plätze fallen weg"]].map(([k, titel, sub]) => (
-                <Fragment key={k}>
-                  {k === "frei" && <div className="inp-label" style={{margin:"8px 0 0"}}>Frei</div>}
-                  <button className={`neue-session-wahl${!anordnen.alle && akt(k) ? " gewaehlt" : ""}`} data-anordnen={k} data-anordnen-aktiv={!anordnen.alle && akt(k) ? "" : undefined}
-                    onClick={() => ordneAn(anordnen.art, anordnen.ordner, k, !!anordnen.alle)}
-                    {...tt(k === "frei" ? "Frei anordnen – die Kacheln stehen auf ihren eigenen Plätzen (wie zuletzt frei angeordnet) und lassen sich verschieben"
-                      : k === "luecken" ? "Freie Plätze zusammenrücken – die Reihenfolge bleibt" : `${titel} – Ordner zuerst, spaltenweise von oben nach unten; bleibt so sortiert`)}>
-                    <b>{titel}</b><span>{sub}</span>
-                  </button>
-                </Fragment>
+          <div className="modal" data-anordnen-dialog data-listenansicht onClick={e => e.stopPropagation()}>
+            <div className="modal-titel">Listenansicht{st.ordner ? ` – „${((st.art === "liste" ? listenOrdner : slots.ordner) || []).find(o => o.id === st.ordner)?.name || ""}“` : ""}</div>
+            {ebenenWahl(st, setAnordnen)}
+            <div className="inp-label" style={{margin:"0 0 4px"}}>Spalten</div>
+            <div className="toggle-btn" data-spalten-wahl-feld style={{display:"flex", width:"100%", marginBottom:12}}>
+              {Array.from({ length: RASTER_MAX_SPALTEN }, (_, i) => i + 1).map(n => (
+                <button key={n} className={`toggle-opt${st.spalten === n ? " aktiv" : ""}`} data-spalten-wahl={n} data-spalten-aktiv={st.spalten === n ? "" : undefined} style={{flex:1}}
+                  onClick={() => setAnordnen(x => x && { ...x, spalten: n })}
+                  {...tt(`${n} Spalte${n > 1 ? "n" : ""} – gilt nach OK`)}>{n}</button>
               ))}
-            </div>); })()}
+            </div>
+            <div className="inp-label" style={{margin:"0 0 4px"}}>Anordnung</div>
+            <div className="toggle-btn" data-anordnung-modus={st.modus} style={{display:"flex", width:"100%", marginBottom:8}}>
+              {modi.map(([m, text]) => (
+                <button key={m} className={`toggle-opt${st.modus === m ? " aktiv" : ""}`} data-modus-wahl={m} style={{flex:1}}
+                  onClick={() => setAnordnen(x => x && { ...x, modus: m })}
+                  {...tt(m === "auto" ? "Automatisch – lückenlos nach Name, Datum oder Lernstand sortiert; Neues sortiert sich ein. Ziehst du eine Kachel woandershin, wechselt die Ebene von selbst zu „Frei“"
+                    : m === "luecken" ? "Frei – deine eigene Reihenfolge: gezogene Kacheln landen genau dort, die übrigen rücken nach; Lücken schließen sich immer, Neues kommt ans Ende"
+                    : "Mit Lücken – jede Kachel behält ihren eigenen Platz, auch mit Lücken dazwischen")}>{text}</button>
+              ))}
+            </div>
+            {st.modus === "auto" && (
+            <div style={{display:"flex", flexDirection:"column", gap:6}}>
+              {[["name", "Nach Name", "A–Z, Zahlen der Reihe nach (A1-02 vor A1-10)"], ["datum", "Nach Datum", "älteste zuerst"],
+                ["lernstand", "Nach Lernstand", "am meisten gelernt zuerst (Stand von jetzt)"]].map(([k, titel, sub]) => (
+                <button key={k} className={`neue-session-wahl${st.sort === k ? " gewaehlt" : ""}`} data-anordnen={k} data-anordnen-aktiv={st.sort === k ? "" : undefined}
+                  onClick={() => setAnordnen(x => x && { ...x, sort: k })}
+                  {...tt(`${titel} – Ordner zuerst, spaltenweise von oben nach unten; bleibt so sortiert (gilt nach OK)`)}>
+                  <b>{titel}</b><span>{sub}</span>
+                </button>
+              ))}
+            </div>)}
             <div className="modal-actions">
               <button className="btn btn-ghost" onClick={() => setAnordnen(null)} {...tt("Schließen, ohne etwas zu ändern")}>Abbrechen</button>
+              <button className="btn btn-primary" data-listenansicht-ok onClick={() => ordneAn(st.art, st.ordner, st.modus === "auto" ? st.sort || "name" : st.modus, !!st.alle, st.spalten)}
+                {...tt(st.alle ? "Spalten und Anordnung für alle Ebenen übernehmen" : "Spalten und Anordnung für diese Ebene übernehmen")}>OK</button>
             </div>
           </div>
-        </div>
-      )}
+        </div>); })()}
       {spaltenWahl && (
         <div className="overlay" onClick={() => setSpaltenWahl(null)}>
           <div className="modal" data-spalten-dialog onClick={e => e.stopPropagation()}>

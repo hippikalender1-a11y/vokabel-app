@@ -121,11 +121,12 @@ export function verschiebeInOrdner(app, ids, ordnerId) {
   }
 
 // Gezogene Quiz auf ein Quiz (neuer Ordner aus allen, an deren Platz) bzw. in einen Ordner
-export function gruppiere(app, ids, ziel) {
+export function gruppiere(app, ids, ziel, zielId) {   // 392: zielId wie bei gruppiereListen
   const { getSlotsData, legeOrdnerAn, rasterEinordnen, setzeSlotPlaetze, slotOrdnerRef, verschiebeInOrdner } = app;
     const data = rasterEinordnen(getSlotsData());
     const offen = slotOrdnerRef.current;
-    const imZiel = ebeneVon(data, offen).find(e => e.platz && e.platz.z === ziel.z && e.platz.s === ziel.s);
+    const imZiel = zielId !== undefined ? ebeneVon(data, offen).find(e => e.id === zielId)
+      : ebeneVon(data, offen).find(e => e.platz && e.platz.z === ziel.z && e.platz.s === ziel.s);
     if (!imZiel || ids.includes(imZiel.id)) { setzeSlotPlaetze(ids, ziel); return; }
     if (imZiel.istOrdner) { verschiebeInOrdner(ids, imZiel.id); return; }
     const sessions = ids.filter(id => data.gespeichert.some(x => x.id === id));

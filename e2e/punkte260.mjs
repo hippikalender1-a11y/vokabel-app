@@ -59,12 +59,12 @@ ok(await ecke('[data-liste-id="l_a"]') === "0px", `263: Listen-Kachel ganz eckig
 await page.evaluate(() => { const el = document.querySelector("[data-freier-platz]"); el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect();
   el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 10, clientY: r.y + 10 })); }); await sleep(350);
 let m = await menue();
-ok(m.includes("🖼 Ansicht ›") && !m.includes("⇅ Anordnen…") && !m.some(x => x.startsWith("▥ Spalten")) && !m.includes("▤ Automatische Anordnung"), `261: Hauptebene mit „🖼 Ansicht ›“ statt der drei Punkte (${m.join(" | ")})`);
-await page.evaluate(() => document.querySelector('[data-info-aktion="🖼 Ansicht ›"]')?.click()); await sleep(250);
-m = await menue();
-ok(m.join("|") === "‹ zurück|▥ Spalten (1)|⇅ Anordnen (Frei)…", `261/359: Ansicht – ${m.join(" | ")}`);
-await page.evaluate(() => document.querySelector('[data-info-aktion="⇅ Anordnen (Frei)…"]')?.click()); await sleep(300);
-await page.evaluate(() => document.querySelector('[data-anordnen="name"]')?.click()); await sleep(300);
+// 392: Spalten und Anordnung in einem Punkt „⇅ Listenansicht“ (direkt im Menü, eine eigene Gruppe lohnt nicht)
+ok(m.includes("⇅ Listenansicht (Mit Lücken · 1 Sp.)…") && !m.includes("🖼 Ansicht ›") && !m.some(x => x.startsWith("▥ Spalten")) && !m.includes("▤ Automatische Anordnung"), `261/392: Hauptebene mit „⇅ Listenansicht“ (${m.join(" | ")})`);
+await page.evaluate(() => document.querySelector('[data-info-aktion="⇅ Listenansicht (Mit Lücken · 1 Sp.)…"]')?.click()); await sleep(300);
+await page.evaluate(() => document.querySelector('[data-modus-wahl="auto"]')?.click()); await sleep(150);
+await page.evaluate(() => document.querySelector('[data-anordnen="name"]')?.click()); await sleep(150);
+await page.evaluate(() => document.querySelector("[data-listenansicht-ok]")?.click()); await sleep(300);
 ok(Object.values(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen") || "{}").ebenenAnordnung || {})).includes("auto"), "261/359: „Anordnen › Nach Name“ schaltet auf automatisch");
 
 // ── 263: Auswahlrahmen eckig, Kopf eckig ── / ── 262: Quiz mit Auswahl ──

@@ -48,8 +48,10 @@ const vorher = await lage();
 ok(vorher.sB[0] > vorher.sC[0] && vorher.sC[0] > vorher.sA[0], `eigene Anordnung mit Lücken (${JSON.stringify(vorher)})`);
 await kontext("[data-freier-platz]");
 let m = await menue();
-ok(m.includes("⇅ Anordnen (Frei)…"), `256/359: Anordnen im Menü der Ebene zeigt „Frei“ (${m.join(" | ")})`);
-await aktion("⇅ Anordnen (Frei)…"); await page.evaluate(() => document.querySelector('[data-anordnen="name"]')?.click()); await sleep(300);   // 359: automatisch = nach Name
+ok(m.includes("⇅ Listenansicht (Mit Lücken · 1 Sp.)…"), `256/359/392: Listenansicht im Menü der Ebene zeigt „Mit Lücken“ (${m.join(" | ")})`);
+await aktion("⇅ Listenansicht (Mit Lücken · 1 Sp.)…"); await page.evaluate(() => { document.querySelector('[data-modus-wahl="auto"]')?.click(); }); await sleep(150);
+await page.evaluate(() => { document.querySelector('[data-anordnen="name"]')?.click(); }); await sleep(150);
+await page.evaluate(() => document.querySelector("[data-listenansicht-ok]")?.click()); await sleep(300);   // 359: automatisch = nach Name
 await page.mouse.click(5, 300); await sleep(300);
 let nachher = await lage();
 // 291/292: gewählte Spaltenzahl (hier 1) gilt – spaltenweise A (0|0), B (3|0), C (1|1) untereinander
@@ -65,8 +67,9 @@ ok(nachher.sA[0] === nachher.sC[0] && nachher.sC[1] > nachher.sA[1] && nachher.s
   `256/291/292: automatisch, 2 Spalten gewählt: A, B in Spalte 1, C in Spalte 2 (${JSON.stringify(nachher)})`);
 // 292: „Anordnen…“ wirkt auch in der automatischen Anordnung – mit der gewählten Spaltenzahl (2), spaltenweise
 await kontext("[data-freier-platz]");
-await aktion("⇅ Anordnen (Name)…");
-await page.evaluate(() => document.querySelector('[data-anordnen="name"]')?.click()); await sleep(400);
+await aktion("⇅ Listenansicht (Name · 2 Sp.)…");
+await page.evaluate(() => document.querySelector('[data-anordnen="name"]')?.click()); await sleep(150);
+await page.evaluate(() => document.querySelector("[data-listenansicht-ok]")?.click()); await sleep(400);
 const plaetzeN = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots")).gespeichert.map(g => `${g.id}:${g.platz.z}|${g.platz.s}`).sort().join(","));
 const lageN = await lage();   // 359: automatisch nach Name – nur die Anzeige, die eigenen Plätze bleiben
 ok(plaetzeN === "sA:0|0,sB:3|0,sC:1|1" && lageN.sA[0] === lageN.sC[0] && lageN.sB[1] === lageN.sA[1] && lageN.sB[0] > lageN.sA[0],
@@ -80,9 +83,13 @@ const plaetze = await page.evaluate(() => JSON.parse(localStorage.getItem("vokab
 ok(plaetze === "sA:0|0,sB:3|0,sC:1|1", `256: gespeicherte Plätze unverändert (${plaetze})`);
 await kontext("[data-freier-platz]");
 m = await menue();
-ok(m.includes("⇅ Anordnen (Name)…"), "256/359: Menü zeigt die automatische Anordnung „Name“");
-await aktion("⇅ Anordnen (Name)…"); await page.evaluate(() => document.querySelector('[data-anordnen="frei"]')?.click()); await sleep(300);
-await page.mouse.click(5, 300); await sleep(300);
+ok(m.includes("⇅ Listenansicht (Name · 2 Sp.)…"), `256/359: Menü zeigt die automatische Anordnung „Name“ (${m.join(" | ")})`);
+// 392: „Mit Lücken“ wird gerade nicht angeboten – direkt einstellen (bleibt im Code)
+await page.keyboard.press("Escape"); await page.mouse.click(5, 300); await sleep(200);
+await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("vokabel_einstellungen") || "{}"); e.ebenenAnordnung = { ...(e.ebenenAnordnung || {}), slot: "frei" }; e.ebenenSpalten = { ...(e.ebenenSpalten || {}), slot: 1 }; localStorage.setItem("vokabel_einstellungen", JSON.stringify(e)); });
+await page.reload(); await sleep(800); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);
+await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Quiz"))?.click()); await sleep(300);
+await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(400);
 ok(JSON.stringify(await lage()) === JSON.stringify(vorher), "256: eigene Anordnung wieder da");
 
 // ── 255: Fortschritt-Gesamt nach den Schaltern ──

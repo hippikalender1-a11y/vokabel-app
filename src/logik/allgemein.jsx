@@ -1,5 +1,5 @@
 import { SK, lsGet } from "../speicher.js";
-import { ansichtVon, ebeneVon, ebenenSpalten, eintraegeImOrdner, ordneEbeneAn } from "../raster.js";
+import { ansichtVon, anzeigeReihe, ebeneNachReihe, ebeneVon, eintraegeImOrdner, ordneEbeneAn } from "../raster.js";
 import { STIMMEN_WAHL, aeusserung, naechsteStimme, normLang, vorleseTeile } from "../sprache.js";
 import { zeigeInfo, schliesseInfo, infoQuelle } from "../infoEreignisse.js";
 
@@ -20,7 +20,8 @@ export function setzeMinSpalten(app, art, ordnerId, n, alle = false) {
 // 208/359: anordnen – name | datum | lernstand: automatisch (lückenlos) und dauerhaft so sortiert; frei: die eigenen
 // gespeicherten Plätze (bleiben in der automatischen Anordnung erhalten); luecken: freie Plätze einmal zusammenrücken.
 // alle = oberste Ebene und alle Ordner (Listen bzw. Quiz getrennt)
-export function ordneAn(app, art, ordnerId, nach, alle = false) {
+// 392: luecken = eigene Reihenfolge, immer lückenlos (Start: die angezeigte Reihenfolge); spalten: zugleich die Spaltenzahl (Fenster „Listenansicht“)
+export function ordneAn(app, art, ordnerId, nach, alle = false, spalten = null) {
   const { einstellungen, getSlotsData, lernstandJeArt, listenOrdnerDaten, rasterEinordnen, setAnordnen, setSlotsData, speichereEinst, speichereListenOrdnerDaten } = app;
     const liste = art === "liste";
     let data = liste ? listenOrdnerDaten() : rasterEinordnen(getSlotsData());
@@ -35,20 +36,17 @@ export function ordneAn(app, art, ordnerId, nach, alle = false) {
       ? (() => { const e = eintraegeImOrdner(data, x.id); return e.length ? e.reduce((m, y) => m + (liste ? pctListe(y.id) : pctSession(y)), 0) / e.length : 0; })()
       : liste ? pctListe(x.id) : pctSession(x);
     const nachLernstand = (a, b) => pct(b) - pct(a);
-    let werte = null;
     ebenen.forEach(id => {
-      const a = ansicht(id), frei = ebenenSpalten(ebeneVon(data, id), false, a.spalten);
+      const a = ansicht(id);
       if (nach === "frei") return;   // die eigenen (gespeicherten) Plätze bleiben – wie zuletzt frei angeordnet
-      if (nach === "luecken") data = ordneEbeneAn(data, id, null, a.auto ? a.spalten : frei);
-      else if (nach === "lernstand") data = ordneEbeneAn(data, id, nachLernstand, a.spalten);   // Lernstand: als Plätze festgehalten
+      if (nach === "luecken") data = ebeneNachReihe(data, id, anzeigeReihe(ebeneVon(data, id), a, art).map(x => x.id));   // 392
+      else if (nach === "lernstand") data = ordneEbeneAn(data, id, nachLernstand, spalten || a.spalten);   // Lernstand: als Plätze festgehalten
     });
-    if (nach === "frei") werte = { anordnung: "frei" };
-    else if (nach !== "luecken") werte = { anordnung: "auto", sortierung: nach };
-    if (werte) {
-      if (alle || ordnerId) data = { ...data, ordner: (data.ordner || []).map(o => ebenen.includes(o.id) ? { ...o, ...werte } : o) };
-      if (ebenen.includes(null)) speichereEinst({ ...einstellungen, ebenenAnordnung: { ...(einstellungen.ebenenAnordnung || {}), [art]: werte.anordnung },
-        ...(werte.sortierung ? { ebenenSortierung: { ...(einstellungen.ebenenSortierung || {}), [art]: werte.sortierung } } : {}) });
-    }
+    const werte = { ...(nach === "frei" || nach === "luecken" ? { anordnung: nach } : { anordnung: "auto", sortierung: nach }), ...(spalten ? { spalten } : {}) };
+    if (alle || ordnerId) data = { ...data, ordner: (data.ordner || []).map(o => ebenen.includes(o.id) ? { ...o, ...werte } : o) };
+    if (ebenen.includes(null)) speichereEinst({ ...einstellungen, ebenenAnordnung: { ...(einstellungen.ebenenAnordnung || {}), [art]: werte.anordnung },
+      ...(werte.sortierung ? { ebenenSortierung: { ...(einstellungen.ebenenSortierung || {}), [art]: werte.sortierung } } : {}),
+      ...(spalten ? { ebenenSpalten: { ...(einstellungen.ebenenSpalten || {}), [art]: spalten } } : {}) });
     if (liste) speichereListenOrdnerDaten(data); else setSlotsData(rasterEinordnen(data));
     setAnordnen(null);
   }

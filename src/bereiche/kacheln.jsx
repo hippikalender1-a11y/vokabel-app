@@ -1,4 +1,4 @@
-import { ORDNER_KNOPF, ORDNER_TIEFE_MAX, RASTER_FREI_ZEILEN, ansichtVon, autoReihe, ebeneVon, ebenenSpalten, eintraegeImOrdner, ordneRaster, ordnerPfad, rasterGroesse, rueckendeIds, zahlDe } from "../raster.js";
+import { ORDNER_KNOPF, ORDNER_TIEFE_MAX, RASTER_FREI_ZEILEN, RASTER_MAX_SPALTEN, ansichtVon, anzeigeReihe, rueckendeInReihe, ebeneVon, ebenenSpalten, eintraegeImOrdner, ordneRaster, ordnerPfad, rasterGroesse, rueckendeIds, zahlDe } from "../raster.js";
 import { Fragment } from "react";
 import { BLITZ_MS, SK, TYPEN, lsGet, lsLesen } from "../speicher.js";
 import { listenInhalt } from "../saetze.js";
@@ -175,11 +175,12 @@ export function renderListenRaster(app) {
     const minS = minSpalten("liste", offen);   // 203
     const ansL = ansichtVon(einstellungen, listenOrdner, "liste", offen);   // 359: Anordnung je Ebene
     // 291: automatische Anordnung – genau die gewählte Spaltenzahl (gespeicherte Plätze weiter rechts zählen nicht)
-    const heuteSp = auswahlHeute ? Math.max(1, ebenenSpalten(ebeneVon(ordnerDaten, null), false, minSpalten("liste", null))) : 0;   // 385: wie die oberste Ebene
-    const anzSpalten = heuteSp ? heuteSp : gefiltert ? 1 : ansL.auto && !sortModus ? Math.max(1, minS || 1) : ebenenSpalten(ebene, sortModus && zugRand !== false, minS);   // 196; 231: beim Finger-Zug erst am Rand
+    const heuteSp = auswahlHeute ? Math.max(1, ansichtVon(einstellungen, listenOrdner, "liste", null).lueckenlos ? minSpalten("liste", null) || 1
+      : ebenenSpalten(ebeneVon(ordnerDaten, null), false, minSpalten("liste", null))) : 0;   // 393: lückenlos genau die gewählte   // 385: wie die oberste Ebene
+    const anzSpalten = heuteSp ? heuteSp : gefiltert ? 1 : ansL.lueckenlos ? Math.max(1, minS || 1) : ebenenSpalten(ebene, sortModus && zugRand !== false, minS);   // 392: lückenlos auch beim Verschieben   // 196; 231: beim Finger-Zug erst am Rand
     // Kachel-Aufbau nur nach den belegten Spalten: die freie Spalte beim Verschieben darf ihn nicht ändern
     // (sonst baut React den Inhalt unter dem Finger neu auf und das Ziehen verliert den Finger)
-    const eng = (heuteSp || (gefiltert ? 1 : ebenenSpalten(ebene, false, minS))) > 1;
+    const eng = (heuteSp || (gefiltert ? 1 : ansL.lueckenlos ? Math.max(1, minS || 1) : ebenenSpalten(ebene, false, minS))) > 1;
     const tippeImRaster = (l, platz) => {
       if (slotGezogenRef.current) { slotGezogenRef.current = false; return; }
       if (l) { setListenAuswahl(a => a.includes(l.id) ? a.filter(x => x !== l.id) : [...a, l.id]); return; }
@@ -234,8 +235,16 @@ export function renderListenRaster(app) {
     };
     auswahlTafelDaten.current.liste = () => listenWahl && mitSchalterRaster(app, tafelInhalt(listenWahl), "liste", wahlListenIds(listenWahl));   // 288: wie die Quiz-Auswahl
     // 246: Vorschau – wer beim Ablegen hier nach unten rücken würde (nicht, wenn gleich ein Ordner entsteht)
-    const rueckL = slotDragId && gruppenZiel !== slotDragZiel
-      ? rueckendeIds(ebene, listenAuswahl.includes(slotDragId) ? listenAuswahl : [slotDragId], slotDragZiel) : new Set();
+    // 392: lückenlos (automatisch bzw. frei) – Reihenfolge der Anzeige; Ziehen setzt in diese Reihe ein
+    const lueckenlosL = ansL.lueckenlos && !gefiltert && !auswahlHeute;
+    const reiheL = lueckenlosL ? anzeigeReihe(ebene, ansL, "liste") : null;
+    const platzMapL = lueckenlosL ? new Map(reiheL.map((l, i) => [autoPlatz(i, reiheL.length, anzSpalten), l])) : null;
+    plaetzeRef.current.anzeige = { ...(plaetzeRef.current.anzeige || {}), liste: lueckenlosL ? new Map([...platzMapL].map(([key, l]) => [key, l.id])) : null };
+    if (lueckenlosL) plaetzeRef.current.liste = [...platzMapL].filter(([, l]) => !l.istOrdner && sichtbarE(l)).map(([key, l]) => { const [z, s] = key.split("|").map(Number); return { id: l.id, z, s }; });   // Von–Bis wie angezeigt
+    const ziehL = slotDragId ? (listenAuswahl.includes(slotDragId) ? listenAuswahl : [slotDragId]) : [];
+    const rueckL = !slotDragId || gruppenZiel === slotDragZiel ? new Set()
+      : lueckenlosL ? (slotDragZiel && !slotDragZiel.startsWith("raus") ? rueckendeInReihe(reiheL.map(l => l.id), ziehL, platzMapL.get(slotDragZiel)?.id ?? null) : new Set())
+      : rueckendeIds(ebene, ziehL, slotDragZiel);
     const zelle = (l, key, ziehIdsL = []) => {
       const anzahl = vokabelAnzahl(l.id);
       const liste = lsLesen(SK.liste(l.id));
@@ -294,7 +303,7 @@ export function renderListenRaster(app) {
     const ziehIds = slotDragId ? (listenAuswahl.includes(slotDragId) ? listenAuswahl : [slotDragId]) : [];
     const ring = key => (<span className={`gruppen-ring${gruppenZiel === key ? " fertig" : ""}`} data-gruppen-ring={gruppenZiel === key ? "fertig" : "laeuft"}>
       <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/></svg><span data-ring-symbol={gruppenZiel === key ? "ordner" : "einfuegen"}>{gruppenZiel === key ? "📁" : "↓"}</span></span>);
-    const kurzL = (gefiltert ? 1 : ansL.auto && !sortModus ? Math.max(1, minS || 1) : ebenenSpalten(ebene, false, minS)) > 1;   // 291   // 210: ab 2 Spalten „L.“ / „V.“
+    const kurzL = (gefiltert ? 1 : ansL.lueckenlos ? Math.max(1, minS || 1) : ebenenSpalten(ebene, false, minS)) > 1;   // 291   // 210: ab 2 Spalten „L.“ / „V.“
     const ordnerZelle = (o, key) => {
       const drin = ordnerListen(o.id);
       const vokDrin = drin.reduce((m, l) => m + vokabelAnzahl(l.id), 0);
@@ -367,14 +376,12 @@ export function renderListenRaster(app) {
         .forEach(x => zellen.push(x.istOrdner ? ordnerZelle(x, x.id) : zelle(x, x.id)));
     } else {
       // 256: „Lückenlos anzeigen“ – Kacheln in Lesereihenfolge ihrer Plätze ohne Lücken (nur Anzeige; beim Verschieben die echten Plätze)
-      const lueckenlos = ansL.auto && !sortModus;
-      const reihe = lueckenlos ? autoReihe(ebene, ansL.sort, "liste") : null;   // 359: automatisch sortiert
-      const platzMap = lueckenlos ? new Map(reihe.map((l, i) => [autoPlatz(i, reihe.length, anzSpalten), l]))
-        : new Map(ebene.filter(l => l.platz).map(l => [`${l.platz.z}|${l.platz.s}`, l]));
+      const lueckenlos = lueckenlosL, reihe = reiheL;   // 359/392
+      const platzMap = lueckenlos ? platzMapL : new Map(ebene.filter(l => l.platz).map(l => [`${l.platz.z}|${l.platz.s}`, l]));
       const belegtBis = lueckenlos ? Math.ceil(reihe.length / anzSpalten) : ebene.reduce((m, l) => Math.max(m, (l.platz?.z ?? 0) + 1), 0);
       const alleBelegtL = belegtBis > 0 && (lueckenlos ? reihe.length % anzSpalten === 0
         : ebene.filter(l => l.platz && l.platz.z < belegtBis && l.platz.s < anzSpalten).length >= belegtBis * anzSpalten);   // 214
-      const zeilenAnzeige = sortModus ? belegtBis + RASTER_FREI_ZEILEN : Math.max(ebeneLeer && offen ? 1 : 0, belegtBis) + (alleBelegtL ? 1 : 0);
+      const zeilenAnzeige = sortModus && !lueckenlos ? belegtBis + RASTER_FREI_ZEILEN : Math.max(ebeneLeer && offen ? 1 : 0, belegtBis) + (alleBelegtL ? 1 : 0);
       for (let z = 0; z < zeilenAnzeige; z++) for (let sp = 0; sp < anzSpalten; sp++) {
         const key = `${z}|${sp}`;
         const l = platzMap.get(key);
@@ -444,13 +451,18 @@ const UMSCHALTER = [
   { art: "heute", text: "📅 Heute", tipp: "Hier stehen die Listen mit heute abgefragten Vokabeln – antippen lädt nur diese; der Knopf zeigt danach die gespeicherten Quiz" },
 ];
 export function quizListenUmschalter(app) {
-  const { auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt } = app;
+  const { minSpalten, setzeMinSpalten, slotOrdner, listenOrdnerOffen, auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt } = app;
     const u = UMSCHALTER[auswahlStufe] || UMSCHALTER[0];
+    // 393: lang drücken – Spaltenzahl der angezeigten Ebene mit einem Tipp (Heute: wie die oberste Listen-Ebene)
+    const [art, ordnerId] = u.art === "quiz" ? ["slot", slotOrdner || null] : ["liste", u.art === "heute" ? null : listenOrdnerOffen || null];
+    const jetzt = minSpalten(art, ordnerId);
+    const spaltenAktionen = Array.from({ length: RASTER_MAX_SPALTEN }, (_, i) => i + 1).map(n => ({
+      label: `▥ ${n} Spalte${n > 1 ? "n" : ""}${n === jetzt ? " ✓" : ""}`, fn: () => setzeMinSpalten(art, ordnerId, n) }));
     return (
       <button className={`typ-btn aktiv${auswahlStufe ? " eckig" : ""}`} data-auswahl-umschalter={u.art} data-auswahl-durchlass
         style={{fontSize:"0.75rem", padding:"4px 12px", alignSelf:"stretch", flexShrink:0, minWidth:64}}
         onClick={() => { setAuswahlStufe(s => (s + 1) % 3); setSlotVorschau(null); setMultiAuswahl(null); setListenWahl(null); setListenSortModus(false); setSlotSortModus(false); setBlaettern(false); }}
-        {...tt(u.tipp)}>
+        {...tt(`${u.tipp}; lang drücken: Spalten (jetzt ${jetzt})`, spaltenAktionen)}>
         {u.text}
       </button>
     );
@@ -548,13 +560,14 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     // 181: komplett gelernte Kacheln ausblenden (Ordner: wenn alles darin gelernt ist); gewählte bleiben sichtbar
     const gelerntVoll = x => x.istOrdner ? (kinderVon(x.id).length > 0 && kinderVon(x.id).every(k => lernstand(k).uebersetzung.pct >= 100)) : lernstand(x).uebersetzung.pct >= 100;
     const gewaehltE = x => multiAuswahl?.includes(x.id) || (slotVorschau?.typ === "gespeichert" && slotVorschau.id === x.id) || (slotRef?.typ === "gespeichert" && slotRef.id === x.id);
+    const ansS = ansichtVon(einstellungen, slots.ordner, "slot", ordnerOffen?.id || null);   // 359
     const sichtbarE = x => (x.istOrdner ? (sprachFilter === "alle" || kinderVon(x.id).length === 0 || kinderVon(x.id).some(slotSichtbar)) : slotSichtbar(x))
-      && !(einstellungen.gelernteAusblenden && !slotSortModus && !gewaehltE(x) && gelerntVoll(x));
+      && !(einstellungen.gelernteAusblenden && !(slotSortModus && !ansS.lueckenlos) && !gewaehltE(x) && gelerntVoll(x));   // 392: lückenlos bleiben sie auch beim Verschieben weg
     const sichtbar = raster.gespeichert.filter(x => sichtbarE(x) && !x.istOrdner);
     slotSichtbarRef.current = sichtbar.map(x => x.id);
     plaetzeRef.current.slot = sichtbar.map(x => ({ id: x.id, z: x.platz.z, s: x.platz.s }));
     const ebeneLeer = raster.gespeichert.length === 0;   // 194: leerer Ordner – eine Zeile freier Plätze zeigen
-    const minSS = minSpalten("slot", ordnerOffen?.id || null), ansS = ansichtVon(einstellungen, slots.ordner, "slot", ordnerOffen?.id || null), autoAnordnung = ansS.auto && !slotSortModus;   // 359   // 291: automatisch – gewählte Spaltenzahl
+    const minSS = minSpalten("slot", ordnerOffen?.id || null), autoAnordnung = ansS.lueckenlos;   // 392: lückenlos auch beim Verschieben   // 359   // 291: automatisch – gewählte Spaltenzahl
     const anzSpalten = autoAnordnung ? Math.max(1, minSS || 1) : ebenenSpalten(raster.gespeichert, slotSortModus && zugRand !== false, minSS);   // 231: beim Finger-Zug erst am Rand   // 196/203: belegt bzw. gewählt (+1 beim Verschieben)
     const kurzText = (autoAnordnung ? Math.max(1, minSS || 1) : ebenenSpalten(raster.gespeichert, false, minSS)) > 1;   // 210: ab 2 Spalten abgekürzt
     const ordnerHierGeht = ordnerPfad(slots.ordner, ordnerOffen?.id || null).length < ORDNER_TIEFE_MAX;
@@ -564,10 +577,12 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     // 256: „Lückenlos anzeigen“ – sichtbare Kacheln in Lesereihenfolge ihrer Plätze ohne Lücken (nur Anzeige; beim
     // Verschieben – auch beim Finger-Zug – die echten Plätze, wie bei „Gelernte ausblenden“)
     const lueckenlos = autoAnordnung;
-    const reihe = lueckenlos ? autoReihe(raster.gespeichert.filter(sichtbarE), ansS.sort, "slot") : null;   // 359: automatisch sortiert
+    const reihe = lueckenlos ? anzeigeReihe(raster.gespeichert.filter(sichtbarE), ansS, "slot") : null;   // 359: automatisch sortiert; 392: bzw. eigene Reihenfolge
     const platzMap = lueckenlos ? new Map(reihe.map((x, i) => [autoPlatz(i, reihe.length, anzSpalten), x]))
       : new Map(raster.gespeichert.map(x => [`${x.platz.z}|${x.platz.s}`, x]));
-    const zeilenAnzeige = slotSortModus ? raster.gespeichert.reduce((m, x) => Math.max(m, x.platz.z + 1), 0) + RASTER_FREI_ZEILEN
+    plaetzeRef.current.anzeige = { ...(plaetzeRef.current.anzeige || {}), slot: lueckenlos ? new Map([...platzMap].map(([key, x]) => [key, x.id])) : null };   // 392
+    if (lueckenlos) plaetzeRef.current.slot = [...platzMap].filter(([, x]) => !x.istOrdner).map(([key, x]) => { const [z, s] = key.split("|").map(Number); return { id: x.id, z, s }; });
+    const zeilenAnzeige = slotSortModus && !lueckenlos ? raster.gespeichert.reduce((m, x) => Math.max(m, x.platz.z + 1), 0) + RASTER_FREI_ZEILEN
       : lueckenlos ? Math.max(ebeneLeer && ordnerOffen ? 1 : 0, Math.ceil(reihe.length / anzSpalten) + (reihe.length && reihe.length % anzSpalten === 0 ? 1 : 0))
       : zeilenSichtbar + (alleBelegt ? 1 : 0);
     const sfVon = x => slotSFAlle(x)[aktiverSlot?.id === x.id ? quizAbfrageArt : slotKonfigArt(x)];
@@ -627,7 +642,9 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     auswahlTafelDaten.current.slot = () => multiAuswahl && mitSchalterRaster(app, tafelInhalt(multiAuswahl), "slot", wahlQuiz(multiAuswahl));
     // Ziehen: diese Kacheln wandern mit; über einer anderen verweilen bildet eine Gruppe (nur oberste Ebene, keine Gruppen in Gruppen)
     const ziehIds = slotDragId ? (slotAuswahl.includes(slotDragId) ? slotAuswahl : [slotDragId]) : [];
-    const rueckS = slotDragId && gruppenZiel !== slotDragZiel ? rueckendeIds(raster.gespeichert, ziehIds, slotDragZiel) : new Set();   // 246: Vorschau
+    const rueckS = !slotDragId || gruppenZiel === slotDragZiel ? new Set()   // 246: Vorschau
+      : lueckenlos ? (slotDragZiel && !slotDragZiel.startsWith("raus") ? rueckendeInReihe(reihe.map(x => x.id), ziehIds, platzMap.get(slotDragZiel)?.id ?? null) : new Set())   // 392
+      : rueckendeIds(raster.gespeichert, ziehIds, slotDragZiel);
     const gruppierbar = !!slotDragId;   // 193: Ring nur, wenn der Verweil-Effekt ein Ziel setzt (prüft Tiefe und Ordner)
     // 375/384: antippen wählt nur dieses Quiz aus und lädt es sofort (die Auswahl bleibt offen, kurz halten nimmt weitere dazu);
     // hat das geladene Quiz eine geänderte, ungespeicherte Vokabelauswahl, nur auswählen – geladen wird dann über den Kopf

@@ -112,10 +112,14 @@ export const nameVergleich = (a, b) => String(a.name || "").localeCompare(String
 export const ANSICHT_SPALTEN = 2;
 // nur für ältere Tests (freie Anordnung, 1 Spalte als Standard): localStorage „vokabel_test_alte_ansicht“
 const ALTE_ANSICHT = (() => { try { return localStorage.getItem("vokabel_test_alte_ansicht") === "1"; } catch { return false; } })();
+// 392: modus „auto“ (sortiert) | „luecken“ (eigene Reihenfolge, immer lückenlos) | „frei“ (eigene Plätze mit Lücken –
+// in der App gerade nicht angeboten: FREI_ANGEBOTEN; gespeichertes „frei“ gilt dann als „luecken“)
+export const FREI_ANGEBOTEN = false;
 export function ansichtVon(einst, ordnerListe, art, ordnerId) {
   const o = ordnerId ? (ordnerListe || []).find(x => x.id === ordnerId) : null;
   const anordnung = (o ? o.anordnung : einst?.ebenenAnordnung?.[art]) || (ALTE_ANSICHT ? "frei" : "auto");
-  return { auto: anordnung !== "frei",
+  const modus = anordnung === "frei" ? (FREI_ANGEBOTEN || ALTE_ANSICHT ? "frei" : "luecken") : anordnung === "luecken" ? "luecken" : "auto";
+  return { auto: modus === "auto", modus, lueckenlos: modus !== "frei",
     sort: (o ? o.sortierung : einst?.ebenenSortierung?.[art]) || "name",
     spalten: (o ? o.spalten : einst?.ebenenSpalten?.[art]) || (ALTE_ANSICHT ? 1 : ANSICHT_SPALTEN) };
 }
@@ -132,6 +136,36 @@ export function autoReihe(eintraege, sort, art) {
   const v = sortVergleich(sort, art);
   const s = arr => [...arr].sort(v ? (a, b) => v(a, b) || bisher(a, b) : bisher);
   return [...s(eintraege.filter(x => x.istOrdner)), ...s(eintraege.filter(x => !x.istOrdner))];
+}
+// 392: eigene Reihenfolge – gespeicherte Plätze spaltenweise gelesen (ohne Platz ans Ende), Ordner nicht vorgezogen
+export function eigeneReihe(eintraege) {
+  const p = x => x.platz || { z: Infinity, s: Infinity };
+  return [...eintraege].sort((a, b) => p(a).s - p(b).s || p(a).z - p(b).z);
+}
+// 392: Reihenfolge, in der eine lückenlose Ebene angezeigt wird (frei: wie bisher Lesereihenfolge, Ordner zuerst)
+export const anzeigeReihe = (eintraege, ansicht, art) => ansicht.auto ? autoReihe(eintraege, ansicht.sort, art)
+  : ansicht.modus === "luecken" ? eigeneReihe(eintraege) : autoReihe(eintraege, null, art);
+// 392: ids in die Reihe (ids der Ebene) einsetzen – sie landen genau auf dem Platz von zielId, die übrigen rücken nach
+// (nach unten gezogen: hinter das Ziel, nach oben: davor); zielId null: ans Ende
+export function reiheEinsetzen(reihe, ids, zielId) {
+  const zieh = ids.filter(id => reihe.includes(id));
+  if (!zieh.length || (zielId != null && zieh.includes(zielId))) return reihe;
+  const rest = reihe.filter(id => !zieh.includes(id));
+  let i = zielId == null ? -1 : rest.indexOf(zielId);
+  if (i < 0) i = rest.length;
+  else if (reihe.indexOf(zieh[0]) < reihe.indexOf(zielId)) i++;
+  return [...rest.slice(0, i), ...zieh, ...rest.slice(i)];
+}
+// 392: Vorschau beim Ziehen (lückenlos) – wer beim Ablegen auf zielId seinen Platz in der Reihe wechselt
+export function rueckendeInReihe(reihe, ids, zielId) {
+  const neu = reiheEinsetzen(reihe, ids, zielId);
+  return new Set(neu.filter((id, i) => !ids.includes(id) && reihe[i] !== id));
+}
+// 392: Ebene in der Reihenfolge reihe speichern – Plätze untereinander in einer Spalte (Neues ohne Platz kommt so ans Ende)
+export function ebeneNachReihe(data, ordnerId, reihe) {
+  const pos = new Map(reihe.map((id, i) => [id, i]));
+  let n = reihe.length;
+  return setzeEbene(data, eigeneReihe(ebeneVon(data, ordnerId)).map(x => ({ ...x, platz: { z: pos.has(x.id) ? pos.get(x.id) : n++, s: 0 } })));
 }
 // Pfad von oben bis zum Ordner id (Ordner-Objekte); [] = oberste Ebene
 export function ordnerPfad(ordner, id) {

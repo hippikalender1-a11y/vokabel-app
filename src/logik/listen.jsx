@@ -43,10 +43,12 @@ export function verweilGeht(app, liste, zielId, ids) {
 export function listenOrdnerDaten(app) {
   const {  } = app; return { ordner: lsGet(SK.listenOrdner, []), gespeichert: lsGet(SK.listenIndex, []) }; }
 
-export function gruppiereListen(app, ids, ziel) {
+// 392: zielId (lückenlose Anzeige) – die Kachel unter dem Finger; sonst die auf dem gespeicherten Platz ziel
+export function gruppiereListen(app, ids, ziel, zielId) {
   const { legeListenOrdnerAn, listenOrdnerDaten, listenOrdnerOffenRef, setzeListenPlaetze, verschiebeListenInOrdner } = app;
     const data = listenOrdnerDaten(), offen = listenOrdnerOffenRef.current;
-    const imZiel = ebeneVon(data, offen).find(e => e.platz && e.platz.z === ziel.z && e.platz.s === ziel.s);
+    const imZiel = zielId !== undefined ? ebeneVon(data, offen).find(e => e.id === zielId)
+      : ebeneVon(data, offen).find(e => e.platz && e.platz.z === ziel.z && e.platz.s === ziel.s);
     if (!imZiel || ids.includes(imZiel.id)) { setzeListenPlaetze(ids, ziel); return; }
     if (imZiel.istOrdner) { verschiebeListenInOrdner(ids, imZiel.id); return; }
     const listen = ids.filter(id => data.gespeichert.some(x => x.id === id));
@@ -74,7 +76,7 @@ export function benenneListenOrdnerUm(app, id, name) {
 // Ziel „raus“ / „raus:<id>“: auf einen Ordner im Pfad (oberste Ebene bzw. dieser Ordner); lange genug über einer
 // Kachel gehalten: Ordner bilden bzw. hinein
 export function legeGezogenAb(app, d, ziel) {
-  const { gruppenZielRef, gruppiere, gruppiereListen, listenOrdnerOffenRef, rasterAuswahlRef, setzeListenPlaetze, setzeSlotPlaetze, slotOrdnerRef, verschiebeInOrdner, verschiebeListenInOrdner } = app;
+  const { plaetzeRef, gruppenZielRef, gruppiere, gruppiereListen, listenOrdnerOffenRef, rasterAuswahlRef, setzeListenPlaetze, setzeSlotPlaetze, slotOrdnerRef, verschiebeInOrdner, verschiebeListenInOrdner } = app;
     const gruppe = gruppenZielRef.current === ziel;
     gruppenZielRef.current = null;
     const liste = d.art === "liste";
@@ -86,7 +88,8 @@ export function legeGezogenAb(app, d, ziel) {
       return;
     }
     const [z, sp] = ziel.split("|").map(Number);
-    if (gruppe) { (liste ? gruppiereListen : gruppiere)(ids, { z, s: sp }); return; }
+    const anzeige = plaetzeRef.current.anzeige?.[liste ? "liste" : "slot"];   // 392: lückenlos – Kachel unter dem Finger
+    if (gruppe) { (liste ? gruppiereListen : gruppiere)(ids, { z, s: sp }, anzeige ? anzeige.get(ziel) ?? null : undefined); return; }
     (liste ? setzeListenPlaetze : setzeSlotPlaetze)(ids, { z, s: sp });
   }
 

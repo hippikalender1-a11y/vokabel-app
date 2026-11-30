@@ -64,19 +64,21 @@ await zuListen(page);
 const inhalt = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-liste-id]")].map(e => [e.dataset.listeId, e.querySelector("[data-listen-inhalt]")?.textContent.trim()])));
 ok(inhalt.liste_1700000000002 === "· 💬 6 · ≈ 6" && inhalt.liste_1700000000001 === "", `202: Kachel „💬 6 · ≈ 6“, ohne Inhalt nichts (${JSON.stringify(inhalt)})`);
 
-// ── 203: „▥ Spalten“ im Menü von „Alle Listen“ (225: Listen im Quiz-Tab) ──
+// ── 203: Spalten im Menü von „Alle Listen“ (225: Listen im Quiz-Tab; 392: im Fenster „Listenansicht“, OK übernimmt) ──
 await kontext("[data-alle-listen]");
-ok((await menue()).some(m => /^▥ Spalten/.test(m)), `203: „▥ Spalten“ im Menü von „Alle Listen“ (${(await menue()).join(" | ")})`);
-await aktion("Spalten");
-await page.evaluate(() => document.querySelector('[data-spalten-wahl="3"]')?.click()); await sleep(400);
+ok((await menue()).some(m => /^⇅ Listenansicht/.test(m)), `203/392: „⇅ Listenansicht“ im Menü von „Alle Listen“ (${(await menue()).join(" | ")})`);
+await aktion("Listenansicht");
+await page.evaluate(() => document.querySelector('[data-spalten-wahl="3"]')?.click()); await sleep(200);
+await page.evaluate(() => document.querySelector("[data-listenansicht-ok]")?.click()); await sleep(400);
 const anz = await page.evaluate(() => document.querySelector(".listen-raster")?.dataset.rasterSpaltenAnz);
 ok(anz === "3", `203: mindestens 3 Spalten in „Alle Listen“ (${anz})`);
 
 // ── 208: Anordnen nach Name (Unit 2 vor Unit 10, spaltenweise) ──
 await kontext("[data-alle-listen]");
-ok((await menue()).some(x => /^⇅ Anordnen/.test(x)), "208: „⇅ Anordnen…“ im Menü von „Alle Listen“");
-await aktion("Anordnen");
-await page.evaluate(() => document.querySelector('[data-anordnen="name"]')?.click()); await sleep(500);
+await aktion("Listenansicht");
+await page.evaluate(() => document.querySelector('[data-modus-wahl="auto"]')?.click()); await sleep(200);
+await page.evaluate(() => document.querySelector('[data-anordnen="name"]')?.click()); await sleep(200);
+await page.evaluate(() => document.querySelector("[data-listenansicht-ok]")?.click()); await sleep(500);
 let ix = await idx();
 // 359: „Nach Name“ = automatisch sortiert (Anzeige), die gespeicherten Plätze bleiben
 const namen = Object.fromEntries(ix.map(l => [l.id, l.name]));
@@ -110,14 +112,16 @@ await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]")
 await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter !== "quiz") { const zwei = b.dataset.auswahlUmschalter === "listen"; b.click(); if (zwei) b.click(); } }); await sleep(300);
 await kontext("[data-alle-sessions]");
 const sm = await menue();
-ok(sm.some(m => /^▥ Spalten/.test(m)) && sm.some(x => /^⇅ Anordnen/.test(x)), `203/208: Quiz-Menü mit Spalten und Anordnen (${sm.join(" | ")})`);
-await aktion("Anordnen");
-await page.evaluate(() => document.querySelector('[data-anordnen="luecken"]')?.click()); await sleep(500);
+ok(sm.some(x => /^⇅ Listenansicht/.test(x)), `203/208/392: Quiz-Menü mit „Listenansicht“ (${sm.join(" | ")})`);
+await aktion("Listenansicht");
+await page.evaluate(() => document.querySelector('[data-modus-wahl="luecken"]')?.click()); await sleep(200);   // 392: „Frei“ = Lücken geschlossen
+await page.evaluate(() => document.querySelector("[data-listenansicht-ok]")?.click()); await sleep(500);
 const sp = await page.evaluate(() => Object.fromEntries(JSON.parse(localStorage.getItem("vokabel_slots")).gespeichert.map(x => [x.name, `${x.platz.z}|${x.platz.s}`])));
 ok(sp["Teil 10"] === "0|0" && sp["Teil 2"] === "1|0", `208: Lücken schließen (Teil 2 rückt von Zeile 3 auf Zeile 2) (${JSON.stringify(sp)})`);
 await kontext("[data-alle-sessions]");
-await aktion("Spalten");
-await page.evaluate(() => document.querySelector('[data-spalten-wahl="2"]')?.click()); await sleep(400);
+await aktion("Listenansicht");
+await page.evaluate(() => document.querySelector('[data-spalten-wahl="2"]')?.click()); await sleep(200);
+await page.evaluate(() => document.querySelector("[data-listenansicht-ok]")?.click()); await sleep(400);
 const sAnz = await page.evaluate(() => document.querySelector(".slot-raster")?.dataset.rasterSpaltenAnz);
 ok(sAnz === "2", `203: Quiz mindestens 2 Spalten (${sAnz})`);
 
