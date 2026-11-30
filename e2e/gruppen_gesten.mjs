@@ -155,6 +155,7 @@ await tafelZu();
 await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("vokabel_slots")); d.gespeichert.forEach(x => { if (x.id === "s1") x.platz = { z: 0, s: 0 }; if (x.id === "s2") x.platz = { z: 1, s: 0 }; }); localStorage.setItem("vokabel_slots", JSON.stringify(d)); });
 await page.reload(); await sleep(600);
 await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) u.click(); });   // 289
+await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(400); await page.evaluate(() => { const u = document.querySelector("[data-auswahl-umschalter]"); if (u && u.dataset.auswahlUmschalter === "listen") u.click(); }); await sleep(400);   // 384: angetippt = geladen – Auswahl auf, Quiz zeigen
 await page.waitForSelector(kachel("s3")); await sleep(1200);
 
 // ── Ziehen + verweilen: Gruppe ──

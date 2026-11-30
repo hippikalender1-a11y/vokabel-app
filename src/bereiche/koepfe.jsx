@@ -178,14 +178,15 @@ export function renderSlotKopf(app, statistik) {
     // 234: genau ein Element ausgewählt → „‹Name› laden“ (Ordner: mit seinem ganzen Inhalt)
     const einzelName = id => { const o = (getSlotsData().ordner || []).find(x => x.id === id); return o ? `📁 ${o.name}` : getSlotEintrag("gespeichert", id)?.name || "Quiz"; };
     const wahlText = wahl ? (vonBis?.art === "slot" ? "Von–Bis: Ende antippen"
-      : multiAuswahl.length === 1 ? `${einzelName(multiAuswahl[0])} laden`
+      : multiAuswahl.length === 1 ? `${einzelName(multiAuswahl[0])}${(statistik ? statistikAktiverSlot : aktiverSlot)?.typ === "gespeichert" && (statistik ? statistikAktiverSlot : aktiverSlot).id === multiAuswahl[0] ? "" : " laden"}`   // 384: schon geladen → ohne „laden“
       : multiAuswahl.length ? (statistik ? `${multiAuswahl.length} ausgewählt · ${multiZusammenstellung(multiAuswahl)?.anzahl || 0} Vokabeln`
         : (() => { const z = schalterZaehlung(wahlQuizIds(multiAuswahl)); return `${multiAuswahl.length} ausgewählt · ${z.regulaer} Vokabeln${z.faellig ? ` + 🔁 ${z.faellig}` : ""}`; })())   // 274
       : "Nichts ausgewählt") : "";
     // 299: die Tafel zeigt, was schon geladen ist (z. B. nach dem Bereich) → ohne „laden“
-    const tafelGeladen = lwahl && listenWahl.length === 1 && !statistik && aktiverSlot?.typ === "listen" && aktiverSlot.id === listenWahl[0] && (tafelBereich
+    const tafelGeladen = lwahl && listenWahl.length === 1 && (statistik ? statistikAktiverSlot?.typ === "listen" && statistikAktiverSlot.id === listenWahl[0]   // 384
+      : aktiverSlot?.typ === "listen" && aktiverSlot.id === listenWahl[0] && (tafelBereich
       ? quizBereichTyp === "bereich" && quizCheckboxAuswahl.size === tafelBereich.auswahl.size && [...tafelBereich.auswahl].every(k => quizCheckboxAuswahl.has(k))
-      : !(quizBereichTyp === "bereich" && quizCheckboxAuswahl.size));
+      : !(quizBereichTyp === "bereich" && quizCheckboxAuswahl.size)));
     const lEinzelName = id => { const o = (listenOrdner || []).find(x => x.id === id); if (o) return `📁 ${o.name}`;
       const n = listenIndex.find(l => l.id === id)?.name || "Liste";   // 308: ohne 📋
       return n; };   // 301: der Bereich steht rechts in der Anzahl

@@ -150,7 +150,7 @@ export function mitSchalterRaster(app, d, art, ids) {
 }
 
 export function renderListenRaster(app) {
-  const { faelligStandard, setQuizGrund, setQuizNegativ, setQuizHeuteEinschliessen, setQuizFaellig, tab, ladeSlotStatistik, statistikAktiverSlot, wahlListenIds, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, einstellungen, gruppenZiel, lasso, lernstandJeArt, leuchte, listeVorschau, listenAuswahl, listenFlagge, listenIndex, listenMenue, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, listenWahlMenue, loeseListenOrdnerAuf, minSpalten, neuListePlatzRef, oeffneListeDetail, plaetzeRef, renderMiniKreise, resetImport, satzStand, setAnsicht, setBlaettern, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setOrdnerUmbenennen, setSlotVorschau, setTab, setVonBis, setzeListenPlaetze, sichtbareListen, slotDragId, slotDragZiel, slotGezogenRef, slotVorschau, slotZiehenRef, sprachFilter, tt, uebernimmListe, verschiebeListenInOrdner, verweilGeht, vokabelAnzahl, wahlUmschaltenRef } = app;
+  const { vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, setQuizGrund, setQuizNegativ, setQuizHeuteEinschliessen, setQuizFaellig, tab, ladeSlotStatistik, statistikAktiverSlot, wahlListenIds, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, einstellungen, gruppenZiel, lasso, lernstandJeArt, leuchte, listeVorschau, listenAuswahl, listenFlagge, listenIndex, listenMenue, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, listenWahlMenue, loeseListenOrdnerAuf, minSpalten, neuListePlatzRef, oeffneListeDetail, plaetzeRef, renderMiniKreise, resetImport, satzStand, setAnsicht, setBlaettern, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setOrdnerUmbenennen, setSlotVorschau, setTab, setVonBis, setzeListenPlaetze, sichtbareListen, slotDragId, slotDragZiel, slotGezogenRef, slotVorschau, slotZiehenRef, sprachFilter, tt, uebernimmListe, verschiebeListenInOrdner, verweilGeht, vokabelAnzahl, wahlUmschaltenRef } = app;
     const groesse = rasterGroesse(einstellungen, "listenRaster");
     // 193: die geöffnete Ebene (oberste oder ein Ordner) – Ordner-Kacheln und Listen
     const ordnerDaten = { ordner: listenOrdner, gespeichert: listenIndex };
@@ -181,7 +181,8 @@ export function renderListenRaster(app) {
       if (vonBis?.art === "liste") { wahlUmschaltenRef.current("liste", l.id); return; }   // 243: Von–Bis – antippen wählt das Ende
       // 375: antippen wählt nur diese Liste aus (die Mehrfachauswahl beginnt bzw. beginnt neu); übernehmen über den Kopf
       auswahlTafelRef.current = "liste"; setSlotVorschau(null); setListenWahl([l.id]);
-      setQuizGrund(true); setQuizNegativ(true); setQuizHeuteEinschliessen(false); setQuizFaellig(faelligStandard());   // Schalter wie beim Laden
+      if (vokabelgruppeGeaendert) { setQuizGrund(true); setQuizNegativ(true); setQuizHeuteEinschliessen(false); setQuizFaellig(faelligStandard()); }   // geänderte, ungespeicherte Vokabelauswahl: nur auswählen (der Kopf lädt)
+      else { if (tab === "statistik") ladeSlotStatistik("listen", l.id); else uebernimmListe(l.id); clearTimeout(slotZuTimerRef.current); }   // 384: sofort laden, die Auswahl bleibt offen
       leuchte(`lw:${l.id}`, BLITZ_MS / 2);
     };
     const geladenL = tab === "statistik" ? statistikAktiverSlot : aktiverSlot;
@@ -234,7 +235,7 @@ export function renderListenRaster(app) {
       // Touch (234): kurz halten wählt aus (weiterfahren sammelt ein), lang halten verschiebt
       const tafel = tafelInhalt(listenWahl ? wahlMit(l) : [l.id]);
       const erklaerung = sortModus && !listenWahl ? tt(`${l.name} – antippen markiert (mehrere möglich), dann freien Platz antippen; oder direkt ziehen – markierte wandern zusammen`)
-        : tt(`${l.name} – antippen: nur diese auswählen; kurz halten: dazu/heraus, weiterfahren: einsammeln; übernehmen mit dem Namen im Kopf; lang halten: verschieben (Maus: Rechtsklick nimmt dazu)`,
+        : tt(`${l.name} – antippen: nur diese auswählen und laden; kurz halten: dazu/heraus, weiterfahren: einsammeln; mehrere übernehmen mit dem Namen im Kopf; lang halten: verschieben (Maus: Rechtsklick nimmt dazu)`,
           tafel.aktionen, { langText: tafel.text, auswahl: auswahlTafel("liste"), eigeneGeste: true,
             beimMenue: () => wahlUmschaltenRef.current("liste", l.id) });
       return (
@@ -451,7 +452,7 @@ export function wahlLeiste(app, art, stil) {
 // neu berechnet nur, wenn sich die Konfiguration oder eine ihrer Listen (lsLesen: dasselbe Objekt, solange unverändert) ändert
 const kachelPuffer = new Map();
 export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) {
-  const { faelligStandard, schalterZaehlung, schalterStand, setzeSchalter, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, quizGelerntEinschliessen, setQuizGelerntEinschliessen, quizHeuteEinschliessen, setQuizHeuteEinschliessen, quizFaellig, setQuizFaellig, zeigeAuswahlTafel, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, FORTSCHRITT_FELD, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, chipStil, einstellungen, faelligVonSlots, gruppenZiel, kopieName, lasso, lernstandJeArt, leuchte, loeseOrdnerAuf, minSpalten, multiAuswahl, multiVonSlot, neuImOrdnerRef, neuPlatzRef, plaetzeRef, quizAbfrageArt, quizArt, renderSlotChip, setAuswahlLoeschen, setBlaettern, setInGruppe, setLoescheSlotNr, setModal, setMultiAuswahl, setNeueSessionSchritt, setOrdnerUmbenennen, setSlotAuswahl, setSlotOrdner, setSlotSektionAufgeklappt, setSlotSortModus, setSlotUmbenennen, setSlotVorschau, setSlotVorschauListe, setVerlaufOffen, setVonBis, setzeSlotPlaetze, slotAuswahl, slotChipLabel, slotDragId, slotDragZiel, slotGezogenRef, slotOrdner, slotSichtbar, slotSichtbarRef, slotSortModus, slotVorschau, slotZiehenRef, slots, sprachFilter, starteMultiquiz, statistikArt, stelleMultiquizEin, tab, tt, ttFeld, uebernimmSlots, verlaufOffen, verschiebeInOrdner, verweilGeht, wahlUmschaltenRef } = app;
+  const { vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, schalterZaehlung, schalterStand, setzeSchalter, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, quizGelerntEinschliessen, setQuizGelerntEinschliessen, quizHeuteEinschliessen, setQuizHeuteEinschliessen, quizFaellig, setQuizFaellig, zeigeAuswahlTafel, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, FORTSCHRITT_FELD, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, chipStil, einstellungen, faelligVonSlots, gruppenZiel, kopieName, lasso, lernstandJeArt, leuchte, loeseOrdnerAuf, minSpalten, multiAuswahl, multiVonSlot, neuImOrdnerRef, neuPlatzRef, plaetzeRef, quizAbfrageArt, quizArt, renderSlotChip, setAuswahlLoeschen, setBlaettern, setInGruppe, setLoescheSlotNr, setModal, setMultiAuswahl, setNeueSessionSchritt, setOrdnerUmbenennen, setSlotAuswahl, setSlotOrdner, setSlotSektionAufgeklappt, setSlotSortModus, setSlotUmbenennen, setSlotVorschau, setSlotVorschauListe, setVerlaufOffen, setVonBis, setzeSlotPlaetze, slotAuswahl, slotChipLabel, slotDragId, slotDragZiel, slotGezogenRef, slotOrdner, slotSichtbar, slotSichtbarRef, slotSortModus, slotVorschau, slotZiehenRef, slots, sprachFilter, starteMultiquiz, statistikArt, stelleMultiquizEin, tab, tt, ttFeld, uebernimmSlots, verlaufOffen, verschiebeInOrdner, verweilGeht, wahlUmschaltenRef } = app;
     // Lernfortschritt je Art für die Mini-Kreise (jede Liste nur einmal lesen)
     const listenCache = new Map();
     const listeVon = id => { if (!listenCache.has(id)) listenCache.set(id, lsLesen(SK.liste(id))); return listenCache.get(id); };
@@ -569,6 +570,13 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     const ziehIds = slotDragId ? (slotAuswahl.includes(slotDragId) ? slotAuswahl : [slotDragId]) : [];
     const rueckS = slotDragId && gruppenZiel !== slotDragZiel ? rueckendeIds(raster.gespeichert, ziehIds, slotDragZiel) : new Set();   // 246: Vorschau
     const gruppierbar = !!slotDragId;   // 193: Ring nur, wenn der Verweil-Effekt ein Ziel setzt (prüft Tiefe und Ordner)
+    // 375/384: antippen wählt nur dieses Quiz aus und lädt es sofort (die Auswahl bleibt offen, kurz halten nimmt weitere dazu);
+    // hat das geladene Quiz eine geänderte, ungespeicherte Vokabelauswahl, nur auswählen – geladen wird dann über den Kopf
+    const tippeSlot = x => {
+      auswahlTafelRef.current = "slot"; setSlotVorschauListe(false); setSlotVorschau(null); setMultiAuswahl([x.id]); leuchte(`slot:${x.id}`, BLITZ_MS / 2);
+      if (vokabelgruppeGeaendert) { setQuizGrund(true); setQuizNegativ(true); setQuizHeuteEinschliessen(false); setQuizFaellig(x.konfiguration?.faellig || faelligStandard()); return; }
+      onLaden("gespeichert", x.id); clearTimeout(slotZuTimerRef.current);
+    };
     const tippeImRaster = (x, platz) => {
       if (slotGezogenRef.current) { slotGezogenRef.current = false; return; }
       if (x) { setSlotAuswahl(a => a.includes(x.id) ? a.filter(v => v !== x.id) : [...a, x.id]); return; }
@@ -652,13 +660,12 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
             style={{...chipStil('gespeichert', x.id, slotRef), position:"relative",
               ...heuteFuellung(heuteG)}}
             onClick={() => vonBis?.art === "slot" ? wahlUmschaltenRef.current("slot", x.id)   // 243: Von–Bis – antippen wählt das Ende
-              : (auswahlTafelRef.current = "slot", setSlotVorschauListe(false), setSlotVorschau(null), setMultiAuswahl([x.id]), leuchte(`slot:${x.id}`, BLITZ_MS / 2),
-                setQuizGrund(true), setQuizNegativ(true), setQuizHeuteEinschliessen(false), setQuizFaellig(x.konfiguration?.faellig || faelligStandard()))}   // Schalter wie beim Laden   // 375: antippen wählt nur diese Kachel aus (Mehrfachauswahl beginnt bzw. beginnt neu); übernehmen über den Kopf
+              : tippeSlot(x)}   // 375: antippen wählt nur diese Kachel aus (Mehrfachauswahl beginnt bzw. beginnt neu); übernehmen über den Kopf
             {...(() => {
               // Rechtsklick: Quiz kommt in die Auswahl (bzw. heraus), die Tafel bleibt unten offen;
               // Touch (234): kurz halten wählt aus (weiterfahren sammelt ein), lang halten verschiebt
               const tafel = tafelInhalt(multiAuswahl ? wahlMit(x) : [x.id]);
-              return tt(`${x.name} – antippen: nur dieses auswählen; kurz halten: dazu/heraus, weiterfahren: einsammeln; übernehmen mit dem Namen im Kopf; lang halten: verschieben`, tafel.aktionen,
+              return tt(`${x.name} – antippen: nur dieses auswählen und laden; kurz halten: dazu/heraus, weiterfahren: einsammeln; mehrere übernehmen mit dem Namen im Kopf; lang halten: verschieben`, tafel.aktionen,
                { langText: tafel.text, auswahl: auswahlTafel("slot"),
                  beimMenue: () => wahlUmschaltenRef.current("slot", x.id),
                  eigeneGeste: true });

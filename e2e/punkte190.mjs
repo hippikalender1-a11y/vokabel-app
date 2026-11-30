@@ -71,7 +71,10 @@ ok(await spaltenAnz() === "1", `196: Quiz nur in Spalte 1 → eine Spalte (${awa
 // ── 375: antippen wählt nur „Teil 1“ aus (Mehrfachauswahl), der Name im Kopf lädt ──
 await halte('[data-slot-id="s1"]', 60); await sleep(500);
 let k = await kopf();
-ok(k.zustand === "offen" && k.laden === "gespeichert:s1" && k.multi === "s1", `375: antippen wählt „Teil 1“ aus, nicht geladen (${JSON.stringify(k)})`);
+await sleep(1500);   // länger als das verzögerte Zuklappen nach dem Laden
+k = await kopf();
+const geladen384 = await page.evaluate(() => localStorage.getItem("vokabel_letzter_slot") || Object.entries(localStorage).find(([x]) => /letzter/.test(x))?.[1]);
+ok(k.zustand === "offen" && k.multi === "s1" && k.name === "Teil 1" && /s1/.test(geladen384 || ""), `375/384: antippen wählt „Teil 1“ aus und lädt es sofort, die Auswahl bleibt offen, Kopf ohne „laden“ (${JSON.stringify(k)}, ${geladen384})`);
 await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click()); await sleep(600);
 k = await kopf();
 ok(k.zustand !== "offen" && /Teil 1/.test(k.name), `375: Kopf lädt „Teil 1“, Auswahl zu (${JSON.stringify(k)})`);

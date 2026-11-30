@@ -67,7 +67,7 @@ const liste = await page.evaluate(() => [...document.querySelectorAll("[data-vor
 ok(liste === "1,2,3,4,L5-7,8,9,L10-10", `Vokabeln: nur enthaltene mit Nr., Lücken als Trennzeile (${liste})`);
 // 234: andere Kachel antippen (in der Auswahl): sie beginnt neu mit dieser
 await klick('[data-slot-id="g_2"]');
-ok(/Ganze Liste laden/.test(await kopf() || "") && !(await page.$("[data-vorschau-vokliste]")), `andere Kachel: wechselt, Liste wieder zu (${await kopf()})`);
+ok(/Ganze Liste$/.test(await kopf() || "") && !(await page.$("[data-vorschau-vokliste]")), `andere Kachel: wechselt und lädt sie (384: ohne „laden“), Liste wieder zu (${await kopf()})`);
 ok(/alle 10/.test(await page.evaluate(() => document.querySelector("[data-vorschau-listen]")?.innerText)), "ganze Liste: „alle 10“");
 // laden über den Kopf
 await klick("[data-slot-laden]"); await sleep(600);
@@ -126,7 +126,7 @@ await rechts('[data-slot-id="g_2"]');
 ok(/laden$/.test(await kopf() || "") && (await page.$$("[data-multi-nr]")).length === 1, `lang drücken auf ausgewählte Kachel: heraus (${await kopf()})`);
 await rechts('[data-slot-id="g_2"]');
 await klick('[data-slot-id="g_1"]');
-ok(await kopf() === "Stücke laden" && await page.$('[data-slot-id="g_1"][data-multi-nr="1"]') && (await page.$$("[data-multi-nr]")).length === 1, `234: antippen – Auswahl beginnt neu mit „Stücke“ (${await kopf()})`);
+ok(await kopf() === "Stücke" && await page.$('[data-slot-id="g_1"][data-multi-nr="1"]') && (await page.$$("[data-multi-nr]")).length === 1, `234/384: antippen – Auswahl beginnt neu mit „Stücke“ und lädt es (${await kopf()})`);
 // 228: eine gewählte Kachel bleibt beim Start der Mehrfach-Auswahl als Nr. 1 drin
 await rechts('[data-slot-id="g_2"]');
 ok(/2 ausgewählt/.test(await kopf() || "") && await page.$('[data-slot-id="g_1"][data-multi-nr="1"]') && await page.$('[data-slot-id="g_2"][data-multi-nr="2"]'), `228: „Stücke“ bleibt Nr. 1, „Ganze Liste“ Nr. 2 (${await kopf()})`);

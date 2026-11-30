@@ -4410,7 +4410,10 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   teile.jsx renderPaketLeiste (data-wdh-leiste, data-wdh-gesamt). Test: wiederholung (382).
 - 383 UMGESETZT: Statistik-Tab – kein Bereichsknopf (Vokabelanzahl rechts im Kopf) und keine Bereichswahl per Lang-Druck mehr,
   auch nicht in der Auswahl (koepfe.jsx anzahlSeg: statistik → null). Geladen: weiter die Pfeile ‹ ›.
-- 384 BESPROCHEN (offen): Antippen in der Auswahl lädt sofort (Auswahl bleibt offen, kurz halten nimmt dazu) – Nutzer noch
+- 384 UMGESETZT (Quiz- und Statistik-Tab): Antippen in der Auswahl lädt sofort (Auswahl bleibt offen, kurz halten nimmt dazu) – Nutzer noch
   unentschieden (Statistik / Quiz / gar nicht). Hinweis: ungespeicherte Vokabelauswahl ginge beim Tipp verloren → ggf. Rückfrage.
+  Umsetzung 384: kacheln.jsx tippeSlot / oeffne – Auswahl [id] + sofort laden (onLaden bzw. uebernimmListe / ladeSlotStatistik),
+       danach clearTimeout(slotZuTimerRef) → die Auswahl bleibt offen. Bei vokabelgruppeGeaendert nur auswählen (Schalter wie
+       beim Laden), der Kopf lädt. Kopf: schon geladen → Name ohne „laden“ (Quiz und Listen, auch Statistik). Test: punkte190.
   Nachtrag 374: Langzeit-Knopf zeigt die Gesamtzahl immer (sobald es überhaupt fremde fällige gibt): „+ 🔁 5 (13 insgesamt)“,
        Klammer kleiner (.langzeit-gesamt), „insgesamt“ entfällt unter 360 px Breite. Gelernte bleiben ohne fällige erreichbar.
