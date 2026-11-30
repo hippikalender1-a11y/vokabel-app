@@ -53,6 +53,15 @@ await page.evaluate(() => document.querySelector('[data-liste-id="l_alpha"]').cl
 await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").click()); await sleep(600);
 ok(await page.evaluate(() => document.querySelector("[data-start-knopf][data-start-rest]")?.dataset.startAnzahl) === "1", `Quiz lädt nur die eine aus dem Filter (${await page.evaluate(() => document.querySelector("[data-start-knopf][data-start-rest]")?.dataset.startAnzahl)})`);
 
+// 388: Filter ändern, während die Liste aus „Heute“ geladen ist → sofort neu geladen, die Auswahl bleibt offen
+await auswahlAuf(); await tippe("gelernt"); await sleep(800);
+ok(await kopfOffen(), "Filter ändern lässt die Auswahl offen");
+await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").click()); await sleep(600);
+ok(await page.evaluate(() => document.querySelector("[data-start-knopf][data-start-rest]")?.dataset.startAnzahl) === "2", `388: Gelernt dazu → Quiz sofort mit 2 (${await page.evaluate(() => document.querySelector("[data-start-knopf][data-start-rest]")?.dataset.startAnzahl)})`);
+await auswahlAuf(); await tippe("gelernt"); await sleep(800);
+await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").click()); await sleep(600);
+ok(await page.evaluate(() => document.querySelector("[data-start-knopf][data-start-rest]")?.dataset.startAnzahl) === "1", "388: Gelernt wieder aus → 1");
+
 // ── gespeichert: nach dem Neuladen gleich; dann nur Negative in der Statistik ──
 await page.reload(); await sleep(900);
 await tab("Statistik"); await auswahlAuf(); await zuStufe("heute");

@@ -2029,7 +2029,17 @@ export default function VokabelApp() {
     if (tafelBereich && gleicheListen(tafelBereich.ids, ids) && tafelBereich.auswahl.size === keys.length && keys.every(k => tafelBereich.auswahl.has(k))) return;
     setTafelBereich({ ids, auswahl: new Set(keys) });
     if (tab === "quiz") setQuizHeuteEinschliessen(true);
-  }, [listenWahl, auswahlHeute, tafelBereich, heuteFilter]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [listenWahl, auswahlHeute, tafelBereich, heuteFilter]);
+  // 388: Filter geändert, während das Geladene aus „Heute“ stammt → sofort mit den neuen Gruppen neu laden (Auswahl bleibt offen)
+  const heuteFilterErstRef = useRef(true);
+  useEffect(() => {
+    if (heuteFilterErstRef.current) { heuteFilterErstRef.current = false; return; }
+    if (!heuteMarke || !heuteGeladen?.ids) return;
+    const ids = heuteGeladen.ids.split(",");
+    if (!heuteKeysVon(ids).length) return;
+    ladeHeute(ids);
+    clearTimeout(slotZuTimerRef.current); setTimeout(() => clearTimeout(slotZuTimerRef.current), 0);
+  }, [heuteFilter]);   // eslint-disable-line react-hooks/exhaustive-deps   // eslint-disable-line react-hooks/exhaustive-deps
   // 298: „💾 Als Quiz speichern“ aus der Tafel – die Listen (mit Bereich) laden, dann Name und Ordner wählen
   function alsQuizSpeichern(wahl = listenWahl) {
     const ids = wahlListenIds(wahl || []);

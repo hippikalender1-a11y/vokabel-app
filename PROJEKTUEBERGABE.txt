@@ -4439,5 +4439,8 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   Umsetzung 387: App.jsx – heuteFilter (gespeichert unter „vokabel_heute_filter“), heuteStand() liefert keys (gefiltert) + gruppen (Anzahl);
        Heute-Effekt vergleicht die Schlüssel und hängt am Filter. kacheln.jsx – Zeile data-heute-filter (gridColumn 1/-1) vor „Alles von heute“.
        Test: heute387.
+- 388 UMGESETZT: Filter der Stufe „Heute“ wirkt auch auf das schon Geladene (Meldung: „Anzahl im Quiz ändert sich nicht“ –
+  bei einer einzeln geladenen Liste blieb das Quiz beim alten Stand). App.jsx – Effekt auf heuteFilter: stammt das Geladene aus „Heute“
+  (heuteMarke), wird mit ladeHeute(heuteGeladen.ids) sofort neu geladen, die Auswahl bleibt offen. Test: heute387 (Abschnitt 388).
   Nachtrag 374: Langzeit-Knopf zeigt die Gesamtzahl immer (sobald es überhaupt fremde fällige gibt): „+ 🔁 5 (13 insgesamt)“,
        Klammer kleiner (.langzeit-gesamt), „insgesamt“ entfällt unter 360 px Breite. Gelernte bleiben ohne fällige erreichbar.
