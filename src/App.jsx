@@ -35,6 +35,8 @@ import { kontrastVon, lesbarkeitPruefen, mitArbeit, aendereEigenesSchema as aend
 import { beendeMultiAuswahl as beendeMultiAuswahlTeil, brecheQuizAb as brecheQuizAbTeil, setzeQuizFort as setzeQuizFortTeil, infoEintrag as infoEintragTeil, lernstandJeArt as lernstandJeArtTeil, listenMenue as listenMenueTeil, listenWahlMenue as listenWahlMenueTeil, oeffneListeDetail as oeffneListeDetailTeil, oeffneSatzFenster as oeffneSatzFensterTeil, quizRegeln as quizRegelnTeil, satzPortion as satzPortionTeil, sessionSpeicherAktionen as sessionSpeicherAktionenTeil, uebernehmeSaetze as uebernehmeSaetzeTeil, uebernimmListe as uebernimmListeTeil, verlasseRunde as verlasseRundeTeil, zurRundenStatistik as zurRundenStatistikTeil, zurueckZumLernen as zurueckZumLernenTeil, zurueckZurStatistik as zurueckZurStatistikTeil } from "./logik/quizStart.jsx";
 import { akzentFehlgriff as akzentFehlgriffTeil, akzentStand as akzentStandTeil, beendeVerzoegerung as beendeVerzoegerungTeil, begrenzeOhneAkzent as begrenzeOhneAkzentTeil, bewerteKarte as bewerteKarteTeil, brecheWiederholungAb as brecheWiederholungAbTeil, deckeKarteAuf as deckeKarteAufTeil, geheZurueck as geheZurueckTeil, getAktVok as getAktVokTeil, karteWeiter as karteWeiterTeil, klickeButton as klickeButtonTeil, memoryTippe as memoryTippeTeil, mitFlash as mitFlashTeil, mitRueckblick as mitRueckblickTeil, mitVerzoegerung as mitVerzoegerungTeil, mitZuordnungMix as mitZuordnungMixTeil, naechsteDiktatVokabel as naechsteDiktatVokabelTeil, naechsteVokabel as naechsteVokabelTeil, naechsteVokabelState as naechsteVokabelStateTeil, naechsteVokabelState0 as naechsteVokabelState0Teil, pruefeAkzente as pruefeAkzenteTeil, pruefeAntwort as pruefeAntwortTeil, pruefeDiktatAntwort as pruefeDiktatAntwortTeil, rueckblickWischen as rueckblickWischenTeil, schliesseAkzenteAb as schliesseAkzenteAbTeil, setzeAkzentVariante as setzeAkzentVarianteTeil, spaltenAbschluss as spaltenAbschlussTeil, spielBeenden as spielBeendenTeil, sprichDiktatNochmal as sprichDiktatNochmalTeil, starteWiederholung as starteWiederholungTeil, ueberspringeWeitere as ueberspringeWeitereTeil, umwerten as umwertenTeil, verteileOhneAkzent as verteileOhneAkzentTeil, waehleAkzentKachel as waehleAkzentKachelTeil, wechsleZuMC as wechsleZuMCTeil, weiterNachSpalte as weiterNachSpalteTeil, zeigeDiktatLoesung as zeigeDiktatLoesungTeil, zeigeLosung as zeigeLosungTeil, zuordnungGruppeTippe as zuordnungGruppeTippeTeil, zuordnungMixWeiter as zuordnungMixWeiterTeil, zuordnungPruefe as zuordnungPruefeTeil, zuordnungRunde as zuordnungRundeTeil, zuordnungRundeAus as zuordnungRundeAusTeil, zuordnungRundeEnde as zuordnungRundeEndeTeil, zuordnungTippe as zuordnungTippeTeil, zuordnungWerte as zuordnungWerteTeil, zuordnungZeitBis as zuordnungZeitBisTeil } from "./logik/abfrage.jsx";
 
+// 386: heutiges Datum (Ortszeit) als „JJJJ-MM-TT“
+const tagHeute = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const LEERE_AUSWAHL = new Set();   // Statistik „▦ Alle Listen“: kein Bereich
 
 // 359: einmalig – Listen- und Quiz-Ansicht auf den neuen Standard (automatisch, nach Name, 2 Spalten): eigene Werte entfernen
@@ -198,10 +200,11 @@ export default function VokabelApp() {
   const [auswahlStufe, setAuswahlStufe] = useState(0);
   const auswahlListen = auswahlStufe > 0, auswahlHeute = auswahlStufe === 2;
   // Listen zeigen: „Heute“ bleibt, falls schon gewählt; kam das Geladene aus „Heute“, geht die Auswahl dort wieder auf
-  const heuteGeladenRef = useRef(null);
+  // 386: was aus „Heute“ geladen wurde ({ ids, n, tag }) – gespeichert, damit der Kopf es auch nach dem Neuladen vermerkt
+  const [heuteGeladen, setHeuteGeladenRoh] = useState(() => lsGet("vokabel_heute_geladen", null));
+  const setHeuteGeladen = h => { setHeuteGeladenRoh(h); lsSet("vokabel_heute_geladen", h); };
   const setAuswahlListen = v => {
-    const h = heuteGeladenRef.current, ausHeute = !!h && !(tab === "statistik" && statistikGesamt) && quizBereichTyp === "bereich" && quizCheckboxAuswahl.size === h.n
-      && [...quizTabListen].sort().join() === h.ids;
+    const ausHeute = !!heuteMarke;
     setAuswahlStufe(s => { const neu = typeof v === "function" ? v(s > 0) : v; return ausHeute ? 2 : neu ? (s > 0 ? s : 1) : 0; });
   };
   const listenAuswahlErzwingenRef = useRef(false);   // 225: beim Öffnen der Auswahl die Listen zeigen (Rückweg aus einer Liste, Import)
@@ -998,7 +1001,7 @@ export default function VokabelApp() {
     ids = wahlListenIds(ids);   // 234: Ordner zählen mit ihrem ganzen Inhalt
     if (!ids.length) return;
     const tb = tbVorgabe !== undefined ? tbVorgabe : gleicheListen(tafelBereich?.ids, ids) ? [...tafelBereich.auswahl] : null;   // 297/298: Bereich aus der Tafel
-    heuteGeladenRef.current = auswahlHeute && tb?.length ? { ids: [...ids].sort().join(), n: tb.length } : null;   // 385
+    setHeuteGeladen(auswahlHeute && tb?.length ? { ids: [...ids].sort().join(), n: tb.length, tag: tagHeute() } : null);   // 385/386
     setTafelBereich(null);
     const bereich = () => { setQuizBereichTyp(tb ? "bereich" : "alle"); setQuizCheckboxAuswahl(new Set(tb || [])); setQuizListeAufgeklappt(false); };
     // 251: dieselben Listen wie das geladene (evtl. pausierte) Paket – nichts neu anlegen, der Fortschritt bleibt
@@ -1416,6 +1419,14 @@ export default function VokabelApp() {
   function listenKopieName(...args) { return listenKopieNameTeil({ listenIndex }, ...args); }
   function speichereEinst(...args) { return speichereEinstTeil({ setEinstellungen }, ...args); }
 
+  // 386: Kopf-Vermerk – das Geladene stammt aus „Heute“ (gleiche Listen, gleiche Auswahl): „heute“ bzw. das Datum von damals
+  const heuteMarke = (() => {
+    const h = heuteGeladen;
+    if (!h || (tab === "statistik" && statistikGesamt) || quizBereichTyp !== "bereich" || quizCheckboxAuswahl.size !== h.n || [...quizTabListen].sort().join() !== h.ids) return null;
+    if (h.tag === tagHeute()) return "heute";
+    const [, m, d] = (h.tag || "").split("-");
+    return d ? `${Number(d)}.${Number(m)}.` : "heute";
+  })();
   // Vor allen frühen Render-Rückgaben berechnen: starteQuiz() nutzt den Wert auch
   // vom Paket-Ende-Bildschirm aus (sonst ReferenceError → Button ohne Wirkung)
   const vokabelgruppeGeaendert = (() => {
@@ -2657,7 +2668,7 @@ export default function VokabelApp() {
   // Speichern-Menü des Quiz (lang drücken auf den Quiz-Namen bzw. den Start-Knopf)
   function sessionSpeicherAktionen(...args) { return sessionSpeicherAktionenTeil({ aktiverSlot, getSlotEintrag, ladeSlot, oeffneModal, quizKombiListe, setModal, setModalInput, slotNamenVorschlag, ueberspeichereSession, vokabelgruppeGeaendert }, ...args); }
   function schalterRaster(...args) { return schalterRasterTeil({ schalterZaehlung, quizGrund, setQuizGrund, quizGelerntEinschliessen, setQuizGelerntEinschliessen, quizHeuteEinschliessen, setQuizHeuteEinschliessen, quizFaellig, setQuizFaellig, zeigeAuswahlTafel, slots }, ...args); }   // 305
-  function renderSlotKopf(...args) { return renderSlotKopfTeil({ statistikBlaettern, statistikBlaetterElemente, alsQuizSpeichern, schalterRaster, tab, setStatistikFilter, waehleBereichGeladen, waehleListenBereich, aendereQuizVokabeln, bereichWahl, tafelBereich, nichtsGeladen, zeigeListenStatistik, wahlListenIds, schalterZaehlung, schalterStand, setzeSchalter, quizFaellig, getSlotsData, kommtAusListen, wahlQuizIds, listenOrdner, aktiverSlot, auswahlListen, auswahlTafelDaten, beendeMultiAuswahl, blitzt, einListenName, getSlotEintrag, headerH, kopieName, ladeSlot, ladeSlotStatistik, lernstandJeArt, leuchte, listenFlagge, listenIndex, listenWahl, listenWahlMenue, multiAuswahl, multiVonSlot, multiZusammenstellung, oeffneListeDetail, quizArt, quizBereichTyp, quizCheckboxAuswahl, quizKombiListe, quizTabListen, quizVokMax, renderMiniKreise, sessionSpeicherAktionen, setErstellenFenster, setLoescheSlotNr, setQuizListeAufgeklappt, setSlotSektionAufgeklappt, setSlotUmbenennen, setSlotVorschau, setSlotVorschauListe, setStatistikArt, sichtbareListen, slotOrdner, slotSektionAufgeklappt, slotSektionRef, slotVorschau, statistikAktiverSlot, statistikArt, statistikBasisVoks, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, toggleSlotSektion, tt, uebernimmListenWahl, vokabelgruppeGeaendert, vonBis, wechsleQuizArt }, ...args); }
+  function renderSlotKopf(...args) { return renderSlotKopfTeil({ heuteMarke, auswahlHeute, statistikBlaettern, statistikBlaetterElemente, alsQuizSpeichern, schalterRaster, tab, setStatistikFilter, waehleBereichGeladen, waehleListenBereich, aendereQuizVokabeln, bereichWahl, tafelBereich, nichtsGeladen, zeigeListenStatistik, wahlListenIds, schalterZaehlung, schalterStand, setzeSchalter, quizFaellig, getSlotsData, kommtAusListen, wahlQuizIds, listenOrdner, aktiverSlot, auswahlListen, auswahlTafelDaten, beendeMultiAuswahl, blitzt, einListenName, getSlotEintrag, headerH, kopieName, ladeSlot, ladeSlotStatistik, lernstandJeArt, leuchte, listenFlagge, listenIndex, listenWahl, listenWahlMenue, multiAuswahl, multiVonSlot, multiZusammenstellung, oeffneListeDetail, quizArt, quizBereichTyp, quizCheckboxAuswahl, quizKombiListe, quizTabListen, quizVokMax, renderMiniKreise, sessionSpeicherAktionen, setErstellenFenster, setLoescheSlotNr, setQuizListeAufgeklappt, setSlotSektionAufgeklappt, setSlotUmbenennen, setSlotVorschau, setSlotVorschauListe, setStatistikArt, sichtbareListen, slotOrdner, slotSektionAufgeklappt, slotSektionRef, slotVorschau, statistikAktiverSlot, statistikArt, statistikBasisVoks, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, toggleSlotSektion, tt, uebernimmListenWahl, vokabelgruppeGeaendert, vonBis, wechsleQuizArt }, ...args); }
 
   // Lernfortschritt je Art (Mini-Kreise) für eine Vokabelmenge; aus = keine passenden Vokabeln
   function lernstandJeArt(...args) { return lernstandJeArtTeil({ einstellungen }, ...args); }

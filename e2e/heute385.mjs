@@ -64,7 +64,9 @@ await page.evaluate(() => document.querySelector('[data-liste-id="l_alpha"]').cl
 const nachTipp = await page.evaluate(() => ({ offen: document.querySelector("[data-slot-kopf]")?.dataset.slotKopf, name: document.querySelector("[data-slot-kopf-name]")?.textContent.trim(),
   gewaehlt: document.querySelector('[data-liste-id="l_alpha"]')?.classList.contains("kachel-gewaehlt"), um: document.querySelector("[data-auswahl-umschalter]")?.dataset.auswahlUmschalter }));
 ok(nachTipp.offen === "offen" && nachTipp.um === "heute" && nachTipp.gewaehlt && /Alpha/.test(nachTipp.name) && !/laden/.test(nachTipp.name), `Alpha geladen, Auswahl bleibt in „Heute“ offen (${JSON.stringify(nachTipp)})`);
+ok(await page.evaluate(() => document.querySelector("[data-slot-kopf-name] [data-kopf-heute]")?.dataset.kopfHeute) === "heute", "386: Kopf in der Auswahl – Vermerk „📅 heute“");
 await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").click()); await sleep(600);
+ok(await page.evaluate(() => document.querySelector("[data-slot-kopf-name] [data-kopf-heute]")?.textContent) === "📅 heute" && /Alpha/.test(await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.textContent)), "386: Kopf zu – „Alpha 📅 heute“");
 const start = await page.evaluate(() => ({ n: document.querySelector("[data-start-knopf][data-start-rest]")?.dataset.startAnzahl,
   heute: document.querySelector('[data-schalter="heute"]')?.dataset.an ?? document.querySelector('[data-schalter="heute"]')?.className }));
 ok(start.n === "3", `Quiz: genau die 3 heute abgefragten von Alpha, trotz Tagessperre (${JSON.stringify(start)})`);
@@ -80,6 +82,7 @@ ok(await umschalter() === "heute", "Statistik: Stufe „Heute“");
 await page.evaluate(() => document.querySelector("[data-heute-alle]").click()); await sleep(800);
 ok(await page.evaluate(() => [...document.querySelectorAll("[data-liste-id]")].filter(e => e.classList.contains("kachel-gewaehlt")).length) === 2, "„Alles von heute“ wählt beide Listen");
 await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").click()); await sleep(800);
+ok(await page.evaluate(() => document.querySelector("[data-slot-kopf-name] [data-kopf-heute]")?.dataset.kopfHeute) === "heute", "386: Statistik-Kopf mit Vermerk „📅 heute“");
 ok(await page.evaluate(() => document.querySelector("[data-st-anzahl]")?.textContent.trim()) === "4", `Statistik zeigt die 4 heute abgefragten (${await page.evaluate(() => document.querySelector("[data-st-anzahl]")?.textContent)})`);
 
 // ── weiter im Kreis: Heute → Quiz ──

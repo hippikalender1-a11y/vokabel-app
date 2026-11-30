@@ -4426,5 +4426,11 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
        quiz|listen|heute), Pfad-Zeile „Heute abgefragt“, Raster: vorne „📅 Alles von heute“ (data-heute-alle), dann nur Listen mit
        heutigen (zuletzt geübte zuerst, ohne Ordner, nicht verschiebbar, ohne Von–Bis), Unterzeile „n heute · m Vokabeln“.
        Tests: heute385 (neu); alle Tests, die mit einem Tipp von Listen zu Quiz wechselten, tippen jetzt zweimal.
+- 386 UMGESETZT: Kopf vermerkt, wenn das Geladene aus „Heute“ stammt – hinter dem Namen „📅 heute“ (umrandet), ist der Stand
+  von einem früheren Tag „📅 30.11.“; sonst sähe es aus wie die ganze Liste (Wunsch nach Screenshot „Eng 6“ in der Statistik).
+  Umsetzung 386: App.jsx – heuteGeladen { ids, n, tag } als Zustand, gespeichert unter „vokabel_heute_geladen“ (gesetzt in
+       uebernimmListenWahl, ersetzt heuteGeladenRef); heuteMarke = gleiche Listen + gleiche Auswahl → "heute" bzw. Datum.
+       koepfe.jsx – heuteVermerk() hinter dem Namen (data-kopf-heute), auch in der offenen Auswahl der Stufe „Heute“;
+       „nicht gespeichert“ entfällt dann. Test: heute385.
   Nachtrag 374: Langzeit-Knopf zeigt die Gesamtzahl immer (sobald es überhaupt fremde fällige gibt): „+ 🔁 5 (13 insgesamt)“,
        Klammer kleiner (.langzeit-gesamt), „insgesamt“ entfällt unter 360 px Breite. Gelernte bleiben ohne fällige erreichbar.
