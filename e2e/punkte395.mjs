@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 import { zuListen, menueShim, kurzHalten } from "./hilfen.mjs";
 
 // 395: Kontextmenü als Panel von unten – ‹ zurück / 🎨 / ✕ am Rand, Knöpfe im festen Raster (2 gleich breite Spalten),
-// Gleichartiges in einer Zeile (In Ordner · Aus dem Ordner, Umbenennen · Duplizieren), Löschen abgesetzt
+// Gleichartiges in einer Zeile (In Ordner · Aus dem Ordner, Umbenennen · Duplizieren), Löschen zuletzt mit im Raster (396)
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -38,8 +38,10 @@ let p = await page.evaluate(() => { const el = document.querySelector("[data-inf
   return el && { unten: Math.round(window.innerHeight - r.bottom), breite: Math.round(r.width), zu: !!el.querySelector("[data-panel-kopf] [data-info-schliessen]"), farbe: !!el.querySelector("[data-panel-kopf] [data-info-farbe]") }; });
 ok(p && p.unten === 0 && p.breite === 390 && p.zu && p.farbe, `Panel unten, ganze Breite, ✕ und 🎨 am Rand (${JSON.stringify(p)})`);
 const l1 = await lage();
-ok(l1["📂 Liste öffnen"]?.b > 300, `Hauptknopf „Liste öffnen“ über die ganze Zeile (${l1["📂 Liste öffnen"]?.b})`);
-// Ablage: Paare in einer Zeile, gleich breit, Löschen abgesetzt
+const lb = l1["📂 Liste bearbeiten"];
+ok(lb?.b > 300 && !l1["📂 Liste öffnen"] && lb.o === Math.max(...Object.values(l1).map(v => v.o)) && l1["↔ Von–Bis"]?.o < lb.o,
+  `397: „Liste bearbeiten“ ganz unten über die ganze Zeile, darüber Von–Bis · Ablage (${JSON.stringify(l1)})`);
+// Ablage: Paare in einer Zeile, gleich breit, Löschen zuletzt im Raster, Knöpfe niedrig (396)
 await page.evaluate(() => document.querySelector('[data-info-aktion="🗂 Ablage ›"]').click()); await sleep(400);
 const l2 = await lage();
 const titel = await page.evaluate(() => document.querySelector("[data-panel-titel]")?.textContent);
@@ -48,11 +50,14 @@ ok(l2["📁 In Ordner…"] && l2["↑ Aus dem Ordner"] && l2["📁 In Ordner…"
   `In Ordner · Aus dem Ordner bzw. Umbenennen · Duplizieren je in einer Zeile (${JSON.stringify([l2["📁 In Ordner…"], l2["↑ Aus dem Ordner"]])})`);
 const breiten = new Set(Object.entries(l2).filter(([k]) => k !== "‹ zurück").map(([, v]) => v.b));
 ok(breiten.size === 1, `alle Knöpfe gleich breit (${[...breiten].join(",")})`);
-const gefahr = await page.evaluate(() => [...document.querySelectorAll("[data-panel-gefahr] button")].map(b => b.dataset.infoAktion));
-ok(gefahr.join() === "🗑 Löschen" && l2["🗑 Löschen"].l > 150 && Math.max(...Object.values(l2).map(v => v.o)) === l2["🗑 Löschen"].o, `Löschen abgesetzt unten rechts (${gefahr}, ${JSON.stringify(l2["🗑 Löschen"])})`);
+const g = await page.evaluate(() => { const r = document.querySelector("[data-panel-raster]"), k = [...r.querySelectorAll("button")];
+  return { extra: !!document.querySelector("[data-panel-gefahr]"), letzter: k[k.length - 1]?.dataset.infoAktion, rot: k[k.length - 1]?.classList.contains("gefahr"),
+    hoehe: Math.round(k.find(b => b.dataset.infoAktion === "✎ Umbenennen").getBoundingClientRect().height), hoehen: k.map(b => b.dataset.infoAktion + ":" + Math.round(b.getBoundingClientRect().height)).join(" ") }; });
+ok(!g.extra && g.letzter === "🗑 Löschen" && g.rot, `Löschen zuletzt mit im Raster, rot (${JSON.stringify(g)})`);
+ok(g.hoehe <= 38, `einzeilige Knöpfe niedrig (${g.hoehen})`);
 // Antippen im Panel neben die Knöpfe: bleibt offen; ✕ schließt
-await page.evaluate(() => { const el = document.querySelector("[data-panel-gefahr]"); const r = el.getBoundingClientRect();
-  document.elementFromPoint(r.left + 20, r.top + r.height / 2).click(); }); await sleep(300);
+await page.evaluate(() => { const el = document.querySelector("[data-panel-kopf]"); const r = el.getBoundingClientRect();
+  document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).click(); }); await sleep(300);
 ok(await page.$("[data-info-panel]"), "Antippen neben die Knöpfe lässt das Panel offen");
 await page.click("[data-info-schliessen]"); await sleep(300);
 ok(!(await page.$("[data-info-panel]")), "✕ schließt das Panel");

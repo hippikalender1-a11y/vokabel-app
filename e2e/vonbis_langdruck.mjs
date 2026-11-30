@@ -84,7 +84,7 @@ ok(fs === "16px", `Suchfeld auf Touch-Geräten 16 px (kein iOS-Zoom beim Antippe
 let rr = await page.evaluate(s => { const b = document.querySelector(s).getBoundingClientRect(); return { x: b.x + 200, y: b.y + b.height / 2 }; }, zeile("quiz", 3));
 await finger("touchStart", rr.x, rr.y); await sleep(150); await finger("touchMove", rr.x + 6, rr.y + 4); await sleep(700); await finger("touchEnd"); await sleep(400);
 ok(await gelb("quiz", 3), "langer Druck auf dem Text mit 6 px Zittern: Von–Bis-Anfang");
-await page.evaluate(() => document.querySelector('[data-info-aktion="✕ Von–Bis abbrechen"]').click()); await sleep(400);
+await page.evaluate(() => document.querySelector("[data-info-schliessen]").click()); await sleep(400);
 await finger("touchStart", rr.x, rr.y); await sleep(150); await finger("touchMove", rr.x + 25, rr.y); await sleep(700); await finger("touchEnd"); await sleep(400);
 ok(!(await gelb("quiz", 3)) && !(await tafel()), "25 px Bewegung bricht den langen Druck ab");
 // Häkchen setzen schließt die Tastatur der Suche
@@ -98,7 +98,7 @@ let r = await page.evaluate(s => { const b = document.querySelector(s).getBoundi
 await finger("touchStart", r.x, r.y); await sleep(800); await finger("touchEnd"); await sleep(500);
 ok(await gelb("quiz", 5), "Lang-Druck auf Nr. 5: ist Anfang (→)");
 const t = await tafel();
-ok(t === "🎨 | ✕ | ✕ Von–Bis abbrechen" &&   // 395: Panel – 🎨 und ✕ am Rand
+ok(t === "🎨 | ✕" &&   // 395/398: Panel – 🎨 und ✕ am Rand, kein doppeltes „✕ Von–Bis abbrechen“
    !(await page.$("[data-info-blase]")), `Tafel unten nur mit Knöpfen, ohne Erklärtext (${t})`);
 ok(await feld("quiz") === "", "Anfang gesetzt: Suchfeld geleert (für die Suche nach dem Ende)");
 ok(await page.evaluate(() => document.querySelectorAll('[data-such-ziel="quiz"] .checkbox.checked').length) === 1, "Loslassen wählt nichts aus (nur der Anfang ist markiert)");
@@ -120,13 +120,13 @@ await page.evaluate(s => { const el = document.querySelector(s); const b = el.ge
 const blick = await page.evaluate(s => { const b = document.querySelector(s).getBoundingClientRect(); const t = document.querySelector("[data-auswahl-tafel]").getBoundingClientRect();
   const l = document.querySelector('[data-suchleiste="quiz"]').getBoundingClientRect(); return { oben: Math.round(b.top), unten: Math.round(b.bottom), leiste: Math.round(l.bottom), tafel: Math.round(t.top) }; }, zeile("quiz", 70));
 ok(await zeilen("quiz") === 80 && blick.oben >= blick.leiste && blick.unten <= blick.tafel, `Anfang Nr. 70: Liste wieder ganz, Zeile zwischen Suche und Tafel sichtbar (${JSON.stringify(blick)})`);
-await page.evaluate(() => document.querySelector('[data-info-aktion="✕ Von–Bis abbrechen"]').click()); await sleep(400);
+await page.evaluate(() => document.querySelector("[data-info-schliessen]").click()); await sleep(400);
 await page.click('[data-suchleiste="quiz"] [data-nur-treffer]'); await sleep(300);
 // Abbrechen über die Tafel
 await page.evaluate(s => { const el = document.querySelector(s); const b = el.getBoundingClientRect();
   el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: b.x + 20, clientY: b.y + 10 })); }, zeile("quiz", 2)); await sleep(400);
 ok(await gelb("quiz", 2) && await tafel(), "Rechtsklick (= Lang-Druck) auf Nr. 2: Anfang");
-await page.evaluate(() => document.querySelector('[data-info-aktion="✕ Von–Bis abbrechen"]').click()); await sleep(400);
+await page.evaluate(() => document.querySelector("[data-info-schliessen]").click()); await sleep(400);
 ok(!(await gelb("quiz", 2)) && !(await tafel()) && /\(66 V\.\)/.test(await auswahlText() || ""), "✕ Von–Bis abbrechen: Anfang weg, Auswahl unverändert");
 // Antippen außerhalb wird verschluckt, Tippen auf die Tafel bricht ab
 await page.evaluate(s => { const el = document.querySelector(s); const b = el.getBoundingClientRect();

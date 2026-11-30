@@ -100,7 +100,7 @@ await aktion("‹ zurück"); await tafelZu();
 await zuListen(page);
 await halte('[data-liste-id="l_a"]', 450);
 m = await menue();
-ok(m.filter(x => !/^(Neue \(|✗ Negative \(|✓ Gelernt \(|Heute \(|(\+ )?(🔁 )?Fällige \()/.test(x)).join("|") === "📂 Liste öffnen|↔ Von–Bis|🗂 Ablage ›", `Liste: Hauptebene (323/324: Öffnen oben, Von–Bis · Ablage; Inhalt › und Speichern stehen im Kopf) (${m.join(" | ")})`);
+ok(m.filter(x => !/^(Neue \(|✗ Negative \(|✓ Gelernt \(|Heute \(|(\+ )?(🔁 )?Fällige \()/.test(x)).join("|") === "↔ Von–Bis|🗂 Ablage ›|📂 Liste bearbeiten", `Liste: Hauptebene (397: Bearbeiten unten, Von–Bis · Ablage; Inhalt › und Speichern stehen im Kopf) (${m.join(" | ")})`);
 await aktion("🗂 Ablage ›");
 ok((await menue()).join("|") === "‹ zurück|↺ Lernstand zurücksetzen|▦ In mehrere Quiz aufteilen|✎ Umbenennen|⧉ Duplizieren|⇄ Verschieben|📁 In Ordner…|☑ Alle auswählen|🗑 Löschen", `Liste: Ablage (${(await menue()).join(" | ")})`);
 await aktion("‹ zurück");
@@ -116,7 +116,7 @@ await aktion("‹ zurück"); await tafelZu();
 // ── Listen-Ordner ──
 await halte('[data-lordner-id="lo1"]', 450);
 m = await menue();
-ok(m.filter(x => !/^(Neue \(|✗ Negative \(|✓ Gelernt \(|Heute \(|(\+ )?(🔁 )?Fällige \()/.test(x)).join("|") === "📂 Öffnen|🗂 Ablage ›", `Listen-Ordner: Hauptebene (${m.join(" | ")})`);
+ok(m.filter(x => !/^(Neue \(|✗ Negative \(|✓ Gelernt \(|Heute \(|(\+ )?(🔁 )?Fällige \()/.test(x)).join("|") === "🗂 Ablage ›|📂 Öffnen", `Listen-Ordner: Hauptebene (${m.join(" | ")})`);
 await tafelZu();
 
 await browser.close();

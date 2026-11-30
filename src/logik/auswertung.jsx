@@ -167,7 +167,7 @@ export function vonBisLangDruck(app, art, vok, nr, w1, w2) {
       return tt(vok.id === quizVonBisErster ? "Anfang des Von–Bis – lang drücken: Von–Bis abbrechen" : "Antippen oder lang drücken: Von–Bis bis hier – kehrt die Auswahl im Bereich um",
         null, { lang: () => { if (vok.id === quizVonBisErster) { abbrechen(); schliesseInfo(); } else vonBisAbschliessen(vok.id); } });
     return tt("Vokabel aus- oder abwählen – lang drücken: Von–Bis ab hier (Ende antippen oder lang drücken; kehrt die Auswahl im Bereich um)",
-      [{ label: "✕ Von–Bis abbrechen", fn: abbrechen }],
+      [],   // 398: kein eigenes „✕ Von–Bis abbrechen“ mehr – das ✕ am Rand des Panels bricht ab (leer, aber Menü: beimMenue setzt den Anfang)
       { auswahl: { zu: () => abbrechen(), ohneText: true },
         beimMenue: () => { vonBisTafelRef.current = art; setModus(true); setErster(vok.id); zeileImBlick(art, vok.id); } });
   }

@@ -103,7 +103,7 @@ ok(!(await page.$("[data-schema-editor]")), "Fertig: Editor zu");
 // eigenes: Menü mit Bearbeiten / Duplizieren / Umbenennen / Löschen
 const eigId = (await eigene())[0].id;
 await menue(eigId);
-ok((await aktionen()).join("|") === "🎨 Bearbeiten|⧉ Duplizieren|✎ Umbenennen|🗑 Löschen", "eigenes Schema: Bearbeiten, Duplizieren, Umbenennen, Löschen");
+ok((await aktionen()).join("|") === "🎨 Bearbeiten|⧉ Duplizieren|✎ Umbenennen|🗑 Löschen", `eigenes Schema: Bearbeiten, Duplizieren, Umbenennen, Löschen (${(await aktionen()).join("|")})`);
 await aktion("✎ Umbenennen");
 await page.evaluate(() => { const i = document.querySelector(".modal input"); i.select(); });
 await page.keyboard.type("Mein Grün");

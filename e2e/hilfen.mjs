@@ -163,7 +163,7 @@ export async function slotLaden(page) {
   if (await page.$("[data-slot-laden]")) { await page.evaluate(() => document.querySelector("[data-slot-laden]").click()); await new Promise(r => setTimeout(r, 600)); }
 }
 // Einstellungen › Listen: angetippte Liste mit dem grünen Knopf („‹Name› öffnen“) öffnen
-// 225: Antippen einer Liste fragt sie ab (Kopf zeigt die Liste) – geöffnet wird sie über das Kopf-Menü „📂 Liste öffnen“
+// 225: Antippen einer Liste fragt sie ab (Kopf zeigt die Liste) – geöffnet wird sie über das Kopf-Menü „📂 Liste bearbeiten“
 export async function listeOeffnen(page) {
   const s = ms => new Promise(r => setTimeout(r, ms));
   if (await page.$("[data-liste-oeffnen]")) { await page.evaluate(() => document.querySelector("[data-liste-oeffnen]").click()); await s(500); return; }
@@ -172,7 +172,7 @@ export async function listeOeffnen(page) {
   await page.evaluate(() => { const el = document.querySelector('[data-slot-kopf-name][data-kopf-art="liste"]') || document.querySelector("[data-slot-kopf-name]"); if (!el) return;
     const r = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); });
   await s(300);
-  await page.evaluate(() => [...document.querySelectorAll("[data-info-aktion]")].find(b => b.dataset.infoAktion === "📂 Liste öffnen")?.click());
+  await page.evaluate(() => [...document.querySelectorAll("[data-info-aktion]")].find(b => b.dataset.infoAktion === "📂 Liste bearbeiten")?.click());
   await s(500);
 }
 // 192: Kachel kurz halten (Maus ≥ ¼ s ohne Bewegung) – wählt nur aus (Blätter-Modus), statt sofort zu übernehmen
@@ -211,7 +211,7 @@ export async function listeKachelOeffnen(page, id) {
   await page.evaluate(i => { const el = document.querySelector(`[data-liste-id="${i}"]`); if (!el) return; el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect();
     el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 10, clientY: r.y + 10 })); }, id);
   await s(350);
-  await page.evaluate(() => [...document.querySelectorAll("[data-info-aktion]")].find(b => b.dataset.infoAktion === "📂 Liste öffnen")?.click());
+  await page.evaluate(() => [...document.querySelectorAll("[data-info-aktion]")].find(b => b.dataset.infoAktion === "📂 Liste bearbeiten")?.click());
   await s(500);
 }
 

@@ -79,7 +79,7 @@ ok(/^2 ausgewählt/.test((await tafel()).kopf), "Auswahl der geladenen Listen wi
 await menue('[data-liste-id="l_b"]');
 t = await tafel();
 console.log("     ", JSON.stringify(t));
-ok(t.raster.length === 0 && t.klein && t.rest.join("|") === "📂 Liste öffnen|↔ Von–Bis|🗂 Ablage ›" && /Unit 1 laden/.test(t.kopf), `288: eine Liste – kleine Zeile, „Unit 1 laden“ (${t.rest.join("|")}, ${t.kopf})`);
+ok(t.raster.length === 0 && t.klein && t.rest.join("|") === "↔ Von–Bis|🗂 Ablage ›|📂 Liste bearbeiten" && /Unit 1 laden/.test(t.kopf), `288: eine Liste – kleine Zeile, „Unit 1 laden“ (${t.rest.join("|")}, ${t.kopf})`);
 // 351: laden, dann „n V“ antippen → Vokabelauswahl
 await page.evaluate(() => document.querySelector("[data-listen-wahl-kopf]").click()); await sleep(1200);
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf === "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(400);

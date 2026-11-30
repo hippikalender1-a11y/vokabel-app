@@ -208,7 +208,7 @@ await page.click("[data-ordner-zurueck]"); await sleep(300);
 await page.evaluate(() => [...document.querySelectorAll(".typ-btn.aktiv")].find(b => b.textContent.trim() === "Fertig")?.click()); await sleep(200);
 await zuListen(page);
 await kontext('[data-liste-id="l_a"]');
-ok((await tafelL())?.includes("Unité 1") && (await menue()).includes("📂 Liste öffnen"), "Listen: Lang-Druck → Tafel mit dem Listen-Menü (323: ohne Inhalt ›)");
+ok((await tafelL())?.includes("Unité 1") && (await menue()).includes("📂 Liste bearbeiten"), "Listen: Lang-Druck → Tafel mit dem Listen-Menü (323: ohne Inhalt ›)");
 await page.evaluate(() => document.querySelector('[data-liste-id="l_c"]').scrollIntoView({ block: "center" })); await sleep(300);   // Kachel über die Tafel scrollen
 await kontext('[data-liste-id="l_c"]');
 ok(/^2 ausgewählt/.test(await tafelL() || "") && (await menue()).includes("📤 Exportieren (2)"), `Listen: Lang-Druck nimmt dazu (${await tafelL()})`);

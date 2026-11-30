@@ -131,7 +131,7 @@ export default function InfoTafel() {
   const grp = info && gruppeOffen?.text === info.text ? (info.aktionen || []).find(a => a.gruppe && a.label === gruppeOffen.label) : null;
   const menue = !info ? [] : grp ? [...grp.gruppe]
     : [...(info.aktionen || []), ...(!modus && farbeImMenueAn() && info.x != null ? [{ label: "🎨 Farbe ändern", farbe: true, fn: () => farbeHier(info.x, info.y) }] : [])];
-  const mitMenue = menue.length > 0 || !!grp;
+  const mitMenue = menue.length > 0 || !!grp || !!info?.auswahl;   // 398: Auswahl-Tafel immer als Panel (✕ am Rand)
   const obenHin = info && info.y != null && info.y > window.innerHeight / 2;
   const ausfuehren = a => { setGruppeOffen(null); setInfo(null); info.auswahl?.zu?.(!!a.behalten); a.fn(); };
   // 395: ✕ – Panel ganz zu (wie Abbrechen; die Auswahl-Tafel beendet dabei die Auswahl wie bisher das Antippen der Tafel)
@@ -157,13 +157,12 @@ export default function InfoTafel() {
     <>
       {info && mitMenue && (() => {
         // 395: Panel unten über die ganze Breite – oben am Rand ‹ zurück, Titel, 🎨, ✕; darunter die Schalter (2 Spalten),
-        // dann die Aktionen im festen Raster (2 Spalten, Gleichartiges zusammen in einer Zeile), Löschen abgesetzt rechts unten
+        // dann die Aktionen im festen Raster (2 Spalten, Gleichartiges zusammen in einer Zeile); Gefährliches (Löschen) als letztes mit im Raster (396)
         const raster = menue.filter(a => a.raster);
         const farbe = menue.find(a => a.farbe);
         const rest = menue.filter(a => !a.raster && !a.farbe);
         const klein = unten && (raster.length > 0 || !!info.auswahl) && !grp;   // 281/305: Auswahl-Tafel knapp
-        const reihen = panelReihen(rest.filter(a => !a.gefahr));
-        const gefahr = rest.filter(a => a.gefahr);
+        const reihen = panelReihen([...rest.filter(a => !a.gefahr && !a.haupt), ...rest.filter(a => a.gefahr), ...rest.filter(a => a.haupt)]);   // 397: Hauptknopf ganz unten
         const titel = grp ? grp.label.replace(/\s*›$/, "") : null;
         return (
         <div ref={tafelRef} className="info-panel" data-info-panel data-auswahl-tafel={unten ? "" : undefined} style={{
@@ -188,9 +187,6 @@ export default function InfoTafel() {
             {raster.length > 0 && <div data-schalter-raster style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>{raster.map(a => knopf(a, klein))}</div>}
             {reihen.length > 0 && <div data-tafel-unten={klein ? "klein" : undefined} data-panel-raster style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
               {reihen.flatMap((r, i) => r.map((a, j) => a.leer ? <span key={`leer${i}_${j}`} aria-hidden="true"/> : knopf(a, klein)))}
-            </div>}
-            {gefahr.length > 0 && <div data-panel-gefahr style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 4, paddingTop: 8, borderTop: "1px dashed var(--rahmen)" }}>
-              <span aria-hidden="true"/>{gefahr.map(a => knopf(a, klein))}
             </div>}
           </div>
         </div>); })()}
@@ -227,7 +223,9 @@ function panelReihen(aktionen) {
     if (k && je.has(k)) { je.get(k).push(a); return; }
     const b = [a]; bloecke.push(b); if (k) je.set(k, b); });
   const reihen = []; let offen = null;
-  const einzeln = a => { if (a.haupt || a.breit) { reihen.push([a]); return; } if (offen) { offen.push(a); offen = null; } else { offen = [a]; reihen.push(offen); } };
+  const einzeln = a => { if (a.haupt || a.breit) { reihen.push([a]); return; }
+    if (a.gefahr && offen !== reihen[reihen.length - 1]) offen = null;   // 396: Gefährliches füllt keine frühere Lücke, bleibt am Ende
+    if (offen) { offen.push(a); offen = null; } else { offen = [a]; reihen.push(offen); } };
   bloecke.forEach(b => {
     if (b.length < 2) { einzeln(b[0]); return; }
     for (let i = 0; i + 1 < b.length; i += 2) reihen.push([b[i], b[i + 1]]);

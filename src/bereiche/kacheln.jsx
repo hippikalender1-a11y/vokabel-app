@@ -144,10 +144,10 @@ export function mitSchalterRaster(app, d, art, ids) {
     if (!ohne.some(a => a.gruppe && a.label === AB)) return [{ label: AB, gruppe: weg }, ...ohne];
     return ohne.map(a => a.gruppe && a.label === AB ? { ...a, gruppe: [...weg, ...a.gruppe] } : a);
   };
-  // 323: „💾 Als Quiz speichern“ steht im Kopf; 324: Listen – „📂 Liste öffnen“ breit oben, darunter Von–Bis · Ablage
+  // 323: „💾 Als Quiz speichern“ steht im Kopf; 324/397: Listen – Von–Bis · Ablage, „📂 Liste bearbeiten“ breit ganz unten
   const akt = inAblage(ohneLernen(d.aktionen));
   if (art !== "liste") return { ...d, aktionen: akt };
-  const rang = a => a.label.startsWith("📂") ? 0 : a.label === "↔ Von–Bis" ? 1 : a.label === AB ? 2 : 3;
+  const rang = a => a.label.startsWith("📂") ? 9 : a.label === "↔ Von–Bis" ? 1 : a.label === AB ? 2 : 3;
   return { ...d, aktionen: [...akt].sort((x, y) => rang(x) - rang(y)).map(a => a.label.startsWith("📂") ? { ...a, haupt: true } : a) };
 }
 

@@ -4492,3 +4492,12 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   Listenansicht/Gelernte), Einzelne füllen der Reihe nach auf. Gefährliches (gefahr, z. B. Löschen) abgesetzt rechts unten unter
   einer gestrichelten Linie. Antippen im Panel neben den Knöpfen lässt es offen. Lang-Druck-Erklärungen (nur 🎨) kommen ebenso
   im Panel (Text oben); nur Erklärungen ganz ohne Knöpfe (Info-Modus) bleiben die dunkle Sprechblase. Test: punkte395.
+- 396 UMGESETZT: Löschen steht nicht mehr abgesetzt, sondern als letzter Knopf mit im Raster (rot; füllt ggf. die freie
+  Hälfte der letzten Zeile). Knöpfe niedriger (min. 36 px, Auswahl-Tafel 30 px; Randknöpfe 30 px) – platzsparend auf kleinen
+  Bildschirmen. Test: punkte395.
+- 397 UMGESETZT: „📂 Liste öffnen“ heißt „📂 Liste bearbeiten“ (Kachel-Menü und Listen-Kopf) und steht als Hauptknopf ganz unten
+  über die ganze Zeile (InfoTafel: Hauptknopf nach Gefährlichem zuletzt; kacheln.jsx rang). Auch „📂 Öffnen“ eines Listen-Ordners
+  steht damit unten. Tests: punkte395, listenraster, punkte235, punkte288 u. a.
+- 396 Nachtrag: Gefährliches füllt keine frühere halbe Zeile (sonst stand Löschen z. B. neben „Bearbeiten“), sondern bleibt am Ende.
+- 398 UMGESETZT: Von–Bis-Tafel ohne eigenes „✕ Von–Bis abbrechen“ – das ✕ am Rand des Panels bricht ab (doppelt). Auswahl-Tafeln
+  erscheinen immer als Panel (InfoTafel mitMenue). Test: vonbis_langdruck.

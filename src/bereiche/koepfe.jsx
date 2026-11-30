@@ -168,7 +168,7 @@ export function renderSlotKopf(app, statistik) {
       { label: "🗑 Löschen", gefahr: true, fn: () => setLoescheSlotNr({ typ: "gespeichert", id: eintrag.id }) },
     ] : [];
     // 217: Liste – öffnen bzw. daraus ein Quiz erstellen (kein Speichern)
-    const listenAktionen = alsListe ? [{ label: "📂 Liste öffnen", fn: () => oeffneListeDetail(slot.id) }, { label: "💾 Als Quiz speichern", fn: () => setErstellenFenster({ name: einListenName() || listeE?.name || "Quiz", ordner: slotOrdner || null }) }] : [];
+    const listenAktionen = alsListe ? [{ label: "📂 Liste bearbeiten", fn: () => oeffneListeDetail(slot.id) }, { label: "💾 Als Quiz speichern", fn: () => setErstellenFenster({ name: einListenName() || listeE?.name || "Quiz", ordner: slotOrdner || null }) }] : [];
     const alleAktionen = alsListe ? listenAktionen
       : [...(!statistik ? sessionSpeicherAktionen() || [] : []), ...verwaltung];
     const aktionen = alleAktionen.length ? alleAktionen : null;
@@ -275,7 +275,7 @@ export function renderSlotKopf(app, statistik) {
               : vorschauE ? `„${vorschauName}“ laden (Listen, Vokabelauswahl, Einstellungen, Fortschritt)`
               : aendern ? "Ändern beenden – Listen und Vokabeln übernehmen"
               : geaendert ? `${name} – Vokabelauswahl geändert, noch nicht gespeichert; lang drücken: überspeichern, als neues Quiz speichern, verwerfen, umbenennen, duplizieren, Vokabeln ändern oder löschen`
-              : gespeichert ? `${name} – antippen: gespeicherte Konfigurationen anzeigen${aktionen ? "; lang drücken: speichern, umbenennen, duplizieren, Vokabeln ändern, löschen" : ""}` : `Verlauf und Gespeichert anzeigen${aktionen ? "; lang drücken: speichern" : ""}`, (lwahl ? (listenWahl.length ? [listenWahl.length === 1 && listenIndex.some(l => l.id === listenWahl[0]) && { label: "📂 Liste öffnen", fn: () => oeffneListeDetail(listenWahl[0]) },
+              : gespeichert ? `${name} – antippen: gespeicherte Konfigurationen anzeigen${aktionen ? "; lang drücken: speichern, umbenennen, duplizieren, Vokabeln ändern, löschen" : ""}` : `Verlauf und Gespeichert anzeigen${aktionen ? "; lang drücken: speichern" : ""}`, (lwahl ? (listenWahl.length ? [listenWahl.length === 1 && listenIndex.some(l => l.id === listenWahl[0]) && { label: "📂 Liste bearbeiten", fn: () => oeffneListeDetail(listenWahl[0]) },
                 { label: "💾 Als Quiz speichern", fn: () => alsQuizSpeichern() }].filter(Boolean) : null) : wahl ? (auswahlTafelDaten.current.slot?.()?.aktionen || null) : aktionen), { langText: name })}>
             {balkenPct !== null && <span className="kopf-balken" data-kopf-balken={balkenPct}><span style={{width:`${balkenPct}%`}}/></span>}
             <span className="slot-kopf-text">{lwahl ? <span data-wahl-anzahl={listenWahl.length} data-listen-wahl-kopf>{listenWahl.length === 1 ? <>{`${lEinzelName(listenWahl[0])}${tafelGeladen ? "" : " laden"}`}{auswahlHeute && heuteVermerk("heute")}</> : listenWahl.length
