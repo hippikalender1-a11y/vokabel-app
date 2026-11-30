@@ -4397,7 +4397,7 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
 - 377 UMGESETZT: Langzeit-Knopf inaktiv, wenn nichts dazukäme (z. B. 0 zu lernen und keine fälligen in anderen Listen)
   Wie der Fällige-Schalter bei 0: hell (ohne „an“), „🔁 0“ ohne „+“, gesperrt (antippen blinkt nur); die Einstellung
   selbst bleibt erhalten. QuizTab: langzeitGeht = faelligMoeglich && fremdeWenn > 0. Test: punkte363 (377).
-  Hinweis 377: gemeint war eigentlich „Zu lernen“ (→ 378); 377 ist trotzdem veröffentlicht.
+  Hinweis 377: gemeint war eigentlich „Zu lernen“ (→ 378); 377 ist veröffentlicht und bleibt so (vom Nutzer bestätigt).
 - 378 UMGESETZT: „Zu lernen“ / „Schon geübt“ bei 0 inaktiv dargestellt (hell, data-an aus) – gesperrt war er schon
   (frei: auswahlAlle > 0). QuizTab-Schalterzeile und schalterRaster (Auswahl-Tafel). Test: punkte363 (378).
 - 379 UMGESETZT: Statistik – Klammer unter den drei Balken mit Prozent: „25 abgefragt · 100 %“ (Anteil an allen Vokabeln;
@@ -4415,5 +4415,16 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   Umsetzung 384: kacheln.jsx tippeSlot / oeffne – Auswahl [id] + sofort laden (onLaden bzw. uebernimmListe / ladeSlotStatistik),
        danach clearTimeout(slotZuTimerRef) → die Auswahl bleibt offen. Bei vokabelgruppeGeaendert nur auswählen (Schalter wie
        beim Laden), der Kopf lädt. Kopf: schon geladen → Name ohne „laden“ (Quiz und Listen, auch Statistik). Test: punkte190.
+- 385 UMGESETZT (ERPROBUNG – evtl. zurücknehmen): heute abgefragte Vokabeln ansehen bzw. als Quiz wählen – dritte Stufe des
+  Quiz/Listen-Knopfs: Quiz → 📋 Listen → 📅 Heute → Quiz (Quiz- und Statistik-Tab). Sicherungsstand davor: Git-Tag „backup-vor-385“
+  (= Commit 94cfbbe). Zurücknehmen: git revert des 385-Commits (oder Dateien aus dem Tag holen), dann neu veröffentlichen.
+  Umsetzung 385: App.jsx – auswahlStufe (0/1/2) statt auswahlListen (auswahlListen/auswahlHeute abgeleitet, setAuswahlListen als
+       Hülle; kam das Geladene aus „Heute“ (heuteGeladenRef), geht die Auswahl dort wieder auf); heuteStand(id) = Schlüssel der
+       heute in irgendeiner Art abgefragten + letzte Abfrage; ladeHeute(wahl) = uebernimmListenWahl(wahl, Schlüssel), im Quiz
+       „Heute“ an und Fällige nur aus dem Quiz (modus "quiz"); Effekt: in „Heute“ setzt die Listen-Wahl tafelBereich auf die
+       heutigen Schlüssel (Kopf zählt/lädt nur diese). kacheln.jsx – Umschalter mit drei Stufen (data-auswahl-umschalter
+       quiz|listen|heute), Pfad-Zeile „Heute abgefragt“, Raster: vorne „📅 Alles von heute“ (data-heute-alle), dann nur Listen mit
+       heutigen (zuletzt geübte zuerst, ohne Ordner, nicht verschiebbar, ohne Von–Bis), Unterzeile „n heute · m Vokabeln“.
+       Tests: heute385 (neu); alle Tests, die mit einem Tipp von Listen zu Quiz wechselten, tippen jetzt zweimal.
   Nachtrag 374: Langzeit-Knopf zeigt die Gesamtzahl immer (sobald es überhaupt fremde fällige gibt): „+ 🔁 5 (13 insgesamt)“,
        Klammer kleiner (.langzeit-gesamt), „insgesamt“ entfällt unter 360 px Breite. Gelernte bleiben ohne fällige erreichbar.

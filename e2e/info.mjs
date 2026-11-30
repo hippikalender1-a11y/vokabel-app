@@ -37,7 +37,7 @@ await page.evaluate(() => {
   // nur die Erklärung selbst prüfen (ohne „🎨 Farbe ändern“ darunter – eigener Test: farbrollen)
   localStorage.setItem("vokabel_einstellungen", JSON.stringify({ wiederholTage:[3650,3650,3650,3650], farbeImMenue: false }));
 });
-await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) u.click(); }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
+await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent === "Quiz").click()); await sleep(200); await quizEinstellungen(page);
 await listeWaehlen(page, "Verbes"); await sleep(300);
 await listenZu(page);   // Listen-Auswahl zu → Quiz-Optionen sichtbar

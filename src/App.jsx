@@ -194,7 +194,16 @@ export default function VokabelApp() {
   const [anordnen, setAnordnen] = useState(null);
   const [listenPaket, setListenPaket] = useState(null);           // 230: Listen-Ids eines aus der Mehrfach-Auswahl übernommenen Quiz (festes Paket)
   const [erstellenFenster, setErstellenFenster] = useState(null); // 217: { name, ordner } – Fenster zum Anlegen
-  const [auswahlListen, setAuswahlListen] = useState(false);
+  // 385: Umschalter in drei Stufen – 0 = Quiz, 1 = Listen, 2 = Heute (je Liste nur die heute abgefragten Vokabeln)
+  const [auswahlStufe, setAuswahlStufe] = useState(0);
+  const auswahlListen = auswahlStufe > 0, auswahlHeute = auswahlStufe === 2;
+  // Listen zeigen: „Heute“ bleibt, falls schon gewählt; kam das Geladene aus „Heute“, geht die Auswahl dort wieder auf
+  const heuteGeladenRef = useRef(null);
+  const setAuswahlListen = v => {
+    const h = heuteGeladenRef.current, ausHeute = !!h && !(tab === "statistik" && statistikGesamt) && quizBereichTyp === "bereich" && quizCheckboxAuswahl.size === h.n
+      && [...quizTabListen].sort().join() === h.ids;
+    setAuswahlStufe(s => { const neu = typeof v === "function" ? v(s > 0) : v; return ausHeute ? 2 : neu ? (s > 0 ? s : 1) : 0; });
+  };
   const listenAuswahlErzwingenRef = useRef(false);   // 225: beim Öffnen der Auswahl die Listen zeigen (Rückweg aus einer Liste, Import)
   // 223: Höhen der feststehenden Zeilen über der Pfad-Zeile (Info-Fläche bzw. Listen-Kopfbereich) – die Pfad-Zeile klebt darunter
   const [slotInfoH, setSlotInfoH] = useState(0);
@@ -929,7 +938,7 @@ export default function VokabelApp() {
   // Geladene gespeichertes Quiz im Raster zeigen: beim Öffnen der Auswahl, Laden, Tabwechsel und App-Start
   // öffnet sich ihre Gruppe (bzw. die oberste Ebene) und die Kachel kommt in den Blick; beim Blättern springt nichts
   const rasterSlot = tab === "statistik" ? statistikAktiverSlot : aktiverSlot;
-  useEffect(() => { setSlotVorschau(null); setSlotVorschauListe(false); }, [slotSektionAufgeklappt, tab, slotSortModus, slotOrdner, auswahlListen]);
+  useEffect(() => { setSlotVorschau(null); setSlotVorschauListe(false); }, [slotSektionAufgeklappt, tab, slotSortModus, slotOrdner, auswahlStufe]);
   useEffect(() => { setUmfangAuf(false); }, [tab, slotSektionAufgeklappt, quizTabListen]);   // 316
   useEffect(() => { if (multiAuswahl) { setSlotVorschau(null); setSlotVorschauListe(false); } }, [!!multiAuswahl]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (listenWahl) { setListeVorschau(null); if (slotVorschau?.typ === "listen") setSlotVorschau(null); } }, [!!listenWahl]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -989,6 +998,7 @@ export default function VokabelApp() {
     ids = wahlListenIds(ids);   // 234: Ordner zählen mit ihrem ganzen Inhalt
     if (!ids.length) return;
     const tb = tbVorgabe !== undefined ? tbVorgabe : gleicheListen(tafelBereich?.ids, ids) ? [...tafelBereich.auswahl] : null;   // 297/298: Bereich aus der Tafel
+    heuteGeladenRef.current = auswahlHeute && tb?.length ? { ids: [...ids].sort().join(), n: tb.length } : null;   // 385
     setTafelBereich(null);
     const bereich = () => { setQuizBereichTyp(tb ? "bereich" : "alle"); setQuizCheckboxAuswahl(new Set(tb || [])); setQuizListeAufgeklappt(false); };
     // 251: dieselben Listen wie das geladene (evtl. pausierte) Paket – nichts neu anlegen, der Fortschritt bleibt
@@ -1807,6 +1817,26 @@ export default function VokabelApp() {
 
   // Statistik: Laden wie im Quiz (die Statistik zeigt das Geladene)
   const zeigeListenStatistik = ids => { setStatistikGesamt(false); uebernimmListenWahl(ids); };
+  // 385: heute (seit Mitternacht) in irgendeiner Art abgefragte Vokabeln einer Liste – Schlüssel und letzte Abfrage
+  function heuteStand(id) {
+    let zuletzt = "";
+    const keys = (lsLesen(SK.liste(id))?.vokabeln || []).filter(v => {
+      const fs = [v.fortschritt, v.diktatFortschritt, v.akzentFortschritt].filter(heuteAbgefragt);
+      fs.forEach(f => { const t = new Date(f.letzteAbfrage).toISOString(); if (t > zuletzt) zuletzt = t; });
+      return fs.length > 0;
+    }).map(v => `${id}__${v.id}`);
+    return { keys, zuletzt };
+  }
+  const heuteKeysVon = ids => ids.flatMap(id => heuteStand(id).keys);
+  // 385: Listen mit nur ihren heute abgefragten Vokabeln laden – im Quiz mit eingeschaltetem „Heute“ (sonst sperrt die
+  // Tagessperre genau diese) und ohne Fällige von außerhalb
+  function ladeHeute(wahl) {
+    const keys = heuteKeysVon(wahlListenIds(wahl));
+    if (!keys.length) return;
+    if (tab === "statistik") setStatistikGesamt(false);
+    uebernimmListenWahl(wahl, keys);
+    if (tab !== "statistik") { const an = () => { setQuizHeuteEinschliessen(true); setQuizFaellig(f => ({ ...f, modus: "quiz" })); }; an(); setTimeout(an, 0); }
+  }
   function ladeSlotStatistik(...args) { return ladeSlotStatistikTeil({ ladeSlot, setStatistikArt, setStatistikGesamt }, ...args); }
 
   // Abfrage ohne Pakete im Verlauf festhalten (mit Start-Scores für die Statistik).
@@ -1970,6 +2000,15 @@ export default function VokabelApp() {
     if (listenWahl && gleicheListen(wahlListenIds(listenWahl), tafelBereich.ids)) { bereichGesehenRef.current = true; return; }
     if (bereichGesehenRef.current && !bereichWahl) { bereichGesehenRef.current = false; setTafelBereich(null); }
   }, [listenWahl]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // 385: Stufe „Heute“ – die Auswahl gilt nur für die heute abgefragten Vokabeln ihrer Listen (Kopf zählt und lädt nur diese)
+  useEffect(() => {
+    if (!auswahlHeute || !listenWahl?.length) return;
+    const ids = wahlListenIds(listenWahl), keys = heuteKeysVon(ids);
+    if (!keys.length) { if (tafelBereich) setTafelBereich(null); return; }
+    if (tafelBereich && gleicheListen(tafelBereich.ids, ids) && tafelBereich.auswahl.size === keys.length) return;
+    setTafelBereich({ ids, auswahl: new Set(keys) });
+    if (tab === "quiz") setQuizHeuteEinschliessen(true);
+  }, [listenWahl, auswahlHeute, tafelBereich]);   // eslint-disable-line react-hooks/exhaustive-deps
   // 298: „💾 Als Quiz speichern“ aus der Tafel – die Listen (mit Bereich) laden, dann Name und Ordner wählen
   function alsQuizSpeichern(wahl = listenWahl) {
     const ids = wahlListenIds(wahl || []);
@@ -2578,8 +2617,8 @@ export default function VokabelApp() {
       ]),
     ];
   }
-  function listenNavi(...args) { return listenNaviTeil({ slotEbenenMenue, listenEbenenMenue, headerH, listenKopfH, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, minSpalten, pfadTeile, quizListenUmschalter, resetImport, setAnordnen, setAnsicht, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setSpaltenWahl, setTab, slotH, slotInfoH }, ...args); }
-  function renderListenRaster(...args) { return renderListenRasterTeil({ vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, waehleListenBereich, alsQuizSpeichern, setListenWahl, ladeSlotStatistik, statistikAktiverSlot, wahlListenIds, schalterZaehlung, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, quizGelerntEinschliessen, setQuizGelerntEinschliessen, quizHeuteEinschliessen, setQuizHeuteEinschliessen, quizFaellig, setQuizFaellig, zeigeAuswahlTafel, slots, tab, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, einstellungen, gruppenZiel, lasso, lernstandJeArt, leuchte, listeVorschau, listenAuswahl, listenFlagge, listenIndex, listenMenue, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, listenWahlMenue, loeseListenOrdnerAuf, minSpalten, neuListePlatzRef, oeffneListeDetail, plaetzeRef, renderMiniKreise, resetImport, satzStand, setAnsicht, setBlaettern, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setOrdnerUmbenennen, setSlotVorschau, setTab, setVonBis, setzeListenPlaetze, sichtbareListen, slotDragId, slotDragZiel, slotGezogenRef, slotVorschau, slotZiehenRef, sprachFilter, tt, uebernimmListe, verschiebeListenInOrdner, verweilGeht, vokabelAnzahl, wahlUmschaltenRef }, ...args); }
+  function listenNavi(...args) { return listenNaviTeil({ auswahlHeute, tt, slotEbenenMenue, listenEbenenMenue, headerH, listenKopfH, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, minSpalten, pfadTeile, quizListenUmschalter, resetImport, setAnordnen, setAnsicht, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setSpaltenWahl, setTab, slotH, slotInfoH }, ...args); }
+  function renderListenRaster(...args) { return renderListenRasterTeil({ auswahlHeute, heuteStand, ladeHeute, vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, waehleListenBereich, alsQuizSpeichern, setListenWahl, ladeSlotStatistik, statistikAktiverSlot, wahlListenIds, schalterZaehlung, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, quizGelerntEinschliessen, setQuizGelerntEinschliessen, quizHeuteEinschliessen, setQuizHeuteEinschliessen, quizFaellig, setQuizFaellig, zeigeAuswahlTafel, slots, tab, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, einstellungen, gruppenZiel, lasso, lernstandJeArt, leuchte, listeVorschau, listenAuswahl, listenFlagge, listenIndex, listenMenue, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, listenWahlMenue, loeseListenOrdnerAuf, minSpalten, neuListePlatzRef, oeffneListeDetail, plaetzeRef, renderMiniKreise, resetImport, satzStand, setAnsicht, setBlaettern, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setOrdnerUmbenennen, setSlotVorschau, setTab, setVonBis, setzeListenPlaetze, sichtbareListen, slotDragId, slotDragZiel, slotGezogenRef, slotVorschau, slotZiehenRef, sprachFilter, tt, uebernimmListe, verschiebeListenInOrdner, verweilGeht, vokabelAnzahl, wahlUmschaltenRef }, ...args); }
 
   // Chips "Gespeichert" (sortierbar) und "Verlauf" (automatisch, letzte 5) – Quiz- und Statistik-Tab
   // Kopfzeile Verlauf & Gespeichert (Quiz- und Statistik-Tab): zu und auf gleich aufgebaut – Name + Ü/D/A;
@@ -2639,7 +2678,7 @@ export default function VokabelApp() {
   function pfadTeile(...args) { return pfadTeileTeil({ listenWahl, multiAuswahl, setListenWahl, setMultiAuswahl, slotDragId, slotDragZiel, tt }, ...args); }
   // 217/222: EIN Umschalt-Knopf in der Pfad-Zeile – zeigt, was im Raster steht („Listen“ bzw. „Quiz“), antippen wechselt;
   // so hoch wie der Pfad (zweizeiliger Pfad → zweizeilig hoher Knopf)
-  function quizListenUmschalter(...args) { return quizListenUmschalterTeil({ auswahlListen, setAuswahlListen, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt }, ...args); }
+  function quizListenUmschalter(...args) { return quizListenUmschalterTeil({ auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt }, ...args); }
   // 217: Pfad über den Listen in der Quiz-Auswahl
   // 217: Listen als Quiz-Kacheln – antippen fragt die Liste ab, kurz halten wählt nur (Blätter-Modus), Ordner antippen öffnet
   function uebernimmListe(...args) { return uebernimmListeTeil({ setQuizBereichTyp, setQuizCheckboxAuswahl, ladeSlot, leuchte, setBlaettern, setSlotVorschau, setSlotVorschauListe }, ...args); }

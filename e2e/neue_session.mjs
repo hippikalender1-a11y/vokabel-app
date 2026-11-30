@@ -36,7 +36,7 @@ await page.reload(); await sleep(600);
 ok(await ansicht() === "auswahl" && await page.$('[data-auswahl-umschalter="listen"]') && await page.$("[data-liste-id]") && !(await sichtbar("[data-start-knopf]")) && !(await sichtbar(".quiz-setup-check"))
   && await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.textContent) === "Liste oder Quiz wählen",
   "App-Start (289): Auswahl mit den Listen, ohne Einstellungen und Start-Knopf, Kopf „Liste oder Quiz wählen“");
-await page.evaluate(() => document.querySelector('[data-auswahl-umschalter="listen"]').click()); await sleep(300);
+await page.evaluate(() => (u => { u.click(); u.click(); })(document.querySelector('[data-auswahl-umschalter="listen"]'))); await sleep(300);
 ok(!!(await page.$("[data-alle-sessions]")), "Umschalter: Quiz-Auswahl");
 // Quiz wählen → Einstellungen
 await page.evaluate(() => [...document.querySelectorAll(".slot-chip")].find(c => c.textContent.includes("Mein Quiz")).click()); await sleep(900); await slotLaden(page);
@@ -57,7 +57,7 @@ ok(await page.$('[data-auswahl-umschalter="listen"]') && await page.$("[data-lis
   "Ein Quiz (289/298): Auswahl mit den Listen");
 
 // Neues Quiz: Mehrere → Liste wählen → Aufteilen
-await page.evaluate(() => document.querySelector('[data-auswahl-umschalter="listen"]')?.click()); await sleep(300);
+await page.evaluate(() => (u => { u?.click(); u?.click(); })(document.querySelector('[data-auswahl-umschalter="listen"]'))); await sleep(300);
 await neueSessionMenue(page); await sleep(300);
 await page.click('[data-neue-session-art="mehrere"]'); await sleep(300);
 ok(await page.$('[data-neue-session-dialog="liste"]') && await page.$('[data-aufteilen-liste="l_a"]') && await page.$('[data-aufteilen-liste="l_b"]'), "Mehrere: Listen zur Wahl");

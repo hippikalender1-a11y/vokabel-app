@@ -45,7 +45,7 @@ await page.evaluate(() => {
     { id:"g2", name:"Quiz B", timestamp:2, konfiguration:k("l_b"), sessionFortschritt:null, platz:{z:0,s:1} },
     { id:"g3", name:"Quiz C", timestamp:3, konfiguration:k("l_c"), sessionFortschritt:null, platz:{z:1,s:0} } ] }));
 });
-await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) u.click(); }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
+await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 
 // ── Listen (147: lang drücken nimmt auf/heraus, antippen = Einzelauswahl) ──
 await zuListen(page);
@@ -90,8 +90,8 @@ ok(idx.map(l => l.id).join(",") === "l_c" && await page.evaluate(() => !localSto
 
 // ── Konfigurationen (Quiz-Tab) ──
 await tab("Quiz");
-await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) u.click(); } }); await sleep(300);
-await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(400); await page.evaluate(() => { const u = document.querySelector("[data-auswahl-umschalter]"); if (u && u.dataset.auswahlUmschalter === "listen") u.click(); }); await sleep(400);   // 384: angetippt = geladen – Auswahl auf, Quiz zeigen
+await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } } }); await sleep(300);
+await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(400); await page.evaluate(() => { const u = document.querySelector("[data-auswahl-umschalter]"); if (u && u.dataset.auswahlUmschalter === "listen") { u.click(); u.click(); } }); await sleep(400);   // 384: angetippt = geladen – Auswahl auf, Quiz zeigen
 await langDruck('[data-slot-id="g1"]'); await langDruck('[data-slot-id="g2"]');
 ok(await menue() === "🗂 Ablage ›|↔ Von–Bis|⇄ Verschieben|📁 In Ordner… (2)|🗑 Löschen (2)|☑ Alle auswählen", `Konfigurationen: Aktionen für die Auswahl (${await menue()})`);
 ok(/2 Quiz ausgewählt/.test(await page.evaluate(() => document.querySelector("[data-slot-info]")?.innerText || "")), "148: Info zeigt die Auswahl zusammengefasst");
@@ -104,8 +104,8 @@ ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots")).g
 
 // Statistik-Tab: kein Multiquiz
 await tab("Statistik");
-await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) u.click(); } }); await sleep(300);
-await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(400); await page.evaluate(() => { const u = document.querySelector("[data-auswahl-umschalter]"); if (u && u.dataset.auswahlUmschalter === "listen") u.click(); }); await sleep(400);   // 384: angetippt = geladen – Auswahl auf, Quiz zeigen
+await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } } }); await sleep(300);
+await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(400); await page.evaluate(() => { const u = document.querySelector("[data-auswahl-umschalter]"); if (u && u.dataset.auswahlUmschalter === "listen") { u.click(); u.click(); } }); await sleep(400);   // 384: angetippt = geladen – Auswahl auf, Quiz zeigen
 await langDruck('[data-slot-id="g3"]');
 ok(!/Multiquiz/.test(await menue()) && /📁 In Ordner…/.test(await menue()), `Statistik: Menü ohne Multiquiz (${await menue()})`);
 await auswahlEnde(page);

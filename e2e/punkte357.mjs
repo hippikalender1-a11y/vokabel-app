@@ -117,7 +117,7 @@ await page.click("[data-vok-bestaetigen]"); await sleep(400);
 
 // ── 360: Multi-Quiz – kein „n V“-Knopf ──
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(600);
-await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter !== "quiz") b.click(); }); await sleep(300);
+await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter !== "quiz") { const zwei = b.dataset.auswahlUmschalter === "listen"; b.click(); if (zwei) b.click(); } }); await sleep(300);
 await kurzHalten(page, '[data-slot-id="sA"]'); await kurzHalten(page, '[data-slot-id="sB"]');
 await page.click("[data-wahl-fertig]"); await sleep(900);
 const multi = await page.evaluate(() => ({ name: __txt(document.querySelector("[data-slot-kopf-name]")), anzahl: !!document.querySelector("[data-kopf-anzahl]") }));

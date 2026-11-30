@@ -108,7 +108,7 @@ await page.evaluate(() => [...document.querySelectorAll("button")].find(b => /Zu
 
 // ── 366/367: Kacheln ──
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(600);
-await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter !== "quiz") b.click(); }); await sleep(400);
+await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter !== "quiz") { const zwei = b.dataset.auswahlUmschalter === "listen"; b.click(); if (zwei) b.click(); } }); await sleep(400);
 const gross = await page.evaluate(() => { const k = document.querySelector('[data-slot-id="sG"]'); return k ? { heute: k.dataset.heute, bild: k.style.backgroundImage } : null; });
 ok(gross && gross.heute === "0" && /max\(5px/.test(gross.bild), `366: 3 von 1100 heute – Mindeststreifen statt leer (${JSON.stringify(gross)})`);
 await page.evaluate(() => document.querySelector('[data-slot-id="sA"]')?.click()); await sleep(800);

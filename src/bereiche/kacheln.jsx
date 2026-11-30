@@ -83,7 +83,7 @@ export function auswahlOrdnerZelle(app, o, key, gewaehlt, kurz = false) {
 
 // 193: Pfad über den Listen – „Alle Listen › 📁 A › 📁 B“ (gelb), lang drücken: neue Liste / neuer Ordner hier
 export function listenNavi(app) {
-  const { slotEbenenMenue, listenEbenenMenue, headerH, listenKopfH, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, minSpalten, pfadTeile, quizListenUmschalter, resetImport, setAnordnen, setAnsicht, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setSpaltenWahl, setTab, slotH, slotInfoH } = app;
+  const { auswahlHeute, tt, slotEbenenMenue, listenEbenenMenue, headerH, listenKopfH, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, minSpalten, pfadTeile, quizListenUmschalter, resetImport, setAnordnen, setAnsicht, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setSpaltenWahl, setTab, slotH, slotInfoH } = app;
     const neuerOrdner = eltern => ordnerPfad(listenOrdner, eltern).length < ORDNER_TIEFE_MAX
       ? [{ label: "📁 Neuer Ordner", fn: () => setInGruppe({ art: "liste", ids: [], name: "", eltern }) }] : [];
     const neueListe = eltern => ({ label: "＋ Neue Liste", fn: () => { setListenOrdnerOffen(eltern); resetImport(); setTab("listen"); setAnsicht("import"); } });
@@ -92,7 +92,9 @@ export function listenNavi(app) {
     const spaltenL = ordnerId => ({ label: `▥ Spalten (${minSpalten("liste", ordnerId)})`, fn: () => setSpaltenWahl({ art: "liste", ordner: ordnerId }) });   // 203/225
     return (
       <div data-ordner-navi="liste" style={{display:"flex", alignItems:"center", gap:8, marginBottom:8, minHeight:30, position:"sticky", top: headerH + slotH + slotInfoH, zIndex: 7, background:"var(--hintergrund)", padding:"6px 0"}}>
-        {pfadTeile({ alleText: "Alle Listen", alleAttr: "data-alle-listen", pfad: ordnerPfad(listenOrdner, listenOrdnerOffen), geheZu,
+        {auswahlHeute ? <span data-heute-titel style={{flex:1, minWidth:0, fontSize:"0.72rem", color:"var(--text2)", fontWeight:600, textTransform:"uppercase", letterSpacing:"0.04em"}}
+          {...tt("Listen mit heute (seit Mitternacht) abgefragten Vokabeln – Übersetzung, Diktat oder Akzente")}>Heute abgefragt</span>   /* 385 */
+        : pfadTeile({ alleText: "Alle Listen", alleAttr: "data-alle-listen", pfad: ordnerPfad(listenOrdner, listenOrdnerOffen), geheZu,
           alleTt: listenOrdnerOffen ? "Zurück zu allen Listen – Listen hierher ziehen legt sie auf die oberste Ebene; lang drücken: neue Liste, neuer Ordner"
             : "Alle Listen – lang drücken: neue Liste, neuer Ordner",
           alleAktionen: listenEbenenMenue(null, { voll: !listenOrdnerOffen }), ordnerAktionen: o => listenEbenenMenue(o.id, { voll: o.id === listenOrdnerOffen }), einheit: "Listen" })}   {/* 248 */}
@@ -150,7 +152,7 @@ export function mitSchalterRaster(app, d, art, ids) {
 }
 
 export function renderListenRaster(app) {
-  const { vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, setQuizGrund, setQuizNegativ, setQuizHeuteEinschliessen, setQuizFaellig, tab, ladeSlotStatistik, statistikAktiverSlot, wahlListenIds, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, einstellungen, gruppenZiel, lasso, lernstandJeArt, leuchte, listeVorschau, listenAuswahl, listenFlagge, listenIndex, listenMenue, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, listenWahlMenue, loeseListenOrdnerAuf, minSpalten, neuListePlatzRef, oeffneListeDetail, plaetzeRef, renderMiniKreise, resetImport, satzStand, setAnsicht, setBlaettern, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setOrdnerUmbenennen, setSlotVorschau, setTab, setVonBis, setzeListenPlaetze, sichtbareListen, slotDragId, slotDragZiel, slotGezogenRef, slotVorschau, slotZiehenRef, sprachFilter, tt, uebernimmListe, verschiebeListenInOrdner, verweilGeht, vokabelAnzahl, wahlUmschaltenRef } = app;
+  const { auswahlHeute, heuteStand, ladeHeute, vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, setQuizGrund, setQuizNegativ, setQuizHeuteEinschliessen, setQuizFaellig, tab, ladeSlotStatistik, statistikAktiverSlot, wahlListenIds, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, einstellungen, gruppenZiel, lasso, lernstandJeArt, leuchte, listeVorschau, listenAuswahl, listenFlagge, listenIndex, listenMenue, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, listenWahlMenue, loeseListenOrdnerAuf, minSpalten, neuListePlatzRef, oeffneListeDetail, plaetzeRef, renderMiniKreise, resetImport, satzStand, setAnsicht, setBlaettern, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setOrdnerUmbenennen, setSlotVorschau, setTab, setVonBis, setzeListenPlaetze, sichtbareListen, slotDragId, slotDragZiel, slotGezogenRef, slotVorschau, slotZiehenRef, sprachFilter, tt, uebernimmListe, verschiebeListenInOrdner, verweilGeht, vokabelAnzahl, wahlUmschaltenRef } = app;
     const groesse = rasterGroesse(einstellungen, "listenRaster");
     // 193: die geöffnete Ebene (oberste oder ein Ordner) – Ordner-Kacheln und Listen
     const ordnerDaten = { ordner: listenOrdner, gespeichert: listenIndex };
@@ -161,16 +163,22 @@ export function renderListenRaster(app) {
     const sichtbarE = x => x.istOrdner ? (sprachFilter === "alle" || ordnerListen(x.id).length === 0 || ordnerListen(x.id).some(l => sichtbarIds.has(l.id))) : sichtbarIds.has(x.id);
     const hoch = offen ? listenOrdner.find(o => o.id === offen)?.ordner || null : null;
     const ordnerHierGeht = ordnerPfad(listenOrdner, offen).length < ORDNER_TIEFE_MAX;
-    plaetzeRef.current.liste = ebene.filter(x => !x.istOrdner && sichtbarE(x)).map((l, i) => ({ id: l.id, z: l.platz?.z ?? i, s: l.platz?.s ?? 0 }));
+    // 385: Stufe „Heute“ – nur Listen mit heute abgefragten Vokabeln, ohne Ordner, die zuletzt geübte zuerst
+    const heuteN = new Map();
+    const heuteListen = auswahlHeute ? sichtbareListen.map(l => ({ l, st: heuteStand(l.id) })).filter(x => x.st.keys.length)
+      .sort((a, b) => b.st.zuletzt.localeCompare(a.st.zuletzt)).map(x => { heuteN.set(x.l.id, x.st.keys.length); return x.l; }) : null;
+    plaetzeRef.current.liste = heuteListen ? heuteListen.map((l, i) => ({ id: l.id, z: i, s: 0 }))
+      : ebene.filter(x => !x.istOrdner && sichtbarE(x)).map((l, i) => ({ id: l.id, z: l.platz?.z ?? i, s: l.platz?.s ?? 0 }));
     const gefiltert = sprachFilter !== "alle";
-    const sortModus = listenSortModus && !gefiltert;
+    const sortModus = listenSortModus && !gefiltert && !auswahlHeute;
     const minS = minSpalten("liste", offen);   // 203
     const ansL = ansichtVon(einstellungen, listenOrdner, "liste", offen);   // 359: Anordnung je Ebene
     // 291: automatische Anordnung – genau die gewählte Spaltenzahl (gespeicherte Plätze weiter rechts zählen nicht)
-    const anzSpalten = gefiltert ? 1 : ansL.auto && !sortModus ? Math.max(1, minS || 1) : ebenenSpalten(ebene, sortModus && zugRand !== false, minS);   // 196; 231: beim Finger-Zug erst am Rand
+    const heuteSp = auswahlHeute ? Math.max(1, ebenenSpalten(ebeneVon(ordnerDaten, null), false, minSpalten("liste", null))) : 0;   // 385: wie die oberste Ebene
+    const anzSpalten = heuteSp ? heuteSp : gefiltert ? 1 : ansL.auto && !sortModus ? Math.max(1, minS || 1) : ebenenSpalten(ebene, sortModus && zugRand !== false, minS);   // 196; 231: beim Finger-Zug erst am Rand
     // Kachel-Aufbau nur nach den belegten Spalten: die freie Spalte beim Verschieben darf ihn nicht ändern
     // (sonst baut React den Inhalt unter dem Finger neu auf und das Ziehen verliert den Finger)
-    const eng = (gefiltert ? 1 : ebenenSpalten(ebene, false, minS)) > 1;
+    const eng = (heuteSp || (gefiltert ? 1 : ebenenSpalten(ebene, false, minS))) > 1;
     const tippeImRaster = (l, platz) => {
       if (slotGezogenRef.current) { slotGezogenRef.current = false; return; }
       if (l) { setListenAuswahl(a => a.includes(l.id) ? a.filter(x => x !== l.id) : [...a, l.id]); return; }
@@ -181,7 +189,11 @@ export function renderListenRaster(app) {
       if (vonBis?.art === "liste") { wahlUmschaltenRef.current("liste", l.id); return; }   // 243: Von–Bis – antippen wählt das Ende
       // 375: antippen wählt nur diese Liste aus (die Mehrfachauswahl beginnt bzw. beginnt neu); übernehmen über den Kopf
       auswahlTafelRef.current = "liste"; setSlotVorschau(null); setListenWahl([l.id]);
-      if (vokabelgruppeGeaendert) { setQuizGrund(true); setQuizNegativ(true); setQuizHeuteEinschliessen(false); setQuizFaellig(faelligStandard()); }   // geänderte, ungespeicherte Vokabelauswahl: nur auswählen (der Kopf lädt)
+      if (vokabelgruppeGeaendert) { setQuizGrund(true); setQuizNegativ(true); setQuizHeuteEinschliessen(!!auswahlHeute); setQuizFaellig(auswahlHeute ? { ...faelligStandard(), modus: "quiz" } : faelligStandard()); }   // geänderte, ungespeicherte Vokabelauswahl: nur auswählen (der Kopf lädt)
+      else if (auswahlHeute) {   // 385: nur die heute abgefragten Vokabeln laden, die Auswahl bleibt offen
+        ladeHeute([l.id]); auswahlTafelRef.current = "liste"; setListenWahl([l.id]);
+        clearTimeout(slotZuTimerRef.current); setTimeout(() => clearTimeout(slotZuTimerRef.current), 0);
+      }
       else { if (tab === "statistik") ladeSlotStatistik("listen", l.id); else uebernimmListe(l.id); clearTimeout(slotZuTimerRef.current); }   // 384: sofort laden, die Auswahl bleibt offen
       leuchte(`lw:${l.id}`, BLITZ_MS / 2);
     };
@@ -216,7 +228,7 @@ export function renderListenRaster(app) {
       const l = ids.length === 1 && listenIndex.find(x => x.id === ids[0]);
       // 323: ohne „Inhalt ›“ (steht in der geöffneten Liste); „Lernen ›“ geht in die Ablage
       if (l) return { text: l.name, aktionen: [...inGruppe(menue(l).filter(a => a.label !== "☑ Auswählen" && a.label !== `${GRUPPE.inhalt} ›`)
-        .flatMap(a => a.gruppe && a.label === `${GRUPPE.lernen} ›` ? a.gruppe : [a]), GRUPPE.ablage, alleWahl), { label: "↔ Von–Bis", behalten: true, fn: () => setVonBis({ art: "liste", id: l.id }) }] };
+        .flatMap(a => a.gruppe && a.label === `${GRUPPE.lernen} ›` ? a.gruppe : [a]), GRUPPE.ablage, alleWahl), ...(auswahlHeute ? [] : [{ label: "↔ Von–Bis", behalten: true, fn: () => setVonBis({ art: "liste", id: l.id }) }])] };   // 385: Heute ohne Von–Bis
       return ids.length ? { text: `${ids.length} ausgewählt: ${wahlNamen(ids)}`, aktionen: inGruppe(wahlMenue(ids), GRUPPE.ablage, alleWahl) } : { text: "Nichts ausgewählt – Listen antippen", aktionen: [] };
     };
     auswahlTafelDaten.current.liste = () => listenWahl && mitSchalterRaster(app, tafelInhalt(listenWahl), "liste", wahlListenIds(listenWahl));   // 288: wie die Quiz-Auswahl
@@ -234,14 +246,17 @@ export function renderListenRaster(app) {
       // Lang-Druck (Maus: Rechtsklick): Liste kommt in die Auswahl, die Tafel bleibt unten offen (weitere antippen wählt mit aus);
       // Touch (234): kurz halten wählt aus (weiterfahren sammelt ein), lang halten verschiebt
       const tafel = tafelInhalt(listenWahl ? wahlMit(l) : [l.id]);
+      const hN = heuteN.get(l.id) || 0;   // 385
       const erklaerung = sortModus && !listenWahl ? tt(`${l.name} – antippen markiert (mehrere möglich), dann freien Platz antippen; oder direkt ziehen – markierte wandern zusammen`)
+        : auswahlHeute ? tt(`${l.name} – heute abgefragt: ${hN} von ${anzahl}; antippen: nur diese auswählen und ihre heute abgefragten Vokabeln laden; kurz halten: dazu/heraus, weiterfahren: einsammeln; mehrere übernehmen mit dem Namen im Kopf`,
+          tafel.aktionen, { langText: tafel.text, auswahl: auswahlTafel("liste"), eigeneGeste: true, beimMenue: () => wahlUmschaltenRef.current("liste", l.id) })
         : tt(`${l.name} – antippen: nur diese auswählen und laden; kurz halten: dazu/heraus, weiterfahren: einsammeln; mehrere übernehmen mit dem Namen im Kopf; lang halten: verschieben (Maus: Rechtsklick nimmt dazu)`,
           tafel.aktionen, { langText: tafel.text, auswahl: auswahlTafel("liste"), eigeneGeste: true,
             beimMenue: () => wahlUmschaltenRef.current("liste", l.id) });
       return (
-        <div {...erklaerung} key={key} data-raster-zelle={gefiltert ? undefined : key} data-liste-id={l.id} data-auswahl-durchlass
+        <div {...erklaerung} key={key} data-raster-zelle={gefiltert || auswahlHeute ? undefined : key} data-liste-id={l.id} data-heute-anzahl={auswahlHeute ? hN : undefined} data-auswahl-durchlass
           className={`karte-zeile${(listenAuswahl.includes(l.id) && sortModus) || listenWahl?.includes(l.id) || (lasso?.art === "liste" && lasso.ids.includes(l.id)) || (!listenWahl && gewaehltL(l)) ? " kachel-gewaehlt" : ""}${blitzt(`lw:${l.id}`)}`}
-          data-kachel-geste={sortModus ? undefined : "liste"} data-kachel-zieh={sortModus || gefiltert ? undefined : ""} data-angehoben={angehoben === l.id ? "" : undefined} data-rueckt={rueckL.has(l.id) ? "" : undefined}
+          data-kachel-geste={sortModus ? undefined : "liste"} data-kachel-zieh={sortModus || gefiltert || auswahlHeute ? undefined : ""} data-angehoben={angehoben === l.id ? "" : undefined} data-rueckt={rueckL.has(l.id) ? "" : undefined}
           style={{cursor: sortModus ? "grab" : "pointer", ...(sortModus ? {touchAction:"none"} : {}),
             ...(slotDragId && (slotDragId === l.id || (listenAuswahl.includes(slotDragId) && listenAuswahl.includes(l.id))) ? {opacity:0.4, borderStyle:"dashed"} : {}),
             ...(ziel ? {outline:"3px dashed var(--bestaetigen)", outlineOffset:-3} : {}), position:"relative"}}
@@ -253,7 +268,7 @@ export function renderListenRaster(app) {
           {eng ? (
             <div className="karte-zeile-info">
               <div className="karte-zeile-name">{listenFlagge(l)}{l.name}</div>
-              <div className="karte-zeile-sub">{anzahl} Vokabel{anzahl !== 1 ? "n" : ""}{inhaltKurz}</div>
+              <div className="karte-zeile-sub">{auswahlHeute ? <><b data-heute-zahl>{hN}</b> heute · </> : null}{anzahl} Vokabel{anzahl !== 1 ? "n" : ""}{inhaltKurz}</div>
               {(einstellungen.gelerntSchwelle ?? 0) > 0 && liste?.vokabeln.length > 0 && (
                 <span className="mini-kreise" data-listen-kreise style={{marginTop:4}}>{renderMiniKreise(lernstandJeArt(liste.vokabeln, liste.id), { groesse: anzSpalten >= 4 ? 16 : 22 })}</span>
               )}
@@ -262,7 +277,7 @@ export function renderListenRaster(app) {
                   <div className="karte-zeile-info">
                     <div className="karte-zeile-name">{listenFlagge(l)}{l.name}</div>
                     <div className="karte-zeile-sub">
-                      {anzahl} Vokabel{anzahl !== 1 ? "n" : ""}{inhaltKurz}{" "}
+                      {auswahlHeute ? <><b data-heute-zahl>{hN}</b> heute · </> : null}{anzahl} Vokabel{anzahl !== 1 ? "n" : ""}{inhaltKurz}{" "}
                       {aktSpalten.map(t => <span key={t} className="spalten-badge aktiv">{liste.spalten[t].name || t}</span>)}
                     </div>
                   </div>
@@ -310,7 +325,25 @@ export function renderListenRaster(app) {
     };
     const zellen = [];
     const ebeneLeer = ebene.length === 0;
-    if (gefiltert) {
+    if (heuteListen) {
+      // 385: vorne „Alles von heute“ (alle Listen mit ihren heute abgefragten Vokabeln), dann die Listen
+      const alleIds = heuteListen.map(l => l.id), alleN = alleIds.reduce((m, id) => m + heuteN.get(id), 0);
+      const alleGewaehlt = alleIds.length > 1 && listenWahl?.length === alleIds.length && alleIds.every(id => listenWahl.includes(id));
+      zellen.push(
+        <div key="_heute_alle" className={`karte-zeile${alleGewaehlt ? " kachel-gewaehlt" : ""}${blitzt("lw:_heute_alle")}`} data-heute-alle={alleN} data-auswahl-durchlass
+          style={{cursor: alleN ? "pointer" : "default", opacity: alleN ? 1 : 0.55, position:"relative"}}
+          onClick={() => { if (!alleN) return;
+            if (vokabelgruppeGeaendert) { auswahlTafelRef.current = "liste"; setSlotVorschau(null); setListenWahl(alleIds); }
+            else { ladeHeute(alleIds); auswahlTafelRef.current = "liste"; setListenWahl(alleIds); clearTimeout(slotZuTimerRef.current); setTimeout(() => clearTimeout(slotZuTimerRef.current), 0); }
+            leuchte("lw:_heute_alle", BLITZ_MS / 2); }}
+          {...tt(alleN ? `Alles von heute: ${alleN} Vokabel${alleN !== 1 ? "n" : ""} aus ${alleIds.length} Liste${alleIds.length !== 1 ? "n" : ""} – antippen lädt sie` : "Heute wurde noch nichts abgefragt")}>
+          <div className="karte-zeile-info">
+            <div className="karte-zeile-name">📅 Alles von heute</div>
+            <div className="karte-zeile-sub">{alleN ? <><b data-heute-zahl>{alleN}</b> Vokabel{alleN !== 1 ? "n" : ""} · {alleIds.length} Liste{alleIds.length !== 1 ? "n" : ""}</> : "Heute noch nichts abgefragt"}</div>
+          </div>
+        </div>);
+      heuteListen.forEach(l => zellen.push(zelle(l, l.id)));
+    } else if (gefiltert) {
       [...ebene].sort((a, b) => (a.platz?.z ?? 0) - (b.platz?.z ?? 0) || (a.platz?.s ?? 0) - (b.platz?.s ?? 0)).filter(sichtbarE)
         .forEach(x => zellen.push(x.istOrdner ? ordnerZelle(x, x.id) : zelle(x, x.id)));
     } else {
@@ -385,14 +418,21 @@ export function pfadTeile(app, { alleText, alleAttr, pfad, geheZu, alleTt, alleA
 
 // 217/222: EIN Umschalt-Knopf in der Pfad-Zeile – zeigt, was im Raster steht („Listen“ bzw. „Quiz“), antippen wechselt;
 // so hoch wie der Pfad (zweizeiliger Pfad → zweizeilig hoher Knopf)
+// 385: drei Stufen im Kreis – Quiz → Listen → Heute (je Liste nur die heute abgefragten Vokabeln) → Quiz
+const UMSCHALTER = [
+  { art: "quiz", text: "Quiz", tipp: "Hier stehen die gespeicherten Quiz – antippen zeigt die Listen" },
+  { art: "listen", text: "📋 Listen", tipp: "Hier stehen die Listen – antippen zeigt, was heute abgefragt wurde" },
+  { art: "heute", text: "📅 Heute", tipp: "Hier stehen die Listen mit heute abgefragten Vokabeln – antippen lädt nur diese; der Knopf zeigt danach die gespeicherten Quiz" },
+];
 export function quizListenUmschalter(app) {
-  const { auswahlListen, setAuswahlListen, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt } = app;
+  const { auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt } = app;
+    const u = UMSCHALTER[auswahlStufe] || UMSCHALTER[0];
     return (
-      <button className={`typ-btn aktiv${auswahlListen ? " eckig" : ""}`} data-auswahl-umschalter={auswahlListen ? "listen" : "quiz"} data-auswahl-durchlass
+      <button className={`typ-btn aktiv${auswahlStufe ? " eckig" : ""}`} data-auswahl-umschalter={u.art} data-auswahl-durchlass
         style={{fontSize:"0.75rem", padding:"4px 12px", alignSelf:"stretch", flexShrink:0, minWidth:64}}
-        onClick={() => { setAuswahlListen(!auswahlListen); setSlotVorschau(null); setMultiAuswahl(null); setListenWahl(null); setListenSortModus(false); setSlotSortModus(false); setBlaettern(false); }}
-        {...tt(auswahlListen ? "Hier stehen die Listen – antippen zeigt die gespeicherten Quiz" : "Hier stehen die gespeicherten Quiz – antippen zeigt die Listen")}>
-        {auswahlListen ? "📋 Listen" : "Quiz"}
+        onClick={() => { setAuswahlStufe(s => (s + 1) % 3); setSlotVorschau(null); setMultiAuswahl(null); setListenWahl(null); setListenSortModus(false); setSlotSortModus(false); setBlaettern(false); }}
+        {...tt(u.tipp)}>
+        {u.text}
       </button>
     );
   }

@@ -37,7 +37,7 @@ await page.evaluate(() => {
   localStorage.setItem("vokabel_listen_index", JSON.stringify([{ id:"l_a", name:"Unité 1", sprache:"fr", platz:{z:0,s:0} }]));
   localStorage.setItem("vokabel_einstellungen", JSON.stringify({ wiederholTage:[3650,3650,3650,3650], gelerntSchwelle: 3, sprache: "alle" }));
 });
-await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) u.click(); }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
+await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await tab("Quiz"); await quizEinstellungen(page);
 await listeWaehlen(page, "Unité 1"); await sleep(400);
 await listenZu(page);   // Listen-Auswahl zu → Quiz-Optionen sichtbar
@@ -72,7 +72,7 @@ await page.click("[data-farb-name-speichern]"); await sleep(400);
 const e = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")));
 const sch = e.eigeneSchemata?.find(x => x.id === e.farbschema);
 ok(sch?.elemente?.["[data-start-knopf]"]?.["background-color"] === "#123456", "gespeichert im neuen Schema (elemente)");
-await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) u.click(); }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
+await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await tab("Quiz"); await quizEinstellungen(page);
 await listeWaehlen(page, "Unité 1"); await sleep(400);
 await listenZu(page);   // Listen-Auswahl zu → Quiz-Optionen sichtbar

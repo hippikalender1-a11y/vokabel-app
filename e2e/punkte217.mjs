@@ -28,7 +28,7 @@ await page.evaluate(() => {
   localStorage.setItem("vokabel_listen_index", JSON.stringify([{ id:"l_a", name:"Unit 1", sprache:"en", platz:{z:0,s:0} }, { id:"l_b", name:"Unit 2", sprache:"en", platz:{z:1,s:0} }]));
   localStorage.setItem("vokabel_slots", JSON.stringify({ verlauf: [], ordner: [{ id: "o1", name: "Englisch", platz: { z: 0, s: 0 } }], gespeichert: [] }));
 });
-await page.reload(); await sleep(900); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) u.click(); }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
+await page.reload(); await sleep(900); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 
 // ── Liste › „Quiz starten“: Kopf zeigt die Liste, ohne „nicht gespeichert“, ohne Listenauswahl ──
 await oeffneListe("l_a");
@@ -54,7 +54,7 @@ await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]")
 const um = await page.evaluate(() => ({ listen: document.querySelector('[data-auswahl-umschalter="listen"]')?.classList.contains("aktiv"), raster: !!document.querySelector(".listen-raster"),
   kacheln: [...document.querySelectorAll("[data-liste-id]")].map(e => e.dataset.listeId).join(",") }));
 ok(um.listen && um.raster && um.kacheln === "l_a,l_b", `Listen-Kopf → Listen-Auswahl mit Umschalter (${JSON.stringify(um)})`);
-await page.evaluate(() => document.querySelector('[data-auswahl-umschalter]').click()); await sleep(300);   // 222: ein Knopf, wechselt
+await page.evaluate(() => (u => { u.click(); u.click(); })(document.querySelector("[data-auswahl-umschalter]"))); await sleep(300);   // 222: ein Knopf, wechselt
 ok(await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]")?.dataset.auswahlUmschalter) === "quiz", "222: der Knopf zeigt jetzt „Quiz“");
 ok(await page.$("[data-alle-sessions]") && !(await page.$(".listen-raster")), "Umschalter „Quiz“ zeigt die gespeicherten Quiz");
 ok((await page.evaluate(() => document.querySelector("[data-alle-sessions]")?.textContent.trim())) === "Alle Quiz", "Begriff: „Alle Quiz“ statt „Alle Sessions“");

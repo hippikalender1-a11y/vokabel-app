@@ -46,7 +46,7 @@ await page.evaluate(() => {
   localStorage.setItem("vokabel_liste_l_fr", JSON.stringify(l));
   localStorage.setItem("vokabel_listen_index", JSON.stringify([{ id:"l_fr", name:l.name, sprache:"fr" }]));
 });
-await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) u.click(); }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
+await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await clickText(".tab", "Quiz"); await quizEinstellungen(page);
 await listeWaehlen(page, "Verbes");
 await listenZu(page);   // Listen-Auswahl zu → Quiz-Optionen sichtbar
@@ -87,7 +87,7 @@ await sleep(300);
 const offen = await page.evaluate(() => /📌 Gespeichert/i.test(document.body.innerText));
 if (!offen) await page.evaluate(() => document.querySelector(".toggle-opt.aktiv")?.click());
 await sleep(300);
-await page.evaluate(() => document.querySelector('[data-auswahl-umschalter="listen"]')?.click()); await sleep(300);   // 298: Liste geladen → Auswahl zeigt Listen; zu den Quiz
+await page.evaluate(() => (u => { u?.click(); u?.click(); })(document.querySelector('[data-auswahl-umschalter="listen"]'))); await sleep(300);   // 298: Liste geladen → Auswahl zeigt Listen; zu den Quiz
 await page.evaluate(() => [...document.querySelectorAll(".slot-chip")].find(c => c.textContent.includes("Verbes"))?.click()); await slotLaden(page);   // 216: Preset heißt wie die Liste
 await sleep(600)   // Auswahl klappt kurz verzögert zu;
 let t = await page.evaluate(() => document.body.innerText);
@@ -95,7 +95,7 @@ ok(await page.evaluate(() => document.querySelector('[data-st-anzahl]')?.textCon
 // nach dem Laden ist der Bereich zu → wieder öffnen
 await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.click());
 await sleep(300);
-await page.evaluate(() => document.querySelector('[data-auswahl-umschalter="listen"]')?.click()); await sleep(300);   // 298: Liste geladen → Auswahl zeigt Listen; zu den Quiz
+await page.evaluate(() => (u => { u?.click(); u?.click(); })(document.querySelector('[data-auswahl-umschalter="listen"]'))); await sleep(300);   // 298: Liste geladen → Auswahl zeigt Listen; zu den Quiz
 await page.evaluate(() => { const el = document.querySelector("[data-alle-sessions]"); const r = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }); await sleep(250);
 await page.evaluate(() => [...document.querySelectorAll("[data-info-aktion]")].find(b => b.dataset.infoAktion.startsWith("▦ Alle Listen"))?.click()); await sleep(300);   // Statistik: „▦ Alle Listen“ (früher „Neu“-Chip)
 await sleep(300);

@@ -40,7 +40,7 @@ await page.evaluate(() => {
     { id:"s2", name:"Teil 2", timestamp:2, konfiguration:k(11, 20), sessionFortschritt:null, platz:{z:1,s:0} },
     { id:"s3", name:"Teil 3", timestamp:3, konfiguration:k(21, 30), sessionFortschritt:null, platz:{z:2,s:0} } ] }));
 });
-await page.reload(); await sleep(600); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) u.click(); }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
+await page.reload(); await sleep(600); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 
 // Neue Gruppe aus Teil 1
 await langDruck(kachel("s1"));
@@ -130,7 +130,7 @@ ok(await page.$("[data-ordner-zurueck]"), "danach ist die neue Gruppe geöffnet"
 // Statistik-Tab zeigt die Gruppen ebenfalls
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Statistik")).click()); await sleep(400);
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(300);
-await page.evaluate(() => document.querySelector('[data-auswahl-umschalter="listen"]')?.click()); await sleep(300);   // 298: Liste geladen → Auswahl zeigt Listen
+await page.evaluate(() => (u => { u?.click(); u?.click(); })(document.querySelector('[data-auswahl-umschalter="listen"]'))); await sleep(300);   // 298: Liste geladen → Auswahl zeigt Listen
 if (await page.$("[data-ordner-zurueck]")) { await page.click("[data-ordner-zurueck]"); await sleep(300); }
 ok(await page.$(`[data-ordner-id="${g2.id}"]`), "Statistik-Tab: Gruppen-Kachel vorhanden");
 
