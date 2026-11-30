@@ -4442,5 +4442,9 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
 - 388 UMGESETZT: Filter der Stufe „Heute“ wirkt auch auf das schon Geladene (Meldung: „Anzahl im Quiz ändert sich nicht“ –
   bei einer einzeln geladenen Liste blieb das Quiz beim alten Stand). App.jsx – Effekt auf heuteFilter: stammt das Geladene aus „Heute“
   (heuteMarke), wird mit ladeHeute(heuteGeladen.ids) sofort neu geladen, die Auswahl bleibt offen. Test: heute387 (Abschnitt 388).
+- 389 UMGESETZT: Info unter dem Kopf zählt bei einer geladenen Liste das tatsächlich Geladene (z. B. nur die heute abgefragten /
+  gefilterten: Screenshot „Eng 6 📅 heute“ zeigte 266 statt 209). quizStart.jsx infoEintrag – istListe → Konfiguration aus quizTabListen/
+  quizBereichTyp/quizCheckboxAuswahl (Statistik: statistik…). Eingeklappte Info-Zeile: „Name · n Vokabeln“ statt „· ✓ n % gelernt“
+  (renderSlotInfo und renderListeInfo, data-info-zu-anzahl); aufgeklappt bleibt „✓ n % gelernt“. Tests: heute387 (389), punkte190 angepasst.
   Nachtrag 374: Langzeit-Knopf zeigt die Gesamtzahl immer (sobald es überhaupt fremde fällige gibt): „+ 🔁 5 (13 insgesamt)“,
        Klammer kleiner (.langzeit-gesamt), „insgesamt“ entfällt unter 360 px Breite. Gelernte bleiben ohne fällige erreichbar.

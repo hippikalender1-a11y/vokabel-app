@@ -61,6 +61,14 @@ ok(await page.evaluate(() => document.querySelector("[data-start-knopf][data-sta
 await auswahlAuf(); await tippe("gelernt"); await sleep(800);
 await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").click()); await sleep(600);
 ok(await page.evaluate(() => document.querySelector("[data-start-knopf][data-start-rest]")?.dataset.startAnzahl) === "1", "388: Gelernt wieder aus → 1");
+// 389: die Info zählt das Geladene (eingeklappt: „· n Vokabeln“ statt „% gelernt“)
+await auswahlAuf(); await sleep(400);
+const infoZahl = () => page.evaluate(() => { const i = document.querySelector("[data-slot-info]"); return i?.querySelector("[data-info-zu-anzahl]")?.dataset.infoZuAnzahl ?? i?.querySelector("[data-vorschau-zahlen]")?.dataset.vorschauZahlen; });
+ok(await infoZahl() === "1", `389: Info zeigt 1 Vokabel (${await infoZahl()})`);
+await page.evaluate(() => document.querySelector("[data-slot-info]")?.click()); await sleep(400);
+ok(await infoZahl() === "1", `389: auch umgeklappt 1 (${await infoZahl()})`);
+const zuZeile = await page.evaluate(() => [...document.querySelectorAll("[data-slot-info] [data-info-zu-anzahl]")].map(e => e.textContent.trim()).join());
+ok(zuZeile === "" || zuZeile === "· 1 Vokabel", `389: eingeklappt „· 1 Vokabel“ statt „% gelernt“ (${zuZeile || "aufgeklappt"})`);
 
 // ── gespeichert: nach dem Neuladen gleich; dann nur Negative in der Statistik ──
 await page.reload(); await sleep(900);

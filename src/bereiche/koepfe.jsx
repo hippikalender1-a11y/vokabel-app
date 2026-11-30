@@ -90,7 +90,7 @@ export function renderListeInfo(app, l, mehrere = null) {
         <div style={{display:"flex", alignItems:"center", gap:8}}>
           <div style={{flex:1, minWidth:0}}>
             <div data-slot-info-name style={{fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>{mehrere ? `${mehrere.length} Listen ausgewählt` : `${sprachInfo(listeSprache(l)).flagge} ${l.name}`}
-              {zu && schwelle > 0 && voks.length > 0 && <span style={{fontWeight:500, color:"var(--text2)"}}> · <span data-gelernt-haken style={{color:"var(--gelernt)", fontWeight:800}}>✓</span> {pct} % gelernt</span>}</div>
+              {zu && voks.length > 0 && <span data-info-zu-anzahl={voks.length} style={{fontWeight:500, color:"var(--text2)"}}> · {voks.length} Vokabel{voks.length !== 1 ? "n" : ""}</span>}</div>   {/* 389: Anzahl statt % gelernt */}
             {!zu && <div data-liste-info-spalten style={{fontSize:"0.8rem", color:"var(--text2)", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>({spalten.join(" · ")})</div>}
           </div>
           {!zu && voks.length > 0 && schwelle > 0 && <span className="mini-kreise" style={{gap:4, flexShrink:0}}>{renderMiniKreise(lernstandJeArt(voks, mehrere ? null : l.id), { groesse: 26, nurVerfuegbar: true })}</span>}
@@ -355,7 +355,7 @@ export function renderSlotInfo(app, statistik) {
         <div style={{display:"flex", alignItems:"center", gap:8}}>
           <div style={{flex:1, minWidth:0}}>
             <div data-slot-info-name style={{fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>
-              {name}{zu && schwelle > 0 && alle.length > 0 && <span style={{fontWeight:500, color:"var(--text2)"}}> · <span data-gelernt-haken style={{color:"var(--gelernt)", fontWeight:800}}>✓</span> {pct} % gelernt</span>}</div>
+              {name}{zu && alle.length > 0 && <span data-info-zu-anzahl={alle.length} style={{fontWeight:500, color:"var(--text2)"}}> · {alle.length} Vokabel{alle.length !== 1 ? "n" : ""}</span>}</div>   {/* 389: Anzahl statt % gelernt */}
           </div>
           {!zu && statistik && alle.length > 0 && <span className="mini-kreise" style={{gap:4, flexShrink:0}}>{renderMiniKreise(ls, { groesse: 26, nurVerfuegbar: true })}</span>}
           <span className="slot-info-pfeil" data-slot-info-pfeil={zu ? "zu" : "auf"}

@@ -172,6 +172,12 @@ export function infoEintrag(app, statistik) {
     if (slotVorschau) return mitKonfig(getSlotEintrag(slotVorschau.typ, slotVorschau.id));
     const slot = statistik ? statistikAktiverSlot : aktiverSlot;
     const e = slot ? mitKonfig(getSlotEintrag(slot.typ, slot.id)) : null;
+    // 389: geladene Liste → die Info zählt das tatsächlich Geladene (z. B. nur die heute abgefragten bzw. gefilterten)
+    if (e?.istListe) {
+      const ids = statistik ? statistikListenIds : quizTabListen;
+      if (ids?.length) return { ...e, konfiguration: { ...e.konfiguration, listenIds: [...ids], bereichTyp: statistik ? statistikBereichTyp : quizBereichTyp,
+        vokabelAuswahl: [...(statistik ? statistikCheckboxAuswahl : quizCheckboxAuswahl)] } };
+    }
     if (e) return e;
     if (statistik) return { id: "_auswahl", name: statistikListenIds ? "Auswahl" : "▦ Alle Listen",
       konfiguration: { listenIds: statistikListenIds ? [...statistikListenIds] : sichtbareListen.map(l => l.id), bereichTyp: statistikBereichTyp, vokabelAuswahl: [...statistikCheckboxAuswahl] } };
