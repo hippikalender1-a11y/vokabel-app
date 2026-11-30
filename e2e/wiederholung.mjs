@@ -55,6 +55,7 @@ await clickText("[data-start-knopf]", "");
 await sleep(400);
 const gefragt = [];
 let karten = 0, markiert = false;
+let wdhLeiste = null;
 for (let k = 0; k < 8; k++) {
   const t = await text();
   if (/Durchlauf abgeschlossen|Auswertung|Paket fertig/.test(t)) break;
@@ -64,6 +65,7 @@ for (let k = 0; k < 8; k++) {
     ok(/1 Vokabel wurde falsch beantwortet/.test(t), "Zwischenkarte nennt die Anzahl: 1 Vokabel falsch");
     await clickText("button", "Weiter zur Wiederholung");
     markiert = /Wiederholung\s*1 \/ 1/.test(await text());
+    wdhLeiste = await page.evaluate(() => { const l = document.querySelector("[data-wdh-leiste]"); return l ? `${l.dataset.kopfFortschritt}|${l.querySelector("[data-wdh-gesamt]")?.textContent}|${!!document.querySelector(".kopf-balken")}` : null; });
     continue;
   }
   const v = t.includes("gehen") ? "gehen" : "sehen";
@@ -78,6 +80,7 @@ console.log("     Abfragefolge:", gefragt.join(" → "));
 ok(gefragt.filter(x => x === "sehen").length === 2 && gefragt.filter(x => x === "gehen").length === 1, "Nicht gewusste Vokabel kommt wieder, bis sie 1× gewusst wurde");
 ok(karten === 1 && gefragt[2] === "[Wiederholung]", "Zwischenkarte „Wiederholung“ steht zwischen regulären und zu wiederholenden Vokabeln");
 ok(markiert, "Während der Wiederholung zeigt die Kopfzeile „🔁 Wiederholung 1 / 1“");
+ok(wdhLeiste === "0/1|1|false", `382: Leiste unter dem Kopf zeigt den Fortschritt der Wiederholung (0 von 1, rechts 1) (${wdhLeiste})`);
 const t = await text();
 ok(/Durchlauf abgeschlossen|Auswertung/.test(t), "Danach ist die Runde fertig");
 

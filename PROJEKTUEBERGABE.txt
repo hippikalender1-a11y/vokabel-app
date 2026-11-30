@@ -4405,5 +4405,12 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
 - 380 UMGESETZT: Quiz-Auswertung – „Nie abgefragt“ als Balken links (wie Statistik, gestrichelt abgesetzt), statt der
   Textzeile „nie abgefragt: n“. teile.jsx (data-ausw-balken="nie", data-ausw-nie). Tests: Selektoren ohne nie angepasst.
 - 381 UMGESETZT: Quiz-Kopf – Zähler „15 / 15“ bricht nicht mehr um (white-space:nowrap, data-kopf-zaehler), auch Diktat.
+- 382 UMGESETZT: Wiederholung – die Leiste unter dem Kopf zeigt den Fortschritt der Wiederholung (ein Rechteck, füllt
+  sich je Vokabel, rechts die Anzahl der zu wiederholenden); auch ohne Pakete (Kopf-Balken im Titel entfällt dann).
+  teile.jsx renderPaketLeiste (data-wdh-leiste, data-wdh-gesamt). Test: wiederholung (382).
+- 383 UMGESETZT: Statistik-Tab – kein Bereichsknopf (Vokabelanzahl rechts im Kopf) und keine Bereichswahl per Lang-Druck mehr,
+  auch nicht in der Auswahl (koepfe.jsx anzahlSeg: statistik → null). Geladen: weiter die Pfeile ‹ ›.
+- 384 BESPROCHEN (offen): Antippen in der Auswahl lädt sofort (Auswahl bleibt offen, kurz halten nimmt dazu) – Nutzer noch
+  unentschieden (Statistik / Quiz / gar nicht). Hinweis: ungespeicherte Vokabelauswahl ginge beim Tipp verloren → ggf. Rückfrage.
   Nachtrag 374: Langzeit-Knopf zeigt die Gesamtzahl immer (sobald es überhaupt fremde fällige gibt): „+ 🔁 5 (13 insgesamt)“,
        Klammer kleiner (.langzeit-gesamt), „insgesamt“ entfällt unter 360 px Breite. Gelernte bleiben ohne fällige erreichbar.

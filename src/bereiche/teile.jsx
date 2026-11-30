@@ -97,6 +97,7 @@ export function renderRundenErgebnis(app, q, r, f, titel) {
 export function renderKopfFortschritt(app, q) {
   const { sessionStandImQuiz, tt } = app;
     if (q.istSessionModus) return null;   // 365: Pakete – eigene Leiste unter der Kopfzeile (renderPaketLeiste)
+    if (q.wiederholungDurchgang) return null;   // 382: Wiederholung – Leiste unter der Kopfzeile (renderPaketLeiste)
     const { erledigt, gesamt } = sessionStandImQuiz(q);
     const pct = gesamt ? Math.min(100, erledigt / gesamt * 100) : 0;
     return (
@@ -111,7 +112,21 @@ export function renderKopfFortschritt(app, q) {
 // Frühere Pakete: gespeicherte Größen (paketGroessen), kommende: Rest in der gewählten Paketgröße. Rechts die Gesamtzahl.
 export function renderPaketLeiste(app, q) {
   const { quizPaketGroesse, tt } = app;
-    if (!q?.istSessionModus) return null;
+    if (!q?.istSessionModus && !q?.wiederholungDurchgang) return null;
+    if (q.wiederholungDurchgang) {   // 382: in der Wiederholung zeigt die Leiste deren Fortschritt (ein Rechteck, rechts die Anzahl)
+      const n = q.vokabeln.length, fertig = Math.min(q.index || 0, n);
+      return (
+        <div className="paket-leiste" data-kopf-fortschritt={`${fertig}/${n}`} data-wdh-leiste={n}
+          {...tt(`Fortschritt der Wiederholung: ${fertig} von ${n} Vokabeln`)}>
+          <div className="paket-teile">
+            <span className={`paket-teil aktuell${fertig >= n && n ? " voll" : ""}`} style={{flexGrow: 1}} data-paket-teil="wiederholung">
+              {fertig > 0 && fertig < n && <span style={{width: `${fertig / n * 100}%`}}/>}
+            </span>
+          </div>
+          <span className="quiz-fortschritt paket-gesamt" data-wdh-gesamt={n}>{n}</span>
+        </div>
+      );
+    }
     const slot = lsGet(SK.sessionAktiv);
     const akt = q.sessionVokIds || q.vokabeln.map(v => v.id), aktSet = new Set(akt);
     const vorher = (slot?.abgefragt || []).filter(id => !aktSet.has(id)).length;

@@ -218,7 +218,7 @@ export function renderSlotKopf(app, statistik) {
     const anzahlSeg = (() => {
       if (bw || vorschauE || aendern) return null;
       if (!statistik && !zu) return null;   // 351: in der Auswahl kein Bereichsknopf – der Name geht über die ganze Breite
-      if (statistik && zu) return null;   // 358: Statistik – statt des Knopfs die Pfeile ‹ ›
+      if (statistik) return null;   // 358: Statistik – statt des Knopfs die Pfeile ‹ ›; 383: auch in der Auswahl kein Bereichsknopf
       const klapp = null;
       if (wahl) {
         if (!multiAuswahl.length) return null;
@@ -228,8 +228,8 @@ export function renderSlotKopf(app, statistik) {
         if (!listenWahl.length) return null;
         const ids = wahlListenIds(listenWahl), tb = tafelBereich && [...tafelBereich.ids].sort().join() === [...ids].sort().join() ? tafelBereich.auswahl : null;
         const n = tb ? tb.size : ids.reduce((s, id) => s + (lsLesen(SK.liste(id))?.vokabeln?.length || 0), 0);
-        return { n, text: tb ? "Auswahl" : "Alle", lang: () => waehleListenBereich(), tipp: klapp,
-          erklaerung: `${tb ? "Bereich" : "Alle Vokabeln"} der gewählten Liste${ids.length > 1 ? "n" : ""}: ${n} – ${klapp ? "antippen: Filter ein-/ausblenden; " : ""}lang drücken: Bereich wählen` };
+        return { n, text: tb ? "Auswahl" : "Alle", lang: statistik ? null : () => waehleListenBereich(), tipp: klapp,   // 383: in der Statistik keine Bereichswahl
+          erklaerung: `${tb ? "Bereich" : "Alle Vokabeln"} der gewählten Liste${ids.length > 1 ? "n" : ""}: ${n}${statistik ? "" : ` – ${klapp ? "antippen: Filter ein-/ausblenden; " : ""}lang drücken: Bereich wählen`}` };
       }
       if (!statistik && !quizTabListen.length) return null;
       // 339: ein gespeichertes Quiz misst am Gespeicherten – seine gespeicherte Auswahl ist „Alle“, nur Abweichungen sind „Auswahl“
@@ -241,9 +241,9 @@ export function renderSlotKopf(app, statistik) {
       if (!statistik) return { n: voks.length, text, lang: null, tipp: multi ? null : () => waehleBereichGeladen("quiz"),
         erklaerung: `${text === "Auswahl" ? "Bereich" : "Alle Vokabeln"}: ${voks.length}${multi ? "" : " – antippen: Vokabeln auswählen"}` };
       return { n: voks.length, text,
-        lang: multi ? null : statistikListenIds ? () => waehleBereichGeladen("statistik") : null,
+        lang: null,   // 383: in der Statistik keine Bereichswahl per Lang-Druck
         tipp: () => setStatistikFilter(new Set(["negativ", "nie", "arbeit", "gelernt"])),
-        erklaerung: `${text === "Auswahl" ? "Bereich" : "Alle Vokabeln"}: ${voks.length} – antippen: alle Gruppen einblenden${!multi && statistikListenIds ? "; lang drücken: Bereich wählen" : ""}` };
+        erklaerung: `${text === "Auswahl" ? "Bereich" : "Alle Vokabeln"}: ${voks.length} – antippen: alle Gruppen einblenden` };
     })();
     // 358: Statistik – ‹ › blättern durch die aktuelle Ebene der Auswahl (im Kreis)
     const blaetter = statistik && zu && !wahl && !lwahl && !vorschauE && !aendern && !bw ? statistikBlaetterElemente() : null;
