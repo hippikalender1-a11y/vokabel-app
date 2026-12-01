@@ -515,10 +515,18 @@ export function schalterGruppe(f, schwelle, faellig = false, heuteSperre = false
 }
 // 310: Filter-Stufen – Auswahl (grund): true = alle nicht gelernten | "abgefragt" = ohne die nie abgefragten | false = aus;
 // Gelernte (gelernt): an/aus. Negative gehören zur Auswahl (sie sind immer schon abgefragt)
-export function imFilter(f, schwelle, grund, gelernt) {
+// 400: lf – eingeschaltete Teile von „Zu lernen“ (nie = Neu, negativ, arbeit = Auf einem guten Weg)
+export const LERN_GRUPPEN = ["nie", "negativ", "arbeit"];
+export const LERN_GRUPPEN_NAMEN = { nie: "Neu", negativ: "Negativ", arbeit: "Auf einem guten Weg" };
+export function imFilter(f, schwelle, grund, gelernt, lf = LERN_GRUPPEN) {
   const g = schalterGruppe(f, schwelle);
-  return g === "gelernt" ? gelernt : g === "negativ" ? grund !== false : grund === true || (grund === "abgefragt" && !!f);
+  if (g === "gelernt") return gelernt;
+  if (grund === false) return false;
+  if (g === "negativ") return lf.includes("negativ");
+  return f ? lf.includes("arbeit") : grund === true && lf.includes("nie");
 }
+// 400: Anzahl „Zu lernen“ aus den Gruppen-Zahlen (nie · abgefragt = auf einem guten Weg · negativ) für die eingeschalteten Teile
+export const zuLernenAnzahl = (anz, lf = LERN_GRUPPEN) => (lf.includes("nie") ? anz.nie : 0) + (lf.includes("arbeit") ? anz.abgefragt : 0) + (lf.includes("negativ") ? anz.negativ : 0);
 // 310: Stufe des Fällige-Knopfs: "faellig" (die fälligen der Auswahl ganz) → "gelernt" (alle gelernten) → "aus"
 export const langStufeVon = (gelernt, faelligAn) => gelernt ? "gelernt" : faelligAn ? "faellig" : "aus";
 export function tagesSperre() { try { return !localStorage.getItem("vokabel_test_ohne_tagessperre"); } catch { return true; } }

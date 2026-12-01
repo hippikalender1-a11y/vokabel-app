@@ -114,10 +114,10 @@ export function schalterRaster(app, art, ids) {
   // 310: Stufen-Knöpfe (antippen schaltet weiter, Kreislauf): Auswahl → Bereits abgefragte → aus; Fällige → Gelernte → aus; Heute
   const keineF = z.eigeneF === 0, st = z.stufe === "faellig" && keineF ? "aus" : z.stufe;   // 374: ohne fällige wie „Heute“ – Stufe „Fällige“ übersprungen
   return [
-    { schalter: "grund", titel: quizGrund === "abgefragt" ? "Schon geübt" : "Zu lernen", stufe: quizGrund === true ? "alle" : quizGrund || "aus",
-      n: quizGrund === "abgefragt" ? z.auswahlAbgefragt : z.auswahlAlle, an: quizGrund !== false && (quizGrund === "abgefragt" ? z.auswahlAbgefragt : z.auswahlAlle) > 0, aus: z.auswahlAlle === 0,   // 378: bei 0 inaktiv dargestellt
-      fn: () => setQuizGrund(g => g === true ? "abgefragt" : g === "abgefragt" ? false : true),
-      naechste: quizGrund === true ? "nur schon geübte" : quizGrund === "abgefragt" ? "aus" : "alle zu lernenden" },
+    { schalter: "grund", titel: "Zu lernen", stufe: quizGrund !== false ? "alle" : "aus",   // 400: an/aus; lang drücken: Teile
+      n: z.zuLernen, an: quizGrund !== false && z.zuLernen > 0, aus: z.auswahlAlle === 0,   // 378: bei 0 inaktiv dargestellt
+      fn: () => setQuizGrund(g => g === false),
+      naechste: quizGrund !== false ? "aus" : "ein" },
     { schalter: "faellig", titel: st === "gelernt" ? "Gelernte" : "Fällige", stufe: st, zeichen: st === "gelernt" ? "✓ " : "🔁 ", plus: true,   // 333: aus = die fälligen
       n: st === "gelernt" ? z.gelernt + z.eigeneF : z.eigeneF, an: st !== "aus", aus: !z.faelligMoeglich || (keineF ? z.gelernt === 0 : z.gelernt + z.eigeneF === 0),
       fn: () => { setQuizFaellig(f => ({ ...f, an: st === "aus" && !keineF })); setQuizGelerntEinschliessen(st === "faellig" || (st === "aus" && keineF)); },

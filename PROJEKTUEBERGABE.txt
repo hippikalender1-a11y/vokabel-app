@@ -4501,3 +4501,12 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
 - 396 Nachtrag: Gefährliches füllt keine frühere halbe Zeile (sonst stand Löschen z. B. neben „Bearbeiten“), sondern bleibt am Ende.
 - 398 UMGESETZT: Von–Bis-Tafel ohne eigenes „✕ Von–Bis abbrechen“ – das ✕ am Rand des Panels bricht ab (doppelt). Auswahl-Tafeln
   erscheinen immer als Panel (InfoTafel mitMenue). Test: vonbis_langdruck.
+- 399 UMGESETZT: Antippen einer Kachel wählt/lädt nur – das Panel (Auswahl-Tafel) öffnet sich erst per Lang-Druck (App.jsx
+  auswahlTafelZeigenRef; auch Einsammeln/„Alle“ öffnen es nicht mehr). Lang-Druck auf die schon (per Tipp) ausgewählte Kachel nimmt
+  sie nicht heraus, sondern öffnet das Panel; bei offenem Panel nimmt Lang-Druck wie bisher dazu/heraus. Test: punkte399.
+- 400 UMGESETZT: Filter wie im Heute-Tab auch in den Quiz-Einstellungen – Lang-Druck auf „Zu lernen“ öffnet ein Panel mit den
+  Teilen Neu · Negativ · Auf einem guten Weg (Schalter, Panel bleibt offen, einer bleibt an, „Alle Teile“), gespeichert unter
+  „vokabel_lern_filter“ (global, nicht je Quiz). Nach dem aktuellen Stand (Heute-Tab: schlechtester heutiger Stand). „Zu lernen“
+  antippen nur noch an/aus – die Stufe „Schon geübt“ entfällt (= Neu aus; alte gespeicherte "abgefragt" wirkt weiter so).
+  quiz.jsx imFilter(…, lf)/zuLernenAnzahl/LERN_GRUPPEN; App.jsx quizLernFilter, zeigeLernFilter, schalterZaehlung.zuLernen;
+  QuizTab Filter-Zeile (data-lern-teilweise, wenn nicht alle Teile an); Auswahl-Tafel-Raster zählt ebenso. Test: punkte400.

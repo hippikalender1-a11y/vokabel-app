@@ -104,8 +104,8 @@ export function zeigeAuswahlTafel(app, art) {
   }
 
 export function auswahlTafel(app, art) {
-  const { auswahlTafelRef, auswahlTafelStelle, setListenWahl, setMultiAuswahl } = app;
-    return { ohneText: true, zu: behalten => { auswahlTafelRef.current = null; auswahlTafelStelle.current = null; if (!behalten) (art === "liste" ? setListenWahl : setMultiAuswahl)(null); } };
+  const { auswahlTafelRef, auswahlTafelZeigenRef, auswahlTafelStelle, setListenWahl, setMultiAuswahl } = app;
+    return { ohneText: true, zu: behalten => { auswahlTafelRef.current = null; auswahlTafelStelle.current = null; if (!behalten) auswahlTafelZeigenRef.current = false; if (!behalten) (art === "liste" ? setListenWahl : setMultiAuswahl)(null); } };
   }
 
 export function listenKopieName(app, name) {
