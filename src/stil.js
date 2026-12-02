@@ -151,6 +151,7 @@ export const CSS_BASIS = `
   .schalter-klapp{position:absolute;right:0;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:1.5px solid var(--rahmen);background:var(--karte);color:var(--text2);font-size:0.85rem;cursor:pointer;padding:0;line-height:1;}   /* 278 */
   .quiz-zeile-knopf[data-schalter],.quiz-zeile-knopf[data-gelernte],.quiz-zeile-knopf[data-heute],.quiz-zeile-knopf[data-faellig]{background:var(--haupt-flaeche);color:var(--haupt);border-color:var(--haupt);flex:0 0 auto;padding-left:12px;padding-right:12px;}
   .quiz-zeile-knopf[data-schalter].an,.quiz-zeile-knopf[data-gelernte].an,.quiz-zeile-knopf[data-heute].an,.quiz-zeile-knopf[data-faellig].an{background:var(--haupt);color:var(--auf-haupt);}
+  .quiz-zeile-knopf[data-schalter].bestaetigen-knopf{background:var(--bestaetigen);color:var(--auf-bestaetigen);border-color:var(--bestaetigen);}   /* 407: „Zu lernen“ aufgeklappt – Bestätigen hervorgehoben wie Lern-Modus */
   .quiz-zeile-hinweis{font-size:0.75rem;color:var(--text3);text-align:center;padding:6px 0 0;}
   .umfang-raster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px;}
   .umfang-raster .typ-btn{min-height:48px;font-size:1.1rem;font-weight:800;}

@@ -4567,3 +4567,4 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   Der Eintrag „⇅ Listenansicht …“ im Kontextmenü der Ebenen (Quiz und Listen) entfällt. kacheln.jsx quizListenUmschalter (tt lang →
   anordnenEintrag(art, ordner).fn()); App.jsx slotEbenenMenue/listenEbenenMenue ohne anordnenEintrag. Info-Seite angepasst.
   Tests: punkte202, 244, 255, 260, 357, 392 (Helfer ansicht/ansichtStand). Nebenbei stufen.mjs an 405 angepasst (Zu lernen aus = alle Teile aus).
+- 407 UMGESETZT: „Zu lernen“ aufgeklappt – der Knopf „✓ Bestätigen“ ist hervorgehoben in der Bestätigen-Farbe (aktuell orange) wie bei Lern-Modus usw. (die Regel für Filter-Schalter [data-schalter] überdeckte .bestaetigen-knopf; stil.js eigene Regel). Test: punkte400.
