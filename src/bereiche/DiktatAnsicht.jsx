@@ -8,7 +8,7 @@ import { sprich } from "../sprache.js";
 // Phase 2 (Aufteilung): Ansicht aus App.jsx – if (ansicht === "quiz" && quiz && quiz.modus === "diktat") { … }
 // app = die Zustände, Setter und Funktionen der Komponente, die diese Ansicht braucht
 export function DiktatAnsicht(app) {
-  const { beendeQuiz, blitzKey, diktatListeAufgeklappt, diktatManualPlays, eingabeRef, farbModusUI, farbRadUI, heuteGesperrtOffen, naechsteDiktatVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeDiktatAntwort, quiz, renderKopfFortschritt, renderPaketLeiste, renderVokabelEditor, sessionAuswertungSeite, setDiktatListeAufgeklappt, setDiktatManualPlays, setQuiz, setQuizPaketGroesse, sprichDiktatNochmal, starteDiktat, tt, ttFeld, updateSessionSlotFortschritt, verlasseRunde, vokLang, weiterZurAuswertung, zeigeDiktatLoesung, zurRundenStatistik, zurueckZumLernen } = app;
+  const { markiereVokabel, beendeQuiz, blitzKey, diktatListeAufgeklappt, diktatManualPlays, eingabeRef, farbModusUI, farbRadUI, heuteGesperrtOffen, naechsteDiktatVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeDiktatAntwort, quiz, renderKopfFortschritt, renderPaketLeiste, renderVokabelEditor, sessionAuswertungSeite, setDiktatListeAufgeklappt, setDiktatManualPlays, setQuiz, setQuizPaketGroesse, sprichDiktatNochmal, starteDiktat, tt, ttFeld, updateSessionSlotFortschritt, verlasseRunde, vokLang, weiterZurAuswertung, zeigeDiktatLoesung, zurRundenStatistik, zurueckZumLernen } = app;
 
     if (quiz.phase === "fertig") {
       const richtig = quiz.diktatErgebnisse.filter(e => e.richtig).length;
@@ -137,7 +137,10 @@ export function DiktatAnsicht(app) {
                 { label: "🚫 Nicht mehr abfragen", fn: nimmVokabelHeraus },
               ], { langText: `${quiz.liste.spalten[quiz.diktatSpalte]?.name || quiz.diktatSpalte}: richtige Antwort bearbeiten` })}>
               <div className="karten-kopf"><div className="quiz-label">{quiz.liste.spalten[quiz.diktatSpalte]?.name || quiz.diktatSpalte} — hör genau hin!</div>
-                <ScoreSymbolePuls score={quiz.liste.vokabeln.find(v => v.id === aktVok.id)?.diktatFortschritt?.score ?? aktVok.diktatFortschritt?.score} id={`${aktVok.id}|d`}/></div>   {/* 258 */}
+                <span className="karten-knoepfe" onClick={e => e.stopPropagation()}>
+                  <button className={`karten-knopf markier${aktVok.markiert ? " an" : ""}`} data-markieren={aktVok.markiert ? "an" : "aus"} onClick={() => markiereVokabel()}
+                    {...tt(aktVok.markiert ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Heute)")}>🚩</button>   {/* 403 */}
+                  <ScoreSymbolePuls score={quiz.liste.vokabeln.find(v => v.id === aktVok.id)?.diktatFortschritt?.score ?? aktVok.diktatFortschritt?.score} id={`${aktVok.id}|d`}/></span></div>   {/* 258 */}
               {quiz.diktatSpalte.startsWith('E') && (
                 <button {...tt("Wort vorlesen")} className="diktat-play-btn"
                   onClick={() => { setDiktatManualPlays(p => p + 1); sprich(diktatWort, vokLang(aktVok, quiz.diktatSpalte)); }}>

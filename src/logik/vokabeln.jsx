@@ -84,6 +84,40 @@ export function setzeHerausgenommen(app, listeId, origId, an) {
     setFaelligTick(x => x + 1);
   }
 
+// 403: Vokabel markieren (Fähnchen auf der Abfragekarte) – Merkmal „markiert“ (Zeitpunkt) in ihrer Liste; die markierten
+// sammelt die Stufe „Heute“ in der Kachel „🚩 Markiert“
+export function setzeMarkiert(app, listeId, origId, an) {
+  const { aktiveListeId, setAktiveListe, setFaelligTick } = app;
+    const l = lsGet(SK.liste(listeId));
+    if (!l) return;
+    const neu = { ...l, vokabeln: l.vokabeln.map(v => { if (v.id !== origId) return v; const n = { ...v }; if (an) n.markiert = new Date().toISOString(); else delete n.markiert; return n; }) };
+    lsSet(SK.liste(listeId), neu);
+    if (listeId === aktiveListeId) setAktiveListe(neu);
+    setFaelligTick(x => x + 1);
+  }
+// im Quiz: aktuelle Vokabel markieren bzw. die Markierung aufheben (die Runde läuft unverändert weiter)
+export function markiereVokabel(app) {
+  const { quiz, setQuiz, setzeMarkiert } = app;
+    const v = quiz?.vokabeln[quiz.index];
+    if (!v) return;
+    const an = !v.markiert, wert = an ? new Date().toISOString() : undefined;
+    setzeMarkiert(v._listeId ?? quiz.liste.id, v._origId ?? v.id, an);
+    const auf = x => { if (x.id !== v.id) return x; const n = { ...x }; if (an) n.markiert = wert; else delete n.markiert; return n; };
+    setQuiz(prev => prev && { ...prev, vokabeln: prev.vokabeln.map(auf), liste: { ...prev.liste, vokabeln: prev.liste.vokabeln.map(auf) } });
+  }
+// alle Markierungen der Listen aufheben
+export function entferneMarkierungen(app, ids) {
+  const { aktiveListeId, setAktiveListe, setFaelligTick } = app;
+    ids.forEach(id => {
+      const l = lsGet(SK.liste(id));
+      if (!l || !l.vokabeln.some(v => v.markiert)) return;
+      const neu = { ...l, vokabeln: l.vokabeln.map(v => { if (!v.markiert) return v; const n = { ...v }; delete n.markiert; return n; }) };
+      lsSet(SK.liste(id), neu);
+      if (id === aktiveListeId) setAktiveListe(neu);
+    });
+    setFaelligTick(x => x + 1);
+  }
+
 // im Quiz: aktuelle Vokabel herausnehmen – sie fällt aus der Runde, weiter mit der nächsten (ohne Wertung)
 export function nimmVokabelHeraus(app) {
   const { flashTimerRef, flashWeiterRef, naechsteVokabelState, quiz, setQuiz, setzeHerausgenommen } = app;

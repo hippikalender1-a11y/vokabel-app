@@ -152,7 +152,7 @@ export function mitSchalterRaster(app, d, art, ids) {
 }
 
 export function renderListenRaster(app) {
-  const { heuteFilter, setHeuteFilter, HEUTE_GRUPPEN, auswahlHeute, heuteStand, ladeHeute, vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, setQuizGrund, setQuizNegativ, setQuizHeuteEinschliessen, setQuizFaellig, tab, ladeSlotStatistik, statistikAktiverSlot, wahlListenIds, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, einstellungen, gruppenZiel, lasso, lernstandJeArt, leuchte, listeVorschau, listenAuswahl, listenFlagge, listenIndex, listenMenue, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, listenWahlMenue, loeseListenOrdnerAuf, minSpalten, neuListePlatzRef, oeffneListeDetail, plaetzeRef, renderMiniKreise, resetImport, satzStand, setAnsicht, setBlaettern, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setOrdnerUmbenennen, setSlotVorschau, setTab, setVonBis, setzeListenPlaetze, sichtbareListen, slotDragId, slotDragZiel, slotGezogenRef, slotVorschau, slotZiehenRef, sprachFilter, tt, uebernimmListe, verschiebeListenInOrdner, verweilGeht, vokabelAnzahl, wahlUmschaltenRef } = app;
+  const { markiertKeys, ladeMarkiert, entferneMarkierungen, heuteFilter, setHeuteFilter, HEUTE_GRUPPEN, auswahlHeute, heuteStand, ladeHeute, vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, setQuizGrund, setQuizNegativ, setQuizHeuteEinschliessen, setQuizFaellig, tab, ladeSlotStatistik, statistikAktiverSlot, wahlListenIds, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, einstellungen, gruppenZiel, lasso, lernstandJeArt, leuchte, listeVorschau, listenAuswahl, listenFlagge, listenIndex, listenMenue, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, listenWahlMenue, loeseListenOrdnerAuf, minSpalten, neuListePlatzRef, oeffneListeDetail, plaetzeRef, renderMiniKreise, resetImport, satzStand, setAnsicht, setBlaettern, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setOrdnerUmbenennen, setSlotVorschau, setTab, setVonBis, setzeListenPlaetze, sichtbareListen, slotDragId, slotDragZiel, slotGezogenRef, slotVorschau, slotZiehenRef, sprachFilter, tt, uebernimmListe, verschiebeListenInOrdner, verweilGeht, vokabelAnzahl, wahlUmschaltenRef } = app;
     const groesse = rasterGroesse(einstellungen, "listenRaster");
     // 193: die geöffnete Ebene (oberste oder ein Ordner) – Ordner-Kacheln und Listen
     const ordnerDaten = { ordner: listenOrdner, gespeichert: listenIndex };
@@ -368,6 +368,23 @@ export function renderListenRaster(app) {
           <div className="karte-zeile-info">
             <div className="karte-zeile-name">📅 Alles von heute</div>
             <div className="karte-zeile-sub">{alleN ? <><b data-heute-zahl>{alleN}</b> Vokabel{alleN !== 1 ? "n" : ""} · {alleIds.length} Liste{alleIds.length !== 1 ? "n" : ""}</> : heuteSumme ? "Nichts im Filter" : "Heute noch nichts abgefragt"}</div>
+          </div>
+        </div>);
+      // 403: „🚩 Markiert“ – alle im Quiz markierten Vokabeln (aller sichtbaren Listen, unabhängig von heute und vom Filter)
+      const markN = new Map(sichtbareListen.map(l => [l.id, markiertKeys(l.id).length]).filter(([, n]) => n));
+      const markIds = [...markN.keys()], markSumme = [...markN.values()].reduce((m, n) => m + n, 0);
+      zellen.push(
+        <div key="_markiert" className={`karte-zeile${blitzt("lw:_markiert")}`} data-markiert-kachel={markSumme} data-auswahl-durchlass
+          style={{cursor: markSumme ? "pointer" : "default", opacity: markSumme ? 1 : 0.55, position:"relative"}}
+          onClick={() => { if (!markSumme) return;
+            ladeMarkiert(markIds); clearTimeout(slotZuTimerRef.current); setTimeout(() => clearTimeout(slotZuTimerRef.current), 0);
+            leuchte("lw:_markiert", BLITZ_MS / 2); }}
+          {...tt(markSumme ? `Markiert: ${markSumme} Vokabel${markSumme !== 1 ? "n" : ""} aus ${markIds.length} Liste${markIds.length !== 1 ? "n" : ""} – antippen lädt sie (alle, auch gelernte und heute schon abgefragte). Markieren: im Quiz das Fähnchen 🚩 auf der Karte antippen, noch einmal antippen hebt es auf`
+              : "Markiert: noch keine Vokabel markiert – im Quiz das Fähnchen 🚩 auf der Karte antippen",
+            markSumme ? [{ label: "🚩 Alle Markierungen aufheben", gefahr: true, fn: () => entferneMarkierungen(markIds) }] : null)}>
+          <div className="karte-zeile-info">
+            <div className="karte-zeile-name">🚩 Markiert</div>
+            <div className="karte-zeile-sub">{markSumme ? <><b data-markiert-zahl>{markSumme}</b> Vokabel{markSumme !== 1 ? "n" : ""} · {markIds.length} Liste{markIds.length !== 1 ? "n" : ""}</> : "Noch nichts markiert"}</div>
           </div>
         </div>);
       heuteListen.forEach(l => zellen.push(zelle(l, l.id)));

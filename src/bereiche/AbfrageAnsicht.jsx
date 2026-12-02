@@ -10,7 +10,7 @@ import { istSynonymSpalte, synonymeAus } from "../saetze.js";
 // Phase 2 (Aufteilung): Ansicht aus App.jsx – if (ansicht === "quiz" && quiz) { … }
 // app = die Zustände, Setter und Funktionen der Komponente, die diese Ansicht braucht
 export function AbfrageAnsicht(app) {
-  const { setzeQuizFort, aendereStimmen, akzentStand, beendeQuiz, beendeVerzoegerung, bewerteKarte, blitzKey, brecheQuizAb, brecheWiederholungAb, deckeKarteAuf, eingabeRef, einstellungen, farbModusUI, farbRadUI, geheZurueck, getAktVok, heuteGesperrtOffen, kachelMitAkzent, karteWeiter, klickeButton, memoryTippe, naechsteVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeAkzente, pruefeAntwort, quiz, quizRegeln, renderKopfFortschritt, renderPaketLeiste, renderRundenErgebnis, renderVokabelEditor, sessionAuswertungSeite, setQuiz, setQuizPaketGroesse, setzeAkzentVariante, speichereEinst, starteQuiz, starteWiederholung, tt, ttFeld, ueberspringeWeitere, updateSessionSlotFortschritt, verlasseRunde, vokLang, waehleAkzentKachel, wechsleStimme, weiterZurAuswertung, zeigeLosung, zuordnungMixWeiter, zuordnungRunde, zuordnungTippe, zurRundenStatistik, zurueckZumLernen, zurueckZurStatistik } = app;
+  const { markiereVokabel, setzeQuizFort, aendereStimmen, akzentStand, beendeQuiz, beendeVerzoegerung, bewerteKarte, blitzKey, brecheQuizAb, brecheWiederholungAb, deckeKarteAuf, eingabeRef, einstellungen, farbModusUI, farbRadUI, geheZurueck, getAktVok, heuteGesperrtOffen, kachelMitAkzent, karteWeiter, klickeButton, memoryTippe, naechsteVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeAkzente, pruefeAntwort, quiz, quizRegeln, renderKopfFortschritt, renderPaketLeiste, renderRundenErgebnis, renderVokabelEditor, sessionAuswertungSeite, setQuiz, setQuizPaketGroesse, setzeAkzentVariante, speichereEinst, starteQuiz, starteWiederholung, tt, ttFeld, ueberspringeWeitere, updateSessionSlotFortschritt, verlasseRunde, vokLang, waehleAkzentKachel, wechsleStimme, weiterZurAuswertung, zeigeLosung, zuordnungMixWeiter, zuordnungRunde, zuordnungTippe, zurRundenStatistik, zurueckZumLernen, zurueckZurStatistik } = app;
 
     if (quiz.phase === "fertig") {
       if (quiz.istSessionModus) {
@@ -381,6 +381,11 @@ export function AbfrageAnsicht(app) {
     };
     // Rechte Seite der Kopfzeile: (Score) · Vorlesen, die Stimme schwebend darunter (345: erscheint erst mit der Antwort –
     // so verschiebt sie weder die Score-Symbole noch die Höhe der Kopfzeile)
+    // 403: Fähnchen – Vokabel markieren (gesammelt in „Heute“ › „🚩 Markiert“), noch einmal antippen hebt es auf
+    const markierKnopf = () => { const an = !!quiz.vokabeln[quiz.index]?.markiert;
+      return <button className={`karten-knopf markier${an ? " an" : ""}`} data-markieren={an ? "an" : "aus"}
+        onClick={e => { e.stopPropagation(); markiereVokabel(); }}
+        {...tt(an ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Heute)")}>🚩</button>; };
     const kartenKnoepfe = (typ, text, wo, stimme = true, vorne = null) => (
       <span className="karten-knoepfe" onClick={e => e.stopPropagation()}>{vorne}<span className="karten-laut-spalte">{lautKnopf(typ)}{stimme && stimmeKnopf(text, typ, wo)}</span></span>);
     // Antwort-Text: Teile mit „/“, Alternativen („;“) als „auch: …“ (die getippte zuerst)
@@ -498,7 +503,7 @@ export function AbfrageAnsicht(app) {
                   <div style={{flex:1, minWidth:0, display:"flex", flexDirection:"column", gap:10}}>
                     <div className="quiz-frage-box" style={{marginBottom:0, cursor:"pointer", position:"relative"}} data-karte-frage data-vorlesen={quiz.frageTyp} {...frageBearbeiten}
                       onClick={e => { e.stopPropagation(); sprich(frageWert, vokLang(aktVok, quiz.frageTyp)); }}>
-                      <div className="karten-kopf"><div className="quiz-label">{frageLabel}</div>{kartenKnoepfe(quiz.frageTyp, frageWert, "frage", !(aktSpaltModus === "hoeren" && quiz.phase === "eingabe" && !quiz.flash))}</div>
+                      <div className="karten-kopf"><div className="quiz-label">{frageLabel}</div>{kartenKnoepfe(quiz.frageTyp, frageWert, "frage", !(aktSpaltModus === "hoeren" && quiz.phase === "eingabe" && !quiz.flash), markierKnopf())}</div>
                       <div style={{display:"flex", alignItems:"baseline", gap:8, justifyContent:"center"}}>
                         <div className="quiz-frage-text" style={{textAlign:"center"}}>
                           {aktSpaltModus === "hoeren" && quiz.phase === "eingabe" && !quiz.flash

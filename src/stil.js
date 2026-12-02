@@ -452,6 +452,9 @@ export const CSS_BASIS = `
   .karten-knopf{min-width:40px;height:40px;border-radius:20px;border:1.5px solid var(--rahmen);background:var(--karte);color:var(--text2);display:flex;align-items:center;justify-content:center;padding:0 10px;font-size:0.95rem;font-weight:700;cursor:pointer;font-family:inherit;line-height:1;}
   .karten-knopf.laut.an{color:var(--haupt);border-color:var(--haupt-zart);}
   .karten-knopf.gedimmt{opacity:.5;}
+  .karten-knopf.markier{min-width:36px;height:36px;padding:0 6px;font-size:1rem;}
+  .karten-knopf.markier:not(.an){filter:grayscale(1);opacity:.35;}
+  .karten-knopf.markier.an{border-color:var(--falsch);background:var(--flaeche-hell);}
   .karten-laut-spalte{position:relative;display:flex;}   /* 345: Stimmen-Knopf unter dem Lautsprecher, ohne Platz zu nehmen */
   .karten-laut-spalte > .karten-knopf.stimme{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:2;height:32px;min-width:40px;padding:0 8px;font-size:0.85rem;}
   .quiz-vorig{cursor:pointer;}

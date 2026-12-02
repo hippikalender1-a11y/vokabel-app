@@ -4510,3 +4510,39 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   antippen nur noch an/aus – die Stufe „Schon geübt“ entfällt (= Neu aus; alte gespeicherte "abgefragt" wirkt weiter so).
   quiz.jsx imFilter(…, lf)/zuLernenAnzahl/LERN_GRUPPEN; App.jsx quizLernFilter, zeigeLernFilter, schalterZaehlung.zuLernen;
   QuizTab Filter-Zeile (data-lern-teilweise, wenn nicht alle Teile an); Auswahl-Tafel-Raster zählt ebenso. Test: punkte400.
+- 401 GESAMMELT (noch nicht umgesetzt): Statistik-Tab, Vokabelliste – ein Tipp auf die Fortschrittsbalken blendet sie aus (mehr
+  Platz für den Vokabeltext, weniger Abkürzen mit „…“), ein weiterer Tipp blendet sie wieder ein. Offen: gilt für alle Zeilen
+  zugleich, bleibt gespeichert; Score und Datum rechts bleiben stehen.
+- 402 KONZEPT (nicht einbauen, erst Konzept): Lernverlauf je Vokabel speichern – erkennen, wie schwer eine Vokabel zu lernen ist.
+  Erst Daten sammeln, Nutzung später; Werte ggf. danach streichen/anpassen. Vorschlag Stand 2026-12-01:
+  a) Verlauf je Abfrageart (Ü/D/A) und Vokabel, ein Eintrag je Antwort im Quiz (nicht das Ansehen im Lernen): Zeitpunkt (Minute),
+     Ergebnis (richtig / falsch getippt / aufgedeckt), Score danach, Antwortzeit (Karte bis Antwort, neu zu messen), Diktat:
+     aufgedeckte Buchstaben. Begrenzt auf die letzten 50 Einträge (~20 Zeichen je Eintrag; 1000 Vokabeln höchstens ~1 MB).
+  b) Zähler, die nie gekürzt werden: Abfragen gesamt / falsch / aufgedeckt, erste Abfrage, erstmals gelernt am + Abfragen bis
+     dahin, Rückfälle aus „gelernt“.
+  c) Später ableitbar: Abfragen bis gelernt, Fehlerquote, Rückfälle, mittlere Antwortzeit, Vergessen nach Serie → „Schwierigkeit“
+     (z. B. Filter „schwere Vokabeln“, Sortierung).
+  d) JSON-Export: Verlauf als eigener Haken; Fortschritt zurücksetzen löscht den Verlauf mit. Daten erst ab Einbau.
+  Offen: Antwortzeit ja/nein; Speichergrenze; was „schwer“ heißen soll; Anzeige.
+- 402 Nachtrag: so wenig wie möglich speichern (Platz für spätere Grafiken). Statt Verlauf nur 4 Zähler je Abfrageart und Vokabel,
+  z. B. im Fortschritt als h:[n, f, g, r] (~15 Zeichen; 1000 Vokabeln × 3 Arten höchstens ~45 KB): n = Antworten gesamt,
+  f = davon nicht gewusst (falsch + aufgedeckt), g = Antworten bis erstmals gelernt (einmal gesetzt, bleibt), r = Rückfälle aus
+  „gelernt“. Keine Zeitpunkte (letzteAbfrage/stufeSeit gibt es schon), keine Antwortzeit. Zeitverläufe für Grafiken besser als
+  Tageswerte je Liste statt je Vokabel.
+- 402 Nachtrag 2 (Idee Nutzer): x = Anzahl Antworten (+1 je Antwort), y = Summe (+1 gewusst, −1 nicht gewusst); Steigung y/x
+  = Schwierigkeit (+1 immer gewusst … 0 halbe-halbe … −1 nie gewusst). Entspricht der Fehlerquote (y/x = 1 − 2·f/n), braucht nur 2 Zahlen.
+  Schwäche: Durchschnitt über die ganze Zeit – zeigt, wie schwer das Lernen WAR; späte Besserung verdünnt sich. Falls die aktuelle
+  Tendenz zählen soll: gleitender Wert (1 Zahl, neue Antworten zählen mehr). Offen: welche Sicht gewünscht.
+- 402 Nachtrag 3 (Idee Nutzer): nur die letzten 5 Antworten speichern (gleitendes Fenster) – reicht über eine Lernstufe hinaus, der
+  Anfang des Lernens fällt heraus. Speicher z. B. als Zeichenkette "+-++-" (5 Zeichen) je Abfrageart und Vokabel, neueste rechts.
+  Steigung = (gewusst − nicht gewusst) / Anzahl → 6 Stufen (−1, −0,6, −0,2, +0,2, +0,6, +1); weniger als 5 Antworten: über die
+  vorhandenen. Reihenfolge zeigt zusätzlich die Richtung (besser/schlechter werdend). Durch die Tagessperre liegen die 5 meist an
+  verschiedenen Tagen. Optional zusätzlich x/y gesamt (2 Zahlen) für „wie schwer war es insgesamt“.
+- 403 UMGESETZT: Vokabeln während der Abfrage markieren – Fähnchen 🚩 oben auf der Abfragekarte (Quiz: Kopf der Frage-Karte; Diktat:
+  neben den Score-Symbolen), antippen markiert, noch einmal hebt auf; die Runde läuft weiter. Gespeichert als v.markiert (Zeitpunkt)
+  in der Liste der Vokabel. Gesammelt in der Stufe „📅 Heute“: Kachel „🚩 Markiert“ hinter „Alles von heute“ (alle sichtbaren Listen,
+  unabhängig von heute und vom Heute-Filter, ohne herausgenommene); antippen lädt genau die markierten (Quiz: Zu lernen, Negative,
+  Gelernte und Heute an, Fällige nur aus dem Quiz; kein Vermerk „📅 heute“). Lang drücken: „Alle Markierungen aufheben“.
+  Markierung bleibt, bis man sie aufhebt. Nicht im Lernen-Modus, Memory, Zuordnung. logik/vokabeln.jsx setzeMarkiert/markiereVokabel/
+  entferneMarkierungen; App.jsx markiertKeys/ladeMarkiert; kacheln.jsx Kachel data-markiert-kachel; AbfrageAnsicht/DiktatAnsicht
+  data-markieren; stil.js .karten-knopf.markier. Info-Seite „Markieren 🚩“. Test: punkte403.
