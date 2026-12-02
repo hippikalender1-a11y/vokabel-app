@@ -20,6 +20,13 @@ const kontext = async sel => {
 };
 const menue = () => page.evaluate(() => [...__aktionen()].map(b => b.dataset.infoAktion));
 const aktion = async re => { await page.evaluate(r => [...__aktionen()].find(b => new RegExp(r).test(b.dataset.infoAktion))?.click(), re); await sleep(400); };
+
+// 406: Listenansicht – lang drücken auf den Knopf Quiz / Listen / Heute (der Eintrag im Kontextmenü entfällt)
+const ansicht = async () => { await page.evaluate(() => { const el = document.querySelector("[data-auswahl-umschalter]"); el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect();
+  el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }); await sleep(400); };
+const ansichtStand = () => page.evaluate(() => { const w = document.querySelector("[data-listenansicht]"); return w ? `${w.querySelector("[data-anordnung-modus]")?.dataset.anordnungModus}|${w.querySelector("[data-anordnen-aktiv]")?.dataset.anordnen || "-"}|${w.querySelector("[data-spalten-aktiv]")?.dataset.spaltenWahl}` : null; });
+const ansichtZu = async () => { await page.evaluate(() => [...document.querySelectorAll("[data-listenansicht] .btn")].find(b => b.textContent === "Abbrechen")?.click()); await sleep(250); };
+const panelZu = async () => { await page.evaluate(() => document.querySelector("[data-info-schliessen]")?.click()); await sleep(300); };
 const tab = async name => { await page.evaluate(n => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes(n))?.click(), name); await sleep(400); };
 const idx = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_listen_index")));
 const quizUndZurueck = async () => {
@@ -66,16 +73,16 @@ ok(inhalt.liste_1700000000002 === "· 💬 6 · ≈ 6" && inhalt.liste_170000000
 
 // ── 203: Spalten im Menü von „Alle Listen“ (225: Listen im Quiz-Tab; 392: im Fenster „Listenansicht“, OK übernimmt) ──
 await kontext("[data-alle-listen]");
-ok((await menue()).some(m => /^⇅ Listenansicht/.test(m)), `203/392: „⇅ Listenansicht“ im Menü von „Alle Listen“ (${(await menue()).join(" | ")})`);
-await aktion("Listenansicht");
+ok(!(await menue()).some(m => /Listenansicht/.test(m)), `406: kein „Listenansicht“ mehr im Menü von „Alle Listen“ (${(await menue()).join(" | ")})`);
+await panelZu();
+await ansicht();
 await page.evaluate(() => document.querySelector('[data-spalten-wahl="3"]')?.click()); await sleep(200);
 await page.evaluate(() => document.querySelector("[data-listenansicht-ok]")?.click()); await sleep(400);
 const anz = await page.evaluate(() => document.querySelector(".listen-raster")?.dataset.rasterSpaltenAnz);
 ok(anz === "3", `203: mindestens 3 Spalten in „Alle Listen“ (${anz})`);
 
 // ── 208: Anordnen nach Name (Unit 2 vor Unit 10, spaltenweise) ──
-await kontext("[data-alle-listen]");
-await aktion("Listenansicht");
+await ansicht();
 await page.evaluate(() => document.querySelector('[data-modus-wahl="auto"]')?.click()); await sleep(200);
 await page.evaluate(() => document.querySelector('[data-anordnen="name"]')?.click()); await sleep(200);
 await page.evaluate(() => document.querySelector("[data-listenansicht-ok]")?.click()); await sleep(500);
@@ -110,16 +117,13 @@ ok(imQuiz && zurueck.zeile && zurueck.name, `204: „Quiz starten“ → nach �
 await tab("Quiz");
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } } }); await sleep(400);
 await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter !== "quiz") { const zwei = b.dataset.auswahlUmschalter === "listen"; b.click(); if (zwei) b.click(); } }); await sleep(300);
-await kontext("[data-alle-sessions]");
-const sm = await menue();
-ok(sm.some(x => /^⇅ Listenansicht/.test(x)), `203/208/392: Quiz-Menü mit „Listenansicht“ (${sm.join(" | ")})`);
-await aktion("Listenansicht");
+await ansicht();
+ok(!!(await ansichtStand()), "406: Quizansicht per Lang-Druck auf den Knopf");
 await page.evaluate(() => document.querySelector('[data-modus-wahl="luecken"]')?.click()); await sleep(200);   // 392: „Frei“ = Lücken geschlossen
 await page.evaluate(() => document.querySelector("[data-listenansicht-ok]")?.click()); await sleep(500);
 const sp = await page.evaluate(() => Object.fromEntries(JSON.parse(localStorage.getItem("vokabel_slots")).gespeichert.map(x => [x.name, `${x.platz.z}|${x.platz.s}`])));
 ok(sp["Teil 10"] === "0|0" && sp["Teil 2"] === "1|0", `208: Lücken schließen (Teil 2 rückt von Zeile 3 auf Zeile 2) (${JSON.stringify(sp)})`);
-await kontext("[data-alle-sessions]");
-await aktion("Listenansicht");
+await ansicht();
 await page.evaluate(() => document.querySelector('[data-spalten-wahl="2"]')?.click()); await sleep(200);
 await page.evaluate(() => document.querySelector("[data-listenansicht-ok]")?.click()); await sleep(400);
 const sAnz = await page.evaluate(() => document.querySelector(".slot-raster")?.dataset.rasterSpaltenAnz);

@@ -345,13 +345,10 @@ export function renderListenRaster(app) {
       const heuteSumme = HEUTE_GRUPPEN.reduce((m, g) => m + heuteGruppen[g], 0);
       zellen.push(
         <div key="_heute_filter" data-heute-filter style={{gridColumn:"1 / -1", display:"flex", flexWrap:"wrap", gap:6}}>
-          {HEUTE_GRUPPEN.map(g => { const an = heuteFilter.includes(g), [name, farbe, lang] = HF[g], n = heuteGruppen[g];
+          {HEUTE_GRUPPEN.map(g => { const an = heuteFilter.includes(g), [name, , lang] = HF[g], n = heuteGruppen[g];
             return (
-              <button key={g} data-heute-filter-gruppe={g} data-an={an ? "an" : "aus"} data-auswahl-durchlass
+              <button key={g} data-heute-filter-gruppe={g} data-an={an ? "an" : "aus"} data-auswahl-durchlass data-farbe={g} className={`filter-teil klein${an ? " an" : ""}`}   // 405: einheitlich – aus hell, an gefüllt
                 onClick={() => { const neu = an ? heuteFilter.filter(x => x !== g) : HEUTE_GRUPPEN.filter(x => x === g || heuteFilter.includes(x)); if (neu.length) setHeuteFilter(neu); }}
-                style={{fontFamily:"inherit", fontSize:"0.78rem", fontWeight:600, padding:"4px 10px", borderRadius:14, cursor:"pointer", whiteSpace:"nowrap",
-                  color: an ? farbe : "var(--text3)", background: an ? "var(--flaeche-hell)" : "transparent",
-                  border: `1.5px ${an ? "solid" : "dashed"} ${an ? farbe : "var(--rahmen)"}`, textDecoration: an ? "none" : "line-through"}}
                 {...tt(`${lang}: ${n} von ${heuteSumme} heute abgefragten Vokabeln (nach ihrem schlechtesten heutigen Stand in Übersetzung, Diktat oder Akzenten) – antippen ${an ? "blendet sie aus" : "nimmt sie dazu"}; Zahlen und Laden gelten nur für die eingeschalteten Gruppen`,
                   [{ label: `Nur ${name.replace("✓ ", "")}`, fn: () => setHeuteFilter([g]) }, { label: "Alle Gruppen", fn: () => setHeuteFilter(HEUTE_GRUPPEN) }])}>
                 {name} <span data-heute-filter-zahl style={{fontWeight:500}}>{n}</span>
@@ -468,18 +465,16 @@ const UMSCHALTER = [
   { art: "heute", text: "📅 Heute", tipp: "Hier stehen die Listen mit heute abgefragten Vokabeln – antippen lädt nur diese; der Knopf zeigt danach die gespeicherten Quiz" },
 ];
 export function quizListenUmschalter(app) {
-  const { minSpalten, setzeMinSpalten, slotOrdner, listenOrdnerOffen, auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt } = app;
+  const { anordnenEintrag, minSpalten, slotOrdner, listenOrdnerOffen, auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt } = app;
     const u = UMSCHALTER[auswahlStufe] || UMSCHALTER[0];
-    // 393: lang drücken – Spaltenzahl der angezeigten Ebene mit einem Tipp (Heute: wie die oberste Listen-Ebene)
+    // 406: lang drücken – Fenster „Listenansicht“ (Ebene, Spalten, Anordnung) der angezeigten Ebene (Heute: wie die oberste Listen-Ebene)
     const [art, ordnerId] = u.art === "quiz" ? ["slot", slotOrdner || null] : ["liste", u.art === "heute" ? null : listenOrdnerOffen || null];
     const jetzt = minSpalten(art, ordnerId);
-    const spaltenAktionen = Array.from({ length: RASTER_MAX_SPALTEN }, (_, i) => i + 1).map(n => ({
-      label: `▥ ${n} Spalte${n > 1 ? "n" : ""}${n === jetzt ? " ✓" : ""}`, fn: () => setzeMinSpalten(art, ordnerId, n) }));
     return (
       <button className={`typ-btn aktiv${auswahlStufe ? " eckig" : ""}`} data-auswahl-umschalter={u.art} data-auswahl-durchlass
         style={{fontSize:"0.75rem", padding:"4px 12px", alignSelf:"stretch", flexShrink:0, minWidth:64}}
         onClick={() => { setAuswahlStufe(s => (s + 1) % 3); setSlotVorschau(null); setMultiAuswahl(null); setListenWahl(null); setListenSortModus(false); setSlotSortModus(false); setBlaettern(false); }}
-        {...tt(`${u.tipp}; lang drücken: Spalten (jetzt ${jetzt})`, spaltenAktionen)}>
+        {...tt(`${u.tipp}; lang drücken: ${art === "slot" ? "Quizansicht" : "Listenansicht"} – Spalten (jetzt ${jetzt}) und Anordnung`, null, { lang: () => anordnenEintrag(art, ordnerId).fn() })}>
         {u.text}
       </button>
     );

@@ -49,7 +49,11 @@ const schalter = async (k, soll) => { const ist = await page.evaluate(k => { con
 // 310: Stufen-Knöpfe – Auswahl bis „aus“ weiterschalten, Fällige auf Stufe „Fällige“
 const stufe = async (k, soll) => { for (let i = 0; i < 3; i++) { const ist = await page.evaluate(k => document.querySelector(`[data-schalter-zeile] [data-schalter="${k}"]`)?.dataset.filterStufe, k);
   if (!ist || ist === soll) break; await page.evaluate(k => document.querySelector(`[data-schalter-zeile] [data-schalter="${k}"]`).click(), k); await sleep(300); } };
-await stufe("grund", "aus"); await stufe("faellig", "faellig");
+// 405: „Zu lernen“ aus = alle Teile aus (antippen klappt die Teile auf, „Bestätigen“ zu)
+await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
+for (let i = 0; i < 3; i++) { const an = await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil][data-an="an"]')?.dataset.lernTeil); if (!an) break;
+  await page.evaluate(g => document.querySelector(`[data-lern-teile] [data-lern-teil="${g}"]`).click(), an); await sleep(250); }
+await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300); await stufe("faellig", "faellig");
 ok(await page.evaluate(() => document.querySelector("[data-nur-faellige]")?.dataset.nurFaellige) === "1", "geladen: nur die fällige Vokabel (1)");
 
 // Abfrage: „two“ (fällig) gewusst → Stufe 2 (Score 4)

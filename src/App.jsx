@@ -2678,10 +2678,7 @@ export default function VokabelApp() {
     return [
       ...(ohneNeu ? [] : [{ label: "＋ Neues Quiz aus Listen", fn: () => { neuImOrdnerRef.current = ordnerId; if (platz) neuPlatzRef.current = { ordner: ordnerId, platz }; setNeueSessionSchritt("art"); setModal("neue-session"); } }]),
       ...(ordnerPfad(daten.ordner || [], ordnerId).length < ORDNER_TIEFE_MAX ? [{ label: "📁 Neuer Ordner", fn: () => setInGruppe(platz ? { ids: [], name: "", platz } : { ids: [], name: "", eltern: ordnerId }) }] : []),
-      ...gruppe(GRUPPE.ansicht, [   // 261: Spalten, Anordnen, Lückenlos unter „Ansicht“
-        anordnenEintrag("slot", ordnerId),   // 208/359/392: mit den Spalten
-        gelernt,   // 290: unter „Ansicht“
-      ]),
+      gelernt,   // 290; 406: „Listenansicht“ jetzt lang auf den Quiz/Listen/Heute-Knopf
     ];
   }
   function listenEbenenMenue(ordnerId, { voll = true, platz = null } = {}) {
@@ -2689,9 +2686,6 @@ export default function VokabelApp() {
     return [
       { label: "＋ Neue Liste", fn: () => { setListenOrdnerOffen(ordnerId); resetImport(); if (platz) neuListePlatzRef.current = { ordner: ordnerId, platz }; setTab("listen"); setAnsicht("import"); } },
       ...(ordnerPfad(listenOrdner, ordnerId).length < ORDNER_TIEFE_MAX ? [{ label: "📁 Neuer Ordner", fn: () => setInGruppe(platz ? { art: "liste", ids: [], name: "", platz } : { art: "liste", ids: [], name: "", eltern: ordnerId }) }] : []),
-      ...gruppe(GRUPPE.ansicht, [   // 261
-        anordnenEintrag("liste", ordnerId),   // 359/392: mit den Spalten
-      ]),
     ];
   }
   function listenNavi(...args) { return listenNaviTeil({ auswahlHeute, tt, slotEbenenMenue, listenEbenenMenue, headerH, listenKopfH, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, minSpalten, pfadTeile, quizListenUmschalter, resetImport, setAnordnen, setAnsicht, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setSpaltenWahl, setTab, slotH, slotInfoH }, ...args); }
@@ -2755,7 +2749,7 @@ export default function VokabelApp() {
   function pfadTeile(...args) { return pfadTeileTeil({ listenWahl, multiAuswahl, setListenWahl, setMultiAuswahl, slotDragId, slotDragZiel, tt }, ...args); }
   // 217/222: EIN Umschalt-Knopf in der Pfad-Zeile – zeigt, was im Raster steht („Listen“ bzw. „Quiz“), antippen wechselt;
   // so hoch wie der Pfad (zweizeiliger Pfad → zweizeilig hoher Knopf)
-  function quizListenUmschalter(...args) { return quizListenUmschalterTeil({ minSpalten, setzeMinSpalten, slotOrdner, listenOrdnerOffen, auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt }, ...args); }
+  function quizListenUmschalter(...args) { return quizListenUmschalterTeil({ anordnenEintrag, minSpalten, setzeMinSpalten, slotOrdner, listenOrdnerOffen, auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt }, ...args); }
   // 217: Pfad über den Listen in der Quiz-Auswahl
   // 217: Listen als Quiz-Kacheln – antippen fragt die Liste ab, kurz halten wählt nur (Blätter-Modus), Ordner antippen öffnet
   function uebernimmListe(...args) { return uebernimmListeTeil({ setQuizBereichTyp, setQuizCheckboxAuswahl, ladeSlot, leuchte, setBlaettern, setSlotVorschau, setSlotVorschauListe }, ...args); }

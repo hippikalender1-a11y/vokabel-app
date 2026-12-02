@@ -4555,3 +4555,15 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   App.jsx quizLernTeileAufgeklappt, quizFokus "filter" (FOKUS_STUFE 2, Zeile 1 ausgeblendet), offenerKnopf "grund";
   schliesseQuizBereiche(…, "lernteile"); QuizTab data-lern-teile / data-lern-teil. zeigeLernFilter (Panel) wird nicht mehr benutzt.
   Tests: punkte400 (angepasst), punkte274, punkte288.
+- 405 UMGESETZT: einheitliche Knopf-Sprache für Filter – aus = heller Grund (haupt-flaeche), dunkle Schrift; an = gefüllt in der Farbe
+  der Gruppe (Neu/Gelernt: haupt, Guter Weg: gelb, Negativ: falsch), helle Schrift (stil.js .filter-teil, .klein; data-farbe).
+  Gilt für die Teile von „Zu lernen“ und die Filter der Stufe „Heute“ (vorher farbige Umrandung, aus gestrichelt/durchgestrichen).
+  „Zu lernen“ klappt die Teile per einfachem Antippen auf (wie die übrigen Knöpfe, kein Lang-Druck mehr); an/aus über die Teile:
+  alle aus = „Zu lernen“ aus (Teile-Wahl zurück auf alle, die Zahl zeigt alle zu lernenden), ein Teil antippen = wieder an mit nur diesem.
+  Tests: punkte400, punkte274, punkte288 angepasst.
+- 406 UMGESETZT: Die kompletten Einstellungen der Listenansicht (Fenster: Nur diese Ebene | Alle Ebenen · Spalten 1–5 · Automatisch
+  (Name/Datum/Lernstand) | Frei · Abbrechen | OK) liegen jetzt auf dem Lang-Druck des Knopfs Quiz / Listen / Heute – für die angezeigte
+  Ebene (Quiz: offener Quiz-Ordner, Listen: offener Listen-Ordner, Heute: oberste Listen-Ebene). Ersetzt das Spalten-Menü aus 393.
+  Der Eintrag „⇅ Listenansicht …“ im Kontextmenü der Ebenen (Quiz und Listen) entfällt. kacheln.jsx quizListenUmschalter (tt lang →
+  anordnenEintrag(art, ordner).fn()); App.jsx slotEbenenMenue/listenEbenenMenue ohne anordnenEintrag. Info-Seite angepasst.
+  Tests: punkte202, 244, 255, 260, 357, 392 (Helfer ansicht/ansichtStand). Nebenbei stufen.mjs an 405 angepasst (Zu lernen aus = alle Teile aus).

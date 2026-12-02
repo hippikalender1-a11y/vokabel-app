@@ -22,6 +22,13 @@ const kontext = async sel => {
 };
 const menue = () => page.evaluate(() => [...__aktionen()].map(b => b.dataset.infoAktion));
 const aktion = async re => { await page.evaluate(r => [...__aktionen()].find(b => new RegExp(r).test(b.dataset.infoAktion))?.click(), re); await sleep(400); };
+
+// 406: Listenansicht – lang drücken auf den Knopf Quiz / Listen / Heute (der Eintrag im Kontextmenü entfällt)
+const ansicht = async () => { await page.evaluate(() => { const el = document.querySelector("[data-auswahl-umschalter]"); el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect();
+  el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }); await sleep(400); };
+const ansichtStand = () => page.evaluate(() => { const w = document.querySelector("[data-listenansicht]"); return w ? `${w.querySelector("[data-anordnung-modus]")?.dataset.anordnungModus}|${w.querySelector("[data-anordnen-aktiv]")?.dataset.anordnen || "-"}|${w.querySelector("[data-spalten-aktiv]")?.dataset.spaltenWahl}` : null; });
+const ansichtZu = async () => { await page.evaluate(() => [...document.querySelectorAll("[data-listenansicht] .btn")].find(b => b.textContent === "Abbrechen")?.click()); await sleep(250); };
+const panelZu = async () => { await page.evaluate(() => document.querySelector("[data-info-schliessen]")?.click()); await sleep(300); };
 const einst = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen") || "{}"));
 // Listen-Raster: Name → angezeigter Platz
 const raster = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".listen-raster [data-liste-id]")]
@@ -94,8 +101,9 @@ ok(r === "0|0,0|1,1|0,1|1", `Ordner an der Stelle, keine Lücke (${r})`);
 // ── Fenster „Listenansicht“: Spalten + Anordnung, erst OK übernimmt ──
 await kontext("[data-alle-listen]");
 const m = await menue();
-ok(m.includes("⇅ Listenansicht (Frei · 2 Sp.)…") && !m.some(x => /Spalten \(|Anordnen/.test(x)), `Menü: ein Punkt „Listenansicht“ statt Spalten + Anordnen (${m.join(" | ")})`);
-await aktion("Listenansicht");
+ok(!m.some(x => /Listenansicht|Spalten \(|Anordnen/.test(x)), `406: Menü ohne „Listenansicht“, Spalten, Anordnen (${m.join(" | ")})`);
+await panelZu();
+await ansicht();
 let d = await page.evaluate(() => ({ titel: document.querySelector("[data-listenansicht] .modal-titel")?.textContent, sp: document.querySelector("[data-spalten-aktiv]")?.dataset.spaltenWahl,
   modus: document.querySelector("[data-anordnung-modus]")?.dataset.anordnungModus, modi: [...document.querySelectorAll("[data-modus-wahl]")].map(b => b.textContent).join(","), sort: !!document.querySelector("[data-anordnen]") }));
 if (process.env.BILD) await page.screenshot({ path: `${process.env.BILD}/b392a.png` });
@@ -109,7 +117,7 @@ if (process.env.BILD) await page.screenshot({ path: `${process.env.BILD}/b392b.p
 ok(d.offen && d.sp === "3" && d.sort === "name" && d.anz === "2" && (await einst()).ebenenAnordnung?.liste === "luecken", `vorgemerkt: 3 Spalten, nach Name – Fenster bleibt offen, noch nichts geändert (${JSON.stringify(d)})`);
 await page.evaluate(() => [...document.querySelectorAll("[data-listenansicht] .btn")].find(b => b.textContent === "Abbrechen").click()); await sleep(300);
 ok(!(await page.$("[data-listenansicht]")) && (await einst()).ebenenAnordnung?.liste === "luecken" && !(await einst()).ebenenSpalten?.liste, "Abbrechen: nichts übernommen");
-await kontext("[data-alle-listen]"); await aktion("Listenansicht");
+await ansicht();
 await page.evaluate(() => document.querySelector('[data-spalten-wahl="3"]').click()); await sleep(150);
 await page.evaluate(() => document.querySelector('[data-modus-wahl="auto"]').click()); await sleep(150);
 await page.evaluate(() => document.querySelector('[data-anordnen="datum"]').click()); await sleep(150);
@@ -126,8 +134,9 @@ await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umsc
 const qraster = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".slot-raster [data-slot-id]")].map(b => [b.dataset.slotId, b.dataset.rasterZelle])));
 let q = await qraster();
 ok(q.s1 === "0|0" && q.s2 === "1|0" && q.s3 === "0|1", `Quiz: nach Name, 2 Spalten (${JSON.stringify(q)})`);
-await kontext(".slot-raster [data-freier-platz]");
-ok((await menue()).some(x => x === "⇅ Listenansicht (Name · 2 Sp.)…") || (await menue()).includes("🖼 Ansicht ›"), `Quiz-Menü mit „Listenansicht“ (${(await menue()).join(" | ")})`);
+await ansicht();
+ok(await ansichtStand() === "auto|name|2", `406: Quizansicht per Lang-Druck auf den Knopf (${await ansichtStand()})`);
+await ansichtZu();
 await page.keyboard.press("Escape"); await page.mouse.click(5, 830); await sleep(300);
 v = await zieh('[data-slot-id="s3"]', '[data-slot-id="s1"]');
 q = await qraster();
@@ -135,22 +144,22 @@ const sl = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_sl
 ok(sl === "s3,s1,s2" && q.s3 === "0|0" && q.s1 === "1|0" && q.s2 === "0|1" && (await einst()).ebenenAnordnung?.slot === "luecken",
   `Quiz: Teil 3 vor Teil 1 eingesetzt, „Frei“ (${sl} · ${JSON.stringify(q)} · Vorschau ${v})`);
 
-// ── 393: lang drücken auf den Knopf Quiz / Listen / Heute – Spalten mit einem Tipp ──
-const knopfMenue = async () => { await page.mouse.click(5, 830); await sleep(200); await kontext("[data-auswahl-umschalter]"); return menue(); };
-let km = await knopfMenue();
-ok(km.join("|") === "▥ 1 Spalte|▥ 2 Spalten ✓|▥ 3 Spalten|▥ 4 Spalten|▥ 5 Spalten", `393: Quiz – Spalten 1–5, aktuelle markiert (${km.join(" | ")})`);
-await aktion("^▥ 3 Spalten$");
-ok(await page.evaluate(() => document.querySelector(".slot-raster")?.dataset.rasterSpaltenAnz) === "3" && (await einst()).ebenenSpalten?.slot === 3, "393: Quiz sofort in 3 Spalten");
+// ── 393/406: lang drücken auf den Knopf Quiz / Listen / Heute – Fenster „Listenansicht“ der angezeigten Ebene ──
+const spaltenOk = async n => { await page.evaluate(n => document.querySelector(`[data-spalten-wahl="${n}"]`).click(), n); await sleep(150); await page.click("[data-listenansicht-ok]"); await sleep(400); };
+await ansicht();
+ok(await ansichtStand() === "luecken|-|2", `406: Quiz – Fenster mit dem Stand der Quiz-Ebene (${await ansichtStand()})`);
+await spaltenOk(3);
+ok(await page.evaluate(() => document.querySelector(".slot-raster")?.dataset.rasterSpaltenAnz) === "3" && (await einst()).ebenenSpalten?.slot === 3, "393/406: Quiz in 3 Spalten");
 await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]").click()); await sleep(400);   // → Listen
-km = await knopfMenue();
-ok(km.includes("▥ 3 Spalten ✓") && await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]").dataset.auswahlUmschalter) === "listen", `393: Listen – jetzt 3 Spalten (${km.join(" | ")})`);
-await aktion("^▥ 1 Spalte$");
-ok(await page.evaluate(() => document.querySelector(".listen-raster")?.dataset.rasterSpaltenAnz) === "1" && (await einst()).ebenenSpalten?.liste === 1, "393: Listen sofort in 1 Spalte");
+await ansicht();
+ok((await ansichtStand())?.endsWith("|3") && await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]").dataset.auswahlUmschalter) === "listen", `406: Listen – Fenster mit 3 Spalten (${await ansichtStand()})`);
+await spaltenOk(1);
+ok(await page.evaluate(() => document.querySelector(".listen-raster")?.dataset.rasterSpaltenAnz) === "1" && (await einst()).ebenenSpalten?.liste === 1, "393/406: Listen in 1 Spalte");
 await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]").click()); await sleep(400);   // → Heute
-km = await knopfMenue();
-ok(km.includes("▥ 1 Spalte ✓"), `393: Heute – Spalten wie die Listen (${km.join(" | ")})`);
-await aktion("^▥ 2 Spalten$");
-ok(await page.evaluate(() => document.querySelector(".listen-raster")?.dataset.rasterSpaltenAnz) === "2" && (await einst()).ebenenSpalten?.liste === 2, "393: Heute sofort in 2 Spalten");
+await ansicht();
+ok((await ansichtStand())?.endsWith("|1"), `406: Heute – Fenster wie die Listen (${await ansichtStand()})`);
+await spaltenOk(2);
+ok(await page.evaluate(() => document.querySelector(".listen-raster")?.dataset.rasterSpaltenAnz) === "2" && (await einst()).ebenenSpalten?.liste === 2, "393/406: Heute in 2 Spalten");
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

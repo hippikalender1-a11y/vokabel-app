@@ -25,6 +25,13 @@ const mitte = sel => page.evaluate(sel => { const el = document.querySelector(se
 const halte = async (sel, ms = 450) => { const p = await mitte(sel); await sleep(150); await finger("touchStart", p.x, p.y); await sleep(ms); await finger("touchEnd"); await sleep(450); };
 const ecke = sel => page.evaluate(sel => { const el = document.querySelector(sel); return el ? getComputedStyle(el).borderTopLeftRadius : null; }, sel);
 const menue = () => page.evaluate(() => [...document.querySelectorAll("[data-info-aktion]")].map(b => b.dataset.infoAktion));
+
+// 406: Listenansicht – lang drücken auf den Knopf Quiz / Listen / Heute (der Eintrag im Kontextmenü entfällt)
+const ansicht = async () => { await page.evaluate(() => { const el = document.querySelector("[data-auswahl-umschalter]"); el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect();
+  el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }); await sleep(400); };
+const ansichtStand = () => page.evaluate(() => { const w = document.querySelector("[data-listenansicht]"); return w ? `${w.querySelector("[data-anordnung-modus]")?.dataset.anordnungModus}|${w.querySelector("[data-anordnen-aktiv]")?.dataset.anordnen || "-"}|${w.querySelector("[data-spalten-aktiv]")?.dataset.spaltenWahl}` : null; });
+const ansichtZu = async () => { await page.evaluate(() => [...document.querySelectorAll("[data-listenansicht] .btn")].find(b => b.textContent === "Abbrechen")?.click()); await sleep(250); };
+const panelZu = async () => { await page.evaluate(() => document.querySelector("[data-info-schliessen]")?.click()); await sleep(300); };
 const slots = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots") || "{}"));
 const setze = async (sel, wert) => page.evaluate((sel, wert) => { const el = document.querySelector(sel);
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(el, wert); el.dispatchEvent(new Event("input", { bubbles: true })); }, sel, wert);
@@ -60,8 +67,9 @@ await page.evaluate(() => { const el = document.querySelector("[data-freier-plat
   el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 10, clientY: r.y + 10 })); }); await sleep(350);
 let m = await menue();
 // 392: Spalten und Anordnung in einem Punkt „⇅ Listenansicht“ (direkt im Menü, eine eigene Gruppe lohnt nicht)
-ok(m.includes("⇅ Listenansicht (Mit Lücken · 1 Sp.)…") && !m.includes("🖼 Ansicht ›") && !m.some(x => x.startsWith("▥ Spalten")) && !m.includes("▤ Automatische Anordnung"), `261/392: Hauptebene mit „⇅ Listenansicht“ (${m.join(" | ")})`);
-await page.evaluate(() => document.querySelector('[data-info-aktion="⇅ Listenansicht (Mit Lücken · 1 Sp.)…"]')?.click()); await sleep(300);
+ok(!m.some(x => /Listenansicht/.test(x)) && !m.includes("🖼 Ansicht ›") && !m.some(x => x.startsWith("▥ Spalten")) && !m.includes("▤ Automatische Anordnung"), `261/406: Menü der Ebene ohne „Listenansicht“ (jetzt lang auf den Knopf) (${m.join(" | ")})`);
+await panelZu();
+await ansicht();
 await page.evaluate(() => document.querySelector('[data-modus-wahl="auto"]')?.click()); await sleep(150);
 await page.evaluate(() => document.querySelector('[data-anordnen="name"]')?.click()); await sleep(150);
 await page.evaluate(() => document.querySelector("[data-listenansicht-ok]")?.click()); await sleep(300);

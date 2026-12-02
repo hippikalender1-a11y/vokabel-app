@@ -452,6 +452,14 @@ export const CSS_BASIS = `
   .karten-knopf{min-width:40px;height:40px;border-radius:20px;border:1.5px solid var(--rahmen);background:var(--karte);color:var(--text2);display:flex;align-items:center;justify-content:center;padding:0 10px;font-size:0.95rem;font-weight:700;cursor:pointer;font-family:inherit;line-height:1;}
   .karten-knopf.laut.an{color:var(--haupt);border-color:var(--haupt-zart);}
   .karten-knopf.gedimmt{opacity:.5;}
+  /* 405: Filter-Teile (Zu lernen: Neu · Auf einem guten Weg · Negativ; Heute: Negativ · Guter Weg · Gelernt) – wie die übrigen Knöpfe:
+     aus = heller Grund, dunkle Schrift; an = gefüllt in der Farbe der Gruppe, helle Schrift */
+  .filter-teil{min-width:0;white-space:normal;line-height:1.2;font-family:inherit;font-size:0.85rem;font-weight:700;padding:8px 6px;border-radius:10px;cursor:pointer;
+    background:var(--haupt-flaeche);color:var(--haupt);border:1.5px solid var(--haupt);}
+  .filter-teil.klein{font-size:0.78rem;padding:4px 10px;border-radius:14px;white-space:nowrap;}
+  .filter-teil.an{background:var(--haupt);color:var(--auf-haupt);}
+  .filter-teil.an[data-farbe="arbeit"]{background:var(--gelb);color:var(--auf-gelb);border-color:var(--gelb);}
+  .filter-teil.an[data-farbe="negativ"]{background:var(--falsch);color:var(--auf-falsch);border-color:var(--falsch);}
   .karten-knopf.markier{min-width:36px;height:36px;padding:0 6px;font-size:1rem;}
   .karten-knopf.markier:not(.an){filter:grayscale(1);opacity:.35;}
   .karten-knopf.markier.an{border-color:var(--falsch);background:var(--flaeche-hell);}

@@ -329,13 +329,12 @@ export function QuizTab(app) {
                       const teile = lf.length < LERN_GRUPPEN.length ? ` (nur ${lf.map(g => LERN_GRUPPEN_NAMEN[g]).join(", ")})` : "";
                       const keineF = eigeneFAnz === 0, langSt = langStufe === "faellig" && keineF ? "aus" : langStufe;   // 374
                       const kn = [
-                        // 400: an/aus (keine Stufe „Schon geübt“ mehr); 404: lang drücken klappt die Teile darunter auf (wie Lern-Modus)
+                        // 400/404/405: antippen klappt die Teile darunter auf (wie Lern-Modus); alle Teile aus = „Zu lernen“ aus
                         { k: "grund", label: "Zu lernen", stufe: quizGrund !== false ? "alle" : "aus", teilweise: !!teile, offen: quizLernTeileAufgeklappt,
                           n: zuLernen, an: quizGrund !== false && zuLernen > 0, frei: auswahlAlle > 0,   // 378: bei 0 inaktiv dargestellt
-                          weiter: () => setQuizGrund(g => g === false),
-                          lang: () => { if (quizLernTeileAufgeklappt) return; schliesseQuizBereiche("lernteile"); setQuizLernTeileAufgeklappt(true); },
+                          weiter: () => { schliesseQuizBereiche("lernteile"); setQuizLernTeileAufgeklappt(true); },
                           text: `Zu lernen: noch nicht gelernte Vokabeln${teile}`,
-                          naechste: quizGrund !== false ? "aus" : "ein", langText: "; lang drücken: Neu, Auf einem guten Weg, Negativ wählen" },
+                          naechste: "Neu, Auf einem guten Weg, Negativ wählen" },
                         { k: "faellig", label: langSt === "gelernt" ? "Gelernte" : "Fällige", stufe: langSt, zeichen: langSt === "gelernt" ? "✓" : <SymWdh/>, plus: true,   // 333: aus = die fälligen
                           n: langSt === "gelernt" ? gruppenAnz.gelernt + eigeneFAnz : eigeneFAnz, an: langSt !== "aus", frei: schwelle > 0 && (keineF ? gruppenAnz.gelernt > 0 : gruppenAnz.gelernt + eigeneFAnz > 0),
                           // 374: ohne fällige wie „Heute“ – 0, aus; die Stufe „Fällige“ wird übersprungen (aus → Gelernte, falls es welche gibt)
@@ -364,12 +363,11 @@ export function QuizTab(app) {
                   </div>
                 )}
 
-                {/* 404: Teile von „Zu lernen“ – aufgeklappt unter der Filter-Zeile (alles darunter ausgeblendet), in einer Zeile:
-                    Neu · Auf einem guten Weg · Negativ; antippen ein/aus, einer bleibt an; „Zu lernen“ (Bestätigen) klappt zu */}
+                {/* 404/405: Teile von „Zu lernen“ – aufgeklappt unter der Filter-Zeile (alles darunter ausgeblendet), in einer Zeile:
+                    Neu · Auf einem guten Weg · Negativ; antippen ein/aus (alle aus = „Zu lernen“ aus); „Zu lernen“ (Bestätigen) klappt zu */}
                 {kombiListe && quizLernTeileAufgeklappt && (() => {
                   const lfEff = quizGrund === "abgefragt" ? quizLernFilter.filter(g => g !== "nie") : quizLernFilter;
                   const n = { nie: gruppenAnz.nie, arbeit: gruppenAnz.abgefragt, negativ: gruppenAnz.negativ };
-                  const farbe = { nie: "var(--info)", arbeit: "var(--gelb-dunkel)", negativ: "var(--falsch)" };   // wie die Filter in „Heute“
                   const info = { nie: "Neu: noch nie abgefragt", arbeit: "Auf einem guten Weg: Score 0 bis 2", negativ: "Negativ: Score unter 0" };
                   return (
                     <div className="karte" data-lern-teile data-wahl-bereich style={{marginTop:16, marginBottom:16}}>
@@ -378,11 +376,9 @@ export function QuizTab(app) {
                             const an = quizGrund !== false && lfEff.includes(g);
                             const neu = quizGrund === false ? [g] : an ? lfEff.filter(x => x !== g) : LERN_GRUPPEN.filter(x => x === g || lfEff.includes(x));
                             return (
-                              <button key={g} data-lern-teil={g} data-an={an ? "an" : "aus"} style={{flex:1, minWidth:0, whiteSpace:"normal", lineHeight:1.2, fontFamily:"inherit", fontSize:"0.85rem", fontWeight:600,
-                                  padding:"8px 6px", borderRadius:12, cursor:"pointer", color: an ? farbe[g] : "var(--text3)", background: an ? "var(--flaeche-hell)" : "transparent",
-                                  border: `1.5px ${an ? "solid" : "dashed"} ${an ? farbe[g] : "var(--rahmen)"}`, textDecoration: an ? "none" : "line-through"}}
-                                onClick={() => { if (!neu.length) return; setQuizLernFilter(neu); if (quizGrund !== true) setQuizGrund(true); setStartLeerHinweis(false); }}
-                                {...tt(`${info[g]} – ${n[g]} Vokabel${n[g] !== 1 ? "n" : ""}; antippen: ${an ? (lfEff.length > 1 ? "ausschalten" : "bleibt an (einer bleibt immer an)") : "dazunehmen"}`)}>
+                              <button key={g} data-lern-teil={g} data-an={an ? "an" : "aus"} data-farbe={g} className={`filter-teil${an ? " an" : ""}`} style={{flex:1}}
+                                onClick={() => { if (!neu.length) { setQuizGrund(false); setQuizLernFilter(LERN_GRUPPEN); } else {   /* aus: die Zahl zeigt wieder alle zu lernenden */ setQuizLernFilter(neu); if (quizGrund !== true) setQuizGrund(true); } setStartLeerHinweis(false); }}
+                                {...tt(`${info[g]} – ${n[g]} Vokabel${n[g] !== 1 ? "n" : ""}; antippen: ${an ? (lfEff.length > 1 ? "ausschalten" : "ausschalten (dann ist „Zu lernen“ aus)") : "dazunehmen"}`)}>
                                 {LERN_GRUPPEN_NAMEN[g]} <span data-lern-teil-zahl style={{fontWeight:500}}>{n[g]}</span>
                               </button>);
                           })}

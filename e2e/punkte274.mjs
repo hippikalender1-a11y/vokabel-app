@@ -66,8 +66,7 @@ const q = () => page.evaluate(() => ({ s: [...document.querySelectorAll("[data-s
 ok(!!(await page.$("[data-schalter-zeile]")) && !(await page.$("[data-schalter-klapp]")), "351: Filter-Zeile offen, ohne Auf-/Zuklappen");
 ok((await q()).s === "grund:10:alle|faellig:+ 🔁 5:faellig|heute:0:aus:x", `Filter: Auswahl 10 (8 neue + 2 negative) · Fällige 5 · Heute gesperrt (${(await q()).s})`);
 // 400: „Zu lernen“ lang drücken → Teile; „Neu“ aus → nur die schon abgefragten (statt der alten Stufe „Schon geübt“)
-await page.evaluate(() => { const b = document.querySelector('[data-schalter-zeile] [data-schalter="grund"]'); const r = b.getBoundingClientRect();
-  b.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }); await sleep(400);
+await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(400);   // 405: antippen klappt die Teile auf
 await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil="nie"]').click()); await sleep(300);
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
 let z = await q();
@@ -78,11 +77,16 @@ ok(await page.evaluate(() => { const b = document.querySelector('[data-schalter-
 console.log("     ", JSON.stringify(z));
 ok(z.s === "grund:2:alle|faellig:+ 🔁 5:faellig|heute:0:aus:x", `400: „Zu lernen“ ohne Neu: 2 (${z.s})`);
 ok(z.titel === "0/2 Vokabeln + 🔁 0/5", `Titel: die 2 Negativen + 🔁 5 (${z.titel})`);
-// Auswahl weiter → aus: nur Fällige übrig → „Nur Fällige“
+// 405: alle Teile aus → „Zu lernen“ aus: nur Fällige übrig → „Nur Fällige“
+await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(400);   // 405: antippen klappt die Teile auf
+await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil="negativ"]').click()); await sleep(300);
+await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil="arbeit"]').click()); await sleep(300);
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
 z = await q();
-ok(/^grund:2:aus/.test(z.s) && z.nurF === "5", `310: Auswahl aus – Start „Nur Fällige“ (${JSON.stringify(z)})`);
-// 400: an/aus – wieder an (ohne Neu); starten → die 2 Negativen + 5 Fällige
+ok(/^grund:10:aus/.test(z.s) && z.nurF === "5", `310: Auswahl aus – Start „Nur Fällige“ (${JSON.stringify(z)})`);
+// 405: ein Teil an → wieder an (nur Negativ); starten → die 2 Negativen + 5 Fällige
+await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(400);   // 405: antippen klappt die Teile auf
+await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil="negativ"]').click()); await sleep(300);
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
 ok(/^grund:2:alle/.test((await q()).s), "400: wieder an, weiter ohne Neu");
 await page.evaluate(() => document.querySelector("[data-start-knopf]").click()); await sleep(800);

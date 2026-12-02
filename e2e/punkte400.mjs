@@ -35,7 +35,7 @@ const grund = () => page.evaluate(() => { const b = document.querySelector('[dat
   return b && { n: __txt(b).trim(), stufe: b.dataset.filterStufe, label: __txt(b.parentElement.querySelector(".quiz-zeile-label")), teilweise: b.hasAttribute("data-lern-teilweise"),
     titel: __txt(document.querySelector("[data-start-titel]")) }; });
 const lang = async () => { await page.evaluate(() => { const b = document.querySelector('[data-schalter-zeile] [data-schalter="grund"]'); const r = b.getBoundingClientRect();
-  b.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }); await sleep(400); };
+  b.click(); }); await sleep(400); };   // 405: antippen (nicht mehr lang drücken)
 const teile = () => page.evaluate(() => [...document.querySelectorAll("[data-lern-teile] [data-lern-teil]")].map(b => `${b.dataset.lernTeil}:${b.textContent.trim()}:${b.dataset.an}`));
 const tippTeil = async g => { await page.evaluate(g => document.querySelector(`[data-lern-teile] [data-lern-teil="${g}"]`).click(), g); await sleep(300); };
 const sicht = () => page.evaluate(() => { const t = [...document.querySelectorAll("[data-lern-teile] [data-lern-teil]")].map(b => Math.round(b.getBoundingClientRect().top));
@@ -46,29 +46,28 @@ let g = await grund();
 ok(g && g.n === "9" && g.label === "Zu lernen" && g.stufe === "alle" && !g.teilweise, `„Zu lernen“ 9 (4 neue + 2 negative + 3 auf dem Weg) (${JSON.stringify(g)})`);
 await lang();
 let t = await teile();
-ok(t.join("|") === "nie:Neu 4:an|arbeit:Auf einem guten Weg 3:an|negativ:Negativ 2:an", `Lang-Druck: die drei Teile klappen darunter auf (${t.join("|")})`);
+ok(t.join("|") === "nie:Neu 4:an|arbeit:Auf einem guten Weg 3:an|negativ:Negativ 2:an", `Antippen: die drei Teile klappen darunter auf (${t.join("|")})`);
 let v = await sicht();
 ok(v.eineZeile && !v.zeile1 && !v.start && !v.panel && v.knopf === "Bestätigen", `in einer Zeile, der Rest ausgeblendet, kein Panel, Knopf „Bestätigen“ (${JSON.stringify(v)})`);
 await tippTeil("nie");
 t = await teile();
 ok(t.join("|") === "nie:Neu 4:aus|arbeit:Auf einem guten Weg 3:an|negativ:Negativ 2:an", `Neu aus – bleibt aufgeklappt (${t.join("|")})`);
 await tippTeil("arbeit");
-await tippTeil("negativ");
-t = await teile();
-ok(t.includes("negativ:Negativ 2:an"), `der letzte Teil bleibt an (${t.join("|")})`);
+const farben = await page.evaluate(() => [...document.querySelectorAll("[data-lern-teile] [data-lern-teil]")].map(b => { const c = getComputedStyle(b); return `${b.dataset.an}:${c.backgroundColor}:${c.color}`; }));
+ok(farben[2].split(":")[1] !== farben[0].split(":")[1] && farben[2].split(":")[2] !== farben[0].split(":")[2], `an gefüllt mit heller Schrift, aus hell mit dunkler (${farben.join(" | ")})`);
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
 v = await sicht();
 ok(v.zeile1 && v.start && !(await teile()).length, `Bestätigen klappt zu, der Rest ist wieder da (${JSON.stringify(v)})`);
+// 405: alle Teile aus = „Zu lernen“ aus; ein Teil an = wieder an (nur dieser)
+await lang(); await tippTeil("negativ");
+ok((await grund()).stufe === "aus", `letzter Teil aus → „Zu lernen“ aus (${JSON.stringify(await grund())})`);
+await tippTeil("negativ");
+t = await teile();
+ok(t.join("|") === "nie:Neu 4:aus|arbeit:Auf einem guten Weg 3:aus|negativ:Negativ 2:an" && (await grund()).stufe === "alle", `ein Teil an → wieder an (${t.join("|")})`);
+await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
 g = await grund();
 ok(g.n === "2" && g.teilweise && /^0\/2 Vokabeln/.test(g.titel), `nur Negativ: Zahl und Quiz 2 (${JSON.stringify(g)})`);
 ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_lern_filter")).join()) === "negativ", "Filter gespeichert");
-// antippen: nur an/aus
-await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
-g = await grund();
-ok(g.stufe === "aus", `antippen: aus (${JSON.stringify(g)})`);
-await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
-g = await grund();
-ok(g.stufe === "alle" && g.n === "2", `antippen: wieder an, Teile bleiben (${JSON.stringify(g)})`);
 // starten: nur die Negativen
 await page.evaluate(() => document.querySelector("[data-start-knopf]").click()); await sleep(800);
 const gefragt = [];

@@ -20,6 +20,13 @@ const kontext = async sel => {
 const menue = () => page.evaluate(() => [...__aktionen()].map(b => b.dataset.infoAktion));
 const aktion = async label => { await page.evaluate(l => [...__aktionen()].find(b => b.dataset.infoAktion === l)?.click(), label); await sleep(400); };
 
+// 406: Listenansicht – lang drücken auf den Knopf Quiz / Listen / Heute (der Eintrag im Kontextmenü entfällt)
+const ansicht = async () => { await page.evaluate(() => { const el = document.querySelector("[data-auswahl-umschalter]"); el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect();
+  el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }); await sleep(400); };
+const ansichtStand = () => page.evaluate(() => { const w = document.querySelector("[data-listenansicht]"); return w ? `${w.querySelector("[data-anordnung-modus]")?.dataset.anordnungModus}|${w.querySelector("[data-anordnen-aktiv]")?.dataset.anordnen || "-"}|${w.querySelector("[data-spalten-aktiv]")?.dataset.spaltenWahl}` : null; });
+const ansichtZu = async () => { await page.evaluate(() => [...document.querySelectorAll("[data-listenansicht] .btn")].find(b => b.textContent === "Abbrechen")?.click()); await sleep(250); };
+const panelZu = async () => { await page.evaluate(() => document.querySelector("[data-info-schliessen]")?.click()); await sleep(300); };
+
 await page.goto(URL);
 await page.evaluate(() => {
   localStorage.clear(); localStorage.setItem("vokabel_test_alte_ansicht", "1");
@@ -46,10 +53,10 @@ await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]")
 const lage = () => page.evaluate(() => Object.fromEntries(["sA","sB","sC"].map(id => { const r = document.querySelector(`[data-slot-id="${id}"]`)?.getBoundingClientRect(); return [id, r ? [Math.round(r.top), Math.round(r.left)] : null]; })));
 const vorher = await lage();
 ok(vorher.sB[0] > vorher.sC[0] && vorher.sC[0] > vorher.sA[0], `eigene Anordnung mit Lücken (${JSON.stringify(vorher)})`);
-await kontext("[data-freier-platz]");
-let m = await menue();
-ok(m.includes("⇅ Listenansicht (Mit Lücken · 1 Sp.)…"), `256/359/392: Listenansicht im Menü der Ebene zeigt „Mit Lücken“ (${m.join(" | ")})`);
-await aktion("⇅ Listenansicht (Mit Lücken · 1 Sp.)…"); await page.evaluate(() => { document.querySelector('[data-modus-wahl="auto"]')?.click(); }); await sleep(150);
+await ansicht();
+let m = await ansichtStand();
+ok(m === "frei|-|1", `256/359/406: Listenansicht der Ebene zeigt „Mit Lücken“, 1 Spalte (${m})`);
+await page.evaluate(() => { document.querySelector('[data-modus-wahl="auto"]')?.click(); }); await sleep(150);
 await page.evaluate(() => { document.querySelector('[data-anordnen="name"]')?.click(); }); await sleep(150);
 await page.evaluate(() => document.querySelector("[data-listenansicht-ok]")?.click()); await sleep(300);   // 359: automatisch = nach Name
 await page.mouse.click(5, 300); await sleep(300);
@@ -66,8 +73,7 @@ nachher = await lage();
 ok(nachher.sA[0] === nachher.sC[0] && nachher.sC[1] > nachher.sA[1] && nachher.sB[0] > nachher.sA[0] && nachher.sB[1] === nachher.sA[1] && nachher.sB[0] < vorher.sB[0],
   `256/291/292: automatisch, 2 Spalten gewählt: A, B in Spalte 1, C in Spalte 2 (${JSON.stringify(nachher)})`);
 // 292: „Anordnen…“ wirkt auch in der automatischen Anordnung – mit der gewählten Spaltenzahl (2), spaltenweise
-await kontext("[data-freier-platz]");
-await aktion("⇅ Listenansicht (Name · 2 Sp.)…");
+await ansicht();
 await page.evaluate(() => document.querySelector('[data-anordnen="name"]')?.click()); await sleep(150);
 await page.evaluate(() => document.querySelector("[data-listenansicht-ok]")?.click()); await sleep(400);
 const plaetzeN = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots")).gespeichert.map(g => `${g.id}:${g.platz.z}|${g.platz.s}`).sort().join(","));
@@ -81,9 +87,10 @@ await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.tex
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(400);
 const plaetze = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots")).gespeichert.map(g => `${g.id}:${g.platz.z}|${g.platz.s}`).join(","));
 ok(plaetze === "sA:0|0,sB:3|0,sC:1|1", `256: gespeicherte Plätze unverändert (${plaetze})`);
-await kontext("[data-freier-platz]");
-m = await menue();
-ok(m.includes("⇅ Listenansicht (Name · 2 Sp.)…"), `256/359: Menü zeigt die automatische Anordnung „Name“ (${m.join(" | ")})`);
+await ansicht();
+m = await ansichtStand();
+ok(m === "auto|name|2", `256/359/406: Listenansicht zeigt die automatische Anordnung „Name“, 2 Spalten (${m})`);
+await ansichtZu();
 // 392: „Mit Lücken“ wird gerade nicht angeboten – direkt einstellen (bleibt im Code)
 await page.keyboard.press("Escape"); await page.mouse.click(5, 300); await sleep(200);
 await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("vokabel_einstellungen") || "{}"); e.ebenenAnordnung = { ...(e.ebenenAnordnung || {}), slot: "frei" }; e.ebenenSpalten = { ...(e.ebenenSpalten || {}), slot: 1 }; localStorage.setItem("vokabel_einstellungen", JSON.stringify(e)); });
