@@ -51,8 +51,7 @@ await page.reload(); await sleep(500); await page.evaluate(() => { const u = doc
 
 if (start === "detail") {
   await zuListen(page);
-  await clickText(".karte-zeile", "Vocabulaire"); await listeOeffnen(page);
-  await clickText("button", "Quiz starten", true);
+  await listeWaehlen(page, "Vocabulaire");   // 408: „Quiz starten“ in der Liste entfällt – antippen in der Auswahl lädt sie
 } else {
   await clickText(".tab", "Quiz"); await quizEinstellungen(page);
   await listeWaehlen(page, "Vocabulaire");

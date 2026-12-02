@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { listeOeffnen } from "./hilfen.mjs";
+import { listeOeffnen, listeWaehlen } from "./hilfen.mjs";
 import { zuListen, bereichZu } from "./hilfen.mjs";
 
 // Quiz-Durchlauf geschafft: große Überschrift („Geschafft!“ o. ä.) unter dem Balken, Knopf „Nochmal!“ startet das Quiz neu
@@ -47,8 +47,7 @@ await page.evaluate(() => {
 });
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await zuListen(page);
-await clickText(".karte-zeile", "Verbes"); await listeOeffnen(page);
-await clickText("button", "Quiz starten", true);
+await listeWaehlen(page, "Verbes");   // 408: „Quiz starten“ in der Liste entfällt – antippen in der Auswahl lädt sie
 await clickText("[data-start-knopf]", "");
 await sleep(300);
 ok(await titel() === "1 / 4", `Quiz mit 4 Vokabeln (${await titel()})`);

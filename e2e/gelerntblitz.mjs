@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { listeOeffnen } from "./hilfen.mjs";
+import { listeOeffnen, listeWaehlen } from "./hilfen.mjs";
 import { zuListen, bereichZu } from "./hilfen.mjs";
 
 // Vokabel erreicht mit „Gewusst“ die Gelernt-Schwelle → Karte leuchtet kurz hellgelb; andere nicht.
@@ -43,8 +43,7 @@ await page.evaluate(() => {
 });
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await zuListen(page);
-await clickText(".karte-zeile", "Verbes"); await listeOeffnen(page);
-await clickText("button", "Quiz starten", true);
+await listeWaehlen(page, "Verbes");   // 408: „Quiz starten“ in der Liste entfällt – antippen in der Auswahl lädt sie
 await page.evaluate(() => [...document.querySelectorAll(".toggle-opt")].find(b => b.textContent.trim() === "Listenplatz")?.click());
 await clickText("[data-start-knopf]", "");
 await sleep(300);
@@ -71,17 +70,15 @@ console.log("     Effekt:", JSON.stringify(effekt));
 ok(effekt?.breite <= 390, `353: Sterne lösen kein seitliches Scrollen aus (Breite ${effekt?.breite})`);
 ok(effekt?.sterne === 8 && effekt?.imKasten === 0 && effekt?.dauer === "0.4s" && effekt?.farbe === "#fff176", "Gelernt-Effekt: Sternenregen (8), 0,4 s, eigene Farbe (kräftiges Hellgelb)");
 
-// Mini-Kreis Ü bei 100 %: komplett grün
+// 412: Listen-Kachel bei 100 %: Balken voll in der Gelernt-Farbe mit ✓ (statt Mini-Kreis)
 await clickText("button", "Zur Übersicht").catch(() => {});
 await zuListen(page);
 await page.evaluate(() => { const l = JSON.parse(localStorage.getItem("vokabel_liste_l_fr")); l.vokabeln.forEach(v => v.fortschritt = { score: 4 }); localStorage.setItem("vokabel_liste_l_fr", JSON.stringify(l)); });
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await zuListen(page);
-const kreis = await page.evaluate(() => { const k = document.querySelector('[data-listen-kreise] [data-mini-kreis="uebersetzung"]'); return { pct: k?.dataset.pct, fill: k?.querySelector("circle")?.getAttribute("fill") }; });
-console.log("     Kreis Ü:", JSON.stringify(kreis));
-ok(kreis.pct === "100" && kreis.fill === "#52b788", "100 %: Kreis komplett grün gefüllt");
-const d = await page.evaluate(() => document.querySelector('[data-listen-kreise] [data-mini-kreis="diktat"] circle')?.getAttribute("fill"));
-ok(d === "#fff", "0 %: Kreis nicht gefüllt");
+const balken = await page.evaluate(() => { const f = document.querySelector('[data-liste-id="l_fr"] [data-listen-balken]'); return { pct: f?.dataset.listenBalken, voll: !!f?.querySelector(".kachel-balken.voll"), haken: !!f?.querySelector(".kachel-voll"), kreise: !!document.querySelector("[data-listen-kreise]") }; });
+console.log("     Balken:", JSON.stringify(balken));
+ok(balken.pct === "100" && balken.voll && balken.haken && !balken.kreise, "412: 100 % – Balken voll mit ✓, keine Mini-Kreise mehr");
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

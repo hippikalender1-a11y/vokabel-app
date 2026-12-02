@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { zuListen, kurzHalten, listeKachelOeffnen } from "./hilfen.mjs";
+import { zuListen, kurzHalten, listeKachelOeffnen, listeWaehlen } from "./hilfen.mjs";
 
 // 217: Liste als Quiz (Kopf zeigt die Liste, kein Speichern, Fortschritt/Einstellungen je Liste, kein Verlauf),
 // Quiz-Auswahl mit Umschalter „Quiz | Listen“, „Quiz erstellen“ aus der Liste (Bereich, Name, Ordner), Begriff „Quiz“
@@ -30,10 +30,10 @@ await page.evaluate(() => {
 });
 await page.reload(); await sleep(900); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 
-// ── Liste › „Quiz starten“: Kopf zeigt die Liste, ohne „nicht gespeichert“, ohne Listenauswahl ──
+// ── 408: „Quiz starten“ / „Quiz erstellen“ gibt es in der Liste nicht mehr – die Liste in der Auswahl antippen lädt sie ──
 await oeffneListe("l_a");
-ok(await page.$("[data-liste-quiz-starten]") && await page.$("[data-liste-quiz-erstellen]"), "Liste: „Quiz starten“ und „Quiz erstellen“");
-await page.evaluate(() => document.querySelector("[data-liste-quiz-starten]").click()); await sleep(700);
+ok(!(await page.$("[data-liste-quiz-starten]")) && !(await page.$("[data-liste-quiz-erstellen]")), "408: Liste ohne „Quiz starten“ und „Quiz erstellen“");
+await zuListen(page); await listeWaehlen(page, "Unit 1");
 let k = await kopf();
 ok(k.art === "liste" && /Unit 1/.test(k.text) && !k.ungespeichert && k.zustand !== "offen", `Kopf: Liste „Unit 1“, nicht „nicht gespeichert“ (${JSON.stringify(k)})`);
 ok(!(await page.$("[data-listen-kopf]")), "keine Listenauswahl bei einer Liste als Quiz");
@@ -68,8 +68,7 @@ k = await kopf();
 ok(k.zustand !== "offen" && k.art === "liste" && /Unit 2/.test(k.text), `grüner Kopf lädt „Unit 2“ als Liste (${JSON.stringify(k)})`);
 
 // ── 298: „Quiz erstellen“ (Liste) öffnet die Tafel der Liste: Bereich (lang auf „Vokabeln“), dann „💾 Als Quiz speichern“ ──
-await oeffneListe("l_a");
-await page.evaluate(() => document.querySelector("[data-liste-quiz-erstellen]").click()); await sleep(900);
+await zuListen(page); await kurzHalten(page, '[data-liste-id="l_a"]');   // 408: statt „Quiz erstellen“ in der Liste
 k = await kopf();
 ok(k.zustand === "offen" && /Unit 1 laden/.test(k.text), `298: Auswahl mit der Tafel von „Unit 1“ (${JSON.stringify(k)})`);
 await page.evaluate(() => document.querySelector("[data-slot-laden]").click()); await sleep(900);   // 351: erst laden, dann den Bereich über „n V“
@@ -92,8 +91,7 @@ ok(k.art === "quiz" && /^Unit 1/.test(k.text), `danach geladen (${k.text})`);
 
 // ── Abbrechen im Fenster: nichts angelegt ──
 const anzahlVorher = (await slots()).gespeichert.length;
-await oeffneListe("l_b");
-await page.evaluate(() => document.querySelector("[data-liste-quiz-erstellen]").click()); await sleep(900);
+await zuListen(page); await kurzHalten(page, '[data-liste-id="l_b"]');
 await page.evaluate(() => { const el = document.querySelector("[data-slot-kopf-name]"), r = el.getBoundingClientRect();   // 325: „Als Quiz speichern“ im Kopf-Menü
   el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 10, clientY: r.y + 10 })); }); await sleep(400);
 await page.evaluate(() => document.querySelector('[data-info-aktion="💾 Als Quiz speichern"]').click()); await sleep(700);

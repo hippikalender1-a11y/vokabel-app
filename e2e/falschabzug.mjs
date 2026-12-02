@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { listeOeffnen } from "./hilfen.mjs";
+import { listeOeffnen, listeWaehlen } from "./hilfen.mjs";
 import { zuListen, bereichZu } from "./hilfen.mjs";
 
 // Regel „Nicht gewusst zieht 1 Punkt ab“ je Stufe: an → immer genau −1 (keine Staffelung mehr), aus → Score bleibt gleich
@@ -40,8 +40,7 @@ const runde = async (modus, regel) => {
   }, modus, regel);
   await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
   await zuListen(page);
-  await clickText(".karte-zeile", "Verbes"); await listeOeffnen(page);
-  await clickText("button", "Quiz starten", true);
+  await listeWaehlen(page, "Verbes");   // 408: „Quiz starten“ in der Liste entfällt – antippen in der Auswahl lädt sie
   await clickText("[data-start-knopf]", "");
   await sleep(300);
   // jede Vokabel mehrfach „nicht gewusst“ (auch in der Wiederholung) – früher gestaffelt −1/−2/−3

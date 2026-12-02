@@ -48,14 +48,15 @@ await page.keyboard.press("Escape"); await page.mouse.click(5, 400); await sleep
 // ── 77: Knopfzeile ──
 const zeile = await page.evaluate(() => [...document.querySelectorAll("[data-listen-zeile] .quiz-zeile-zelle")].map(z => `${z.querySelector(".quiz-zeile-label").textContent}=${z.querySelector("button").textContent}`).join(" | "));
 ok(zeile === "Vokabeln=60 | Beispielsätze=💬 0/60 | Spalten=2 | Fremdsprache=🇬🇧 Englisch", `Knopfzeile – 209: Vokabeln zuerst, Fremdsprache zuletzt (${zeile})`);
-ok(await page.evaluate(() => [...document.querySelectorAll("button")].some(b => b.textContent === "Quiz starten")), "nichts offen: „Quiz starten“ sichtbar");
+ok(await sichtbar('[data-liste-menue="lernen"]') && await sichtbar('[data-liste-menue="inhalt"]') && !(await page.evaluate(() => [...document.querySelectorAll("button")].some(b => /^(Quiz starten|Quiz erstellen|Statistik)$/.test(b.textContent.trim()) && b.closest(".sektion")))),
+  "408/410: nichts offen – „Lernen“ und „Inhalt“ sichtbar, kein „Quiz starten / Quiz erstellen / Statistik“");
 const breiteZu = await page.evaluate(() => [...document.querySelectorAll("[data-liste-bereich]")].map(b => Math.round(b.getBoundingClientRect().width)).join(","));
 await listeBereich(page, "sprache");
 const breite = () => page.evaluate(() => [...document.querySelectorAll("[data-liste-bereich]")].map(b => Math.round(b.getBoundingClientRect().width)).join(","));
 ok(await page.evaluate(() => document.querySelector('[data-liste-bereich="sprache"]').innerText.includes("Bestätigen")) && await sichtbar('[data-liste-bereich="vokabeln"]') && await sichtbar("[data-liste-sprache-wahl]"),
   "Fremdsprache offen: „Bestätigen“, übrige Knöpfe bleiben, Auswahl sichtbar");
 ok(await breite() === breiteZu, `Knöpfe behalten ihre Größe (${breiteZu} → ${await breite()})`);
-ok(!(await page.evaluate(() => [...document.querySelectorAll("button")].some(b => b.textContent === "Quiz starten" && b.offsetParent))), "offen: „Quiz starten“ ausgeblendet");
+ok(!(await page.$("[data-liste-menues]")), "410: offen – „Lernen“ und „Inhalt“ ausgeblendet");
 await page.evaluate(() => [...document.querySelectorAll("[data-liste-sprache-wahl] button")].find(b => /Französisch/.test(b.textContent)).click()); await sleep(150);
 ok(await page.evaluate(() => document.querySelector('[data-liste-bereich="sprache"]').textContent) === "🇫🇷 Französisch" && !(await page.$("[data-liste-sprache-wahl]")), "Sprache antippen: übernommen und zu");
 ok(await page.evaluate(() => document.querySelector('[data-liste-bereich="sprache"]').classList.contains("leuchten")), "… Knopf leuchtet kurz");

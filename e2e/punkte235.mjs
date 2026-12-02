@@ -100,9 +100,9 @@ await aktion("‹ zurück"); await tafelZu();
 await zuListen(page);
 await halte('[data-liste-id="l_a"]', 450);
 m = await menue();
-ok(m.filter(x => !/^(Neue \(|✗ Negative \(|✓ Gelernt \(|Heute \(|(\+ )?(🔁 )?Fällige \()/.test(x)).join("|") === "↔ Von–Bis|🗂 Ablage ›|📂 Liste bearbeiten", `Liste: Hauptebene (397: Bearbeiten unten, Von–Bis · Ablage; Inhalt › und Speichern stehen im Kopf) (${m.join(" | ")})`);
+ok(m.filter(x => !/^(Neue \(|✗ Negative \(|✓ Gelernt \(|Heute \(|(\+ )?(🔁 )?Fällige \()/.test(x)).join("|") === "↔ Von–Bis|🗂 Ablage ›|▦ In mehrere Quiz aufteilen|📂 Liste bearbeiten", `Liste: Hauptebene (397/409: Aufteilen und Bearbeiten unten, Bearbeiten unten, Von–Bis · Ablage; Inhalt › und Speichern stehen im Kopf) (${m.join(" | ")})`);
 await aktion("🗂 Ablage ›");
-ok((await menue()).join("|") === "‹ zurück|↺ Lernstand zurücksetzen|▦ In mehrere Quiz aufteilen|✎ Umbenennen|⧉ Duplizieren|⇄ Verschieben|📁 In Ordner…|☑ Alle auswählen|🗑 Löschen", `Liste: Ablage (${(await menue()).join(" | ")})`);
+ok((await menue()).join("|") === "‹ zurück|↺ Lernstand zurücksetzen|⇄ Verschieben|✎ Umbenennen|⧉ Duplizieren|📁 In Ordner…|☑ Alle auswählen|🗑 Löschen", `Liste: Ablage (409: ohne Aufteilen) (${(await menue()).join(" | ")})`);
 await aktion("‹ zurück");
 
 // ── mehrere Listen: Export, Fällige direkt, Ablage-Gruppe ──

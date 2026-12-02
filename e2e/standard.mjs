@@ -65,8 +65,7 @@ ok(i.session === "Alle" && i.start === 25, "Nach „Neu“: wieder alle in einem
 
 // Start aus der Liste
 await zuListen(page);
-await clickText(".karte-zeile", "Vocabulaire"); await listeOeffnen(page);
-await clickText("button", "Quiz starten", true);
+await listeWaehlen(page, "Vocabulaire");   // 408: „Quiz starten“ in der Liste entfällt – antippen in der Auswahl lädt sie
 i = await info();
 ok(i.session === "Alle" && i.start === 25, "Quiz aus der Liste: alle in einem Paket");
 

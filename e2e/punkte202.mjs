@@ -105,11 +105,8 @@ await kontext('[data-liste-id="liste_1700000000002"]'); await aktion("Liste bear
 const knoepfe = await page.evaluate(() => [...document.querySelectorAll("[data-listen-zeile] .quiz-zeile-label")].map(e => e.textContent.trim()).join("|"));
 ok(knoepfe === "Vokabeln|Beispielsätze|Spalten|Fremdsprache", `209: Vokabeln | Beispielsätze | Spalten | Fremdsprache (${knoepfe})`);
 
-// ── 204: „Quiz starten“ in der Liste → am Ende zurück in die Liste ──
-await page.evaluate(() => [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Quiz starten")?.click()); await sleep(600);
-let imQuiz = await quizUndZurueck();
-let zurueck = await page.evaluate(() => ({ zeile: !!document.querySelector("[data-listen-zeile]"), name: document.body.innerText.includes("Unit 10") }));
-ok(imQuiz && zurueck.zeile && zurueck.name, `204: „Quiz starten“ → nach „Zur Übersicht“ wieder in „Unit 10“ (${JSON.stringify(zurueck)})`);
+// 204 („Quiz starten“ in der Liste → am Ende zurück in die Liste) entfällt: 408 – die Liste hat keinen „Quiz starten“-Knopf mehr
+ok(!(await page.evaluate(() => [...document.querySelectorAll("button")].some(b => b.textContent.trim() === "Quiz starten"))), "408: kein „Quiz starten“ in der Liste");
 
 // 204 (Fällige an der Kachel → Listen-Raster) entfällt: 288 – die Listen-Auswahl im Quiz-Tab hat statt „🔁 Fällige wiederholen“ das Schalter-Raster
 

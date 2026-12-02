@@ -64,8 +64,7 @@ await page.reload(); await sleep(500); await page.evaluate(() => { const u = doc
 
 // Verben über Liste-Detail "Quiz starten" (setzt Standard D1 → E1)
 await zuListen(page);
-await clickText(".karte-zeile", "Irregular Verbs"); await listeOeffnen(page);
-await clickText("button", "Quiz starten", true);
+await listeWaehlen(page, "Irregular Verbs");   // 408: „Quiz starten“ in der Liste entfällt – antippen in der Auswahl lädt sie
 // Abfrage-Modus öffnen, E2 + E3 als weitere Antworten
 await page.click("[data-abfragemodus]"); await sleep(300);
 await spalteAnklicken("Simple Past");

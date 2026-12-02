@@ -3,15 +3,15 @@ import { SK, TYPEN, lsSet } from "../speicher.js";
 import { aeusserung, listeSprache, spalteLang, sprachInfo } from "../sprache.js";
 import { clampScore, ohneHinweis, scoreSymbole } from "../quiz.jsx";
 import { istSynonymSpalte } from "../saetze.js";
+import { GRUPPE } from "../infoEreignisse.js";
 
 // Phase 2 (Aufteilung): Bereich aus dem Haupt-return von App.jsx (tab === "listen" && ansicht === "liste-detail" && aktiveListe)
 // app = Zustände, Setter und Funktionen der Komponente (siehe „const app“ in App.jsx)
 export function ListeDetail(app) {
-  const { listeWerkzeuge, setListeWerkzeuge, aktiveListe, aktiveListeId, ansichtSpaltenAn, ausListeRef, blitzt, einstellungen, handleTabWechsel, headerH, ladeSlot, listeDetailKopfH, listeNurAus, listenBereich, listenGelerntAusblenden, listenSaetze, listenZeileH, listenZeileRef, oeffneModal, oeffneSatzFenster, oeffneSynFenster, oeffneVokabelBearbeiten, renderSprachAuswahl, renderSuchleiste, resetImport, setAnsicht, setAnsichtSpaltenAn, setBearbeiteVokabel, setImportBestehendId, setImportZielTyp, setListeNurAus, setListenBereich, setListenGelerntAusblenden, setModal, setQuiz, setQuizSessionAufgeklappt, setSlotSektionAufgeklappt, setSucheListe, setTab, setzeHerausgenommen, setzeListenSprache, setzeSpaltenArt, oeffneListenTafel, suchInfo, suchMarke, sucheListe, tt, vokabelAufgeklappt } = app;
+  const { listenMenue, listenIndex, listeWerkzeuge, setListeWerkzeuge, aktiveListe, aktiveListeId, ansichtSpaltenAn, blitzt, einstellungen, headerH, listeDetailKopfH, listeNurAus, listenBereich, listenGelerntAusblenden, listenSaetze, listenZeileH, listenZeileRef, oeffneModal, oeffneSatzFenster, oeffneSynFenster, oeffneVokabelBearbeiten, renderSprachAuswahl, renderSuchleiste, resetImport, setAnsicht, setAnsichtSpaltenAn, setBearbeiteVokabel, setImportBestehendId, setImportZielTyp, setListeNurAus, setListenBereich, setListenGelerntAusblenden, setModal, setSucheListe, setzeHerausgenommen, setzeListenSprache, setzeSpaltenArt, suchInfo, suchMarke, sucheListe, tt, vokabelAufgeklappt } = app;
   return (
 (() => {
           const aktiveSpalten = TYPEN.filter(t => aktiveListe.spalten[t].aktiv);
-          const abfragbareSpalten = aktiveSpalten.filter(t => !t.startsWith('i'));
           const schwelleL = einstellungen.gelerntSchwelle ?? 0;
           const gelernteInListe = schwelleL > 0
             ? aktiveListe.vokabeln.filter(v => (v.fortschritt?.score ?? -Infinity) >= schwelleL).length : 0;
@@ -60,36 +60,37 @@ export function ListeDetail(app) {
                 {zelle("sprache", "Fremdsprache", `${spr.flagge} ${spr.name}`, <span data-bestaetigen>Bestätigen</span>, lb === "sprache" ? "Auswahl übernehmen und zuklappen" : "Fremdsprache der Liste – bestimmt Vorlese-Stimme und Sprachfilter", true)}
               </div>
 
-              {!lb && abfragbareSpalten.length >= 2 && aktiveListe.vokabeln.length > 0 && (
-                <div style={{display:"flex", gap:8, marginBottom:8}}>
-                <button className="btn btn-primary" data-liste-quiz-starten style={{flex:1}}
-                  onClick={() => {
-                    // 217: die Liste selbst ist das Quiz (Fortschritt und Einstellungen merkt sie sich, nichts zu speichern)
-                    setSlotSektionAufgeklappt(false); setQuizSessionAufgeklappt(false);
-                    handleTabWechsel("quiz"); setQuiz(null); setAnsicht("uebersicht");
-                    ladeSlot("listen", aktiveListeId);
-                    ausListeRef.current = { listeId: aktiveListeId, ziel: "liste" };   // 204
-                  }}
-                  {...tt("Diese Liste abfragen – sie merkt sich Fortschritt und Einstellungen")}>
-                  Quiz starten
-                </button>
-                <button className="btn btn-ghost" data-liste-quiz-erstellen style={{flex:1}}
-                  onClick={() => oeffneListenTafel([aktiveListeId])}
-                  {...tt("Öffnet die Auswahl mit dieser Liste: lang auf „Vokabeln“ wählt einen Bereich, „💾 Als Quiz speichern“ legt das Quiz an")}>
-                  Quiz erstellen
-                </button>
-                </div>
-              )}
-              {!lb && aktiveListe.vokabeln.length > 0 && (
-                <button className="btn btn-ghost" style={{width:"100%", marginBottom:8}}
-                  onClick={() => {
-                    ladeSlot("listen", aktiveListeId);   // die Statistik zeigt das Geladene
-                    setTab("statistik");
-                  }}
-                  {...tt("Statistik für diese Liste öffnen")}>
-                  Statistik
-                </button>
-              )}
+              {/* 408/410: statt Quiz starten · Quiz erstellen · Statistik – die Gruppen des Lang-Drucks auf den Kopf als Knöpfe;
+                  antippen klappt das Menü darunter auf (wie Lern-Modus), noch einmal antippen klappt es zu */}
+              {(!lb || lb === "lernen" || lb === "inhalt") && (() => {
+                const menue = listenMenue(listenIndex.find(l => l.id === aktiveListeId) || aktiveListe, true);
+                const teile = [["lernen", GRUPPE.lernen, "Lernstand zurücksetzen, herausgenommene Vokabeln, in mehrere Quiz aufteilen"],
+                  ["inhalt", GRUPPE.inhalt, "Importieren, Exportieren, Zusammenführen, Beispielsätze, Synonyme, ( ) → Info"]]
+                  .map(([k, name, hilfe]) => ({ k, name, hilfe, punkte: menue.find(x => x.gruppe && x.label === `${name} ›`)?.gruppe || [] }))
+                  .filter(t => t.punkte.length);
+                const offen = teile.find(t => t.k === lb);
+                return (<>
+                  <div className="quiz-zeile" data-liste-menues style={{marginBottom:12}}>
+                    {teile.map(t => (
+                      <div key={t.k} className={`quiz-zeile-zelle${lb === t.k ? " offen" : ""}`}>
+                        <button data-liste-menue={t.k} className={`quiz-zeile-knopf${lb === t.k ? " offen bestaetigen-knopf" : ""}${lb ? "" : blitzt(`lb:${t.k}`)}`}
+                          onClick={() => setListenBereich(b => b === t.k ? null : t.k)}
+                          {...tt(lb === t.k ? "Bestätigen – klappt das Menü zu" : `${t.name}: ${t.hilfe} – antippen zeigt die Punkte`)}>
+                          {lb === t.k ? <span data-bestaetigen>Bestätigen</span> : t.name}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  {offen && (
+                    <div className="karte" data-liste-menue-inhalt={offen.k} style={{padding:12, display:"grid", gridTemplateColumns:"1fr 1fr", gap:8}}>
+                      {offen.punkte.map(p => (
+                        <button key={p.label} className={`panel-knopf${p.gefahr ? " gefahr" : ""}`} data-liste-aktion={p.label}
+                          onClick={() => { setListenBereich(null); p.fn(); }}>{p.label}</button>
+                      ))}
+                    </div>
+                  )}
+                </>);
+              })()}
 
               {lb === "sprache" && (
                 <div className="karte" data-liste-sprache-wahl style={{padding:"12px 16px"}}>

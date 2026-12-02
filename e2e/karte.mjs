@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { listeOeffnen } from "./hilfen.mjs";
+import { listeOeffnen, listeWaehlen } from "./hilfen.mjs";
 import { auswahlZu } from "./hilfen.mjs";
 import { zuListen, bereichZu, antwortDazu } from "./hilfen.mjs";
 
@@ -53,8 +53,7 @@ await page.evaluate(() => {
 });
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await zuListen(page);
-await clickText(".karte-zeile", "Irregular Verbs"); await listeOeffnen(page);
-await clickText("button", "Quiz starten", true);
+await listeWaehlen(page, "Irregular Verbs");   // 408: „Quiz starten“ in der Liste entfällt – antippen in der Auswahl lädt sie
 await page.click("[data-abfragemodus]"); await sleep(300);
 await zeile("Simple Past", "__check");
 await antwortDazu(page, "Simple Past");

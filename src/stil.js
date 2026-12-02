@@ -366,6 +366,7 @@ export const CSS_BASIS = `
   .kachel-balken > span{display:block;height:100%;background:var(--haupt);border-radius:3px;}   /* 181: Fortschritt immer dunkel */
   .kachel-balken.voll > span{background:var(--gelernt);}
   .kachel-voll{font-size:0.7rem;font-weight:900;color:var(--auf-gelernt);background:var(--gelernt);border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  [data-kachel-geste="liste"]{--heute-farbe:color-mix(in srgb, var(--haupt) 26%, transparent);}   /* 412: Listen-Kacheln wie die Quiz */
   .raster-chip{--heute-farbe:color-mix(in srgb, var(--haupt) 26%, transparent);}   /* 181/183: heute geübt – abgeschwächte Füllung */
   .mini-kreise{display:flex;gap:3px;}
   .mini-kreise > span{border-radius:50%;}
