@@ -9,7 +9,7 @@ import { farbeImMenueAn, farbeHier } from "../infoEreignisse.js";
 // Phase 2 (Aufteilung): Bereich aus dem Haupt-return von App.jsx (tab === "quiz")
 // app = Zustände, Setter und Funktionen der Komponente (siehe „const app“ in App.jsx)
 export function QuizTab(app) {
-  const { quizLernFilter, zeigeLernFilter, vonBisAbschliessen, vokWahlGeaendert, vokAuswahlZurueck, vokAuswahlAbbrechen, umfangAuf, setUmfangAuf, vokAuswahlZurTafel, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, faelligJeSprache, faelligePool, quizFaellig, setQuizFaellig, starteNurFaellige, istPaketQuiz, abfrageModusContainerRef, abfrageModusRef, abfrageZielAnzahl, abfrageZielModus, abfrageZielScore, abfrageZielScoreTyp, abfrageZielWiederholung, aktiverSlot, alleBereichH, alleBereichRef, antwortMehrfach, artenMehrfach, aufteilen, aufteilenStand, auswahlListen, auswahlOrdnerZelle, begrenzeOhneAkzent, blitzt, einstellungen, einzelauswahlRef, fokusZeigt, headerH, ladeSlot, legeAufteilenAn, lernEinstellungen, lernResetFrage, lernStandVon, lernstandJeArt, leuchte, leuchtet, listenAuswahlPfad, listenContainerRef, listenFlagge, listenIndex, listenNavi, listenOrdner, listenRasterPlaetze, listenSortModus, listenWahl, listenauswahlHeaderH, listenauswahlHeaderRef, loescheSessionSlot, maxFenster, maxSpalte, offenText, ordnerNavi, quizAbfrageArt, quizAbfrageModusAufgeklappt, quizAntwortTypenGeordnet, quizArt, quizAusgewaehlt, quizBasisVoks, quizBereichTyp, quizCheckboxAuswahl, quizDiktatSpalte, quizDiktatUebersetzung, quizFokus, quizFrageTyp, quizGefilterteVoks, quizGelerntEinschliessen, quizHeuteEinschliessen, quizInfoTypenSession, quizKombiListe, quizListeAufgeklappt, quizModus, quizModusInfoAufgeklappt, quizPaketGroesse, quizReihenfolge, quizReihenfolgeAufgeklappt, quizSchlechtesteMaxScore, quizSessionAufgeklappt, quizSessionModus, quizSpalteModus, quizStufeAufgeklappt, quizTabListen, quizUnbeantwortetZuerst, quizVokMax, quizVonBisErster, quizVonBisModus, quizZeigeInfo, reihenfolgeContainerRef, renderAufteilenKasten, renderListeInfo, renderListenRaster, renderModusKnoepfe, renderSlotBereiche, renderSlotInfo, renderSlotKopf, renderSuchleiste, resetImport, schliesseQuizBereiche, sessionContainerRef, sessionRef, sessionResetFrage, sessionSlotAktiv, sessionSlotKonflikt, sessionSpeicherAktionen, setAbfrageZielAnzahl, setAbfrageZielModus, setAbfrageZielScore, setAbfrageZielScoreTyp, setAbfrageZielWiederholung, setAnsicht, setAufteilen, setLernResetFrage, setModal, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizDiktatSpalte, setQuizDiktatUebersetzung, setQuizGelerntEinschliessen, setQuizHeuteEinschliessen, setQuizListeAufgeklappt, setQuizModus, setQuizModusInfoAufgeklappt, setQuizPaketGroesse, setQuizReihenfolge, setQuizReihenfolgeAufgeklappt, setQuizSchlechtesteMaxScore, setQuizSessionAufgeklappt, setQuizSessionModus, setQuizStufeAufgeklappt, setQuizTabListen, setQuizUnbeantwortetZuerst, setQuizVonBisErster, setQuizVonBisModus, setSessionResetFrage, setStartLeerHinweis, setSucheQuiz, setTab, setzeLernStand, sicherungErinnerungUI, sichtbareListen, slotContainerRef, slotH, slotSektionAufgeklappt, slotVorschau, speichereEinst, spracheVonListe, sprungKnopf, startLeerHinweis, starteLernen, starteQuiz, suchInfo, suchMarke, sucheQuiz, toggleAbfrageModus, toggleEinzelauswahl, toggleInfoSpalte, toggleQuizSpalte, toggleQuizTabListe, toggleReihenfolge, toggleSessionBereich, toggleSpalteRolle, toggleVokCheckbox, tt, ttFeld, vonBisLangDruck, wahlLeiste, wechsleQuizArt, zeileImBlick } = app;
+  const { quizLernFilter, setQuizLernFilter, quizLernTeileAufgeklappt, setQuizLernTeileAufgeklappt, vonBisAbschliessen, vokWahlGeaendert, vokAuswahlZurueck, vokAuswahlAbbrechen, umfangAuf, setUmfangAuf, vokAuswahlZurTafel, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, faelligJeSprache, faelligePool, quizFaellig, setQuizFaellig, starteNurFaellige, istPaketQuiz, abfrageModusContainerRef, abfrageModusRef, abfrageZielAnzahl, abfrageZielModus, abfrageZielScore, abfrageZielScoreTyp, abfrageZielWiederholung, aktiverSlot, alleBereichH, alleBereichRef, antwortMehrfach, artenMehrfach, aufteilen, aufteilenStand, auswahlListen, auswahlOrdnerZelle, begrenzeOhneAkzent, blitzt, einstellungen, einzelauswahlRef, fokusZeigt, headerH, ladeSlot, legeAufteilenAn, lernEinstellungen, lernResetFrage, lernStandVon, lernstandJeArt, leuchte, leuchtet, listenAuswahlPfad, listenContainerRef, listenFlagge, listenIndex, listenNavi, listenOrdner, listenRasterPlaetze, listenSortModus, listenWahl, listenauswahlHeaderH, listenauswahlHeaderRef, loescheSessionSlot, maxFenster, maxSpalte, offenText, ordnerNavi, quizAbfrageArt, quizAbfrageModusAufgeklappt, quizAntwortTypenGeordnet, quizArt, quizAusgewaehlt, quizBasisVoks, quizBereichTyp, quizCheckboxAuswahl, quizDiktatSpalte, quizDiktatUebersetzung, quizFokus, quizFrageTyp, quizGefilterteVoks, quizGelerntEinschliessen, quizHeuteEinschliessen, quizInfoTypenSession, quizKombiListe, quizListeAufgeklappt, quizModus, quizModusInfoAufgeklappt, quizPaketGroesse, quizReihenfolge, quizReihenfolgeAufgeklappt, quizSchlechtesteMaxScore, quizSessionAufgeklappt, quizSessionModus, quizSpalteModus, quizStufeAufgeklappt, quizTabListen, quizUnbeantwortetZuerst, quizVokMax, quizVonBisErster, quizVonBisModus, quizZeigeInfo, reihenfolgeContainerRef, renderAufteilenKasten, renderListeInfo, renderListenRaster, renderModusKnoepfe, renderSlotBereiche, renderSlotInfo, renderSlotKopf, renderSuchleiste, resetImport, schliesseQuizBereiche, sessionContainerRef, sessionRef, sessionResetFrage, sessionSlotAktiv, sessionSlotKonflikt, sessionSpeicherAktionen, setAbfrageZielAnzahl, setAbfrageZielModus, setAbfrageZielScore, setAbfrageZielScoreTyp, setAbfrageZielWiederholung, setAnsicht, setAufteilen, setLernResetFrage, setModal, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizDiktatSpalte, setQuizDiktatUebersetzung, setQuizGelerntEinschliessen, setQuizHeuteEinschliessen, setQuizListeAufgeklappt, setQuizModus, setQuizModusInfoAufgeklappt, setQuizPaketGroesse, setQuizReihenfolge, setQuizReihenfolgeAufgeklappt, setQuizSchlechtesteMaxScore, setQuizSessionAufgeklappt, setQuizSessionModus, setQuizStufeAufgeklappt, setQuizTabListen, setQuizUnbeantwortetZuerst, setQuizVonBisErster, setQuizVonBisModus, setSessionResetFrage, setStartLeerHinweis, setSucheQuiz, setTab, setzeLernStand, sicherungErinnerungUI, sichtbareListen, slotContainerRef, slotH, slotSektionAufgeklappt, slotVorschau, speichereEinst, spracheVonListe, sprungKnopf, startLeerHinweis, starteLernen, starteQuiz, suchInfo, suchMarke, sucheQuiz, toggleAbfrageModus, toggleEinzelauswahl, toggleInfoSpalte, toggleQuizSpalte, toggleQuizTabListe, toggleReihenfolge, toggleSessionBereich, toggleSpalteRolle, toggleVokCheckbox, tt, ttFeld, vonBisLangDruck, wahlLeiste, wechsleQuizArt, zeileImBlick } = app;
   return (
 (() => {
           const kombiListe = quizKombiListe;
@@ -329,13 +329,13 @@ export function QuizTab(app) {
                       const teile = lf.length < LERN_GRUPPEN.length ? ` (nur ${lf.map(g => LERN_GRUPPEN_NAMEN[g]).join(", ")})` : "";
                       const keineF = eigeneFAnz === 0, langSt = langStufe === "faellig" && keineF ? "aus" : langStufe;   // 374
                       const kn = [
-                        // 400: an/aus (keine Stufe „Schon geübt“ mehr); lang drücken: Teile Neu · Negativ · Auf einem guten Weg
-                        { k: "grund", label: "Zu lernen", stufe: quizGrund !== false ? "alle" : "aus", teilweise: !!teile,
+                        // 400: an/aus (keine Stufe „Schon geübt“ mehr); 404: lang drücken klappt die Teile darunter auf (wie Lern-Modus)
+                        { k: "grund", label: "Zu lernen", stufe: quizGrund !== false ? "alle" : "aus", teilweise: !!teile, offen: quizLernTeileAufgeklappt,
                           n: zuLernen, an: quizGrund !== false && zuLernen > 0, frei: auswahlAlle > 0,   // 378: bei 0 inaktiv dargestellt
                           weiter: () => setQuizGrund(g => g === false),
-                          lang: () => { const r = document.querySelector('[data-schalter-zeile] [data-schalter="grund"]')?.getBoundingClientRect(); zeigeLernFilter(r ? r.x + r.width / 2 : null, r ? r.y : null, gruppenAnz); },
+                          lang: () => { if (quizLernTeileAufgeklappt) return; schliesseQuizBereiche("lernteile"); setQuizLernTeileAufgeklappt(true); },
                           text: `Zu lernen: noch nicht gelernte Vokabeln${teile}`,
-                          naechste: quizGrund !== false ? "aus" : "ein", langText: "; lang drücken: Neu, Negativ, Auf einem guten Weg wählen" },
+                          naechste: quizGrund !== false ? "aus" : "ein", langText: "; lang drücken: Neu, Auf einem guten Weg, Negativ wählen" },
                         { k: "faellig", label: langSt === "gelernt" ? "Gelernte" : "Fällige", stufe: langSt, zeichen: langSt === "gelernt" ? "✓" : <SymWdh/>, plus: true,   // 333: aus = die fälligen
                           n: langSt === "gelernt" ? gruppenAnz.gelernt + eigeneFAnz : eigeneFAnz, an: langSt !== "aus", frei: schwelle > 0 && (keineF ? gruppenAnz.gelernt > 0 : gruppenAnz.gelernt + eigeneFAnz > 0),
                           // 374: ohne fällige wie „Heute“ – 0, aus; die Stufe „Fällige“ wird übersprungen (aus → Gelernte, falls es welche gibt)
@@ -351,20 +351,47 @@ export function QuizTab(app) {
                       ];
                       return kn.map(x => (
                         <div key={x.k} className="quiz-zeile-zelle"><span className="quiz-zeile-label">{x.label}</span>
-                        <button className={`quiz-zeile-knopf${x.an ? " an" : ""}`} data-schalter={x.k} data-an={x.an ? "an" : "aus"} data-filter-stufe={x.stufe} {...gesperrtAttr(!x.frei)}
+                        <button className={`quiz-zeile-knopf${x.offen ? " offen bestaetigen-knopf" : x.an ? " an" : ""}${leuchtet(x.k)}`} data-schalter={x.k} data-offen={x.offen ? "" : undefined} data-an={x.an ? "an" : "aus"} data-filter-stufe={x.stufe} {...gesperrtAttr(!x.frei)}
                           {...(x.k === "heute" ? { "data-heute": x.an ? "an" : "aus" } : x.k === "faellig" ? { "data-gelernte": x.stufe === "gelernt" ? "an" : "aus" } : {})}
-                          onClick={e => { if (!x.frei) { blinke(e.currentTarget); return; } schliesseQuizBereiche(null); x.weiter(); setStartLeerHinweis(false); }}
+                          onClick={e => { if (x.offen) { setQuizLernTeileAufgeklappt(false); return; }   // 404: Bestätigen – klappt die Teile zu
+                            if (!x.frei) { blinke(e.currentTarget); return; } schliesseQuizBereiche(null); x.weiter(); setStartLeerHinweis(false); }}
                           data-lern-teilweise={x.teilweise ? "" : undefined}
-                          {...tt(`${x.text}: ${x.n} – ${x.an ? "werden abgefragt" : "ausgeschaltet"}; antippen: ${x.naechste}${x.langText || ""}`, null, x.lang ? { lang: x.lang } : undefined)}>
-                          {x.plus && x.an && "+ "}{x.zeichen && <>{x.zeichen} </>}{x.n}
+                          {...tt(x.offen ? "Bestätigen – klappt die Teile von „Zu lernen“ zu" : `${x.text}: ${x.n} – ${x.an ? "werden abgefragt" : "ausgeschaltet"}; antippen: ${x.naechste}${x.langText || ""}`, null, x.lang ? { lang: x.lang } : undefined)}>
+                          {x.offen ? offenText(true) : <>{x.plus && x.an && "+ "}{x.zeichen && <>{x.zeichen} </>}{x.n}</>}
                         </button></div>
                       ));
                     })()}
                   </div>
                 )}
 
+                {/* 404: Teile von „Zu lernen“ – aufgeklappt unter der Filter-Zeile (alles darunter ausgeblendet), in einer Zeile:
+                    Neu · Auf einem guten Weg · Negativ; antippen ein/aus, einer bleibt an; „Zu lernen“ (Bestätigen) klappt zu */}
+                {kombiListe && quizLernTeileAufgeklappt && (() => {
+                  const lfEff = quizGrund === "abgefragt" ? quizLernFilter.filter(g => g !== "nie") : quizLernFilter;
+                  const n = { nie: gruppenAnz.nie, arbeit: gruppenAnz.abgefragt, negativ: gruppenAnz.negativ };
+                  const farbe = { nie: "var(--info)", arbeit: "var(--gelb-dunkel)", negativ: "var(--falsch)" };   // wie die Filter in „Heute“
+                  const info = { nie: "Neu: noch nie abgefragt", arbeit: "Auf einem guten Weg: Score 0 bis 2", negativ: "Negativ: Score unter 0" };
+                  return (
+                    <div className="karte" data-lern-teile data-wahl-bereich style={{marginTop:16, marginBottom:16}}>
+                      <div style={{display:"flex", gap:6, padding:10}}>
+                          {["nie", "arbeit", "negativ"].map(g => {
+                            const an = quizGrund !== false && lfEff.includes(g);
+                            const neu = quizGrund === false ? [g] : an ? lfEff.filter(x => x !== g) : LERN_GRUPPEN.filter(x => x === g || lfEff.includes(x));
+                            return (
+                              <button key={g} data-lern-teil={g} data-an={an ? "an" : "aus"} style={{flex:1, minWidth:0, whiteSpace:"normal", lineHeight:1.2, fontFamily:"inherit", fontSize:"0.85rem", fontWeight:600,
+                                  padding:"8px 6px", borderRadius:12, cursor:"pointer", color: an ? farbe[g] : "var(--text3)", background: an ? "var(--flaeche-hell)" : "transparent",
+                                  border: `1.5px ${an ? "solid" : "dashed"} ${an ? farbe[g] : "var(--rahmen)"}`, textDecoration: an ? "none" : "line-through"}}
+                                onClick={() => { if (!neu.length) return; setQuizLernFilter(neu); if (quizGrund !== true) setQuizGrund(true); setStartLeerHinweis(false); }}
+                                {...tt(`${info[g]} – ${n[g]} Vokabel${n[g] !== 1 ? "n" : ""}; antippen: ${an ? (lfEff.length > 1 ? "ausschalten" : "bleibt an (einer bleibt immer an)") : "dazunehmen"}`)}>
+                                {LERN_GRUPPEN_NAMEN[g]} <span data-lern-teil-zahl style={{fontWeight:500}}>{n[g]}</span>
+                              </button>);
+                          })}
+                      </div>
+                    </div>);
+                })()}
+
                 {/* ZEILE 1: Stufe (Lernen/Leicht/Schwer) | Abfrage-Modus | Reihenfolge – je ein Bereich klappt darunter auf */}
-                {kombiListe && fokusZeigt("zeile1") && (
+                {kombiListe && fokusZeigt("zeile1") && quizFokus !== "filter" && (
                   <div ref={abfrageModusRef} className={`quiz-zeile${quizStufeAufgeklappt || quizAbfrageModusAufgeklappt || quizReihenfolgeAufgeklappt ? " hat-offen" : ""}`} style={{position: quizFokus === "zeile1" ? "sticky" : "relative", top: quizFokus === "zeile1" ? headerH + slotH : 0}}>
                     <div className={`quiz-zeile-zelle${quizStufeAufgeklappt ? " offen" : ""}`}><span className="quiz-zeile-label">Lern-Modus</span>
                     <button className={`quiz-zeile-knopf stufe${quizStufeAufgeklappt ? " offen bestaetigen-knopf" : ""}${leuchtet("stufe")}`} data-stufe={lernAktiv ? "lernen" : einstellungen.modus === "einfach" ? "einfach" : "schwer"}

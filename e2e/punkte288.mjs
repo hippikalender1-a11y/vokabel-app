@@ -70,14 +70,14 @@ ok(!!(await page.$("[data-schalter-zeile]")) && !(await page.$("[data-schalter-k
 const grund = () => page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]')?.dataset.filterStufe);
 await page.evaluate(() => { const b = document.querySelector('[data-schalter-zeile] [data-schalter="grund"]'); const r = b.getBoundingClientRect();
   b.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }); await sleep(400);
-await page.evaluate(() => document.querySelector('[data-info-panel] [data-schalter="lern-nie"]').click()); await sleep(300);
-await page.evaluate(() => document.querySelector("[data-info-schliessen]").click()); await sleep(300);
+await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil="nie"]').click()); await sleep(300);
+await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
 const titel = await page.evaluate(() => __txt(document.querySelector("[data-start-titel]")));
 ok(await grund() === "alle" && /^0\/2 Vokabeln/.test(titel), `288/400: „Zu lernen“ ohne Neu – Quiz mit den 2 negativen (${titel})`);
 await page.evaluate(() => { const b = document.querySelector('[data-schalter-zeile] [data-schalter="grund"]'); const r = b.getBoundingClientRect();
   b.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }); await sleep(400);
-await page.evaluate(() => document.querySelector('[data-info-panel] [data-schalter="lern-nie"]').click()); await sleep(300);
-await page.evaluate(() => document.querySelector("[data-info-schliessen]").click()); await sleep(300);
+await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil="nie"]').click()); await sleep(300);
+await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
 // eine Liste: Unit 2 herausnehmen, bleibt Unit 1
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(400);
 await page.evaluate(() => { const b = document.querySelector('[data-auswahl-umschalter="quiz"]'); if (b) b.click(); }); await sleep(400);

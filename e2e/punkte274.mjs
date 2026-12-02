@@ -68,8 +68,8 @@ ok((await q()).s === "grund:10:alle|faellig:+ 🔁 5:faellig|heute:0:aus:x", `Fi
 // 400: „Zu lernen“ lang drücken → Teile; „Neu“ aus → nur die schon abgefragten (statt der alten Stufe „Schon geübt“)
 await page.evaluate(() => { const b = document.querySelector('[data-schalter-zeile] [data-schalter="grund"]'); const r = b.getBoundingClientRect();
   b.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }); await sleep(400);
-await page.evaluate(() => document.querySelector('[data-info-panel] [data-schalter="lern-nie"]').click()); await sleep(300);
-await page.evaluate(() => document.querySelector("[data-info-schliessen]").click()); await sleep(300);
+await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil="nie"]').click()); await sleep(300);
+await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
 let z = await q();
 ok(await page.evaluate(() => { const b = document.querySelector('[data-schalter-zeile] [data-schalter="heute"]'); return b.hasAttribute("data-gesperrt") && getComputedStyle(b).opacity === "1"; }), "279: gesperrt, nicht ausgegraut");
 { const r = await page.evaluate(async () => { const b = document.querySelector('[data-schalter-zeile] [data-schalter="heute"]'); b.click();

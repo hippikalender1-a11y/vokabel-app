@@ -4546,3 +4546,12 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
   Markierung bleibt, bis man sie aufhebt. Nicht im Lernen-Modus, Memory, Zuordnung. logik/vokabeln.jsx setzeMarkiert/markiereVokabel/
   entferneMarkierungen; App.jsx markiertKeys/ladeMarkiert; kacheln.jsx Kachel data-markiert-kachel; AbfrageAnsicht/DiktatAnsicht
   data-markieren; stil.js .karten-knopf.markier. Info-Seite „Markieren 🚩“. Test: punkte403.
+- 385/387 ENTSCHIEDEN (2026-12-02): Erprobung beendet – Stufe „Heute“ und ihr Filter bleiben (nicht zurücknehmen; Tag backup-vor-385 nicht mehr nötig).
+- 395–399 ENTSCHIEDEN (2026-12-02): Erprobung beendet – Kontextmenü als Panel von unten (samt 396–399: Löschen im Raster, „Liste bearbeiten“ unten, ein ✕, Panel nur per Lang-Druck) bleibt.
+- 404 UMGESETZT (ersetzt das Panel aus 400): „Zu lernen“ lang drücken klappt die Teile direkt darunter auf – wie „Lern-Modus“:
+  der Rest (Zeile 1, Zeile 2, Start) ist ausgeblendet, der Knopf zeigt „✓ Bestätigen“ und klappt beim Antippen zu. Die Teile in
+  einer Zeile, Reihenfolge Neu · Auf einem guten Weg · Negativ, als einzelne Knöpfe in den Farben der Heute-Filter (aus = gestrichelt,
+  durchgestrichen); antippen ein/aus, einer bleibt an; bei ausgeschaltetem „Zu lernen“ schaltet ein Teil es wieder ein (nur dieser Teil).
+  App.jsx quizLernTeileAufgeklappt, quizFokus "filter" (FOKUS_STUFE 2, Zeile 1 ausgeblendet), offenerKnopf "grund";
+  schliesseQuizBereiche(…, "lernteile"); QuizTab data-lern-teile / data-lern-teil. zeigeLernFilter (Panel) wird nicht mehr benutzt.
+  Tests: punkte400 (angepasst), punkte274, punkte288.

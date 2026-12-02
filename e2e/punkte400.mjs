@@ -1,7 +1,8 @@
 import puppeteer from "puppeteer-core";
 import { menueShim, zuListen } from "./hilfen.mjs";
 
-// 400: Quiz-Einstellungen – „Zu lernen“ lang drücken: Teile Neu · Negativ · Auf einem guten Weg (wie die Filter im Heute-Tab),
+// 400/404: Quiz-Einstellungen – „Zu lernen“ lang drücken klappt darunter die Teile auf (wie Lern-Modus, der Rest ist ausgeblendet):
+// Neu · Auf einem guten Weg · Negativ in einer Zeile;
 // antippen schaltet ein/aus (einer bleibt an), Zahl und Quiz folgen; „Zu lernen“ antippen nur noch an/aus (keine Stufe „Schon geübt“)
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
@@ -35,26 +36,31 @@ const grund = () => page.evaluate(() => { const b = document.querySelector('[dat
     titel: __txt(document.querySelector("[data-start-titel]")) }; });
 const lang = async () => { await page.evaluate(() => { const b = document.querySelector('[data-schalter-zeile] [data-schalter="grund"]'); const r = b.getBoundingClientRect();
   b.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }); await sleep(400); };
-const teile = () => page.evaluate(() => [...document.querySelectorAll("[data-info-panel] [data-schalter^='lern-']")].map(b => `${b.dataset.schalter.slice(5)}:${b.dataset.infoAktion}:${b.dataset.an}`));
-const tippTeil = async g => { await page.evaluate(g => document.querySelector(`[data-info-panel] [data-schalter="lern-${g}"]`).click(), g); await sleep(300); };
+const teile = () => page.evaluate(() => [...document.querySelectorAll("[data-lern-teile] [data-lern-teil]")].map(b => `${b.dataset.lernTeil}:${b.textContent.trim()}:${b.dataset.an}`));
+const tippTeil = async g => { await page.evaluate(g => document.querySelector(`[data-lern-teile] [data-lern-teil="${g}"]`).click(), g); await sleep(300); };
+const sicht = () => page.evaluate(() => { const t = [...document.querySelectorAll("[data-lern-teile] [data-lern-teil]")].map(b => Math.round(b.getBoundingClientRect().top));
+  return { zeile1: !!document.querySelector("[data-stufe]"), start: !!document.querySelector("[data-start-knopf]"), eineZeile: t.length === 3 && new Set(t).size === 1,
+    knopf: __txt(document.querySelector('[data-schalter-zeile] [data-schalter="grund"]')).trim(), panel: !!document.querySelector("[data-info-panel]") }; });
 
 let g = await grund();
 ok(g && g.n === "9" && g.label === "Zu lernen" && g.stufe === "alle" && !g.teilweise, `„Zu lernen“ 9 (4 neue + 2 negative + 3 auf dem Weg) (${JSON.stringify(g)})`);
 await lang();
 let t = await teile();
-ok(t.join("|") === "nie:Neu 4:an|negativ:Negativ 2:an|arbeit:Auf einem guten Weg 3:an", `Lang-Druck: Panel mit den drei Teilen (${t.join("|")})`);
+ok(t.join("|") === "nie:Neu 4:an|arbeit:Auf einem guten Weg 3:an|negativ:Negativ 2:an", `Lang-Druck: die drei Teile klappen darunter auf (${t.join("|")})`);
+let v = await sicht();
+ok(v.eineZeile && !v.zeile1 && !v.start && !v.panel && v.knopf === "Bestätigen", `in einer Zeile, der Rest ausgeblendet, kein Panel, Knopf „Bestätigen“ (${JSON.stringify(v)})`);
 await tippTeil("nie");
 t = await teile();
-ok(t.join("|") === "nie:Neu 4:aus|negativ:Negativ 2:an|arbeit:Auf einem guten Weg 3:an|alle:Alle Teile:aus", `Neu aus – Panel bleibt offen, „Alle Teile“ dazu (${t.join("|")})`);
-g = await grund();
-ok(g.n === "5" && g.teilweise && /^0\/5 Vokabeln/.test(g.titel), `Zahl und Quiz: 5 (${JSON.stringify(g)})`);
+ok(t.join("|") === "nie:Neu 4:aus|arbeit:Auf einem guten Weg 3:an|negativ:Negativ 2:an", `Neu aus – bleibt aufgeklappt (${t.join("|")})`);
 await tippTeil("arbeit");
-g = await grund();
-ok(g.n === "2" && /^0\/2 Vokabeln/.test(g.titel), `nur Negativ: 2 (${JSON.stringify(g)})`);
 await tippTeil("negativ");
 t = await teile();
 ok(t.includes("negativ:Negativ 2:an"), `der letzte Teil bleibt an (${t.join("|")})`);
-await page.evaluate(() => document.querySelector("[data-info-schliessen]").click()); await sleep(300);
+await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
+v = await sicht();
+ok(v.zeile1 && v.start && !(await teile()).length, `Bestätigen klappt zu, der Rest ist wieder da (${JSON.stringify(v)})`);
+g = await grund();
+ok(g.n === "2" && g.teilweise && /^0\/2 Vokabeln/.test(g.titel), `nur Negativ: Zahl und Quiz 2 (${JSON.stringify(g)})`);
 ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_lern_filter")).join()) === "negativ", "Filter gespeichert");
 // antippen: nur an/aus
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);

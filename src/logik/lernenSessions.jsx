@@ -438,13 +438,14 @@ export function toggleQuizTabListe(app, id) {
   }
 
 export function schliesseQuizBereiche(app, ausser) {
-  const { setMultiAuswahl, setQuizAbfrageModusAufgeklappt, setQuizEinstellungenAufgeklappt, setQuizListeAufgeklappt, setQuizReihenfolgeAufgeklappt, setQuizSessionAufgeklappt, setQuizStufeAufgeklappt, setSlotSektionAufgeklappt } = app;
+  const { setQuizLernTeileAufgeklappt, setMultiAuswahl, setQuizAbfrageModusAufgeklappt, setQuizEinstellungenAufgeklappt, setQuizListeAufgeklappt, setQuizReihenfolgeAufgeklappt, setQuizSessionAufgeklappt, setQuizStufeAufgeklappt, setSlotSektionAufgeklappt } = app;
     if (ausser !== "slots") { setSlotSektionAufgeklappt(false); setMultiAuswahl(null); }
     if (ausser !== "listen") 
     if (ausser !== "einzel") setQuizListeAufgeklappt(false);
     if (ausser !== "modus") setQuizAbfrageModusAufgeklappt(false);
     if (ausser !== "reihenfolge") setQuizReihenfolgeAufgeklappt(false);
     if (ausser !== "stufe") setQuizStufeAufgeklappt(false);
+    if (ausser !== "lernteile") setQuizLernTeileAufgeklappt?.(false);   // 404
     if (ausser !== "einstellungen") setQuizEinstellungenAufgeklappt(false);
     if (ausser !== "session") setQuizSessionAufgeklappt(false);
   }
