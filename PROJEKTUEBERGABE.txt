@@ -4623,3 +4623,6 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
 419 UMGESETZT (2026-12-03): 🚩 auch im Rückblick (zurückwischen) – oben in der Frage-Karte wie auf der aktuellen Karte; markiereVokabel(app, vokId). Test in punkte175.
 
 421 (2026-12-03) UMGESETZT: Kacheln (Quiz und Listen) bei 100 % gelernt: statt des Balkens mittig ein ✓ im grünen Kreis (.raster-fuss.voll, .kachel-voll 18px). Info-Seite angepasst; Tests gelerntblitz, punkte408.
+
+422 (2026-12-03) UMGESETZT: 421 zurückgenommen – Kacheln bei 100 %: voller Balken UND rechts daneben ✓ im grünen Kreis (wie vor 416, mit ✓ statt ●).
+

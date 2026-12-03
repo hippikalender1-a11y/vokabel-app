@@ -303,8 +303,9 @@ export function renderListenRaster(app) {
       const fNL = faelligZahl(vokL);
       const heuteGL = heuteAnteil(vokL, heuteFeldL, schwelleL, true);
       const balkenL = (
-        <span className={`raster-fuss${pctL >= 100 ? " voll" : ""}`} data-listen-balken={pctL} data-kachel-faellig-n={fNL || undefined}>
-          {pctL >= 100 ? <span className="kachel-voll" title="100 % gelernt">✓</span> : kachelBalken(pctL, fNL, vokL.length)}
+        <span className="raster-fuss" data-listen-balken={pctL} data-kachel-faellig-n={fNL || undefined}>
+          {kachelBalken(pctL, fNL, vokL.length)}
+          {pctL >= 100 && <span className="kachel-voll" title="100 % gelernt">✓</span>}
         </span>
       );
       const erklaerung = sortModus && !listenWahl ? tt(`${l.name} – antippen markiert (mehrere möglich), dann freien Platz antippen; oder direkt ziehen – markierte wandern zusammen`)
@@ -732,8 +733,9 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
             <span className="raster-name">{x.istOrdner && <span aria-hidden="true">📁 </span>}{x.multi && <span aria-hidden="true">🧩 </span>}{x.name}{x.istOrdner && <span className="ordner-anzahl" data-ordner-anzahl={kinder.length}> · {kinder.length} {kurzText ? "Q." : "Quiz"}</span>}</span>
             <span className="raster-anz" data-vok-anzahl={vokAnz}>{zahlDe(vokAnz)} {kurzText ? "V." : "Vokabeln"}</span>
           </span>
-          <span className={`raster-fuss${pct >= 100 ? " voll" : ""}`} data-kachel-balken={pct} {...ttFeld(`Lernfortschritt Übersetzung: ${pct} %${fN ? ` · davon ${fN} fällig (hohler Anfang des Balkens)` : ""}`)}>
-            {pct >= 100 ? <span className="kachel-voll" title="100 % gelernt">✓</span> : kachelBalken(pct, fN, fVoks.length)}
+          <span className="raster-fuss" data-kachel-balken={pct} {...ttFeld(`Lernfortschritt Übersetzung: ${pct} %${fN ? ` · davon ${fN} fällig (hohler Anfang des Balkens)` : ""}`)}>
+            {kachelBalken(pct, fN, fVoks.length)}
+            {pct >= 100 && <span className="kachel-voll" title="100 % gelernt">✓</span>}
           </span>
         </>);
         zellen.push(slotSortModus ? (
