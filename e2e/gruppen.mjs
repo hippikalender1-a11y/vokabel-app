@@ -26,8 +26,8 @@ const zeilen = () => page.evaluate(() => {
     text: d.firstElementChild.textContent.split(" – ")[0],
     bg: d.style.background,
     rechts: d.lastElementChild.firstElementChild.textContent.trim(),
-    balken: (() => { const b = d.children[1].firstElementChild; return b && (b.style.width || b.style.right) ? { left: b.style.left, right: b.style.right, width: b.style.width, farbe: b.style.background } : null; })(),
-    nullLinie: d.children[1].lastElementChild.style.left,
+    balken: (() => { /* 401: Balken liegt in einer Tippfläche */ const b = d.children[1].firstElementChild.firstElementChild; return b && (b.style.width || b.style.right) ? { left: b.style.left, right: b.style.right, width: b.style.width, farbe: b.style.background } : null; })(),
+    nullLinie: d.children[1].firstElementChild.lastElementChild.style.left,
   }));
 });
 

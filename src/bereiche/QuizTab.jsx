@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { ANTWORT_MODUS_NAMEN, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, START_TEXT, antwortSpaltenFuer, gelerntScore, hatAkzente, heuteAbgefragt, istFaellig, modiVon, ordneVokabeln, stufenRegeln, tagesSperre, nurArtikel, schalterGruppe, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon } from "../quiz.jsx";
+import { FILTER_REIHE, GRUPPEN_SYMBOL, ANTWORT_MODUS_NAMEN, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, START_TEXT, antwortSpaltenFuer, gelerntScore, hatAkzente, heuteAbgefragt, istFaellig, modiVon, ordneVokabeln, stufenRegeln, tagesSperre, nurArtikel, schalterGruppe, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon } from "../quiz.jsx";
 import { IcoDown, IcoUp, IcoX } from "../komponenten.jsx";
 import { SymWdh } from "../symbole.jsx";
 import { SK, TYPEN, WAHL_ZU_MS, blinke, lsGet } from "../speicher.js";
@@ -372,14 +372,14 @@ export function QuizTab(app) {
                   return (
                     <div className="karte" data-lern-teile data-wahl-bereich style={{marginTop:16, marginBottom:16}}>
                       <div style={{display:"flex", gap:6, padding:10}}>
-                          {["nie", "arbeit", "negativ"].map(g => {
+                          {FILTER_REIHE.map(g => {   // 414: Negativ · Guter Weg · Neu
                             const an = quizGrund !== false && lfEff.includes(g);
                             const neu = quizGrund === false ? [g] : an ? lfEff.filter(x => x !== g) : LERN_GRUPPEN.filter(x => x === g || lfEff.includes(x));
                             return (
                               <button key={g} data-lern-teil={g} data-an={an ? "an" : "aus"} data-farbe={g} className={`filter-teil${an ? " an" : ""}`} style={{flex:1}}
                                 onClick={() => { if (!neu.length) { setQuizGrund(false); setQuizLernFilter(LERN_GRUPPEN); } else {   /* aus: die Zahl zeigt wieder alle zu lernenden */ setQuizLernFilter(neu); if (quizGrund !== true) setQuizGrund(true); } setStartLeerHinweis(false); }}
-                                {...tt(`${info[g]} – ${n[g]} Vokabel${n[g] !== 1 ? "n" : ""}; antippen: ${an ? (lfEff.length > 1 ? "ausschalten" : "ausschalten (dann ist „Zu lernen“ aus)") : "dazunehmen"}`)}>
-                                {LERN_GRUPPEN_NAMEN[g]} <span data-lern-teil-zahl style={{fontWeight:500}}>{n[g]}</span>
+                                {...tt(`${LERN_GRUPPEN_NAMEN[g]}: ${info[g]} – ${n[g]} Vokabel${n[g] !== 1 ? "n" : ""}; antippen: ${an ? (lfEff.length > 1 ? "ausschalten" : "ausschalten (dann ist „Zu lernen“ aus)") : "dazunehmen"}`)}>
+                                <span data-lern-teil-symbol>{GRUPPEN_SYMBOL[g]}</span> <span data-lern-teil-zahl style={{fontWeight:500}}>{n[g]}</span>
                               </button>);
                           })}
                       </div>

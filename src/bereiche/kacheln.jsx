@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { BLITZ_MS, SK, TYPEN, lsGet, lsLesen } from "../speicher.js";
 import { listenInhalt } from "../saetze.js";
 import { GRUPPE, gruppe, inGruppe, schliesseInfo, zeigeInfo } from "../infoEreignisse.js";
-import { heuteAnteil, istFaellig, slotKonfigArt, slotSFAlle, tagesSperre } from "../quiz.jsx";
+import { GRUPPEN_SYMBOL, heuteAnteil, istFaellig, slotKonfigArt, slotSFAlle, tagesSperre } from "../quiz.jsx";
 import { sprachKuerzelFuer } from "../sprache.js";
 
 // 276: Fortschrittsbalken der Kacheln – die fälligen (Übersetzung) liegen am Anfang der Füllung „hohl“: eine dünne Linie
@@ -94,6 +94,24 @@ export function auswahlOrdnerZelle(app, o, key, gewaehlt, kurz = false) {
     );
   }
 
+// 387/414: Filter der Stufe „Heute“ – Symbole (−−− · ○○○ · ●●●) in der Zeile mit dem Knopf Quiz/Listen/Heute;
+// antippen blendet die Gruppe aus/ein (eine bleibt immer an), lang drücken: nur diese / alle
+const HF = { negativ: ["Negativ", "Negativ (Score unter 0)"], arbeit: ["Auf einem guten Weg", "Auf einem guten Weg (Score 0 bis 2)"], gelernt: ["Gelernt", "Gelernt (ab Score 3)"] };
+function heuteFilterKnoepfe(app) {
+  const { heuteFilter, setHeuteFilter, HEUTE_GRUPPEN, heuteStand, sichtbareListen, tt } = app;
+  const gruppen = { negativ: 0, arbeit: 0, gelernt: 0 };
+  sichtbareListen.forEach(l => { const st = heuteStand(l.id); Object.keys(gruppen).forEach(g => { gruppen[g] += st.gruppen[g]; }); });
+  const summe = HEUTE_GRUPPEN.reduce((m, g) => m + gruppen[g], 0);
+  return HEUTE_GRUPPEN.map(g => { const an = heuteFilter.includes(g), [name, lang] = HF[g], n = gruppen[g];
+    return (
+      <button key={g} data-heute-filter-gruppe={g} data-an={an ? "an" : "aus"} data-auswahl-durchlass data-farbe={g} className={`filter-teil klein${an ? " an" : ""}`}   // 405: einheitlich – aus hell, an gefüllt
+        onClick={() => { const neu = an ? heuteFilter.filter(x => x !== g) : HEUTE_GRUPPEN.filter(x => x === g || heuteFilter.includes(x)); if (neu.length) setHeuteFilter(neu); }}
+        {...tt(`${lang}: ${n} von ${summe} heute abgefragten Vokabeln (nach ihrem schlechtesten heutigen Stand in Übersetzung, Diktat oder Akzenten) – antippen ${an ? "blendet sie aus" : "nimmt sie dazu"}; Zahlen und Laden gelten nur für die eingeschalteten Gruppen`,
+          [{ label: `Nur ${name}`, fn: () => setHeuteFilter([g]) }, { label: "Alle Gruppen", fn: () => setHeuteFilter(HEUTE_GRUPPEN) }])}>
+        <span data-heute-filter-symbol>{GRUPPEN_SYMBOL[g]}</span> <span data-heute-filter-zahl style={{fontWeight:500}}>{n}</span>
+      </button>); });
+}
+
 // 193: Pfad über den Listen – „Alle Listen › 📁 A › 📁 B“ (gelb), lang drücken: neue Liste / neuer Ordner hier
 export function listenNavi(app) {
   const { auswahlHeute, tt, slotEbenenMenue, listenEbenenMenue, headerH, listenKopfH, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, minSpalten, pfadTeile, quizListenUmschalter, resetImport, setAnordnen, setAnsicht, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setSpaltenWahl, setTab, slotH, slotInfoH } = app;
@@ -105,8 +123,7 @@ export function listenNavi(app) {
     const spaltenL = ordnerId => ({ label: `▥ Spalten (${minSpalten("liste", ordnerId)})`, fn: () => setSpaltenWahl({ art: "liste", ordner: ordnerId }) });   // 203/225
     return (
       <div data-ordner-navi="liste" style={{display:"flex", alignItems:"center", gap:8, marginBottom:8, minHeight:30, position:"sticky", top: headerH + slotH + slotInfoH, zIndex: 7, background:"var(--hintergrund)", padding:"6px 0"}}>
-        {auswahlHeute ? <span data-heute-titel style={{flex:1, minWidth:0, fontSize:"0.72rem", color:"var(--text2)", fontWeight:600, textTransform:"uppercase", letterSpacing:"0.04em"}}
-          {...tt("Listen mit heute (seit Mitternacht) abgefragten Vokabeln – Übersetzung, Diktat oder Akzente")}>Heute abgefragt</span>   /* 385 */
+        {auswahlHeute ? <span data-heute-filter style={{flex:1, minWidth:0, display:"flex", gap:6, flexWrap:"wrap"}}>{heuteFilterKnoepfe(app)}</span>   /* 385/414: statt „Heute abgefragt“ die Filter */
         : pfadTeile({ alleText: "Alle Listen", alleAttr: "data-alle-listen", pfad: ordnerPfad(listenOrdner, listenOrdnerOffen), geheZu,
           alleTt: listenOrdnerOffen ? "Zurück zu allen Listen – Listen hierher ziehen legt sie auf die oberste Ebene; lang drücken: neue Liste, neuer Ordner"
             : "Alle Listen – lang drücken: neue Liste, neuer Ordner",
@@ -369,21 +386,7 @@ export function renderListenRaster(app) {
       // 385: vorne „Alles von heute“ (alle Listen mit ihren heute abgefragten Vokabeln), dann die Listen
       const alleIds = heuteListen.map(l => l.id), alleN = alleIds.reduce((m, id) => m + heuteN.get(id), 0);
       const alleGewaehlt = alleIds.length > 1 && listenWahl?.length === alleIds.length && alleIds.every(id => listenWahl.includes(id));
-      // 387: Filter über den Kacheln – antippen blendet die Gruppe aus/ein (eine bleibt immer an), lang drücken: nur diese / alle
-      const HF = { negativ: ["Negativ", "var(--falsch)", "Negativ (Score unter 0)"], arbeit: ["Auf einem guten Weg", "var(--gelb-dunkel)", "Auf einem guten Weg (Score 0 bis 2)"],
-        gelernt: ["✓ Gelernt", "var(--haupt)", "Gelernt (ab Score 3)"] };
-      const heuteSumme = HEUTE_GRUPPEN.reduce((m, g) => m + heuteGruppen[g], 0);
-      zellen.push(
-        <div key="_heute_filter" data-heute-filter style={{gridColumn:"1 / -1", display:"flex", flexWrap:"wrap", gap:6}}>
-          {HEUTE_GRUPPEN.map(g => { const an = heuteFilter.includes(g), [name, , lang] = HF[g], n = heuteGruppen[g];
-            return (
-              <button key={g} data-heute-filter-gruppe={g} data-an={an ? "an" : "aus"} data-auswahl-durchlass data-farbe={g} className={`filter-teil klein${an ? " an" : ""}`}   // 405: einheitlich – aus hell, an gefüllt
-                onClick={() => { const neu = an ? heuteFilter.filter(x => x !== g) : HEUTE_GRUPPEN.filter(x => x === g || heuteFilter.includes(x)); if (neu.length) setHeuteFilter(neu); }}
-                {...tt(`${lang}: ${n} von ${heuteSumme} heute abgefragten Vokabeln (nach ihrem schlechtesten heutigen Stand in Übersetzung, Diktat oder Akzenten) – antippen ${an ? "blendet sie aus" : "nimmt sie dazu"}; Zahlen und Laden gelten nur für die eingeschalteten Gruppen`,
-                  [{ label: `Nur ${name.replace("✓ ", "")}`, fn: () => setHeuteFilter([g]) }, { label: "Alle Gruppen", fn: () => setHeuteFilter(HEUTE_GRUPPEN) }])}>
-                {name} <span data-heute-filter-zahl style={{fontWeight:500}}>{n}</span>
-              </button>); })}
-        </div>);
+      const heuteSumme = HEUTE_GRUPPEN.reduce((m, g) => m + heuteGruppen[g], 0);   // 414: die Filter stehen in der Zeile mit dem Knopf (heuteFilterKnoepfe)
       zellen.push(
         <div key="_heute_alle" className={`karte-zeile${alleGewaehlt ? " kachel-gewaehlt" : ""}${blitzt("lw:_heute_alle")}`} data-heute-alle={alleN} data-auswahl-durchlass
           style={{cursor: alleN ? "pointer" : "default", opacity: alleN ? 1 : 0.55, position:"relative"}}

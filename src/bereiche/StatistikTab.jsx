@@ -7,7 +7,7 @@ import { SymWdh } from "../symbole.jsx";
 // Phase 2 (Aufteilung): Bereich aus dem Haupt-return von App.jsx (tab === "statistik")
 // app = Zustände, Setter und Funktionen der Komponente (siehe „const app“ in App.jsx)
 export function StatistikTab(app) {
-  const { einstellungen, headerH, oeffneVokabelBearbeiten, setGruppenQuiz, setStatistikArt, setStatistikFilter, setStatistikListeZu, setStatistikSort, setStatistikVollbild, slotH, statistikArt, statistikBereichTyp, statistikCheckboxAuswahl, statistikFilter, statistikGefilterteVoks, statistikGewaehlteListenObjekte, statistikListeZu, statistikListenIds, statistikSort, statistikVollbild, tt } = app;
+  const { speichereEinst, einstellungen, headerH, oeffneVokabelBearbeiten, setGruppenQuiz, setStatistikArt, setStatistikFilter, setStatistikListeZu, setStatistikSort, setStatistikVollbild, slotH, statistikArt, statistikBereichTyp, statistikCheckboxAuswahl, statistikFilter, statistikGefilterteVoks, statistikGewaehlteListenObjekte, statistikListeZu, statistikListenIds, statistikSort, statistikVollbild, tt } = app;
   return (
 (() => {
           const schwelleS = einstellungen.gelerntSchwelle ?? 0;
@@ -276,21 +276,27 @@ export function StatistikTab(app) {
                   const t1 = vok.E1?.wert || "";
                   const t2 = vok.D1?.wert || "";
                   const displayText = [t1, t2].filter(Boolean).join(" – ");
+                  // 401: ein Tipp auf einen Balken blendet die Balken aller Zeilen aus (mehr Platz für den Text), ein Tipp auf den Text wieder ein; bleibt gespeichert
+                  const balkenAus = !!einstellungen.statistikBalkenAus;
+                  const balkenUmschalten = () => speichereEinst({ ...einstellungen, statistikBalkenAus: !balkenAus });
                   return (
                     <div key={`${vok._listeName}_${vok.id}_${idx}`} data-statistik-vok={vok.id}
-                      {...tt(`${displayText || "Vokabel"} – lang drücken: bearbeiten oder neue Vokabel`, [
+                      {...tt(`${displayText || "Vokabel"} – ${balkenAus ? "Text antippen blendet die Score-Balken wieder ein" : "Balken antippen blendet die Score-Balken aus (mehr Platz für den Text)"}; lang drücken: bearbeiten oder neue Vokabel`, [
                         { label: "✎ Bearbeiten", fn: () => oeffneVokabelBearbeiten(vok, vok._listeId) },
                         { label: `➕ Neue Vokabel in „${vok._listeName}“`, fn: () => oeffneVokabelBearbeiten(null, vok._listeId) },
                       ], { langText: `${displayText || "Vokabel"} · ${vok._listeName}` })}
                       style={{display:"flex", alignItems:"center", gap:8, padding:"7px 12px", background: GRUPPE_BG[gruppe],
                         borderBottom: idx < voks.length-1 ? "1px solid var(--rahmen)" : "none"}}>
                       {/* Text */}
-                      <div style={{width:"33%", minWidth:0, overflow:"hidden", textOverflow:"ellipsis",
-                        whiteSpace:"nowrap", fontSize:"0.8rem", color:"var(--text-stark)", flexShrink:0}}>
+                      <div data-statistik-text onClick={balkenAus ? balkenUmschalten : undefined}
+                        style={{...(balkenAus ? {flex:1, cursor:"pointer"} : {width:"33%", flexShrink:0}), minWidth:0, overflow:"hidden", textOverflow:"ellipsis",
+                        whiteSpace:"nowrap", fontSize:"0.8rem", color:"var(--text-stark)"}}>
                         {displayText || <span style={{color:"var(--text4)"}}>–</span>}
                       </div>
-                      {/* Score-Balken */}
-                      <div style={{flex:1, position:"relative", height:8, background:"var(--flaeche)", borderRadius:4, minWidth:0}}>
+                      {/* Score-Balken (401: antippen blendet sie aus) */}
+                      {!balkenAus && <div data-statistik-score-balken onClick={balkenUmschalten}
+                        style={{flex:1, minWidth:0, padding:"8px 0", margin:"-8px 0", cursor:"pointer"}}>   {/* größere Tippfläche */}
+                      <div style={{position:"relative", height:8, background:"var(--flaeche)", borderRadius:4}}>
                         {istGel ? (
                           // Gelernt: ganzer Balken grün (auch der negative Bereich)
                           <div style={{position:"absolute", top:0, bottom:0, left:0, right:0, borderRadius:4, background:"var(--haupt)"}}/>
@@ -301,7 +307,7 @@ export function StatistikTab(app) {
                         )}
                         <div style={{position:"absolute", top:0, bottom:0, left:`${nullPct}%`,
                           transform:"translateX(-50%)", width:1, background: istGel ? "var(--haupt-flaeche)" : "var(--text4)"}}/>
-                      </div>
+                      </div></div>}
                       {/* Score + Datum */}
                       <div style={{width:"22%", display:"flex", flexDirection:"column",
                         alignItems:"flex-end", flexShrink:0, gap:1}}>

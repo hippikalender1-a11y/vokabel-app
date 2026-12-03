@@ -243,8 +243,10 @@ export function renderSlotKopf(app, statistik) {
       const text = bereichAktiv && !multi && !wieGespeichert ? "Auswahl" : "Alle";   // Multiquiz: kein eigener Bereich; 309: ohne Nr.
       // 351: Quiz-Tab – antippen öffnet die Vokabelauswahl (die Filter-Zeile ist immer offen), lang ohne Funktion
       if (!statistik && multi) return null;   // 360: Multi-Quiz – keine eigene Vokabelauswahl, der Name geht über die ganze Breite
-      if (!statistik) return { n: voks.length, text, lang: null, tipp: multi ? null : () => waehleBereichGeladen("quiz"),
-        erklaerung: `${text === "Auswahl" ? "Bereich" : "Alle Vokabeln"}: ${voks.length}${multi ? "" : " – antippen: Vokabeln auswählen"}` };
+      // 413: geänderte Vokabelauswahl – lang drücken: speichern wie im Menü des Namens (Liste: „Als Quiz speichern“; Quiz: Überspeichern / Als neues Quiz)
+      const speichern = text === "Auswahl" ? (alsListe ? listenAktionen.filter(a => a.label === "💾 Als Quiz speichern") : (sessionSpeicherAktionen() || []).filter(a => a.label.startsWith("💾"))) : [];
+      if (!statistik) return { n: voks.length, text, lang: null, tipp: multi ? null : () => waehleBereichGeladen("quiz"), aktionen: speichern.length ? speichern : null,
+        erklaerung: `${text === "Auswahl" ? "Bereich" : "Alle Vokabeln"}: ${voks.length}${multi ? "" : " – antippen: Vokabeln auswählen"}${speichern.length ? "; lang drücken: als Quiz speichern" : ""}` };
       return { n: voks.length, text,
         lang: null,   // 383: in der Statistik keine Bereichswahl per Lang-Druck
         tipp: () => setStatistikFilter(new Set(["negativ", "nie", "arbeit", "gelernt"])),
@@ -289,7 +291,7 @@ export function renderSlotKopf(app, statistik) {
           {pfeile && pfeil(1)}
           {anzahlSeg && (
             <button className={`toggle-opt aktiv slot-kopf-anzahl${eckigKopf ? " eckig" : ""}${anzahlSeg.text === "Auswahl" ? " mit-auswahl" : ""}`} data-auswahl-durchlass data-kopf-anzahl={anzahlSeg.n} data-kopf-bereich={anzahlSeg.text} onClick={anzahlSeg.tipp || undefined}
-              {...tt(anzahlSeg.erklaerung, null, anzahlSeg.lang ? { lang: anzahlSeg.lang } : {})}>
+              {...tt(anzahlSeg.erklaerung, anzahlSeg.aktionen || null, anzahlSeg.lang ? { lang: anzahlSeg.lang } : {})}>
               <b>{anzahlSeg.n} V</b><span>{anzahlSeg.text}</span>
             </button>
           )}
