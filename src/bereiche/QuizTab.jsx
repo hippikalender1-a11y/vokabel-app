@@ -331,6 +331,7 @@ export function QuizTab(app) {
                       const kn = [
                         // 400/404/405: antippen klappt die Teile darunter auf (wie Lern-Modus); alle Teile aus = „Zu lernen“ aus
                         { k: "grund", label: "Zu lernen", stufe: quizGrund !== false ? "alle" : "aus", teilweise: !!teile, offen: quizLernTeileAufgeklappt,
+                          filterText: teile && quizGrund !== false ? lf.map(g => LERN_GRUPPEN_NAMEN[g]).join(" · ") : null,   // 424: gesetzter Filter auf dem Knopf
                           n: zuLernen, an: quizGrund !== false && zuLernen > 0, frei: auswahlAlle > 0,   // 378: bei 0 inaktiv dargestellt
                           weiter: () => { schliesseQuizBereiche("lernteile"); setQuizLernTeileAufgeklappt(true); },
                           text: `Zu lernen: noch nicht gelernte Vokabeln${teile}`,
@@ -350,13 +351,14 @@ export function QuizTab(app) {
                       ];
                       return kn.map(x => (
                         <div key={x.k} className="quiz-zeile-zelle"><span className="quiz-zeile-label">{x.label}</span>
-                        <button className={`quiz-zeile-knopf${x.offen ? " offen bestaetigen-knopf" : x.an ? " an" : ""}${leuchtet(x.k)}`} data-schalter={x.k} data-offen={x.offen ? "" : undefined} data-an={x.an ? "an" : "aus"} data-filter-stufe={x.stufe} {...gesperrtAttr(!x.frei)}
+                        <button className={`quiz-zeile-knopf${x.offen ? " offen bestaetigen-knopf" : x.an ? " an" : ""}${!x.offen && x.filterText ? " zweizeilig" : ""}${leuchtet(x.k)}`} data-schalter={x.k} data-offen={x.offen ? "" : undefined} data-an={x.an ? "an" : "aus"} data-filter-stufe={x.stufe} {...gesperrtAttr(!x.frei)}
                           {...(x.k === "heute" ? { "data-heute": x.an ? "an" : "aus" } : x.k === "faellig" ? { "data-gelernte": x.stufe === "gelernt" ? "an" : "aus" } : {})}
                           onClick={e => { if (x.offen) { setQuizLernTeileAufgeklappt(false); return; }   // 404: Bestätigen – klappt die Teile zu
                             if (!x.frei) { blinke(e.currentTarget); return; } schliesseQuizBereiche(null); x.weiter(); setStartLeerHinweis(false); }}
                           data-lern-teilweise={x.teilweise ? "" : undefined}
                           {...tt(x.offen ? "Bestätigen – klappt die Teile von „Zu lernen“ zu" : `${x.text}: ${x.n} – ${x.an ? "werden abgefragt" : "ausgeschaltet"}; antippen: ${x.naechste}${x.langText || ""}`, null, x.lang ? { lang: x.lang } : undefined)}>
-                          {x.offen ? offenText(true) : <>{x.plus && x.an && "+ "}{x.zeichen && <>{x.zeichen} </>}{x.n}</>}
+                          {x.offen ? offenText(true) : x.filterText ? <><span className="zeile1">{x.n}</span><span className="zeile2" data-lern-filter-text>{x.filterText}</span></>
+                            : <>{x.plus && x.an && "+ "}{x.zeichen && <>{x.zeichen} </>}{x.n}</>}
                         </button></div>
                       ));
                     })()}

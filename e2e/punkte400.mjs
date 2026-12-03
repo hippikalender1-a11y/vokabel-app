@@ -32,7 +32,7 @@ await page.evaluate(() => document.querySelector('[data-liste-id="l_a"]').click(
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf === "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(400);
 
 const grund = () => page.evaluate(() => { const b = document.querySelector('[data-schalter-zeile] [data-schalter="grund"]');
-  return b && { n: __txt(b).trim(), stufe: b.dataset.filterStufe, label: __txt(b.parentElement.querySelector(".quiz-zeile-label")), teilweise: b.hasAttribute("data-lern-teilweise"),
+  return b && { n: __txt(b.querySelector(".zeile1") || b).trim(), filter: b.querySelector("[data-lern-filter-text]")?.textContent || null, stufe: b.dataset.filterStufe, label: __txt(b.parentElement.querySelector(".quiz-zeile-label")), teilweise: b.hasAttribute("data-lern-teilweise"),
     titel: __txt(document.querySelector("[data-start-titel]")) }; });
 const lang = async () => { await page.evaluate(() => { const b = document.querySelector('[data-schalter-zeile] [data-schalter="grund"]'); const r = b.getBoundingClientRect();
   b.click(); }); await sleep(400); };   // 405: antippen (nicht mehr lang drücken)
@@ -43,7 +43,7 @@ const sicht = () => page.evaluate(() => { const t = [...document.querySelectorAl
     knopf: __txt(document.querySelector('[data-schalter-zeile] [data-schalter="grund"]')).trim(), panel: !!document.querySelector("[data-info-panel]") }; });
 
 let g = await grund();
-ok(g && g.n === "9" && g.label === "Zu lernen" && g.stufe === "alle" && !g.teilweise, `„Zu lernen“ 9 (4 neue + 2 negative + 3 auf dem Weg) (${JSON.stringify(g)})`);
+ok(g && g.n === "9" && g.label === "Zu lernen" && g.stufe === "alle" && !g.teilweise && !g.filter, `„Zu lernen“ 9 (4 neue + 2 negative + 3 auf dem Weg) (${JSON.stringify(g)})`);
 await lang();
 let t = await teile();
 ok(t.join("|") === "nie:Neu 4:an|negativ:Vergessen 2:an|arbeit:Gewusst 3:an", `Antippen: die drei Teile klappen darunter auf (${t.join("|")})`);
@@ -69,7 +69,7 @@ t = await teile();
 ok(t.join("|") === "nie:Neu 4:aus|negativ:Vergessen 2:an|arbeit:Gewusst 3:aus" && (await grund()).stufe === "alle", `ein Teil an → wieder an (${t.join("|")})`);
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
 g = await grund();
-ok(g.n === "2" && g.teilweise && /^0\/2 Vokabeln/.test(g.titel), `nur Negativ: Zahl und Quiz 2 (${JSON.stringify(g)})`);
+ok(g.n === "2" && g.teilweise && g.filter === "Vergessen" && /^0\/2 Vokabeln/.test(g.titel), `nur Negativ: Zahl und Quiz 2, 424: „Vergessen“ klein auf dem Knopf (${JSON.stringify(g)})`);
 ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_lern_filter")).join()) === "negativ", "Filter gespeichert");
 // starten: nur die Negativen
 await page.evaluate(() => document.querySelector("[data-start-knopf]").click()); await sleep(800);

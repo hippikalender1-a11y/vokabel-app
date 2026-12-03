@@ -75,7 +75,7 @@ ok(await page.evaluate(() => { const b = document.querySelector('[data-schalter-
     const sofort = b.classList.contains("leuchten"); await new Promise(r => setTimeout(r, 600)); return { sofort, danach: b.classList.contains("leuchten"), an: b.dataset.an }; });
   ok(r.sofort && !r.danach && r.an === "aus", `283: gesperrter Schalter leuchtet kurz, bleibt aus (${JSON.stringify(r)})`); }
 console.log("     ", JSON.stringify(z));
-ok(z.s === "grund:2:alle|faellig:+ 5:faellig|heute:0:aus:x", `400: „Zu lernen“ ohne Neu: 2 (${z.s})`);
+ok(z.s === "grund:2Vergessen · Gewusst:alle|faellig:+ 5:faellig|heute:0:aus:x", `400/424: „Zu lernen“ ohne Neu: 2, darunter „Vergessen · Gewusst“ (${z.s})`);
 ok(z.titel === "0/2 Vokabeln + ◇ 0/5", `Titel: die 2 Negativen + ◇ 5 (${z.titel})`);
 // 405: alle Teile aus → „Zu lernen“ aus: nur Fällige übrig → „Nur Fällige“
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(400);   // 405: antippen klappt die Teile auf
@@ -88,7 +88,7 @@ ok(/^grund:10:aus/.test(z.s) && z.nurF === "5", `310: Auswahl aus – Start „N
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(400);   // 405: antippen klappt die Teile auf
 await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil="negativ"]').click()); await sleep(300);
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
-ok(/^grund:2:alle/.test((await q()).s), "400: wieder an, weiter ohne Neu");
+ok(/^grund:2Vergessen:alle/.test((await q()).s), `400: wieder an, weiter ohne Neu (${(await q()).s})`);
 await page.evaluate(() => document.querySelector("[data-start-knopf]").click()); await sleep(800);
 const gefragt = [];
 for (let i = 0; i < 10; i++) {

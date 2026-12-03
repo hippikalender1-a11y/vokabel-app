@@ -131,6 +131,7 @@ export const CSS_BASIS = `
   .quiz-zeile-knopf.umbruch{white-space:normal;line-height:1.2;padding:4px 6px;}
   .quiz-zeile-knopf .zeile1,.quiz-zeile-knopf .zeile2{display:block;overflow:hidden;text-overflow:ellipsis;}
   .quiz-zeile-knopf .zeile2{font-size:0.72rem;font-weight:600;opacity:0.85;}
+  .quiz-zeile-knopf .zeile2[data-lern-filter-text]{font-size:0.64rem;}   /* 424 */
   .quiz-zeile-knopf.offen{background:var(--bestaetigen);color:var(--auf-bestaetigen);border-color:var(--bestaetigen);font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,0.22);}
   .bestaetigen-knopf,.toggle-opt.bestaetigen-knopf,.quiz-zeile-knopf.bestaetigen-knopf{background:var(--bestaetigen);color:var(--auf-bestaetigen);border-color:var(--bestaetigen);font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,0.22);}
   .bestaetigen-knopf::before{content:"✓ ";}
