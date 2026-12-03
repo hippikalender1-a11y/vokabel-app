@@ -62,11 +62,11 @@ await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]")
 const z = await page.evaluate(() => { const b = document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]');
   return { knopf: b?.textContent.trim(), sym: !!b?.querySelector("svg[data-sym]"), emoji: /🔁/.test(b?.textContent || ""),
     titel: document.querySelector("[data-start-titel-faellig]")?.textContent || "", start: document.querySelector("[data-start-knopf]")?.textContent || "" }; });
-ok(/◇/.test(z.knopf) && !z.sym && !z.emoji && (!z.titel || /◇/.test(z.titel)) && !/🔁/.test(z.titel + z.start), `416: Fällige mit ◇ statt Wiederholungszeichen (${JSON.stringify(z)})`);
+ok(z.knopf === "+ 2" && !z.sym && !z.emoji && (!z.titel || /◇/.test(z.titel)) && !/🔁/.test(z.titel + z.start), `416/418: Fällige-Knopf nur Zahl, sonst ◇ statt Wiederholungszeichen (${JSON.stringify(z)})`);
 await page.evaluate(() => { const el = document.querySelector("[data-langzeit]"); const r = el.getBoundingClientRect();
   el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }); await sleep(400);
 const blase = await page.evaluate(() => { const b = document.querySelector("[data-info-blase]"); return { text: b?.textContent || "", lz: document.querySelector("[data-langzeit]")?.textContent || "" }; });
-ok(/◆ Langzeitgedächtnis/.test(blase.text) && !/🔁/.test(blase.text) && /◆/.test(blase.lz), `416: Langzeitgedächtnis mit ◆ – Knopf und Info-Tafel (${JSON.stringify({ lz: blase.lz, text: blase.text.slice(0, 40) })})`);
+ok(/◆ Langzeitgedächtnis/.test(blase.text) && !/🔁/.test(blase.text) && !/◆/.test(blase.lz), `416/418: Langzeitgedächtnis – Knopf ohne ◆, Info-Tafel mit ◆ (${JSON.stringify({ lz: blase.lz, text: blase.text.slice(0, 40) })})`);
 
 console.log(`\n${fehler ? fehler + " FEHLER" : "ALLES OK"}`);
 await browser.close();

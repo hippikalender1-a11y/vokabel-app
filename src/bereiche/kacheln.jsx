@@ -149,7 +149,7 @@ export function schalterRaster(app, art, ids) {
       n: z.zuLernen, an: quizGrund !== false && z.zuLernen > 0, aus: z.auswahlAlle === 0,   // 378: bei 0 inaktiv dargestellt
       fn: () => setQuizGrund(g => g === false),
       naechste: quizGrund !== false ? "aus" : "ein" },
-    { schalter: "faellig", titel: st === "gelernt" ? "Gelernte" : "Fällige", stufe: st, zeichen: st === "gelernt" ? `${GELERNT_ZEICHEN} ` : `${FAELLIG_ZEICHEN} `, plus: true,   // 416   // 333: aus = die fälligen
+    { schalter: "faellig", titel: st === "gelernt" ? "Gelernte" : "Fällige", stufe: st, plus: true,   // 418: ohne Zeichen   // 333: aus = die fälligen
       n: st === "gelernt" ? z.gelernt + z.eigeneF : z.eigeneF, an: st !== "aus", aus: !z.faelligMoeglich || (keineF ? z.gelernt === 0 : z.gelernt + z.eigeneF === 0),
       fn: () => { setQuizFaellig(f => ({ ...f, an: st === "aus" && !keineF })); setQuizGelerntEinschliessen(st === "faellig" || (st === "aus" && keineF)); },
       naechste: st === "faellig" ? "alle gelernten" : st === "gelernt" ? "aus" : keineF ? "alle gelernten" : "die fälligen" },

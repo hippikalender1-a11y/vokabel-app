@@ -156,7 +156,7 @@ export function QuizTab(app) {
                   regler: () => ({ label: "Anteil (zusätzlich zu den übrigen)", min: 5, max: 100, step: 5, wert: quizFaellig.anteil, format: v => `${v} %`,
                     aendern: v => setQuizFaellig(f => ({ ...f, anteil: v, modus: "sprache" })) }) })}>
               {/* 374: an wie aus „🔁 dazu (insgesamt)“ – dazu = Anteil der fremden, in Klammern alle verfügbaren */}
-              {faelligMoeglich ? <>{fremdeAn && langzeitGeht && "+ "}{LANGZEIT_ZEICHEN} {fremdeWenn}{fp.fremde.length > 0 && <span className="langzeit-gesamt" data-langzeit-gesamt={fp.fremde.length}> ({fp.fremde.length}<span className="langzeit-wort"> insgesamt</span>)</span>}</> : <>{LANGZEIT_ZEICHEN} 0</>}
+              {faelligMoeglich ? <>{fremdeAn && langzeitGeht && "+ "}{fremdeWenn}{fp.fremde.length > 0 && <span className="langzeit-gesamt" data-langzeit-gesamt={fp.fremde.length}> ({fp.fremde.length}<span className="langzeit-wort"> insgesamt</span>)</span>}</> : <>0</>}
             </button></div>
           );
           // 311: Anzahl je Runde – lang auf den Start-Knopf (Raster in der Tafel)
@@ -335,7 +335,7 @@ export function QuizTab(app) {
                           weiter: () => { schliesseQuizBereiche("lernteile"); setQuizLernTeileAufgeklappt(true); },
                           text: `Zu lernen: noch nicht gelernte Vokabeln${teile}`,
                           naechste: "Neu, Vergessen, Gewusst wählen" },
-                        { k: "faellig", label: langSt === "gelernt" ? "Gelernte" : "Fällige", stufe: langSt, zeichen: langSt === "gelernt" ? GELERNT_ZEICHEN : FAELLIG_ZEICHEN, plus: true,   // 416: ● gelernt, ◇ fällig   // 333: aus = die fälligen
+                        { k: "faellig", label: langSt === "gelernt" ? "Gelernte" : "Fällige", stufe: langSt, plus: true,   // 418: ohne Zeichen, nur Zahl (an: „+ n“)   // 333: aus = die fälligen
                           n: langSt === "gelernt" ? gruppenAnz.gelernt + eigeneFAnz : eigeneFAnz, an: langSt !== "aus", frei: schwelle > 0 && (keineF ? gruppenAnz.gelernt > 0 : gruppenAnz.gelernt + eigeneFAnz > 0),
                           // 374: ohne fällige wie „Heute“ – 0, aus; die Stufe „Fällige“ wird übersprungen (aus → Gelernte, falls es welche gibt)
                           weiter: () => { if (langSt === "faellig") { setQuizFaellig(f => ({ ...f, an: false })); setQuizGelerntEinschliessen(true); }

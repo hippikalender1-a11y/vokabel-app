@@ -4613,3 +4613,5 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
      Zu-lernen-Teile und Heute-Filter zeigen „Name Zahl“ (data-lern-teil-name / data-heute-filter-name), GRUPPEN_SYMBOL entfällt; Statistik ohne Zeichen unter den Balken (.st-symbol entfällt).
      Heute-Filter gleich breit (flex 1 1 0), 0.72rem, damit „Vergessen 12“ auch bei 360 px in die Zeile passt. SymNeu bleibt in symbole.jsx (unbenutzt, evtl. später).
      Bleiben unverändert: ◇ fällig, ◆ Langzeitgedächtnis, ● gelernt (statt ✓). Test punkte400 angepasst.
+
+418 (2026-12-03) UMGESETZT: Knöpfe „Fällige“/„Gelernte“ und „Langzeitgedächtnis“ ohne Zeichen – nur die Anzahl, eingeschaltet mit „+ “ (QuizTab und Schalter im Auswahl-Panel, kacheln). ◇/◆/● bleiben an den übrigen Stellen (Titel, Start, Statistik, Kacheln).

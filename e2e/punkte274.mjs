@@ -64,7 +64,7 @@ await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]")
 const q = () => page.evaluate(() => ({ s: [...document.querySelectorAll("[data-schalter-zeile] [data-schalter]")].map(b => `${b.dataset.schalter}:${__txt(b).trim()}:${b.dataset.filterStufe}${b.hasAttribute("data-gesperrt") ? ":x" : ""}`).join("|"),
   titel: __txt(document.querySelector("[data-start-titel]")), nurF: document.querySelector("[data-nur-faellige]")?.dataset.nurFaellige || null }));
 ok(!!(await page.$("[data-schalter-zeile]")) && !(await page.$("[data-schalter-klapp]")), "351: Filter-Zeile offen, ohne Auf-/Zuklappen");
-ok((await q()).s === "grund:10:alle|faellig:+ ◇ 5:faellig|heute:0:aus:x", `Filter: Auswahl 10 (8 neue + 2 negative) · Fällige 5 · Heute gesperrt (${(await q()).s})`);
+ok((await q()).s === "grund:10:alle|faellig:+ 5:faellig|heute:0:aus:x", `Filter: Auswahl 10 (8 neue + 2 negative) · Fällige 5 · Heute gesperrt (${(await q()).s})`);
 // 400: „Zu lernen“ lang drücken → Teile; „Neu“ aus → nur die schon abgefragten (statt der alten Stufe „Schon geübt“)
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(400);   // 405: antippen klappt die Teile auf
 await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil="nie"]').click()); await sleep(300);
@@ -75,7 +75,7 @@ ok(await page.evaluate(() => { const b = document.querySelector('[data-schalter-
     const sofort = b.classList.contains("leuchten"); await new Promise(r => setTimeout(r, 600)); return { sofort, danach: b.classList.contains("leuchten"), an: b.dataset.an }; });
   ok(r.sofort && !r.danach && r.an === "aus", `283: gesperrter Schalter leuchtet kurz, bleibt aus (${JSON.stringify(r)})`); }
 console.log("     ", JSON.stringify(z));
-ok(z.s === "grund:2:alle|faellig:+ ◇ 5:faellig|heute:0:aus:x", `400: „Zu lernen“ ohne Neu: 2 (${z.s})`);
+ok(z.s === "grund:2:alle|faellig:+ 5:faellig|heute:0:aus:x", `400: „Zu lernen“ ohne Neu: 2 (${z.s})`);
 ok(z.titel === "0/2 Vokabeln + ◇ 0/5", `Titel: die 2 Negativen + ◇ 5 (${z.titel})`);
 // 405: alle Teile aus → „Zu lernen“ aus: nur Fällige übrig → „Nur Fällige“
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(400);   // 405: antippen klappt die Teile auf
