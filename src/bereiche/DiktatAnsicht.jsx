@@ -16,7 +16,7 @@ export function DiktatAnsicht(app) {
         const aktSlot = lsGet(SK.sessionAktiv);
         const schonAbgefragt = new Set([...((aktSlot?.abgefragt) || []), ...(quiz.sessionVokIds || [])]);
         const istLetzteBatch = schonAbgefragt.size >= (quiz.sessionGesamt || 0);
-        const doBeende = (letzteRunde, pause = false) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], letzteRunde); beendeQuiz(!pause); };
+        const doBeende = (letzteRunde, pause = false) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], letzteRunde); beendeQuiz(pause ? "pause" : true); };   // 420
         const doWeiter = (n) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], false); setQuizPaketGroesse(n); starteDiktat(); };
         if (istLetzteBatch && quiz.sessionAuswertung) return sessionAuswertungSeite(quiz, (<>
           {/* 347: Zur Übersicht zuerst (hervorgehoben), Nochmal! darunter */}
@@ -124,7 +124,7 @@ export function DiktatAnsicht(app) {
         <style>{CSS}</style>{farbModusUI}{farbRadUI}{renderVokabelEditor()}
         <div className="app">
           <div className="topbar">
-            <button {...tt("Diktat pausieren – bisherige Ergebnisse sind gespeichert und werden ausgewertet")} className="topbar-back" data-quiz-pause onClick={() => { beendeQuiz(); }}>Pausieren</button>
+            <button {...tt("Diktat pausieren – bisherige Ergebnisse sind gespeichert und werden ausgewertet")} className="topbar-back" data-quiz-pause onClick={() => { beendeQuiz("pause"); }}>Pausieren</button>
             <span className="topbar-title"><span data-kopf-zaehler style={{whiteSpace:"nowrap"}}>{quiz.index + 1} / {quiz.vokabeln.length}</span>{renderKopfFortschritt(quiz)}</span>
             <span className="quiz-fortschritt">Score: {diktatScore > 0 ? "+" : ""}{diktatScore}</span>
           </div>

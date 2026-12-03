@@ -84,7 +84,12 @@ await gewusst(); await sleep(1800);   // 346: nach „gelernt“ 1,5 s
 await page.evaluate(() => document.querySelector("[data-quiz-pause]")?.click()); await sleep(700);
 await page.evaluate(() => [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Zur Übersicht")?.click()); await sleep(900);
 const wahl = () => page.evaluate(() => [...document.querySelectorAll("[data-wahl-nr]")].map(e => e.closest("[data-liste-id]")?.dataset.listeId + ":" + e.dataset.wahlNr).sort().join(","));
-ok(await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]")?.dataset.auswahlUmschalter) === "listen", "251: zurück in der Listen-Auswahl");
+// 420: nach dem Pausieren in den Quiz-Einstellungen (Auswahl zu, Paket weiter geladen, Start-Knopf da)
+const ziel = await page.evaluate(() => ({ kopf: document.querySelector("[data-slot-kopf]")?.dataset.slotKopf, start: !!document.querySelector("[data-start-knopf]"),
+  name: document.querySelector("[data-slot-kopf-name]")?.innerText || "", y: Math.round(window.scrollY) }));
+ok(ziel.kopf !== "offen" && ziel.start && /📋 Engl · 2 Listen/.test(ziel.name) && ziel.y === 0, `420: nach Pause → Zur Übersicht in den Quiz-Einstellungen (${JSON.stringify(ziel)})`);
+await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.click()); await sleep(800);   // Auswahl öffnen
+ok(await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]")?.dataset.auswahlUmschalter) === "listen", "251: Auswahl geöffnet – Listen-Auswahl");
 ok(await wahl() === "l_a:1,l_b:2", `251: Listen des pausierten Quiz wieder ausgewählt, Reihenfolge wie vorher (${await wahl()})`);
 const abgefragt = (await session())?.abgefragt?.length || 0;
 await page.evaluate(() => document.querySelector("[data-wahl-fertig]")?.click()); await sleep(800);

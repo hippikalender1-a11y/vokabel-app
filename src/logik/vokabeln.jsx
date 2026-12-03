@@ -96,9 +96,10 @@ export function setzeMarkiert(app, listeId, origId, an) {
     setFaelligTick(x => x + 1);
   }
 // im Quiz: aktuelle Vokabel markieren bzw. die Markierung aufheben (die Runde läuft unverändert weiter)
-export function markiereVokabel(app) {
+// 419: mit vokId – eine frühere Vokabel im Rückblick
+export function markiereVokabel(app, vokId) {
   const { quiz, setQuiz, setzeMarkiert } = app;
-    const v = quiz?.vokabeln[quiz.index];
+    const v = vokId != null ? quiz?.vokabeln.find(x => x.id === vokId) : quiz?.vokabeln[quiz.index];
     if (!v) return;
     const an = !v.markiert, wert = an ? new Date().toISOString() : undefined;
     setzeMarkiert(v._listeId ?? quiz.liste.id, v._origId ?? v.id, an);

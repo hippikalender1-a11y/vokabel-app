@@ -237,7 +237,7 @@ export function brecheQuizAb(app) {
       // 253: Zustand vor der Pause merken – „▶ Fortsetzen“ macht weiter, wo pausiert wurde
       setQuiz(prev => ({...prev, phase: "fertig", abgebrochen: true, pause: { phase: prev.phase, gezaehlt }}));
     } else {
-      beendeQuiz();
+      beendeQuiz("pause");   // 420
     }
   }
 

@@ -19,7 +19,7 @@ export function AbfrageAnsicht(app) {
         const sessionMenge = quiz.sessionIds ? new Set(quiz.sessionIds) : null;
         const schonAbgefragt = new Set([...((aktSlot?.abgefragt) || []), ...(quiz.sessionVokIds || [])].filter(id => !sessionMenge || sessionMenge.has(id)));
         const istLetzteBatch = schonAbgefragt.size >= (quiz.sessionGesamt || 0);
-        const doBeende = (letzteRunde, pause = false) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], letzteRunde); beendeQuiz(!pause); };
+        const doBeende = (letzteRunde, pause = false) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], letzteRunde); beendeQuiz(pause ? "pause" : true); };   // 420
         const doWeiter = (n) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], false); setQuizPaketGroesse(n); starteQuiz(); };
         const r = quiz.quizRichtigAnzahl || 0;
         const f = quiz.quizFalschAnzahl || 0;
@@ -73,7 +73,7 @@ export function AbfrageAnsicht(app) {
                   )}
                 </>)}
                 {quiz.abgebrochen ? (
-                  <><button {...tt("Zur Quiz-Übersicht")} className="btn btn-primary" style={{width:"100%"}} onClick={() => beendeQuiz()}>Zur Übersicht</button>
+                  <><button {...tt("Zu den Quiz-Einstellungen")} className="btn btn-primary" style={{width:"100%"}} onClick={() => beendeQuiz("pause")}>Zur Übersicht</button>
                   <button className="btn btn-ghost" style={{width:"100%", marginTop:8}} onClick={() => zurRundenStatistik(beendeQuiz)} {...tt("Statistik zu dieser Abfragerunde öffnen")}>📊 Zur Statistik</button></>
                 ) : istLetzteBatch ? weiterZurAuswertung : (
                   naechstesPaketUI(Math.max(0, (quiz.sessionGesamt || 0) - schonAbgefragt.size - heuteGesperrt), doWeiter, doBeende, heuteGesperrt)
@@ -92,9 +92,9 @@ export function AbfrageAnsicht(app) {
           <button data-weiter-lernen {...tt("Zurück ins Lernen – weiter mit dem nächsten Paket")} className="btn btn-primary" style={{width:"100%"}} onClick={zurueckZumLernen}>🎬 Weiter lernen</button>
         ) : quiz.ausStatistik ? (<>
           <button data-zurueck-statistik {...tt("Zurück zur Statistik, aus der diese Runde gestartet wurde")} className="btn btn-primary" style={{width:"100%"}} onClick={zurueckZurStatistik}>📊 Zurück zur Statistik</button>
-          <button {...tt("Zur Quiz-Übersicht")} className="btn btn-ghost" style={{width:"100%", marginTop:8}} onClick={() => { beendeQuiz(); }}>Zur Übersicht</button>
+          <button {...tt("Zur Quiz-Übersicht")} className="btn btn-ghost" style={{width:"100%", marginTop:8}} onClick={() => { beendeQuiz(quiz.abgebrochen ? "pause" : true); }}>Zur Übersicht</button>
         </>) : (<>
-          <button {...tt("Zur Quiz-Übersicht")} className="btn btn-primary" style={{width:"100%"}} onClick={() => { beendeQuiz(); }}>
+          <button {...tt("Zur Quiz-Übersicht")} className="btn btn-primary" style={{width:"100%"}} onClick={() => { beendeQuiz(quiz.abgebrochen ? "pause" : true); }}>
             Zur Übersicht
           </button>
           <button className="btn btn-ghost" style={{width:"100%", marginTop:8}} onClick={() => zurRundenStatistik(beendeQuiz)} {...tt("Statistik zu dieser Abfragerunde öffnen")}>📊 Zur Statistik</button>

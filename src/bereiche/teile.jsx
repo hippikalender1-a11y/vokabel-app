@@ -598,7 +598,7 @@ export function renderMiniKreise(app, ls, { aktiv = null, beiKlick = null, groes
   }
 
 export function renderRueckblick(app) {
-  const { farbModusUI, farbRadUI, oeffneVokabelBearbeiten, quiz, renderVokabelEditor, setQuiz, tt, umwerten } = app;
+  const { farbModusUI, farbRadUI, markiereVokabel, oeffneVokabelBearbeiten, quiz, renderVokabelEditor, setQuiz, tt, umwerten } = app;
     const rb = quiz.rueckblick, i = quiz.rueckIdx, e = rb[i];
     const ja = e.ergebnis === "richtig";
     const vok = quiz.liste.vokabeln.find(v => v.id === e.vokId) || quiz.vokabeln.find(v => v.id === e.vokId);
@@ -629,7 +629,12 @@ export function renderRueckblick(app) {
           </div>
           <div className="sektion" data-rueckblick={i} style={{minHeight:"70vh"}}>
             <div className="quiz-frage-box rueck-karte" style={{marginBottom:10}} data-rueck-frage {...bearbeiten(e.frage.typ, "Frage")}>
-              <div className="quiz-label">{e.frage.label}</div>
+              <div className="karten-kopf"><div className="quiz-label">{e.frage.label}</div>
+                {roh && (() => { const an = !!roh.markiert;   // 419: Fähnchen auch im Rückblick
+                  return <span className="karten-knoepfe" onClick={ev => ev.stopPropagation()}><button className={`karten-knopf markier${an ? " an" : ""}`} data-markieren={an ? "an" : "aus"} data-rueck-markieren
+                    onClick={ev => { ev.stopPropagation(); markiereVokabel(e.vokId); }}
+                    {...tt(an ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Heute)")}>🚩</button></span>; })()}
+              </div>
               <div className="quiz-frage-text" style={{textAlign:"center"}}>{mitHinweis(umbruch(text(e.frage.typ, e.frage.wert)))}</div>
             </div>
             {e.antworten.map((a, k) => (

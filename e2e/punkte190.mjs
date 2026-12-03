@@ -110,7 +110,8 @@ const imQuiz = await page.evaluate(() => !!document.querySelector(".topbar-back"
 await page.evaluate(() => document.querySelector(".topbar-back")?.click()); await sleep(600);   // Beenden → Auswertung
 await page.evaluate(() => [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Zur Übersicht")?.click()); await sleep(600);
 k = await kopf();
-ok(imQuiz && k.zustand === "offen", `nach „Zur Übersicht“: Quiz-Tab mit offener Quiz-Auswahl (${k.zustand})`);
+ok(imQuiz && k.zustand !== "offen" && await page.$("[data-start-knopf]"), `420: nach Pausieren → „Zur Übersicht“: Quiz-Einstellungen, Auswahl zu (${k.zustand})`);
+await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.click()); await sleep(600);   // Auswahl wieder öffnen
 
 // ── 196: beim Verschieben rechts eine freie Spalte; hineingesetzt → zwei Spalten ──
 await kontext('[data-slot-id="s2"]');

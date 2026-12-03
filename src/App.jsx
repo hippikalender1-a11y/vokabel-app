@@ -2216,7 +2216,7 @@ export default function VokabelApp() {
 
   // zurück zur Übersicht – eingeklappt (alle Bereiche zu bis auf die Quiz-Auswahl (190), nach oben); nur „Pause“ lässt
   // die Bereiche, wie sie waren
-  function beendeQuiz(...args) { return beendeQuizTeil({ ausListeRef, klappeUebersichtEin, listenIndex, oeffneListeDetail, setAnsicht, setBlaettern, setListeVorschau, setListenOrdnerOffen, setQuiz, setSlotVorschau, setTab, zuEinstListen }, ...args); }
+  function beendeQuiz(...args) { return beendeQuizTeil({ ausListeRef, klappeUebersichtEin, schliesseQuizBereiche, listenIndex, oeffneListeDetail, setAnsicht, setBlaettern, setListeVorschau, setListenOrdnerOffen, setQuiz, setSlotVorschau, setTab, zuEinstListen }, ...args); }
   function klappeUebersichtEin(...args) { return klappeUebersichtEinTeil({ schliesseQuizBereiche, setQuizModusInfoAufgeklappt, setSlotSektionAufgeklappt }, ...args); }
 
   // Statistik-Vollbild: Kopfzeile zeigt den Lernfortschritt der EINGEBLENDETEN Gruppen
@@ -3225,7 +3225,7 @@ export default function VokabelApp() {
   function umwerten(...args) { return umwertenTeil({ setQuiz }, ...args); }
   // Wischen im Quiz: nach rechts = eine Karte zurück, nach links = vorwärts bis zur aktuellen
   function rueckblickWischen(...args) { return rueckblickWischenTeil({ setQuiz }, ...args); }
-  function renderRueckblick(...args) { return renderRueckblickTeil({ farbModusUI, farbRadUI, oeffneVokabelBearbeiten, quiz, renderVokabelEditor, setQuiz, tt, umwerten }, ...args); }
+  function renderRueckblick(...args) { return renderRueckblickTeil({ farbModusUI, farbRadUI, markiereVokabel, oeffneVokabelBearbeiten, quiz, renderVokabelEditor, setQuiz, tt, umwerten }, ...args); }
   function naechsteVokabel(...args) { return naechsteVokabelTeil({ flashTimerRef, flashWeiterRef, naechsteVokabelState, quiz, setQuiz, weiterNachSpalte }, ...args); }
 
   // Zwischenkarte "Wiederholung": weiter zu den zu wiederholenden Vokabeln oder direkt zur Auswertung

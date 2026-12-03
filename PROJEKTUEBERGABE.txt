@@ -4615,3 +4615,11 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
      Bleiben unverändert: ◇ fällig, ◆ Langzeitgedächtnis, ● gelernt (statt ✓). Test punkte400 angepasst.
 
 418 (2026-12-03) UMGESETZT: Knöpfe „Fällige“/„Gelernte“ und „Langzeitgedächtnis“ ohne Zeichen – nur die Anzahl, eingeschaltet mit „+ “ (QuizTab und Schalter im Auswahl-Panel, kacheln). ◇/◆/● bleiben an den übrigen Stellen (Titel, Start, Statistik, Kacheln).
+
+419 (2026-12-03) GESAMMELT: Beim Zurückblättern während der Abfrage auch die Fahne zum Merken/Markieren der Vokabel anzeigen (wie bei der aktuellen Karte).
+
+420 (2026-12-03) UMGESETZT: Nach dem Pausieren („Pausieren“ → „Zur Übersicht“, „Pause“ nach einem Paket, Diktat pausieren) landet man in den Quiz-Einstellungen (Tab Quiz, Auswahl zu, alle Bereiche zu, nach oben) statt in der Listenauswahl bzw. der Ausgangsliste. beendeQuiz(app, "pause"). 251: die Listen des Pakets werden erst beim Öffnen der Auswahl wieder ausgewählt (Test punkte251 angepasst).
+
+419 UMGESETZT (2026-12-03): 🚩 auch im Rückblick (zurückwischen) – oben in der Frage-Karte wie auf der aktuellen Karte; markiereVokabel(app, vokId). Test in punkte175.
+
+421 (2026-12-03) UMGESETZT: Kacheln (Quiz und Listen) bei 100 % gelernt: statt des Balkens mittig ein ✓ im grünen Kreis (.raster-fuss.voll, .kachel-voll 18px). Info-Seite angepasst; Tests gelerntblitz, punkte408.

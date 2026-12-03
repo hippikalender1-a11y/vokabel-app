@@ -78,7 +78,7 @@ await page.reload(); await sleep(500); await page.evaluate(() => { const u = doc
 await zuListen(page);
 const balken = await page.evaluate(() => { const f = document.querySelector('[data-liste-id="l_fr"] [data-listen-balken]'); return { pct: f?.dataset.listenBalken, voll: !!f?.querySelector(".kachel-balken.voll"), haken: !!f?.querySelector(".kachel-voll"), kreise: !!document.querySelector("[data-listen-kreise]") }; });
 console.log("     Balken:", JSON.stringify(balken));
-ok(balken.pct === "100" && balken.voll && balken.haken && !balken.kreise, "412: 100 % – Balken voll mit ✓, keine Mini-Kreise mehr");
+ok(balken.pct === "100" && !balken.voll && balken.haken && !balken.kreise, "412/421: 100 % – ✓ mittig statt Balken, keine Mini-Kreise mehr");
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

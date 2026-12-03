@@ -100,7 +100,7 @@ await page.click("[data-start-knopf]"); await sleep(500);
 await clickText("button", "Pausieren", true); await sleep(500);
 const nachBeenden = await page.evaluate(() => document.querySelector("[data-slot-kopf]")?.dataset.slotKopf);
 await auswahlZu(page);
-ok(!(await reihenfolgeOffen()) && nachBeenden === "offen" && await page.$("[data-start-knopf]"), `Beenden: Übersicht mit eingeklappten Bereichen, Quiz-Auswahl offen (${nachBeenden})`);
+ok(!(await reihenfolgeOffen()) && nachBeenden !== "offen" && await page.$("[data-start-knopf]"), `420: Pausieren (ohne Antwort) → Quiz-Einstellungen, Bereiche eingeklappt, Auswahl zu (${nachBeenden})`);
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

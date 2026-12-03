@@ -561,10 +561,15 @@ export function toggleSlotSektion(app) {
   }
 
 // zurück zur Übersicht – eingeklappt (alle Bereiche zu bis auf die Quiz-Auswahl (190), nach oben); nur „Pause“ lässt
-// die Bereiche, wie sie waren
+// die Bereiche, wie sie waren. 420: "pause" – nach dem Pausieren in die Quiz-Einstellungen (Auswahl zu, nach oben)
 export function beendeQuiz(app, einklappen = true) {
-  const { ausListeRef, klappeUebersichtEin, listenIndex, oeffneListeDetail, setAnsicht, setBlaettern, setListeVorschau, setListenOrdnerOffen, setQuiz, setSlotVorschau, setTab, zuEinstListen } = app;
+  const { ausListeRef, klappeUebersichtEin, schliesseQuizBereiche, listenIndex, oeffneListeDetail, setAnsicht, setBlaettern, setListeVorschau, setListenOrdnerOffen, setQuiz, setSlotVorschau, setTab, zuEinstListen } = app;
     setQuiz(null);
+    if (einklappen === "pause") {
+      setTab("quiz"); setAnsicht("uebersicht"); schliesseQuizBereiche(null);
+      requestAnimationFrame(() => window.scrollTo(0, 0));
+      return;
+    }
     // 204: aus einer Liste gestartet → zurück dorthin (geöffnete Liste bzw. Listen-Raster mit der Liste gewählt); „Pause“ nicht
     const al = einklappen ? ausListeRef.current : null;
     if (al && listenIndex.some(l => l.id === al.listeId)) {

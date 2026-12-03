@@ -98,6 +98,14 @@ const zurueckGewertet = (await vok(4)).fortschritt.score, ohneMarke = !(await pa
 await klickRueck("richtig");
 ok(zurueckGewertet === -1 && ohneMarke && (await vok(4)).fortschritt.score === 1, `357: hin und her – wieder −1 (ohne „geändert“), dann wieder 1 (${zurueckGewertet}, ${(await vok(4)).fortschritt.score})`);
 ok(await page.evaluate(() => document.querySelector('[data-rueck-bewertung="richtig"]')?.dataset.gewaehlt) === "ja" && await page.$("[data-rueck-geaendert]"), "Rückblick zeigt jetzt „Gewusst“, als geändert markiert");
+// 419: Fähnchen auch im Rückblick – markiert die frühere Vokabel, noch einmal antippen hebt es auf
+const fahne = () => page.evaluate(() => document.querySelector("[data-rueck-markieren]")?.dataset.markieren || null);
+const fahneVor = await fahne();
+await page.evaluate(() => document.querySelector("[data-rueck-markieren]")?.click()); await sleep(300);
+const fahneAn = await fahne(), mAn = !!(await vok(4)).markiert, nochRueck = !!(await page.$('[data-rueckblick="3"]'));
+await page.evaluate(() => document.querySelector("[data-rueck-markieren]")?.click()); await sleep(300);
+ok(fahneVor === "aus" && fahneAn === "an" && mAn && nochRueck && await fahne() === "aus" && !(await vok(4)).markiert,
+  `419: 🚩 im Rückblick markiert „vier“ und hebt es wieder auf (${fahneVor} → ${fahneAn}/${mAn} → ${await fahne()})`);
 await zurueck(); await zurueck();
 ok(await page.$('[data-rueckblick="1"]') && await frage() === "zwei", `zwei weitere Karten zurück: „zwei“ (${await frage()})`);
 await zurueck(); await zurueck();
