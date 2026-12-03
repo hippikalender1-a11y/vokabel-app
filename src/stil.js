@@ -465,10 +465,7 @@ export const CSS_BASIS = `
   .filter-teil[data-farbe="nie"]{color:var(--text2);border-color:var(--text2);}   /* 416: Neu grau */
   .filter-teil.an[data-farbe="nie"]{background:var(--text2);color:var(--karte);border-color:var(--text2);}
   [data-lern-teile] .filter-teil{flex:1 1 0;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px;}   /* 416: gleich breit, einzeilig */
-  [data-heute-filter] .filter-teil{flex:0 0 4.8em;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding-left:4px;padding-right:4px;}
-  .filter-teil .sym{width:1.25em;height:1.25em;}
-  .st-symbol{text-align:center;font-size:0.82rem;font-weight:700;line-height:1;margin-top:4px;cursor:pointer;}
-  .st-symbol .sym{width:1.3em;height:1.3em;vertical-align:-0.25em;}
+  [data-heute-filter] .filter-teil{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:3px;padding-left:1px;padding-right:1px;font-size:0.72rem;}
   .karten-knopf.markier{min-width:36px;height:36px;padding:0 6px;font-size:1rem;}
   .karten-knopf.markier:not(.an){filter:grayscale(1);opacity:.35;}
   .karten-knopf.markier.an{border-color:var(--falsch);background:var(--flaeche-hell);}

@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { BLITZ_MS, SK, TYPEN, lsGet, lsLesen } from "../speicher.js";
 import { listenInhalt } from "../saetze.js";
 import { GRUPPE, gruppe, inGruppe, schliesseInfo, zeigeInfo } from "../infoEreignisse.js";
-import { GRUPPEN_NAMEN, GRUPPEN_SYMBOL, heuteAnteil, istFaellig, slotKonfigArt, slotSFAlle, tagesSperre } from "../quiz.jsx";
+import { GRUPPEN_NAMEN, heuteAnteil, istFaellig, slotKonfigArt, slotSFAlle, tagesSperre } from "../quiz.jsx";
 import { sprachKuerzelFuer } from "../sprache.js";
 import { FAELLIG_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
 
@@ -95,7 +95,7 @@ export function auswahlOrdnerZelle(app, o, key, gewaehlt, kurz = false) {
     );
   }
 
-// 387/414: Filter der Stufe „Heute“ – Symbole (−−− · ○○○ · ●●●) in der Zeile mit dem Knopf Quiz/Listen/Heute;
+// 387/414/417: Filter der Stufe „Heute“ – Vergessen · Gewusst · Gelernt (Text, keine Symbole) in der Zeile mit dem Knopf Quiz/Listen/Heute;
 // antippen blendet die Gruppe aus/ein (eine bleibt immer an), lang drücken: nur diese / alle
 const HF = { negativ: [GRUPPEN_NAMEN.negativ, "Vergessen (Score unter 0)"], arbeit: [GRUPPEN_NAMEN.arbeit, "Gewusst (Score 0 bis 2)"], gelernt: [GRUPPEN_NAMEN.gelernt, "Gelernt (ab Score 3)"] };
 function heuteFilterKnoepfe(app) {
@@ -109,7 +109,7 @@ function heuteFilterKnoepfe(app) {
         onClick={() => { const neu = an ? heuteFilter.filter(x => x !== g) : HEUTE_GRUPPEN.filter(x => x === g || heuteFilter.includes(x)); if (neu.length) setHeuteFilter(neu); }}
         {...tt(`${lang}: ${n} von ${summe} heute abgefragten Vokabeln (nach ihrem schlechtesten heutigen Stand in Übersetzung, Diktat oder Akzenten) – antippen ${an ? "blendet sie aus" : "nimmt sie dazu"}; Zahlen und Laden gelten nur für die eingeschalteten Gruppen`,
           [{ label: `Nur ${name}`, fn: () => setHeuteFilter([g]) }, { label: "Alle Gruppen", fn: () => setHeuteFilter(HEUTE_GRUPPEN) }])}>
-        <span data-heute-filter-symbol>{GRUPPEN_SYMBOL[g]}</span> <span data-heute-filter-zahl style={{fontWeight:500}}>{n}</span>
+        <span data-heute-filter-name>{name}</span> <span data-heute-filter-zahl style={{fontWeight:500}}>{n}</span>
       </button>); });
 }
 
@@ -124,7 +124,7 @@ export function listenNavi(app) {
     const spaltenL = ordnerId => ({ label: `▥ Spalten (${minSpalten("liste", ordnerId)})`, fn: () => setSpaltenWahl({ art: "liste", ordner: ordnerId }) });   // 203/225
     return (
       <div data-ordner-navi="liste" style={{display:"flex", alignItems:"center", gap:8, marginBottom:8, minHeight:30, position:"sticky", top: headerH + slotH + slotInfoH, zIndex: 7, background:"var(--hintergrund)", padding:"6px 0"}}>
-        {auswahlHeute ? <span data-heute-filter style={{flex:1, minWidth:0, display:"flex", gap:6, flexWrap:"wrap"}}>{heuteFilterKnoepfe(app)}</span>   /* 385/414: statt „Heute abgefragt“ die Filter */
+        {auswahlHeute ? <span data-heute-filter style={{flex:1, minWidth:0, display:"flex", gap:4, flexWrap:"wrap"}}>{heuteFilterKnoepfe(app)}</span>   /* 385/414: statt „Heute abgefragt“ die Filter */
         : pfadTeile({ alleText: "Alle Listen", alleAttr: "data-alle-listen", pfad: ordnerPfad(listenOrdner, listenOrdnerOffen), geheZu,
           alleTt: listenOrdnerOffen ? "Zurück zu allen Listen – Listen hierher ziehen legt sie auf die oberste Ebene; lang drücken: neue Liste, neuer Ordner"
             : "Alle Listen – lang drücken: neue Liste, neuer Ordner",

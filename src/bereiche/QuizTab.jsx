@@ -1,7 +1,7 @@
 import { Fragment } from "react";
-import { FILTER_REIHE, GRUPPEN_SYMBOL, ANTWORT_MODUS_NAMEN, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, START_TEXT, antwortSpaltenFuer, gelerntScore, hatAkzente, heuteAbgefragt, istFaellig, modiVon, ordneVokabeln, stufenRegeln, tagesSperre, nurArtikel, schalterGruppe, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon } from "../quiz.jsx";
+import { FILTER_REIHE, ANTWORT_MODUS_NAMEN, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, START_TEXT, antwortSpaltenFuer, gelerntScore, hatAkzente, heuteAbgefragt, istFaellig, modiVon, ordneVokabeln, stufenRegeln, tagesSperre, nurArtikel, schalterGruppe, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon } from "../quiz.jsx";
 import { IcoDown, IcoUp, IcoX } from "../komponenten.jsx";
-import { SymNeu, FAELLIG_ZEICHEN, LANGZEIT_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
+import { FAELLIG_ZEICHEN, LANGZEIT_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
 import { SK, TYPEN, WAHL_ZU_MS, blinke, lsGet } from "../speicher.js";
 import { SPRACH_KUERZEL, sprachInfo } from "../sprache.js";
 import { farbeImMenueAn, farbeHier } from "../infoEreignisse.js";
@@ -379,7 +379,7 @@ export function QuizTab(app) {
                               <button key={g} data-lern-teil={g} data-an={an ? "an" : "aus"} data-farbe={g} className={`filter-teil${an ? " an" : ""}`} style={{flex:1}}
                                 onClick={() => { if (!neu.length) { setQuizGrund(false); setQuizLernFilter(LERN_GRUPPEN); } else {   /* aus: die Zahl zeigt wieder alle zu lernenden */ setQuizLernFilter(neu); if (quizGrund !== true) setQuizGrund(true); } setStartLeerHinweis(false); }}
                                 {...tt(`${LERN_GRUPPEN_NAMEN[g]}: ${info[g]} – ${n[g]} Vokabel${n[g] !== 1 ? "n" : ""}; antippen: ${an ? (lfEff.length > 1 ? "ausschalten" : "ausschalten (dann ist „Zu lernen“ aus)") : "dazunehmen"}`)}>
-                                <span data-lern-teil-symbol>{GRUPPEN_SYMBOL[g] || <SymNeu/>}</span> <span data-lern-teil-zahl style={{fontWeight:500}}>{n[g]}</span>
+                                <span data-lern-teil-name>{LERN_GRUPPEN_NAMEN[g]}</span> <span data-lern-teil-zahl style={{fontWeight:500}}>{n[g]}</span>
                               </button>);
                           })}
                       </div>
