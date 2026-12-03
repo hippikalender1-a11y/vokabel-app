@@ -93,7 +93,7 @@ await halte('[data-slot-id="o1"]', 450);
 m = await menue();
 ok(m.join("|") === "📂 Öffnen|🗂 Ablage ›", `Ordner: Hauptebene (${m.join(" | ")})`);
 await aktion("🗂 Ablage ›");
-ok((await menue()).join("|") === "‹ zurück|✎ Umbenennen|⇄ Verschieben|📁 In Ordner…|📁 Neuer Ordner darin|📤 Ordner auflösen|☑ Alle auswählen", `Ordner: Ablage (${(await menue()).join(" | ")})`);
+ok((await menue()).join("|") === "‹ zurück|✎ Umbenennen|⇄ Verschieben|📁 In Ordner…|📁 Neuer Ordner darin|📤 Ordner auflösen|☑ Alle auswählen|🗑 Ordner mit Inhalt löschen", `Ordner: Ablage (423: Löschen mit Inhalt zuletzt) (${(await menue()).join(" | ")})`);
 await aktion("‹ zurück"); await tafelZu();
 
 // ── eine Liste: Öffnen, Lernen / Ablage / Inhalt ──

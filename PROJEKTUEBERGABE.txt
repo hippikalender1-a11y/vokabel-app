@@ -4626,3 +4626,4 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
 
 422 (2026-12-03) UMGESETZT: 421 zurückgenommen – Kacheln bei 100 %: voller Balken UND rechts daneben ✓ im grünen Kreis (wie vor 416, mit ✓ statt ●).
 
+423 (2026-12-03) UMGESETZT: Quiz-Ordner (Ablage): neben „📤 Ordner auflösen“ auch „🗑 Ordner mit Inhalt löschen“ (nur bei nicht leerem Ordner) – Bestätigung (Ordnername, Anzahl Quiz/Unterordner, Namen), löscht alle Quiz darin samt Unterordnern (loescheOrdnerKomplett). Listen-Ordner: bewusst noch nicht (würde Vokabeln löschen). Test punkte423.

@@ -646,6 +646,9 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
         ordnerOffen && { label: "↑ Aus dem Ordner", fn: () => verschiebeInOrdner([x.id], hoch) },
         ordnerPfad(slots.ordner, x.id).length < ORDNER_TIEFE_MAX && { label: "📁 Neuer Ordner darin", fn: () => setInGruppe({ ids: [], name: "", eltern: x.id }) },
         (kinder.length || (slots.ordner || []).some(o => o.ordner === x.id)) ? { label: "📤 Ordner auflösen", fn: () => loeseOrdnerAuf(x.id) } : { label: "🗑 Ordner löschen", gefahr: true, fn: () => loeseOrdnerAuf(x.id) },
+        (kinder.length || (slots.ordner || []).some(o => o.ordner === x.id)) && { label: "🗑 Ordner mit Inhalt löschen", gefahr: true,   // 423: mit Bestätigung
+          fn: () => setAuswahlLoeschen({ art: "slot", ids: kinder.map(k => k.id), ordner: [x.id], komplett: true, name: x.name,
+            unterN: (slots.ordner || []).filter(o => o.id !== x.id && ordnerPfad(slots.ordner, o.id).some(p => p.id === x.id)).length }) },
       ]),
     ];
     const wahlMenue = ids => {

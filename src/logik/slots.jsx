@@ -1,7 +1,7 @@
 import { mitKuerzel, sprachKuerzelFuer } from "../sprache.js";
 import { BLITZ_MS, SK, SLOT_ZU_VERZOEGERUNG, defaultEinstellungen, defaultSlots, formatSlotDatum, lsDel, lsGet, lsSet, neuerSlotId, lsLesen } from "../speicher.js";
 import { STANDARD_ANTWORT_MODUS, STANDARD_PAKET_GROESSE, STANDARD_SESSION_MODUS, artBereinigt, artFelderAus, artVonKonfig, istFaellig, slotKonfigArt, slotSFAlle, standardArtEinstellungen } from "../quiz.jsx";
-import { ORDNER_TIEFE_MAX, ebeneVon, gruppenName, legeInOrdner, loeseOrdnerDaten, ordneRaster, ordnerBereinigen, ordnerPfad, platziereGruppe, rasterGroesse, setzeEbene, belegteZeilen } from "../raster.js";
+import { ORDNER_TIEFE_MAX, ebeneVon, gruppenName, legeInOrdner, loeseOrdnerDaten, ordneRaster, ordnerBereinigen, ordnerPfad, ordnerUnter, platziereGruppe, rasterGroesse, setzeEbene, belegteZeilen } from "../raster.js";
 import { schliesseInfo } from "../infoEreignisse.js";
 
 // Stufe 2 (Aufteilung): Logik aus App.jsx. app = die Namen der Komponente, die eine Funktion braucht
@@ -142,6 +142,18 @@ export function loeseOrdnerAuf(app, id) {
     const eltern = (data.ordner || []).find(x => x.id === id)?.ordner || null;
     setSlotsData(rasterEinordnen(loeseOrdnerDaten(data, id)));
     if (slotOrdner === id) setSlotOrdner(eltern);
+  }
+
+// 423: Ordner samt Inhalt löschen – alle Quiz darin (auch in Unterordnern) und die Unterordner
+export function loescheOrdnerKomplett(app, id) {
+  const { getSlotsData, loescheSlotEintrag, rasterEinordnen, setSlotOrdner, setSlotsData, slotOrdner } = app;
+    const data0 = getSlotsData();
+    const alle = ordnerUnter(data0.ordner || [], id);
+    const eltern = (data0.ordner || []).find(x => x.id === id)?.ordner || null;
+    data0.gespeichert.filter(x => x.ordner && alle.has(x.ordner)).forEach(x => loescheSlotEintrag("gespeichert", x.id));
+    const data = getSlotsData();
+    setSlotsData(rasterEinordnen({ ...data, ordner: (data.ordner || []).filter(o => !alle.has(o.id)) }));
+    if (slotOrdner && alle.has(slotOrdner)) setSlotOrdner(eltern);
   }
 
 export function benenneOrdnerUm(app, id, name) {
