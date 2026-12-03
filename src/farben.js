@@ -42,9 +42,9 @@ export const FARB_ROLLEN = [
   ["gelb", "Hervorhebung", "Markierung, Sterne"], ["gelernt-effekt", "Gelernt-Effekt", "Aufleuchten, wenn eine Vokabel gelernt ist"],
   ["orange", "Warnung", "Hinweise"], ["info", "Info", "weitere Antwort, Info-Spalten"],
   ["fortschritt-balken", "Fortschrittsbalken: Hintergrund", "leerer Teil des Balkens im Statistik-Kopf"],
-  ["fortschritt-gelernt", "Fortschrittsbalken: Gelernt", "Balken im Statistik-Kopf"], ["fortschritt-arbeit", "Fortschrittsbalken: In Arbeit", "Balken im Statistik-Kopf"],
-  ["fortschritt-nie", "Fortschrittsbalken: Nie abgefragt", "Balken im Statistik-Kopf"], ["fortschritt-negativ", "Fortschrittsbalken: Negativ", "Balken im Statistik-Kopf"],
-  ["gelernt", "Statistik: Gelernt", ""], ["arbeit", "Statistik: In Arbeit", ""], ["nie", "Statistik: Nie abgefragt", ""], ["negativ", "Statistik: Negativ", ""],
+  ["fortschritt-gelernt", "Fortschrittsbalken: Gelernt", "Balken im Statistik-Kopf"], ["fortschritt-arbeit", "Fortschrittsbalken: Gewusst", "Balken im Statistik-Kopf"],
+  ["fortschritt-nie", "Fortschrittsbalken: Neu", "Balken im Statistik-Kopf"], ["fortschritt-negativ", "Fortschrittsbalken: Vergessen", "Balken im Statistik-Kopf"],
+  ["gelernt", "Statistik: Gelernt", ""], ["arbeit", "Statistik: Gewusst", ""], ["nie", "Statistik: Neu", ""], ["negativ", "Statistik: Vergessen", ""],
 ];
 export const FARB_VORLAGEN = [
   { id: "natur", name: "Natur", farben: { "haupt": "#2d6a4f", "haupt-hell": "#52b788", "auf-haupt": "#fff", "hintergrund": "#f7f5f0", "karte": "#fff", "flaeche": "#f0ede8",

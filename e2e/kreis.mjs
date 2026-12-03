@@ -51,7 +51,7 @@ ok(b.negativ.teile["-2"] === 10 && b.negativ.teile["-1"] === 10 && b.negativ.unt
   "Negativ: −2 dunkel unten, −1 hell darüber, 2 · 20 %");
 ok(b.arbeit.teile["2"] === 20 && b.arbeit.teile["1"] === 10 && b.arbeit.teile["0"] === 10 && b.arbeit.zahl === "4 · 40 %", "Kurzzeit: ●●○ 2, ●○○ 1, ○○○ 1 (Score 0 zählt hierher) – 4 · 40 %");
 ok(b.gelernt.teile["3"] === 30 && b.gelernt.zahl === "3 · 30 %", "Gelernt: 3 · 30 % (Rahmen = alle 10)");
-ok(b.r3.teile.f === 33 && b.r3.zahl === "1 · 🔁 1" && b.r4.teile.r === 33 && b.r6.teile.r === 33 && !b.r5.unten,
+ok(b.r3.teile.f === 33 && b.r3.zahl === "1 · ◇ 1" && b.r4.teile.r === 33 && b.r6.teile.r === 33 && !b.r5.unten,
   "Langzeit (100 % = 3 gelernte): ◇◇◇ fällig, ◆◇◇ und ◆◆◆ je ein Drittel, ◆◆◇ leer");
 // 285: fällige hohl – Rand in Balkenfarbe, innen Hintergrund, unten
 const hohl = await page.evaluate(() => { const t = document.querySelector('[data-st-raute="3"] [data-st-teil="f"]'), cs = getComputedStyle(t), r = getComputedStyle(document.querySelector('[data-st-raute="4"] [data-st-teil="r"]'));

@@ -4,7 +4,7 @@ import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, ARTIKEL_KAT, ART_KURZ, artikelIn
 import { AUFTEILEN_GROESSEN, SUCH_SPALTEN, sucheVokabeln } from "../raster.js";
 import { MiniKreis, ZaehlZahl } from "../komponenten.jsx";
 import { CSS } from "../stil.js";
-import { SymWdh } from "../symbole.jsx";
+import { FAELLIG_ZEICHEN, LANGZEIT_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
 
 // Phase 2 (Aufteilung): Zeichen-Funktionen aus App.jsx. app = die Namen der Komponente, die sie brauchen.
 
@@ -88,7 +88,7 @@ export function renderRundenErgebnis(app, q, r, f, titel) {
           <span className="ergebnis-falsch">✗ {f} <small>nicht gewusst</small></span>
         </div>
         <div style={{textAlign:"center", fontSize:"0.78rem", color:"var(--text3)", marginTop:2}}>{r} von {ges} richtig</div>
-        {nF > 0 && <div data-ergebnis-faellig={nF} style={{textAlign:"center", fontSize:"0.8rem", color:"var(--text2)", marginTop:6}}>davon <SymWdh/> {nF} Fällige (Langzeit-Wiederholung)</div>}
+        {nF > 0 && <div data-ergebnis-faellig={nF} style={{textAlign:"center", fontSize:"0.8rem", color:"var(--text2)", marginTop:6}}>davon {FAELLIG_ZEICHEN} {nF} Fällige (Langzeit-Wiederholung)</div>}
         {renderLernBilanz(q)}
       </div>
     );
@@ -178,19 +178,19 @@ export function renderSessionAuswertung(app, d) {
     // 268: Lernstand-Balken wie in der Statistik (ganzes Quiz), gestrichelte Linie = Stand vorher; 355: Balken/Zahlen wachsen vom alten zum neuen Stand
     const anz = (werte, f) => werte.filter(sc => sc != null && f(sc)).length;
     const BALKEN = [
-      { k: "negativ", name: "Negativ", farbe: "var(--falsch)", teile: LERNSTAND_TEILE.negativ },   // 284
-      { k: "arbeit", name: "Auf einem guten Weg", farbe: "var(--gelb-dunkel)", teile: LERNSTAND_TEILE.arbeit },
-      { k: "gelernt", name: "✓ Gelernt", farbe: "var(--haupt)", teile: [["3", sc => schwelle > 0 && sc >= schwelle, "var(--gelernt)"]] },
+      { k: "negativ", name: "Vergessen", farbe: "var(--falsch)", teile: LERNSTAND_TEILE.negativ },   // 284
+      { k: "arbeit", name: "Gewusst", farbe: "var(--gelb-dunkel)", teile: LERNSTAND_TEILE.arbeit },
+      { k: "gelernt", name: "Gelernt", farbe: "var(--haupt)", teile: [["3", sc => schwelle > 0 && sc >= schwelle, "var(--gelernt)"]] },
     ];
     const lernBalken = (
       <div className="st-reihe" data-auswertung-balken>
         {/* 380: Nie abgefragt als Balken wie in der Statistik (links, abgesetzt) */}
         <div className="st-spalte" style={{marginRight:14, paddingRight:8, borderRight:"1px dashed var(--rahmen)"}}>
-          <div className="st-balken" data-ausw-balken="nie" data-ausw-nie data-vorher={zv.nie} data-nachher={zn.nie} {...ttFeld(`Nie abgefragt: vorher ${zv.nie}, jetzt ${zn.nie}`)}>
+          <div className="st-balken" data-ausw-balken="nie" data-ausw-nie data-vorher={zv.nie} data-nachher={zn.nie} {...ttFeld(`Neu (noch nie abgefragt): vorher ${zv.nie}, jetzt ${zn.nie}`)}>
             {(zn.nie > 0 || zv.nie > 0) && n > 0 && <span className="st-teil ausw-wachsen" style={{bottom:0, height:`${zn.nie / n * 100}%`, "--b0":"0%", "--h0":`${zv.nie / n * 100}%`, background:"var(--nie)"}}/>}
             {n > 0 && zv.nie > 0 && <span className="st-vorher" style={{bottom:`${zv.nie / n * 100}%`}}/>}
           </div>
-          <div className="st-name" style={{color:"var(--text2)"}}>Nie abgefragt</div>
+          <div className="st-name" style={{color:"var(--text2)"}}>Neu</div>
           <div className="st-zahl"><ZaehlZahl von={zv.nie} nach={zn.nie}/></div>
         </div>
         {BALKEN.map(b => {
@@ -255,7 +255,7 @@ export function renderSessionAuswertung(app, d) {
         </div>
         {fae.length > 0 && (
           <div className="karte" data-ausw-langzeit={fae.length} style={{padding:"8px 12px", margin:"0 0 10px"}}>
-            <div style={{fontSize:"0.72rem", fontWeight:700, textTransform:"uppercase", letterSpacing:".05em", color:"var(--text2)", marginBottom:8}}><SymWdh/> Langzeit trainiert · {fae.length} Fällige</div>
+            <div style={{fontSize:"0.72rem", fontWeight:700, textTransform:"uppercase", letterSpacing:".05em", color:"var(--text2)", marginBottom:8}}>{LANGZEIT_ZEICHEN} Langzeit trainiert · {fae.length} Fällige</div>
             <div className="st-kacheln">
               <div className="st-kachel" data-ausw-faellig="weiter"><b style={{color:"var(--haupt)"}}>{fWeiter}</b><span>◆ weiter</span></div>
               <div className="st-kachel" data-ausw-faellig="gehalten"><b>{fae.length - fWeiter - fZurueck}</b><span>gehalten</span></div>
@@ -309,7 +309,7 @@ export function renderLernBilanz(app, q) {
         {neuGelernt > 0 && (
           <div style={{fontWeight:700, color:"var(--haupt)", fontSize:"0.95rem"}}
             {...tt(`Diese Vokabeln haben in dieser Runde den Score +${schwelle} erreicht und gelten jetzt als gelernt`)}>
-            ✓ +{neuGelernt} neu gelernt <span style={{fontWeight:400, fontSize:"0.8rem", color:"var(--text2)"}}>(Score +{schwelle} erreicht)</span>
+            {GELERNT_ZEICHEN} +{neuGelernt} neu gelernt <span style={{fontWeight:400, fontSize:"0.8rem", color:"var(--text2)"}}>(Score +{schwelle} erreicht)</span>
           </div>
         )}
       </div>

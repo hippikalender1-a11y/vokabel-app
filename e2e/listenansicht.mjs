@@ -76,7 +76,7 @@ ok(leiste.every(r => r <= 390) && !(await page.$("[data-listen-zeile] ~ * [data-
 const zeilen = () => page.evaluate(() => document.querySelectorAll('[data-such-ziel="liste"]').length);
 ok(await zeilen() === 60, `60 Vokabeln (${await zeilen()})`);
 await page.click("[data-gelernte-ausblenden]"); await sleep(200);
-ok(await zeilen() === 57 && await page.evaluate(() => document.querySelector("[data-gelernte-ausblenden]").textContent) === "✓ −3", `Gelernte ausgeblendet: 57 (${await zeilen()})`);
+ok(await zeilen() === 57 && await page.evaluate(() => document.querySelector("[data-gelernte-ausblenden]").textContent) === "● −3", `Gelernte ausgeblendet: 57 (${await zeilen()})`);
 ok(!(await page.evaluate(() => [...document.querySelectorAll("button")].some(b => b.textContent.trim() === "Zusammenführen"))), "kein „Zusammenführen“-Knopf mehr (im Lang-Druck-Menü)");
 
 // ── 78: nach oben ──

@@ -63,7 +63,7 @@ ok(["Negativ=1", "Nie abgefragt=1", "In Arbeit=1", "✓ Gelernt=2"].every(b => b
 let z = await zeilen();
 const zz = Object.fromEntries(z.map(r => [r.text, r]));
 console.log("     Zeilen:", z.map(r => `${r.text}:${r.rechts}`).join(" | "));
-ok(zz.aller.rechts === "✓ +3" && zz.venir.rechts === "✓ +4", "Gelernte rechts mit „✓ +3“ / „✓ +4“");
+ok(zz.aller.rechts === "● +3" && zz.venir.rechts === "● +4", "416: Gelernte rechts mit „● +3“ / „● +4“");
 ok(zz.partir.rechts === "+2" && zz.voir.rechts === "-2", "Andere ohne Häkchen (+2, −2)");
 ok(zz.aller.bg.includes("--haupt-flaeche") && zz.venir.bg.includes("--haupt-flaeche"), "Gelernte Zeilen hellgrün (Farbrolle Haupt-Fläche)");
 ok(zz.voir.bg.includes("--falsch-flaeche"), "Negative Zeile hellrot (Farbrolle Falsch-Fläche)");

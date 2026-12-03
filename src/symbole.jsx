@@ -6,8 +6,10 @@ import { Fragment } from "react";
 const PFADE = {
   // Wiederholung (Langzeit/Fällige, „Nochmal“) – Schleife: oben nach rechts, unten nach links
   wiederholung: ["M3 11V9a3 3 0 0 1 3-3h14", "M17 2.5 20.5 6 17 9.5", "M21 13v2a3 3 0 0 1-3 3H4", "M7 21.5 3.5 18 7 14.5"],
+  // 416: Neu (noch nie abgefragt) – drei Karten wie in der Hand aufgefächert (Entwurf D)
+  neu: ["M6.2 6.75 3.15 7.85 6.19 16.2", "M17.8 6.75 20.85 7.85 17.81 16.2", "M9 5.5h6a1.5 1.5 0 0 1 1.5 1.5v10.5a1.5 1.5 0 0 1-1.5 1.5H9a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 9 5.5Z"],
 };
-const NAMEN = { wiederholung: "Wiederholung" };
+const NAMEN = { wiederholung: "Wiederholung", neu: "Neu" };
 // Emoji im Text → eigenes Zeichen (für Texte, die als Zeichenkette kommen: Menüs, Info-Tafel)
 const ERSATZ = { "🔁": "wiederholung" };
 const ERSATZ_RE = new RegExp(`(${Object.keys(ERSATZ).join("|")})`, "u");
@@ -24,6 +26,9 @@ export function Sym({ name, groesse = "1em", style, ...rest }) {
 }
 
 export const SymWdh = props => <Sym name="wiederholung" {...props}/>;
+export const SymNeu = props => <Sym name="neu" {...props}/>;
+// 416: Fällige = leere Raute, Langzeitgedächtnis = gefüllte Raute, gelernt = gefüllter Kreis (statt ✓)
+export const FAELLIG_ZEICHEN = "◇", LANGZEIT_ZEICHEN = "◆", GELERNT_ZEICHEN = "●";
 
 // Zeichenkette mit Emojis aus ERSATZ → Teile mit eigenen Zeichen; alles andere bleibt unverändert
 export function mitSymbolen(text) {

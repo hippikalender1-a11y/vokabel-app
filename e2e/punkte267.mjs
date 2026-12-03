@@ -1,9 +1,9 @@
 import puppeteer from "puppeteer-core";
 import { menueShim, zuListen } from "./hilfen.mjs";
 
-// 267: Fällige (Langzeit-Wiederholung) – Schalter „🔁 Fällige“ (Standard: an, alle Listen der Sprache, 25 % zusätzlich
+// 267: Fällige (Langzeit-Wiederholung) – Schalter „◇ Fällige“ (Standard: an, alle Listen der Sprache, 25 % zusätzlich
 // zu den neuen), lang drücken: Herkunft + Anteil; Fällige anderer Listen werden abgefragt und dort gespeichert;
-// „🔁 Nur Fällige“; Diktat ohne Fällige; „✗ Negative abfragen“ im Menü
+// „◇ Nur Fällige“; Diktat ohne Fällige; „✗ Negative abfragen“ im Menü
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -51,7 +51,7 @@ const stand = () => page.evaluate(() => ({ knopf: __txt(document.querySelector("
 
 // ── Standard: die 2 fälligen von Unit 1 ganz; außerhalb (Unit 2: 3; fr nicht) 25 % von 9 (8 neue + die negative) = 2 ──
 let s = await stand();
-ok(s.an === "an" && s.modus === "sprache" && s.knopf === "+ 🔁 3 (3 insgesamt)" && s.eigene === "faellig:+ 🔁 2" && /^0\/9 Vokabeln \+ 🔁 0\/5$/.test(s.titel), `Standard: eigene 2 + Langzeit 3 von 3 (376: 25 % von 9 + 2 eigenen Fälligen; 374: Klammer = alle verfügbaren) (${JSON.stringify(s)})`);
+ok(s.an === "an" && s.modus === "sprache" && s.knopf === "+ ◆ 3 (3 insgesamt)" && s.eigene === "faellig:+ ◇ 2" && /^0\/9 Vokabeln \+ ◇ 0\/5$/.test(s.titel), `Standard: eigene 2 + Langzeit 3 von 3 (376: 25 % von 9 + 2 eigenen Fälligen; 374: Klammer = alle verfügbaren) (${JSON.stringify(s)})`);
 
 // ── lang drücken (Langzeitgedächtnis): nur der Anteil (Herkunft fest) + Info je Sprache ──
 const lang = async () => { await page.evaluate(() => { const el = document.querySelector("[data-langzeit]"); const r = el.getBoundingClientRect();
@@ -64,25 +64,25 @@ ok(/en:5:800/.test(jeSprache) && /fr:2:$/.test(jeSprache), `272: Info „Jetzt f
 await page.evaluate(() => { const i = document.querySelector("[data-info-regler] input"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, "100"); i.dispatchEvent(new Event("input", { bubbles: true })); }); await sleep(300);
 await page.mouse.click(5, 400); await sleep(300);
 s = await stand();
-ok(s.knopf === "+ 🔁 3 (3 insgesamt)" && /\+ 🔁 0\/5$/.test(s.titel), `Anteil 100 %: alle 3 außerhalb, zusammen 🔁 5 (${JSON.stringify(s)})`);
+ok(s.knopf === "+ ◆ 3 (3 insgesamt)" && /\+ ◇ 0\/5$/.test(s.titel), `Anteil 100 %: alle 3 außerhalb, zusammen ◇ 5 (${JSON.stringify(s)})`);
 // Langzeit antippen: aus – nur noch die eigenen
 await page.evaluate(() => document.querySelector("[data-langzeit]").click()); await sleep(200);
 s = await stand();
-ok(s.an === "aus" && s.modus === "quiz" && s.knopf === "🔁 3 (3 insgesamt)" && /\+ 🔁 0\/2$/.test(s.titel), `Langzeit aus: nur die 2 eigenen, Knopf zeigt „🔁 3“ (${JSON.stringify(s)})`);
+ok(s.an === "aus" && s.modus === "quiz" && s.knopf === "◆ 3 (3 insgesamt)" && /\+ ◇ 0\/2$/.test(s.titel), `Langzeit aus: nur die 2 eigenen, Knopf zeigt „◇ 3“ (${JSON.stringify(s)})`);
 ok(await page.evaluate(() => { const b = document.querySelector("[data-langzeit]"), c = getComputedStyle(b); return c.backgroundColor !== c.color && !b.classList.contains("an"); }), "273: ausgeschaltet invertiert (Klasse ohne „an“)");
 await page.evaluate(() => document.querySelector("[data-langzeit]").click()); await sleep(200);
 // Fällige-Knopf der Filterzeile: Fällige → Gelernte → aus → Fällige (Kreislauf)
 const fk = async () => { await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]').click()); await sleep(250); return stand(); };
 s = await fk();
-ok(s.eigene === "gelernt:+ ✓ 2" && /^0\/11 Vokabeln \+ 🔁 0\/3$/.test(s.titel), `310: „Gelernte“ – alle gelernten (2) bei den übrigen (${JSON.stringify(s)})`);
+ok(s.eigene === "gelernt:+ ● 2" && /^0\/11 Vokabeln \+ ◇ 0\/3$/.test(s.titel), `310: „Gelernte“ – alle gelernten (2) bei den übrigen (${JSON.stringify(s)})`);
 s = await fk();
-ok(s.eigene === "aus:🔁 2" && /^0\/9 Vokabeln \+ 🔁 0\/3$/.test(s.titel), `310: aus – keine eigenen (${JSON.stringify(s)})`);
+ok(s.eigene === "aus:◇ 2" && /^0\/9 Vokabeln \+ ◇ 0\/3$/.test(s.titel), `310: aus – keine eigenen (${JSON.stringify(s)})`);
 s = await fk();
-ok(s.eigene === "faellig:+ 🔁 2", `310: Kreislauf – wieder „Fällige“ (${JSON.stringify(s)})`);
+ok(s.eigene === "faellig:+ ◇ 2", `310: Kreislauf – wieder „Fällige“ (${JSON.stringify(s)})`);
 
 // ── Runde: alle Abfragen (9 neue + 5 fällige, Fällige anderer Listen werden in ihrer Liste gespeichert) ──
 s = await stand();
-ok(/9 Vokabeln \+ 🔁 5/.test(s.start), `Start-Knopf: 9 Vokabeln + 🔁 5 (${s.start})`);
+ok(/9 Vokabeln \+ ◇ 5/.test(s.start), `Start-Knopf: 9 Vokabeln + ◇ 5 (${s.start})`);
 await page.evaluate(() => document.querySelector("[data-start-knopf]").click()); await sleep(800);
 const gefragt = [];
 for (let i = 0; i < 20; i++) {
@@ -100,16 +100,16 @@ console.log("      Plätze der Fälligen:", posF.join(","));
 const b = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_liste_l_b")).vokabeln.map(v => v.fortschritt.score));
 ok(b.join(",") === "4,4,5,-2", `Scores der Fälligen aus Unit 2 in Unit 2 gespeichert (${b.join(",")})`);
 
-// ── 268: Auswertung – nach dem Paket knapp (Zahlen, „davon 🔁 5 Fällige“), am Ende Balken + Langzeit-Block ──
+// ── 268: Auswertung – nach dem Paket knapp (Zahlen, „davon ◇ 5 Fällige“), am Ende Balken + Langzeit-Block ──
 const paket = await page.evaluate(() => ({ zahlen: document.querySelector("[data-ergebnis-zahlen]")?.dataset.ergebnisZahlen, faellig: document.querySelector("[data-ergebnis-faellig]")?.dataset.ergebnisFaellig,
   kreis: !!document.querySelector("svg[data-ergebniskreis]") }));
-ok(paket.zahlen === "14|0" && paket.faellig === "5" && !paket.kreis, `268: Paket-Ergebnis knapp: ✓ 14 · ✗ 0, davon 🔁 5 Fällige (${JSON.stringify(paket)})`);
+ok(paket.zahlen === "14|0" && paket.faellig === "5" && !paket.kreis, `268: Paket-Ergebnis knapp: ✓ 14 · ✗ 0, davon ◇ 5 Fällige (${JSON.stringify(paket)})`);
 await page.evaluate(() => document.querySelector("[data-zur-auswertung]")?.click()); await sleep(600);
 const ausw = await page.evaluate(() => ({ balken: [...document.querySelectorAll('[data-ausw-balken]:not([data-ausw-balken="nie"])')].map(b => `${b.dataset.auswBalken}:${b.dataset.vorher}→${b.dataset.nachher}`).join(","),
   lang: document.querySelector("[data-ausw-langzeit]")?.dataset.auswLangzeit, weiter: document.querySelector('[data-ausw-faellig="weiter"] b')?.textContent,
   zusatz: document.querySelector("[data-zusatzdaten]")?.innerText.replace(/\s+/g, " ") }));
 ok(ausw.balken === "negativ:1→0,arbeit:0→9,gelernt:0→0" && ausw.lang === "5" && ausw.weiter === "5",
-  `268: Quiz-Auswertung – Balken vorher→nachher, „🔁 Langzeit trainiert · 5“, 5 ◆ weiter (${JSON.stringify(ausw)})`);
+  `268: Quiz-Auswertung – Balken vorher→nachher, „◇ Langzeit trainiert · 5“, 5 ◆ weiter (${JSON.stringify(ausw)})`);
 // 293: Langzeit-Balken in der Auswertung (die 5 Fälligen gehören dazu, Stand vorher als Linie)
 const lzB = await page.evaluate(() => [...document.querySelectorAll("[data-ausw-langzeit-balken] [data-ausw-stufe]")].map(b => `${b.dataset.auswStufe}:${b.dataset.vorher}→${b.dataset.nachher}`).join(","));
 console.log("      Langzeit:", lzB);
@@ -130,7 +130,7 @@ await zuListen(page);
 await page.evaluate(() => document.querySelector('[data-liste-id="l_c"]').click()); await sleep(900); await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click()); await sleep(600);   // 375: Kopf lädt
 await page.evaluate(() => { if (document.querySelector('[data-quiz-ansicht="auswahl"]')) document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(500);
 s = await stand();
-ok(s.nurF === "2", `Unité: keine neuen, 2 fällig – Knopf „🔁 Nur Fällige“ (${JSON.stringify(s)})`);
+ok(s.nurF === "2", `Unité: keine neuen, 2 fällig – Knopf „◇ Nur Fällige“ (${JSON.stringify(s)})`);
 await page.evaluate(() => document.querySelector("[data-nur-faellige]").click()); await sleep(800);
 const nf = await page.evaluate(() => document.querySelector("[data-karte-frage] .quiz-frage-text")?.textContent.trim());
 ok(/^C-Fällig/.test(nf || ""), `Nur Fällige: Abfrage startet mit einer Fälligen (${nf})`);
@@ -143,7 +143,7 @@ await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umsc
 await page.evaluate(() => { const el = document.querySelector("[data-alle-sessions]"); const r = el.getBoundingClientRect();
   el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 10, clientY: r.y + 5 })); }); await sleep(400);
 const lm = await page.evaluate(() => [...__aktionen()].map(x => x.dataset.infoAktion));
-ok(!lm.some(x => /Negative abfragen|Fällige wiederholen/.test(x)), `290: Menü „Alle Quiz“ ohne „✗ Negative abfragen“ / „🔁 Fällige wiederholen“ – das machen die Schalter (${lm.join(" | ")})`);
+ok(!lm.some(x => /Negative abfragen|Fällige wiederholen/.test(x)), `290: Menü „Alle Quiz“ ohne „✗ Negative abfragen“ / „◇ Fällige wiederholen“ – das machen die Schalter (${lm.join(" | ")})`);
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

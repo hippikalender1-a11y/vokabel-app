@@ -2896,7 +2896,7 @@ export default function VokabelApp() {
         fn: () => { const neu = an ? lf.filter(x => x !== g) : LERN_GRUPPEN.filter(x => x === g || lf.includes(x)); if (!neu.length) return;
           setQuizLernFilter(neu); zeigeLernFilter(x, y, anz, neu); } }; });
     if (lf.length < LERN_GRUPPEN.length) aktionen.push({ label: "Alle Teile", schalter: "lern-alle", an: false, raster: true, fn: () => { setQuizLernFilter(LERN_GRUPPEN); zeigeLernFilter(x, y, anz, LERN_GRUPPEN); } });
-    zeigeInfo("Zu lernen – welche Teile: Neu (noch nie abgefragt), Negativ (Score unter 0), Auf einem guten Weg (Score 0 bis 2). Antippen schaltet ein oder aus, einer bleibt immer an.", x, y, aktionen);
+    zeigeInfo("Zu lernen – welche Teile: Neu (noch nie abgefragt), Vergessen (Score unter 0), Gewusst (Score 0 bis 2). Antippen schaltet ein oder aus, einer bleibt immer an.", x, y, aktionen);
   }
   const schalterStand = () => ({ grund: quizGrund, negativ: quizNegativ, gelernt: quizGelerntEinschliessen, heute: quizHeuteEinschliessen, faellig: quizFaellig });
   const setzeSchalter = s => { setQuizGrund(s.grund); setQuizNegativ(s.negativ); setQuizGelerntEinschliessen(s.gelernt); setQuizHeuteEinschliessen(s.heute); setQuizFaellig(s.faellig); };

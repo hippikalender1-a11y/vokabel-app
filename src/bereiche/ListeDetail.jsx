@@ -182,7 +182,7 @@ export function ListeDetail(app) {
                         <button data-gelernte-ausblenden className={`typ-btn${listenGelerntAusblenden ? " aktiv" : ""}`} style={{fontSize:"0.72rem", padding:"3px 10px"}}
                           onClick={() => setListenGelerntAusblenden(v => !v)}
                           {...tt(listenGelerntAusblenden ? `${gelernteInListe} gelernte Vokabeln ausgeblendet – antippen: wieder zeigen` : `Gelernte Vokabeln (${gelernteInListe}) ausblenden`)}>
-                          {listenGelerntAusblenden ? `✓ −${gelernteInListe}` : "✓ ausblenden"}
+                          {listenGelerntAusblenden ? `● −${gelernteInListe}` : "● ausblenden"}
                         </button>
                       )}
                     </span>

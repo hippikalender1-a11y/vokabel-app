@@ -74,7 +74,7 @@ ok(a.includes("▶ Quiz mit 3 Vokabeln"), "Lang-Druck auf „Negativ“: Menü �
 await page.evaluate(() => document.querySelector('[data-info-aktion="▶ Quiz mit 3 Vokabeln"]').click()); await sleep(250);
 const rf = await page.evaluate(() => document.querySelector("[data-gruppen-quiz]")?.innerText.replace(/\s+/g, " "));
 console.log("     Rückfrage:", rf);
-ok(/Quiz starten\?/.test(rf || "") && /3 Vokabeln aus „Negativ“/.test(rf || ""), "Rückfrage erscheint");
+ok(/Quiz starten\?/.test(rf || "") && /3 Vokabeln aus „Vergessen“/.test(rf || ""), "Rückfrage erscheint");
 await clickText("[data-gruppen-quiz] button", "Abbrechen", true);
 ok(!/^\d+ \/ \d+$/.test(await titel() || "") && !(await page.$("[data-gruppen-quiz]")), "Abbrechen: kein Quiz, Statistik bleibt");
 

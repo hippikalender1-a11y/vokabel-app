@@ -2,7 +2,7 @@ import { FORTSCHRITT_BALKEN, GRUPPE_BALKEN, clampScore, heuteAbgefragt, heuteAnt
 import { SK, TYPEN, formatDatum, lsGet, lsLesen } from "../speicher.js";
 import { listeSprache, mitKuerzel, sprachInfo, sprachKuerzelFuer } from "../sprache.js";
 import { listenInhalt } from "../saetze.js";
-import { SymWdh, mitSymbolen } from "../symbole.jsx";
+import { mitSymbolen, FAELLIG_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
 
 // Phase 2 (Aufteilung): Zeichen-Funktionen aus App.jsx. app = die Namen der Komponente, die sie brauchen.
 
@@ -101,7 +101,7 @@ export function renderListeInfo(app, l, mehrere = null) {
         </div>
         {!zu && (<>
           <div data-liste-info-zahlen={voks.length} style={{display:"flex", justifyContent:"space-between", alignItems:"baseline", gap:8, marginTop:8, fontSize:"0.85rem"}}>
-            <b>{voks.length} Vokabel{voks.length !== 1 ? "n" : ""}</b>{schwelle > 0 && voks.length > 0 && <span><span data-gelernt-haken style={{color:"var(--gelernt)", fontWeight:800}}>✓</span> {pct} % gelernt</span>}
+            <b>{voks.length} Vokabel{voks.length !== 1 ? "n" : ""}</b>{schwelle > 0 && voks.length > 0 && <span><span data-gelernt-haken style={{color:"var(--gelernt)", fontWeight:800}}>{GELERNT_ZEICHEN}</span> {pct} % gelernt</span>}
           </div>
           <div className="vorschau-balken" style={{display:"flex", height:8, borderRadius:4, overflow:"hidden", margin:"6px 0 4px", background:"var(--rahmen)"}}>
             {GRUPPE_BALKEN.filter(([g]) => anz[g]).map(([g, farbe]) => <span key={g} data-gruppe={g} style={{width:`${anz[g] / Math.max(1, voks.length) * 100}%`, background:farbe}}/>)}
@@ -184,7 +184,7 @@ export function renderSlotKopf(app, statistik) {
     const wahlText = wahl ? (vonBis?.art === "slot" ? "Von–Bis: Ende antippen"
       : multiAuswahl.length === 1 ? `${einzelName(multiAuswahl[0])}${(statistik ? statistikAktiverSlot : aktiverSlot)?.typ === "gespeichert" && (statistik ? statistikAktiverSlot : aktiverSlot).id === multiAuswahl[0] ? "" : " laden"}`   // 384: schon geladen → ohne „laden“
       : multiAuswahl.length ? (statistik ? `${multiAuswahl.length} ausgewählt · ${multiZusammenstellung(multiAuswahl)?.anzahl || 0} Vokabeln`
-        : (() => { const z = schalterZaehlung(wahlQuizIds(multiAuswahl)); return `${multiAuswahl.length} ausgewählt · ${z.regulaer} Vokabeln${z.faellig ? ` + 🔁 ${z.faellig}` : ""}`; })())   // 274
+        : (() => { const z = schalterZaehlung(wahlQuizIds(multiAuswahl)); return `${multiAuswahl.length} ausgewählt · ${z.regulaer} Vokabeln${z.faellig ? ` + ${FAELLIG_ZEICHEN} ${z.faellig}` : ""}`; })())   // 274
       : "Nichts ausgewählt") : "";
     // 299: die Tafel zeigt, was schon geladen ist (z. B. nach dem Bereich) → ohne „laden“
     const tafelGeladen = lwahl && listenWahl.length === 1 && (statistik ? statistikAktiverSlot?.typ === "listen" && statistikAktiverSlot.id === listenWahl[0]   // 384
@@ -282,7 +282,7 @@ export function renderSlotKopf(app, statistik) {
             {balkenPct !== null && <span className="kopf-balken" data-kopf-balken={balkenPct}><span style={{width:`${balkenPct}%`}}/></span>}
             <span className="slot-kopf-text">{lwahl ? <span data-wahl-anzahl={listenWahl.length} data-listen-wahl-kopf>{listenWahl.length === 1 ? <>{`${lEinzelName(listenWahl[0])}${tafelGeladen ? "" : " laden"}`}{auswahlHeute && heuteVermerk("heute")}</> : listenWahl.length
                 ? statistik ? `${listenWahl.length} ausgewählt · ${wahlListenIds(listenWahl).reduce((s, id) => s + (lsLesen(SK.liste(id))?.vokabeln?.length || 0), 0)} Vokabeln`
-                : mitSymbolen((() => { const z = schalterZaehlung(wahlListenIds(listenWahl), "liste"); return `${listenWahl.length} ausgewählt · ${z.regulaer} Vokabeln${z.faellig ? ` + 🔁 ${z.faellig}` : ""}`; })())   // 288
+                : mitSymbolen((() => { const z = schalterZaehlung(wahlListenIds(listenWahl), "liste"); return `${listenWahl.length} ausgewählt · ${z.regulaer} Vokabeln${z.faellig ? ` + ${FAELLIG_ZEICHEN} ${z.faellig}` : ""}`; })())   // 288
                 : "Nichts ausgewählt"}</span>
               : wahl ? <span data-wahl-anzahl={multiAuswahl.length}>{mitSymbolen(wahlText)}</span> : vorschauE ? <span data-bestaetigen>{vorschauName} laden</span> : aendern ? <span data-bestaetigen>Bestätigen</span>
               : erstellen && zu ? <span data-bestaetigen>＋ Quiz erstellen</span>
@@ -313,7 +313,7 @@ export function renderSlotKopf(app, statistik) {
 export function gruppenKurz(app, anz, vorn = null, hinten = null) {
   const {  } = app;
     const farbe = Object.fromEntries(GRUPPE_BALKEN);
-    const teile = [["negativ", "✗"], ["arbeit", "in Arbeit"], ["gelernt", "✓"], ["nie", "nie"]].filter(([g]) => anz[g])
+    const teile = [["negativ", "vergessen"], ["arbeit", "gewusst"], ["gelernt", "gelernt"], ["nie", "neu"]].filter(([g]) => anz[g])   // 416
       .map(([g, l]) => <span key={g} data-gruppe-text={g}><span className="gruppen-punkt" style={{background:farbe[g]}}/>{anz[g]} {l}</span>);
     return [vorn, ...teile, hinten].filter(Boolean).flatMap((x, i) => i ? [" · ", x] : [x]);
   }
@@ -344,7 +344,7 @@ export function renderSlotInfo(app, statistik) {
     const ls = lernstandJeArt(alle);
     const pct = Math.round(lernProzent(alle.map(v => v.fortschritt?.score), schwelle));
     const faelligN = alle.filter(v => istFaellig(v[FORTSCHRITT_FELD[quizArt] || "fortschritt"])).length;
-    const gruppenText = gruppenKurz(anz, faelligN ? <span key="f" data-faellig-text={faelligN}><SymWdh/> {faelligN} fällig</span> : null);
+    const gruppenText = gruppenKurz(anz, faelligN ? <span key="f" data-faellig-text={faelligN}>{FAELLIG_ZEICHEN} {faelligN} fällig</span> : null);
     // 184: Anteil der heute (in der gewählten Abfrageart) abgefragten – wie die Füllung der Kachel
     const heuteFeld = FORTSCHRITT_FELD[statistik ? statistikArt : quizArt] || "fortschritt";
     const heuteP = heuteAnteil(alle, heuteFeld, schwelle);
@@ -368,7 +368,7 @@ export function renderSlotInfo(app, statistik) {
         {!zu && (<>
           <div data-vorschau-zahlen={alle.length} style={{display:"flex", justifyContent:"space-between", alignItems:"baseline", gap:8, marginTop:8, fontSize:"0.85rem"}}>
             <span style={{minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}><b>{alle.length} Vokabel{alle.length !== 1 ? "n" : ""}</b></span>   {/* 349: ohne „▶ x/n abgefragt“ */}
-            <span style={{flexShrink:0}}>{schwelle > 0 && alle.length > 0 ? <><span data-gelernt-haken style={{color:"var(--gelernt)", fontWeight:800}}>✓</span> {pct} % gelernt</> : ""}</span>
+            <span style={{flexShrink:0}}>{schwelle > 0 && alle.length > 0 ? <><span data-gelernt-haken style={{color:"var(--gelernt)", fontWeight:800}}>{GELERNT_ZEICHEN}</span> {pct} % gelernt</> : ""}</span>
           </div>
           <div className="vorschau-balken" data-vorschau-balken style={{display:"flex", height:8, borderRadius:4, overflow:"hidden", margin:"6px 0 4px", background:"var(--rahmen)"}}>
             {GRUPPE_BALKEN.filter(([g]) => anz[g]).map(([g, farbe]) => <span key={g} data-gruppe={g} style={{width:`${anz[g] / Math.max(1, alle.length) * 100}%`, background:farbe}}/>)}

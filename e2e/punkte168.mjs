@@ -84,15 +84,15 @@ await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.tex
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Einstellungen"))?.click()); await sleep(300);
 ok(!(await page.$('[data-einst-kopf][data-offen="ja"]')) && !(await page.$("[data-wiederholen-einst]")), "174: nach Tabwechsel alle Bereiche zugeklappt");
 
-// ── 172 → 267: Fällige kommen hinzu (Anteil bezogen auf die neuen), Schalter „🔁 Fällige“ im Quiz ──
+// ── 172 → 267: Fällige kommen hinzu (Anteil bezogen auf die neuen), Schalter „◇ Fällige“ im Quiz ──
 await einstUnter(page, "lernen", "wiederholen");
 ok(await page.$('[data-faellig-anteil="25"].aktiv'), "267: Vorgabe für Fällige: 25 %");
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Quiz"))?.click()); await sleep(300);
 const startText = () => page.evaluate(() => __txt(document.querySelector("[data-start-knopf] span")));
-ok(/2 Vokabeln \+ 🔁 1$/.test(await startText()) && await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]')?.dataset.filterStufe) === "faellig",
+ok(/2 Vokabeln \+ ◇ 1$/.test(await startText()) && await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]')?.dataset.filterStufe) === "faellig",
   `267/310: 2 neue + die 1 fällige der Auswahl – Stufe „Fällige“ (${await startText()})`);
 await klick('[data-schalter-zeile] [data-schalter="faellig"]'); await klick('[data-schalter-zeile] [data-schalter="faellig"]');   // → Gelernte → aus
-ok(await startText() === "2 Vokabeln" && await page.evaluate(() => __txt(document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]'))) === "🔁 1", `267/273/310: Fällige aus – nur die neuen, Knopf zeigt trotzdem „🔁 1“ (${await startText()})`);
+ok(await startText() === "2 Vokabeln" && await page.evaluate(() => __txt(document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]'))) === "◇ 1", `267/273/310: Fällige aus – nur die neuen, Knopf zeigt trotzdem „◇ 1“ (${await startText()})`);
 await klick('[data-schalter-zeile] [data-schalter="faellig"]');
 
 // ── 170: nichts fällig → inaktiver Knopf ──

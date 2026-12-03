@@ -3,8 +3,9 @@ import { Fragment } from "react";
 import { BLITZ_MS, SK, TYPEN, lsGet, lsLesen } from "../speicher.js";
 import { listenInhalt } from "../saetze.js";
 import { GRUPPE, gruppe, inGruppe, schliesseInfo, zeigeInfo } from "../infoEreignisse.js";
-import { GRUPPEN_SYMBOL, heuteAnteil, istFaellig, slotKonfigArt, slotSFAlle, tagesSperre } from "../quiz.jsx";
+import { GRUPPEN_NAMEN, GRUPPEN_SYMBOL, heuteAnteil, istFaellig, slotKonfigArt, slotSFAlle, tagesSperre } from "../quiz.jsx";
 import { sprachKuerzelFuer } from "../sprache.js";
+import { FAELLIG_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
 
 // 276: Fortschrittsbalken der Kacheln – die fälligen (Übersetzung) liegen am Anfang der Füllung „hohl“: eine dünne Linie
 // in der Farbe der Kachel (Maske schneidet sie aus Balken und Füllung heraus). n = Anzahl fällige, ges = alle Vokabeln.
@@ -96,7 +97,7 @@ export function auswahlOrdnerZelle(app, o, key, gewaehlt, kurz = false) {
 
 // 387/414: Filter der Stufe „Heute“ – Symbole (−−− · ○○○ · ●●●) in der Zeile mit dem Knopf Quiz/Listen/Heute;
 // antippen blendet die Gruppe aus/ein (eine bleibt immer an), lang drücken: nur diese / alle
-const HF = { negativ: ["Negativ", "Negativ (Score unter 0)"], arbeit: ["Auf einem guten Weg", "Auf einem guten Weg (Score 0 bis 2)"], gelernt: ["Gelernt", "Gelernt (ab Score 3)"] };
+const HF = { negativ: [GRUPPEN_NAMEN.negativ, "Vergessen (Score unter 0)"], arbeit: [GRUPPEN_NAMEN.arbeit, "Gewusst (Score 0 bis 2)"], gelernt: [GRUPPEN_NAMEN.gelernt, "Gelernt (ab Score 3)"] };
 function heuteFilterKnoepfe(app) {
   const { heuteFilter, setHeuteFilter, HEUTE_GRUPPEN, heuteStand, sichtbareListen, tt } = app;
   const gruppen = { negativ: 0, arbeit: 0, gelernt: 0 };
@@ -148,7 +149,7 @@ export function schalterRaster(app, art, ids) {
       n: z.zuLernen, an: quizGrund !== false && z.zuLernen > 0, aus: z.auswahlAlle === 0,   // 378: bei 0 inaktiv dargestellt
       fn: () => setQuizGrund(g => g === false),
       naechste: quizGrund !== false ? "aus" : "ein" },
-    { schalter: "faellig", titel: st === "gelernt" ? "Gelernte" : "Fällige", stufe: st, zeichen: st === "gelernt" ? "✓ " : "🔁 ", plus: true,   // 333: aus = die fälligen
+    { schalter: "faellig", titel: st === "gelernt" ? "Gelernte" : "Fällige", stufe: st, zeichen: st === "gelernt" ? `${GELERNT_ZEICHEN} ` : `${FAELLIG_ZEICHEN} `, plus: true,   // 416   // 333: aus = die fälligen
       n: st === "gelernt" ? z.gelernt + z.eigeneF : z.eigeneF, an: st !== "aus", aus: !z.faelligMoeglich || (keineF ? z.gelernt === 0 : z.gelernt + z.eigeneF === 0),
       fn: () => { setQuizFaellig(f => ({ ...f, an: st === "aus" && !keineF })); setQuizGelerntEinschliessen(st === "faellig" || (st === "aus" && keineF)); },
       naechste: st === "faellig" ? "alle gelernten" : st === "gelernt" ? "aus" : keineF ? "alle gelernten" : "die fälligen" },
@@ -305,7 +306,7 @@ export function renderListenRaster(app) {
       const balkenL = (
         <span className="raster-fuss" data-listen-balken={pctL} data-kachel-faellig-n={fNL || undefined}>
           {kachelBalken(pctL, fNL, vokL.length)}
-          {pctL >= 100 && <span className="kachel-voll" title="100 % gelernt">✓</span>}
+          {pctL >= 100 && <span className="kachel-voll" title="100 % gelernt">{GELERNT_ZEICHEN}</span>}
         </span>
       );
       const erklaerung = sortModus && !listenWahl ? tt(`${l.name} – antippen markiert (mehrere möglich), dann freien Platz antippen; oder direkt ziehen – markierte wandern zusammen`)
@@ -735,7 +736,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
           </span>
           <span className="raster-fuss" data-kachel-balken={pct} {...ttFeld(`Lernfortschritt Übersetzung: ${pct} %${fN ? ` · davon ${fN} fällig (hohler Anfang des Balkens)` : ""}`)}>
             {kachelBalken(pct, fN, fVoks.length)}
-            {pct >= 100 && <span className="kachel-voll" title="100 % gelernt">✓</span>}
+            {pct >= 100 && <span className="kachel-voll" title="100 % gelernt">{GELERNT_ZEICHEN}</span>}
           </span>
         </>);
         zellen.push(slotSortModus ? (

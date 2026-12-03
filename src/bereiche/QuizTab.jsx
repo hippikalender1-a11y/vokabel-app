@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { FILTER_REIHE, GRUPPEN_SYMBOL, ANTWORT_MODUS_NAMEN, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, START_TEXT, antwortSpaltenFuer, gelerntScore, hatAkzente, heuteAbgefragt, istFaellig, modiVon, ordneVokabeln, stufenRegeln, tagesSperre, nurArtikel, schalterGruppe, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon } from "../quiz.jsx";
 import { IcoDown, IcoUp, IcoX } from "../komponenten.jsx";
-import { SymWdh } from "../symbole.jsx";
+import { SymNeu, FAELLIG_ZEICHEN, LANGZEIT_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
 import { SK, TYPEN, WAHL_ZU_MS, blinke, lsGet } from "../speicher.js";
 import { SPRACH_KUERZEL, sprachInfo } from "../sprache.js";
 import { farbeImMenueAn, farbeHier } from "../infoEreignisse.js";
@@ -149,14 +149,14 @@ export function QuizTab(app) {
               data-langzeit-n={fp.fremde.length} {...gesperrtAttr(!langzeitGeht)}
               onClick={e => { if (!langzeitGeht) { blinke(e.currentTarget); return; } schliesseQuizBereiche(null); setQuizFaellig(f => ({ ...f, modus: f.modus === "sprache" ? "quiz" : "sprache" })); setStartLeerHinweis(false); }}
               {...tt(`Langzeitgedächtnis: fällige Vokabeln außerhalb der Auswahl (andere Listen ${sprachKurz || "der Sprache"}) – ${fremdeAn ? `${quizFaellig.anteil} % zusätzlich zu den übrigen, jetzt ${fp.fremde.length} fällig; antippen schaltet aus` : `aus – ${fremdeWenn} kämen dazu (${fp.fremde.length} fällig); antippen schaltet ein`}; lang drücken: Anteil`,
-                null, { langText: "🔁 Langzeitgedächtnis",
+                null, { langText: `${LANGZEIT_ZEICHEN} Langzeitgedächtnis`,
                   zusatz: () => { const akt = new Set(quizTabListen.map(spracheVonListe)), z = faelligJeSprache();
                     return z.length ? <div data-faellig-sprachen>Jetzt fällig: {z.map((x, i) => <Fragment key={x.code}>{i ? " · " : ""}<span data-faellig-sprache={x.code} data-n={x.n}
                       style={akt.has(x.code) ? { fontWeight: 800, textDecoration: "underline" } : { opacity: 0.85 }}>{x.kurz} {x.n}</span></Fragment>)}</div> : null; },
                   regler: () => ({ label: "Anteil (zusätzlich zu den übrigen)", min: 5, max: 100, step: 5, wert: quizFaellig.anteil, format: v => `${v} %`,
                     aendern: v => setQuizFaellig(f => ({ ...f, anteil: v, modus: "sprache" })) }) })}>
               {/* 374: an wie aus „🔁 dazu (insgesamt)“ – dazu = Anteil der fremden, in Klammern alle verfügbaren */}
-              {faelligMoeglich ? <>{fremdeAn && langzeitGeht && "+ "}<SymWdh/> {fremdeWenn}{fp.fremde.length > 0 && <span className="langzeit-gesamt" data-langzeit-gesamt={fp.fremde.length}> ({fp.fremde.length}<span className="langzeit-wort"> insgesamt</span>)</span>}</> : <><SymWdh/> 0</>}
+              {faelligMoeglich ? <>{fremdeAn && langzeitGeht && "+ "}{LANGZEIT_ZEICHEN} {fremdeWenn}{fp.fremde.length > 0 && <span className="langzeit-gesamt" data-langzeit-gesamt={fp.fremde.length}> ({fp.fremde.length}<span className="langzeit-wort"> insgesamt</span>)</span>}</> : <>{LANGZEIT_ZEICHEN} 0</>}
             </button></div>
           );
           // 311: Anzahl je Runde – lang auf den Start-Knopf (Raster in der Tafel)
@@ -334,8 +334,8 @@ export function QuizTab(app) {
                           n: zuLernen, an: quizGrund !== false && zuLernen > 0, frei: auswahlAlle > 0,   // 378: bei 0 inaktiv dargestellt
                           weiter: () => { schliesseQuizBereiche("lernteile"); setQuizLernTeileAufgeklappt(true); },
                           text: `Zu lernen: noch nicht gelernte Vokabeln${teile}`,
-                          naechste: "Neu, Auf einem guten Weg, Negativ wählen" },
-                        { k: "faellig", label: langSt === "gelernt" ? "Gelernte" : "Fällige", stufe: langSt, zeichen: langSt === "gelernt" ? "✓" : <SymWdh/>, plus: true,   // 333: aus = die fälligen
+                          naechste: "Neu, Vergessen, Gewusst wählen" },
+                        { k: "faellig", label: langSt === "gelernt" ? "Gelernte" : "Fällige", stufe: langSt, zeichen: langSt === "gelernt" ? GELERNT_ZEICHEN : FAELLIG_ZEICHEN, plus: true,   // 416: ● gelernt, ◇ fällig   // 333: aus = die fälligen
                           n: langSt === "gelernt" ? gruppenAnz.gelernt + eigeneFAnz : eigeneFAnz, an: langSt !== "aus", frei: schwelle > 0 && (keineF ? gruppenAnz.gelernt > 0 : gruppenAnz.gelernt + eigeneFAnz > 0),
                           // 374: ohne fällige wie „Heute“ – 0, aus; die Stufe „Fällige“ wird übersprungen (aus → Gelernte, falls es welche gibt)
                           weiter: () => { if (langSt === "faellig") { setQuizFaellig(f => ({ ...f, an: false })); setQuizGelerntEinschliessen(true); }
@@ -364,22 +364,22 @@ export function QuizTab(app) {
                 )}
 
                 {/* 404/405: Teile von „Zu lernen“ – aufgeklappt unter der Filter-Zeile (alles darunter ausgeblendet), in einer Zeile:
-                    Neu · Auf einem guten Weg · Negativ; antippen ein/aus (alle aus = „Zu lernen“ aus); „Zu lernen“ (Bestätigen) klappt zu */}
+                    Neu · Vergessen · Gewusst; antippen ein/aus (alle aus = „Zu lernen“ aus); „Zu lernen“ (Bestätigen) klappt zu */}
                 {kombiListe && quizLernTeileAufgeklappt && (() => {
                   const lfEff = quizGrund === "abgefragt" ? quizLernFilter.filter(g => g !== "nie") : quizLernFilter;
                   const n = { nie: gruppenAnz.nie, arbeit: gruppenAnz.abgefragt, negativ: gruppenAnz.negativ };
-                  const info = { nie: "Neu: noch nie abgefragt", arbeit: "Auf einem guten Weg: Score 0 bis 2", negativ: "Negativ: Score unter 0" };
+                  const info = { nie: "Neu: noch nie abgefragt", arbeit: "Gewusst: Score 0 bis 2", negativ: "Vergessen: Score unter 0" };
                   return (
                     <div className="karte" data-lern-teile data-wahl-bereich style={{marginTop:16, marginBottom:16}}>
                       <div style={{display:"flex", gap:6, padding:10}}>
-                          {FILTER_REIHE.map(g => {   // 414: Negativ · Guter Weg · Neu
+                          {FILTER_REIHE.map(g => {   // 416: Neu · Vergessen · Gewusst
                             const an = quizGrund !== false && lfEff.includes(g);
                             const neu = quizGrund === false ? [g] : an ? lfEff.filter(x => x !== g) : LERN_GRUPPEN.filter(x => x === g || lfEff.includes(x));
                             return (
                               <button key={g} data-lern-teil={g} data-an={an ? "an" : "aus"} data-farbe={g} className={`filter-teil${an ? " an" : ""}`} style={{flex:1}}
                                 onClick={() => { if (!neu.length) { setQuizGrund(false); setQuizLernFilter(LERN_GRUPPEN); } else {   /* aus: die Zahl zeigt wieder alle zu lernenden */ setQuizLernFilter(neu); if (quizGrund !== true) setQuizGrund(true); } setStartLeerHinweis(false); }}
                                 {...tt(`${LERN_GRUPPEN_NAMEN[g]}: ${info[g]} – ${n[g]} Vokabel${n[g] !== 1 ? "n" : ""}; antippen: ${an ? (lfEff.length > 1 ? "ausschalten" : "ausschalten (dann ist „Zu lernen“ aus)") : "dazunehmen"}`)}>
-                                <span data-lern-teil-symbol>{GRUPPEN_SYMBOL[g]}</span> <span data-lern-teil-zahl style={{fontWeight:500}}>{n[g]}</span>
+                                <span data-lern-teil-symbol>{GRUPPEN_SYMBOL[g] || <SymNeu/>}</span> <span data-lern-teil-zahl style={{fontWeight:500}}>{n[g]}</span>
                               </button>);
                           })}
                       </div>
@@ -720,8 +720,8 @@ export function QuizTab(app) {
                         : isPakete && sessionHatFortschritt ? `${sessionAbgefragtAnzahl} von ${anzeigeGesamt} abgefragt – lang drücken: Abgefragt-Stand zurücksetzen (Scores und Lernfortschritt bleiben)` : null, null,
                         lernStand && !aufteilen ? { lang: () => setLernResetFrage(true) } : isPakete && sessionHatFortschritt ? { lang: () => setSessionResetFrage(true) } : {})}>{lernAktiv ? (lernStand && !aufteilen ? <><span data-anzahl="lernstand">{lernAngesehen}/{lernGesamt}</span> Vokabeln</> : <>{sessionAnzahl} Vokabel{sessionAnzahl !== 1 ? "n" : ""}</>)
                         : isPakete ? <>{sessionHatFortschritt ? <span data-anzahl="fortschritt">{sessionAbgefragtAnzahl}/{anzeigeGesamt}</span> : <>0/{anzeigeGesamt}</>} Vokabeln
-                            {fZiel > 0 && <span data-start-titel-faellig={fZiel}> + <SymWdh/> <span data-anzahl="faellig">{fGemacht}/{fZiel}</span></span>}</>
-                        : <>{titelAnzahl} Vokabel{titelAnzahl !== 1 ? "n" : ""}{fZiel > 0 ? <span data-start-titel-faellig={fZiel}> + <SymWdh/> {fZiel}</span> : null}</>}</div>
+                            {fZiel > 0 && <span data-start-titel-faellig={fZiel}> + {FAELLIG_ZEICHEN} <span data-anzahl="faellig">{fGemacht}/{fZiel}</span></span>}</>
+                        : <>{titelAnzahl} Vokabel{titelAnzahl !== 1 ? "n" : ""}{fZiel > 0 ? <span data-start-titel-faellig={fZiel}> + {FAELLIG_ZEICHEN} {fZiel}</span> : null}</>}</div>
                     </div>
                     {(isPakete || (lernStand && !aufteilen)) && (() => {   // 300/302: Fortschritt bzw. Lernstand als Balken (Zahlen in der Überschrift)
                       const lern = lernStand && !aufteilen, pct = lern ? (lernGesamt ? Math.round(100 * lernAngesehen / lernGesamt) : 0) : sessionPct;
@@ -757,20 +757,20 @@ export function QuizTab(app) {
                         {faelligeAlle.length > 0 && (
                           <button className="btn btn-primary start-knopf" data-nur-faellige={faelligeAlle.length} onClick={starteNurFaellige}
                             {...tt(`Nur die ${faelligeAlle.length} fälligen Vokabeln abfragen (eine Runde${quizPaketGroesse && quizPaketGroesse < PAKET_ALLE ? ` mit höchstens ${quizPaketGroesse}` : ""}) – der Quiz-Fortschritt bleibt`)}>
-                            <b><SymWdh/> Nur Fällige</b><span>{faelligeAlle.length} fällig</span>
+                            <b>{FAELLIG_ZEICHEN} Nur Fällige</b><span>{faelligeAlle.length} fällig</span>
                           </button>
                         )}
                         </>
                       ) : verfuegbar === 0 && faelligeAlle.length > 0 && !lernAktiv ? (   // 310: nur Fällige übrig → „Nur Fällige“
                         <button className="btn btn-primary start-knopf" data-nur-faellige={faelligeAlle.length} onClick={starteNurFaellige}
                           {...tt(`Keine neuen Vokabeln offen – nur die ${faelligeAlle.length} fälligen abfragen (eine Runde) – der Quiz-Fortschritt bleibt`)}>
-                          <b><SymWdh/> Nur Fällige</b><span>{faelligeAlle.length} fällig</span>
+                          <b>{FAELLIG_ZEICHEN} Nur Fällige</b><span>{faelligeAlle.length} fällig</span>
                         </button>
                       ) : (
                         <button className={`btn btn-primary start-knopf${!startbar ? " leer" : ""}`} data-start-knopf data-start-anzahl={verfuegbar} data-start-rest={startRest} data-start-faellig={fRest}
                           onClick={() => !startbar ? setStartLeerHinweis(h => !h) : starteQuiz()} disabled={!kannStarten}
                           {...tt((isPakete ? `${START_TEXT[quizArt] || "Quiz starten"} – in dieses Quiz sind noch ${startRest} Vokabeln übrig; abgefragt wird ${quizPaketGroesse >= PAKET_ALLE ? "alles in einem Paket" : `in Paketen zu ${quizPaketGroesse}`}` : `${START_TEXT[quizArt] || "Quiz starten"} – die Zahl nennt die Vokabeln dieser Fragerunde`) + umfangTipp, null, { lang: () => setUmfangAuf(true) })}>
-                          <b data-start-umfang={umfangText}>{START_TEXT[quizArt] || "Quiz starten"} – {umfangText}</b><span>{startRest} Vokabel{startRest !== 1 ? "n" : ""}{isPakete && fRest > 0 ? <> + <SymWdh/> {fRest}</> : ""}</span>
+                          <b data-start-umfang={umfangText}>{START_TEXT[quizArt] || "Quiz starten"} – {umfangText}</b><span>{startRest} Vokabel{startRest !== 1 ? "n" : ""}{isPakete && fRest > 0 ? <> + {FAELLIG_ZEICHEN} {fRest}</> : ""}</span>
                         </button>
                       )}
                     </div>

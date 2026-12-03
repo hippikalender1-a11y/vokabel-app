@@ -4578,3 +4578,32 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
 - 401 Umsetzung: StatistikTab.jsx – Einstellung statistikBalkenAus (speichereEinst, gilt für alle Zeilen, bleibt gespeichert); Tipp auf den Score-Balken (data-statistik-score-balken, Tippfläche ±8 px) blendet aus, der Text (data-statistik-text) wird flex:1; ohne Balken blendet ein Tipp auf den Text sie wieder ein. Score und Datum bleiben. Erklärung im Lang-Druck-Text der Zeile und auf der Info-Seite (Score-Balken). Test: punkte401.
 - 413 UMGESETZT: Knopf „n V Auswahl“ im Quiz-Kopf (geänderte Vokabelauswahl) – Lang-Druck zeigt das Speichern wie das Menü des Namens: geladene Liste → „💾 Als Quiz speichern“; gespeichertes Quiz → „💾 Überspeichern …“ / „💾 Als neues Quiz speichern“ (ohne Verwerfen). Bei „Alle“ kein Menü. koepfe.jsx anzahlSeg.aktionen. Info-Seite: Kopfzeile (Quiz-Auswahl). Test: punkte413.
 - 414 UMGESETZT: Filter-Knöpfe einheitlich in der Reihenfolge Negativ · Auf einem guten Weg · Gelernt (Zu lernen: Negativ · Guter Weg · Neu – Neu steht dort, wo sonst Gelernt steht) und mit Symbolen statt Namen: −−− Negativ, ○○○ Auf einem guten Weg, ●●● Gelernt; Neu bleibt „Neu“ (kein Symbol vorgegeben). Die Namen stehen im Lang-Druck-Text. Stufe „Heute“: der Titel „Heute abgefragt“ entfällt, die drei Filter stehen links in der Zeile mit dem Knopf Quiz/Listen/Heute (kacheln.jsx heuteFilterKnoepfe in listenNavi; Zahlen über alle sichtbaren Listen wie bisher). quiz.jsx GRUPPEN_SYMBOL, FILTER_REIHE. Tests angepasst: heute385, punkte400. (zeigeLernFilter in App.jsx – Panel aus 400 – ist seit 404 ungenutzt.)
+- 415 ERLEDIGT mit 416 (Frage Nutzer): „Nie abgefragt“ (Statistik) und „Neu“ (Quiz, Zu lernen) meinen dasselbe – Vokabeln ohne Lernstand (kein fortschritt-Eintrag: StatistikTab gruppeVon „nie“ = !v.fortschritt; Quiz anz.nie = schalterGruppe „grund“ ohne fortschritt). Zwei Begriffe für eine Gruppe → ggf. einheitlich benennen (und Symbol für Neu/Nie, vgl. 414). Noch nichts entschieden.
+- 416 UMGESETZT (zuvor gesammelt; Entscheidungen Nutzer zu 415):
+  a) Die Gruppe heißt überall „Neu“ (Statistik bisher „Nie abgefragt“; auch Lang-Druck-Texte, Info-Seite, Statistik-Kopf/Filter).
+  b) Symbol für Neu: drei kleine aufgefächerte Karten (Linien, 24er-Raster wie symbole.jsx). Entwürfe: symbole-entwuerfe/neu-A-faecher.svg
+     (±24°, Karten oben abgesetzt) und neu-D-hand.svg (Drehpunkt unten, ±20° – wie Karten in der Hand); Vorschau neu-vorschau.png.
+     ENTSCHIEDEN: Entwurf D (neu-D-hand.svg) – als Sym „neu“ in symbole.jsx; ersetzt „Neu“ auf dem Filter-Knopf (GRUPPEN_SYMBOL.nie).
+     Später evtl. (noch nicht): Symbol einer einzelnen Karte – Rechteck in gleicher Größe wie die vordere Karte aus D.
+  c) ENTSCHIEDEN: Quiz-Tab, „Zu lernen“ – der Filter-Knopf Neu kommt an die linke Stelle und wird grau (Reihenfolge Neu · −−− · ○○○ wie in der Statistik).
+  d) Statistik: Farben bleiben, Texte bleiben (keine Symbole); das Häkchen bei „✓ Gelernt“ entfällt.
+  e) Quiz-Tab: Häkchen am Knopf unter „Fällige“ (Stufe Gelernte, „✓ n“) entfernen.
+  f) ENTSCHIEDEN: Nur das Häkchen für gelernte Vokabeln wird ein gefüllter Kreis ● (Bestätigen/Gewusst/Kopiert behalten ✓).
+     Fundstellen „gelernt-✓“: Fällige-Knopf in Stufe Gelernte (QuizTab.jsx 338, kacheln.jsx 151), ✓ auf 100-%-Kacheln (kacheln.jsx kachel-voll),
+     Kopf/Info „✓ n % gelernt“ (koepfe.jsx data-gelernt-haken, 2×), Zusammenfassung „✓“ in koepfe.jsx 316, Statistik-Zeile „✓ +3“,
+     Statistik-Balken „✓ Gelernt“ (entfällt laut d), Auswertung „✓ Gelernt“ (teile.jsx 183) und „✓ +n neu gelernt“ (teile.jsx 312),
+     Liste „✓ −n“ / „✓ ausblenden“ (Gelernte ausblenden). Nutzer sagte „wenn der Fällige-Knopf die einzige Stelle ist, dann nur dort“ –
+     es gibt mehr Stellen. ENTSCHIEDEN (Nachtrag): überall, wo das Häkchen „gelernt“ heißt – alle oben genannten Stellen.
+  g) Symbol für „Fällige“ künftig eine Raute ◇ (statt 🔁/Sym „wiederholung“), für das Langzeitgedächtnis eine gefüllte Raute ◆
+     (passt zur Statistik: Langzeit ◆◇◇ …, fällige hohl). Betrifft u. a. Fällige-Knopf „🔁 n“, „25 % Langzeitgedächtnis 🔁 0“,
+     Menüpunkte „🔁 Fällige wiederholen“ / „🔁 Nur Fällige“, Kopf „… + 🔁 n“, Statistik „Langzeitgedächtnis · 🔁 n fällig“.
+     Klären: 🔁 auch in anderer Bedeutung – „Wiederholung“-Marke im Quiz (Durchgang mit nicht sicheren Vokabeln) und „🔁 Stimme“
+     (Stimme durchwechseln) – ENTSCHIEDEN: beide behalten das Wiederholungszeichen 🔁.
+  h) Layout: Die Filter-Knöpfe sind gleich groß, egal wie breit ihr Symbol ist (Karten-Symbol schmaler als −−−/○○○/●●●), und
+     wechseln nicht zwischen ein- und zweizeilig – feste, gleiche Breite und eine Zeile (nowrap) in Quiz-Tab und Heute-Ansicht.
+  i) Umbenennen überall: „Negativ“ → „Vergessen“, „Auf einem guten Weg“ → „Gewusst“ (Gruppen-Namen in Quiz, Heute, Statistik, Auswertung,
+     Lang-Druck-Texte, Info-Seite; Score-Bedeutung bleibt: Vergessen = Score unter 0, Gewusst = 0 bis 2). Achtung: Die Antwort-Knöpfe
+     der Karte heißen ebenfalls „✓ Gewusst“ / „✗ Nicht gewusst“ – gleiche Wörter, andere Bedeutung (Antwort vs. Gruppe); beim Umsetzen prüfen.
+  j) Statistik (ändert d teilweise): unter den Lernstand-Balken zusätzlich die Symbole wie beim Langzeitgedächtnis – Neu: Karten (D),
+     Vergessen: −−−, Gewusst: ○○○, Gelernt: ●●●; die Texte bleiben, Farben bleiben, Häkchen bei Gelernt entfällt.
+- 416 Umsetzung: symbole.jsx – Sym „neu“ (Entwurf D), SymNeu, FAELLIG_ZEICHEN ◇ / LANGZEIT_ZEICHEN ◆ / GELERNT_ZEICHEN ●; quiz.jsx – LERN_GRUPPEN_NAMEN/GRUPPEN_NAMEN (Neu · Vergessen · Gewusst · Gelernt), GRUPPEN_SYMBOL.nie = null (→ SymNeu), FILTER_REIHE Neu · Vergessen · Gewusst. QuizTab: Zu-lernen-Teile Neu grau links, Fällige-Knopf ◇ bzw. ● (Gelernte), Langzeitgedächtnis ◆, Titel/Start/Nur Fällige ◇. kacheln: Heute-Filter-Namen, Fällige-Schalter ◇/●, ● auf 100-%-Kacheln. koepfe: + ◇ n, ● n % gelernt, Gruppen kurz „vergessen · gewusst · gelernt · neu“. StatistikTab: Namen, Zeichen unter den Lernstand-Balken (.st-symbol), Gelernt ohne Häkchen, ● +3 in der Liste, ◇ fällig. teile (Auswertung): Namen, ◇ Fällige, ◆ Langzeit trainiert, ● +n neu gelernt. ListeDetail: ● ausblenden / ● −n. farben.js: Rollen-Namen. stil.js: Neu grau, Filter gleich breit/einzeilig. Info-Seite angepasst. Wiederholungszeichen 🔁 bleibt nur für „Wiederholung“-Marke, „Nochmal!“ und „🔁 Stimme“. Tests angepasst: gruppen, bilanz, kreis, gruppenquiz, listenansicht, sessionwahl, punkte168, punkte267, punkte270 (jetzt ◇/◆ statt SVG), punkte274, punkte363, punkte400.

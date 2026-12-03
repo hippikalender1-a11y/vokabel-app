@@ -58,15 +58,15 @@ const r = await page.evaluate(() => ({ balken: [...document.querySelectorAll("[d
 ok(r.balken === "negativ,gelernt,nie" && r.legende === "negativ,gelernt,nie", `275/354: Reihenfolge negativ … gelernt, nie ganz rechts (${JSON.stringify(r)})`);
 // ── 270: eigenes Zeichen in Schriftfarbe ──
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf === "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(400);
-const z = await page.evaluate(() => { const b = document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]'), s = b?.querySelector("svg[data-sym='wiederholung']");
-  return { sym: !!s, emoji: /🔁/.test(b?.textContent || ""), farbe: s && getComputedStyle(s).color === getComputedStyle(b).color, strich: s?.getAttribute("stroke"),
-    titel: !!document.querySelector("[data-start-titel] svg[data-sym]"), start: !!document.querySelector("[data-start-knopf] svg[data-sym]") }; });
-ok(z.sym && !z.emoji && z.farbe && z.strich === "currentColor" && z.titel && z.start, `270: Knopf, Titel und Start mit eigenem Zeichen in Schriftfarbe, kein Emoji (${JSON.stringify(z)})`);
-// Menü-Texte (Info-Tafel): 🔁 im Text wird beim Anzeigen zum Zeichen
+// 416: Fällige = leere Raute ◇ (Knopf, Titel, Start), Langzeitgedächtnis = gefüllte Raute ◆ (auch in der Info-Tafel); kein 🔁 mehr dafür
+const z = await page.evaluate(() => { const b = document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]');
+  return { knopf: b?.textContent.trim(), sym: !!b?.querySelector("svg[data-sym]"), emoji: /🔁/.test(b?.textContent || ""),
+    titel: document.querySelector("[data-start-titel-faellig]")?.textContent || "", start: document.querySelector("[data-start-knopf]")?.textContent || "" }; });
+ok(/◇/.test(z.knopf) && !z.sym && !z.emoji && (!z.titel || /◇/.test(z.titel)) && !/🔁/.test(z.titel + z.start), `416: Fällige mit ◇ statt Wiederholungszeichen (${JSON.stringify(z)})`);
 await page.evaluate(() => { const el = document.querySelector("[data-langzeit]"); const r = el.getBoundingClientRect();
   el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }); await sleep(400);
-const blase = await page.evaluate(() => { const b = document.querySelector("[data-info-blase]"); return { sym: !!b?.querySelector("svg[data-sym]"), emoji: /🔁/.test(b?.textContent || "") }; });
-ok(blase.sym && !blase.emoji, `270: Info-Tafel zeigt das Zeichen statt des Emojis (${JSON.stringify(blase)})`);
+const blase = await page.evaluate(() => { const b = document.querySelector("[data-info-blase]"); return { text: b?.textContent || "", lz: document.querySelector("[data-langzeit]")?.textContent || "" }; });
+ok(/◆ Langzeitgedächtnis/.test(blase.text) && !/🔁/.test(blase.text) && /◆/.test(blase.lz), `416: Langzeitgedächtnis mit ◆ – Knopf und Info-Tafel (${JSON.stringify({ lz: blase.lz, text: blase.text.slice(0, 40) })})`);
 
 console.log(`\n${fehler ? fehler + " FEHLER" : "ALLES OK"}`);
 await browser.close();

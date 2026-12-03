@@ -517,10 +517,11 @@ export function schalterGruppe(f, schwelle, faellig = false, heuteSperre = false
 // Gelernte (gelernt): an/aus. Negative gehören zur Auswahl (sie sind immer schon abgefragt)
 // 400: lf – eingeschaltete Teile von „Zu lernen“ (nie = Neu, negativ, arbeit = Auf einem guten Weg)
 export const LERN_GRUPPEN = ["nie", "negativ", "arbeit"];
-export const LERN_GRUPPEN_NAMEN = { nie: "Neu", negativ: "Negativ", arbeit: "Auf einem guten Weg" };
+export const LERN_GRUPPEN_NAMEN = { nie: "Neu", negativ: "Vergessen", arbeit: "Gewusst" };   // 416: Vergessen (Score < 0), Gewusst (0 bis 2)
+export const GRUPPEN_NAMEN = { nie: "Neu", negativ: "Vergessen", arbeit: "Gewusst", gelernt: "Gelernt" };
 // 414: Filter-Knöpfe mit Symbolen statt Namen, überall in der Reihenfolge Negativ · Auf einem guten Weg · Gelernt (bzw. Neu)
-export const GRUPPEN_SYMBOL = { negativ: "−−−", arbeit: "○○○", gelernt: "●●●", nie: "Neu" };
-export const FILTER_REIHE = ["negativ", "arbeit", "nie"];
+export const GRUPPEN_SYMBOL = { negativ: "−−−", arbeit: "○○○", gelernt: "●●●", nie: null };   // nie: Zeichen „neu“ (Karten, symbole.jsx)
+export const FILTER_REIHE = ["nie", "negativ", "arbeit"];   // 416: Zu lernen – Neu links (grau), dann Vergessen · Gewusst
 export function imFilter(f, schwelle, grund, gelernt, lf = LERN_GRUPPEN) {
   const g = schalterGruppe(f, schwelle);
   if (g === "gelernt") return gelernt;
