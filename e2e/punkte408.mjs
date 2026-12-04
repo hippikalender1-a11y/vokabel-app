@@ -41,7 +41,7 @@ const kachel = id => page.evaluate(i => { const k = document.querySelector(`[dat
 let a = await kachel("l_a"), b = await kachel("l_b");
 ok(a && a.pct === "25" && !a.voll && !a.kreise, `412: Unit 1 – Balken 25 % statt Kreise (${JSON.stringify(a)})`);
 ok(a && a.heute === "12" && a.fuellung, `412: Unit 1 – heute abgefragt als Füllung (6 von 51 anstehenden → 12 %, ruhende Gelernte zählen nicht – wie bei den Quiz) (${JSON.stringify(a)})`);
-ok(b && b.pct === "100" && b.voll && b.haken && !b.fuellung, `412/422: Unit 2 – voll mit ✓ (${JSON.stringify(b)})`);
+ok(b && b.pct === "100" && b.voll && b.haken && b.fuellung && b.heute === "100", `412/422/430: Unit 2 – voll mit ✓, gefüllt wie heute abgefragt (nichts fällig) (${JSON.stringify(b)})`);
 
 // ── 412: „Gelernte ausblenden“ im Menü der Listen-Ebene, blendet ganz gelernte Listen aus ──
 await kontext("[data-alle-listen]");

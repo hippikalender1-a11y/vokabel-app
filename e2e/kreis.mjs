@@ -56,7 +56,7 @@ ok(b.r3.teile.f === 33 && b.r3.zahl === "1 · ◇ 1" && b.r4.teile.r === 33 && b
 // 285: fällige hohl – Rand in Balkenfarbe, innen Hintergrund, unten
 const hohl = await page.evaluate(() => { const t = document.querySelector('[data-st-raute="3"] [data-st-teil="f"]'), cs = getComputedStyle(t), r = getComputedStyle(document.querySelector('[data-st-raute="4"] [data-st-teil="r"]'));
   return { rand: parseFloat(cs.borderTopWidth), randFarbe: cs.borderTopColor, voll: r.backgroundColor, innen: cs.backgroundColor, bar: getComputedStyle(t.parentElement).backgroundColor, bild: cs.backgroundImage, unten: t.style.bottom }; });
-ok(hohl.rand >= 3 && hohl.randFarbe === hohl.voll && hohl.innen === hohl.bar && hohl.bild === "none" && hohl.unten === "0%", `285: fällige hohl statt schraffiert (${JSON.stringify(hohl)})`);
+ok(hohl.rand >= 3 && hohl.randFarbe === hohl.voll && hohl.innen !== hohl.bar && !/255, 255, 255/.test(hohl.innen) && hohl.bild === "none" && hohl.unten === "0%", `285/432: fällige hohl (innen aufgehellt grün) statt schraffiert (${JSON.stringify(hohl)})`);
 // 284: Farben überblendet – Auf einem guten Weg unten 0 (gelb) → oben 2 (Richtung türkis), Negativ unten −2 → oben −1 (Richtung gelb)
 const farben = await page.evaluate(() => Object.fromEntries(["-2", "-1", "0", "1", "2"].map(k => [k, getComputedStyle(document.querySelector(`[data-st-lernstand] [data-st-teil="${k}"]`)).backgroundColor])));
 ok(b.arbeit.unten === "0,1,2" && b.negativ.unten === "-2,-1" && new Set(Object.values(farben)).size === 5, `284: Reihenfolge 0,1,2 von unten, fünf verschiedene Farben (${JSON.stringify(farben)})`);

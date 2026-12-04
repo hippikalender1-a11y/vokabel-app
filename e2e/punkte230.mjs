@@ -84,7 +84,7 @@ ok(k.multi === "s2,s1", `236: lang halten ohne Ziehen nimmt „Teil 1“ dazu ($
 await page.evaluate(() => document.querySelector("[data-wahl-fertig]")?.click()); await sleep(700);
 await page.evaluate(() => { if (document.querySelector('[data-quiz-ansicht="auswahl"]')) document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(400);
 const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " "));
-ok(/Multiquiz/.test(text), "230: Multiquiz geladen");
+ok(/\d+ ausgewählt · \d+ Vokabeln/.test(text), "230: Multiquiz geladen (435: Aufzählung im Kopf)");
 ok(!/Listen-Auswahl/.test(text) && !(await page.$(".liste-detail-header")), "230: keine Listen-/Bereichsauswahl beim Multiquiz");
 
 // ── 232: Einstellung „Halten“ ──

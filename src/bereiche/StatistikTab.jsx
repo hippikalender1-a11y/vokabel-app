@@ -212,7 +212,7 @@ export function StatistikTab(app) {
                             return x; });
                           return balken({ key:`l${s}`, von: gelernte.length, aus: lzAus, attrs: { "data-st-raute": s, "data-st-raute-aus": lzAus ? "an" : "aus" }, onClick: lzUmschalten,
                             tipp: `${sym}: ${hier.length} gelernte${f ? `, davon ${f} jetzt zur Prüfung fällig (hohl)` : ""} – 100 % = alle gelernten; antippen blendet sie in der Liste aus bzw. ein`,
-                            teile: [{ k:"f", n:f, farbe:"var(--karte)", hohl:true, name:"fällig" }, { k:"r", n:hier.length - f, farbe:"var(--gelernt)", name:sym }],   // 285: fällige hohl
+                            teile: [{ k:"f", n:f, farbe:"var(--faellig-hell)", hohl:true, name:"fällig" }, { k:"r", n:hier.length - f, farbe:"var(--gelernt)", name:sym }],   // 285: fällige hohl
                             titel: { text: sym, farbe: "var(--haupt)" }, unter: <>{hier.length}{f ? <span data-st-faellig={f}> · {FAELLIG_ZEICHEN} {f}</span> : null}</> });
                         })}
                       </div>

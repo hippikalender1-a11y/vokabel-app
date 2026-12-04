@@ -102,7 +102,7 @@ k = await kopf();
 ok(k.zustand === "offen" && k.multi === "s1,s2", `236: lang halten (ohne Ziehen) nimmt „Teil 3“ heraus (${JSON.stringify(k)})`);
 await page.evaluate(() => document.querySelector("[data-wahl-fertig]")?.click()); await sleep(500);
 k = await kopf();
-ok(k.zustand !== "offen" && /Multiquiz/.test(k.name), `grüner Kopf übernimmt die Auswahl als Multiquiz (${JSON.stringify(k)})`);
+ok(k.zustand !== "offen" && /^\d+ ausgewählt · \d+ Vokabeln/.test(k.name), `grüner Kopf übernimmt die Auswahl als Multiquiz (${JSON.stringify(k)})`);
 
 // ── 190: Quiz schließen → Quiz-Auswahl offen ──
 await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(800);

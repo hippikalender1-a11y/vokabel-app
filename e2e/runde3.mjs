@@ -123,7 +123,8 @@ ok(!(await page.evaluate(() => document.querySelector("[data-auswahl-tafel]")?.i
 // ── 13: Quiz: „Fertig“ mit 2 → Multiquiz eingestellt, nicht gestartet ──
 await page.click("[data-wahl-fertig]"); await sleep(600);
 let name = await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.textContent.trim());
-ok(name === "Multiquiz" && !(await page.$(".quiz-frage-box")), `Quiz: „Fertig“ stellt das Multiquiz ein (${name}), ohne zu starten`);
+ok(/^\d+ ausgewählt · \d+ Vokabeln/.test(name) && !(await page.$(".quiz-frage-box")),   // 435
+ `Quiz: „Fertig“ stellt das Multiquiz ein (${name}), ohne zu starten`);
 // Statistik: Multiquiz über „Fertig“
 await klickText(".tab", "Statistik");
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf-name]"); if (!document.querySelector("[data-raster-zelle]")) k?.click(); }); await sleep(400);
@@ -135,7 +136,7 @@ await schliesseTafel();
 if (!(await page.$("[data-wahl-fertig]"))) { await lang(`[data-slot-id="${id1}"]`); await lang(`[data-slot-id="${id2}"]`); }
 await page.click("[data-wahl-fertig]"); await sleep(600);
 name = await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.textContent.trim());
-ok(name === "Multiquiz", `Statistik: „Fertig“ lädt das Multiquiz (${name})`);
+ok(/^\d+ ausgewählt · \d+ Vokabeln/.test(name), `Statistik: „Fertig“ lädt das Multiquiz (${name})`);
 // „Fertig“ mit genau einer → dieses Quiz laden
 await klickText(".tab", "Quiz");
 await page.evaluate(() => { if (!document.querySelector("[data-raster-zelle]")) document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(400);

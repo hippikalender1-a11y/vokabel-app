@@ -125,11 +125,11 @@ export function renderListeInfo(app, l, mehrere = null) {
   }
 
 export function renderSlotKopf(app, statistik) {
-  const { heuteMarke, auswahlHeute, statistikBlaettern, statistikBlaetterElemente, alsQuizSpeichern, schalterRaster, tab, setStatistikFilter, waehleBereichGeladen, waehleListenBereich, aendereQuizVokabeln, bereichWahl, tafelBereich, nichtsGeladen, zeigeListenStatistik, wahlListenIds, schalterZaehlung, schalterStand, setzeSchalter, quizFaellig, getSlotsData, kommtAusListen, wahlQuizIds, listenOrdner, aktiverSlot, auswahlListen, auswahlTafelDaten, beendeMultiAuswahl, blitzt, einListenName, getSlotEintrag, headerH, kopieName, ladeSlot, ladeSlotStatistik, lernstandJeArt, leuchte, listenFlagge, listenIndex, listenWahl, listenWahlMenue, multiAuswahl, multiVonSlot, multiZusammenstellung, oeffneListeDetail, quizArt, quizBereichTyp, quizCheckboxAuswahl, quizKombiListe, quizTabListen, quizVokMax, renderMiniKreise, sessionSpeicherAktionen, setErstellenFenster, setLoescheSlotNr, setQuizListeAufgeklappt, setSlotSektionAufgeklappt, setSlotUmbenennen, setSlotVorschau, setSlotVorschauListe, setStatistikArt, sichtbareListen, slotOrdner, slotSektionAufgeklappt, slotSektionRef, slotVorschau, statistikAktiverSlot, statistikArt, statistikBasisVoks, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, toggleSlotSektion, tt, uebernimmListenWahl, vokabelgruppeGeaendert, vonBis, wechsleQuizArt } = app;
+  const { markiertMarke, heuteMarke, auswahlHeute, statistikBlaettern, statistikBlaetterElemente, alsQuizSpeichern, schalterRaster, tab, setStatistikFilter, waehleBereichGeladen, waehleListenBereich, aendereQuizVokabeln, bereichWahl, tafelBereich, nichtsGeladen, zeigeListenStatistik, wahlListenIds, schalterZaehlung, schalterStand, setzeSchalter, quizFaellig, getSlotsData, kommtAusListen, wahlQuizIds, listenOrdner, aktiverSlot, auswahlListen, auswahlTafelDaten, beendeMultiAuswahl, blitzt, einListenName, getSlotEintrag, headerH, kopieName, ladeSlot, ladeSlotStatistik, lernstandJeArt, leuchte, listenFlagge, listenIndex, listenWahl, listenWahlMenue, multiAuswahl, multiVonSlot, multiZusammenstellung, oeffneListeDetail, quizArt, quizBereichTyp, quizCheckboxAuswahl, quizKombiListe, quizTabListen, quizVokMax, renderMiniKreise, sessionSpeicherAktionen, setErstellenFenster, setLoescheSlotNr, setQuizListeAufgeklappt, setSlotSektionAufgeklappt, setSlotUmbenennen, setSlotVorschau, setSlotVorschauListe, setStatistikArt, sichtbareListen, slotOrdner, slotSektionAufgeklappt, slotSektionRef, slotVorschau, statistikAktiverSlot, statistikArt, statistikBasisVoks, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, toggleSlotSektion, tt, uebernimmListenWahl, vokabelgruppeGeaendert, vonBis, wechsleQuizArt } = app;
     const zu = !slotSektionAufgeklappt;
     const slot = statistik ? statistikAktiverSlot : aktiverSlot;
     // 386: Vermerk hinter dem Namen – nur die heute (bzw. am Datum) abgefragten Vokabeln
-    const heuteVermerk = text => <span data-kopf-heute={text} style={{fontSize:"0.72em", fontWeight:600, marginLeft:8, padding:"1px 7px", borderRadius:9, border:"1.5px solid currentColor", whiteSpace:"nowrap", verticalAlign:"middle"}}>📅 {text}</span>;
+    const heuteVermerk = (text, zeichen = "📅") => <span data-kopf-heute={text} style={{fontSize:"0.72em", fontWeight:600, marginLeft:8, padding:"1px 7px", borderRadius:9, border:"1.5px solid currentColor", whiteSpace:"nowrap", verticalAlign:"middle"}}>{zeichen} {text}</span>;
     const bw = !statistik && bereichWahl;   // 298: laufende Bereichswahl – der Kopf zeigt ihre Listen
     const gespeichert = !bw && slot?.typ === "gespeichert";
     const alsListe = !bw && slot?.typ === "listen";   // 217: Kopf zeigt eine Liste (294: auch in der Statistik)
@@ -137,7 +137,11 @@ export function renderSlotKopf(app, statistik) {
     const geaendert = !statistik && vokabelgruppeGeaendert;
     const gruen = (gespeichert || alsListe) && !geaendert;
     const multi = multiVonSlot(slot);
-    const name = bw ? `🎯 ${bw.ids.map(id => listenIndex.find(l => l.id === id)?.name).filter(Boolean).join(" + ")}` : gespeichert ? (getSlotEintrag("gespeichert", slot.id)?.name || slot.id) : alsListe ? (listeE?.name || "Liste") : multi ? "Multiquiz" : statistik && !statistikListenIds ? "▦ Alle Listen" : nichtsGeladen && slotSektionAufgeklappt ? "Liste oder Quiz wählen" : (einListenName() || (quizTabListen.length >= 2 ? `📋 ${mitKuerzel(sprachKuerzelFuer(quizTabListen), `${quizTabListen.length} Listen`)}` : "Neues Quiz"));   // 216/217; 249
+    // 435: geladenes, noch nicht gespeichertes Multiquiz – statt „Multiquiz“ die Aufzählung wie bei der Auswahl (orange, bis gespeichert)
+    const multiOffen = !bw && !gespeichert && !alsListe && multi?.length ? (() => { const ids = multi.map(m => m.id);
+      if (statistik) return `${ids.length} ausgewählt · ${multiZusammenstellung(ids)?.anzahl || 0} Vokabeln`;
+      const z = schalterZaehlung(wahlQuizIds(ids)); return `${ids.length} ausgewählt · ${z.regulaer} Vokabeln${z.faellig ? ` + ${FAELLIG_ZEICHEN} ${z.faellig}` : ""}`; })() : null;
+    const name = bw ? `🎯 ${bw.ids.map(id => listenIndex.find(l => l.id === id)?.name).filter(Boolean).join(" + ")}` : gespeichert ? (getSlotEintrag("gespeichert", slot.id)?.name || slot.id) : alsListe ? (listeE?.name || "Liste") : multi ? (multiOffen || "Multiquiz") : statistik && !statistikListenIds ? "▦ Alle Listen" : nichtsGeladen && slotSektionAufgeklappt ? "Liste oder Quiz wählen" : (einListenName() || (quizTabListen.length >= 2 ? `📋 ${mitKuerzel(sprachKuerzelFuer(quizTabListen), `${quizTabListen.length} Listen`)}` : "Neues Quiz"));   // 216/217; 249
     const ungespeichert = !statistik && !bw && !kommtAusListen && !gespeichert && !multi && !alsListe && !(nichtsGeladen && slotSektionAufgeklappt);   // 289
     // Vokabeln der Auswahl (für die Kreise) und Info-Zeile
     let voks = [], listenIds = [];
@@ -267,13 +271,13 @@ export function renderSlotKopf(app, statistik) {
       <div ref={slotSektionRef} data-slot-kopf={zu ? (gruen ? "gruen" : "zu") : "offen"} className={`slot-kopf${gruen ? " gruen" : ""}`}
         style={{top:headerH, ...(statistik ? {} : {marginLeft:"-16px", marginRight:"-16px"}), ...(!statistik && quizVokMax ? {display:"none"} : {})}}>
         <div style={{display:"flex", alignItems:"stretch", gap:8}}>
-          <button onClick={kopfKlick} className={`toggle-opt aktiv slot-kopf-name${wahl || lwahl || aendern || vorschauE || (erstellen && zu) ? " bestaetigen-knopf" : ""}${nichtsGeladen && !zu && !wahl && !lwahl && !vorschauE ? " ohne-haken" : ""}${eckigKopf ? " eckig" : ""}${blitzt("slotkopf")}${lwahl ? blitzt("wahl") : ""}`} data-slot-kopf-name data-geaendert={geaendert ? "" : undefined}
+          <button onClick={kopfKlick} className={`toggle-opt aktiv slot-kopf-name${wahl || lwahl || aendern || vorschauE || (erstellen && zu) ? " bestaetigen-knopf" : ""}${nichtsGeladen && !zu && !wahl && !lwahl && !vorschauE ? " ohne-haken" : ""}${eckigKopf ? " eckig" : ""}${blitzt("slotkopf")}${lwahl ? blitzt("wahl") : ""}`} data-slot-kopf-name data-geaendert={geaendert ? "" : undefined} data-multi-offen={multiOffen ? "" : undefined}
             data-kopf-art={alsListe ? "liste" : erstellen ? "erstellen" : gespeichert ? "quiz" : undefined}
             {...(wahl || lwahl ? { "data-wahl-fertig": true, "data-wahl-hinweis": true, "data-auswahl-durchlass": true } : {})} {...(aendern ? { "data-aendern-bestaetigen": true } : {})}
             {...(vorschauE ? { "data-slot-laden": `${slotVorschau.typ}:${slotVorschau.id}` }
               : wahl && multiAuswahl.length === 1 ? { "data-slot-laden": `gespeichert:${multiAuswahl[0]}` }   // 234: eines ausgewählt = laden
               : lwahl && listenWahl.length === 1 ? { "data-slot-laden": `listen:${listenWahl[0]}` } : {})}
-            style={geaendert && zu && !aendern ? {background:"var(--falsch)", color:"var(--auf-falsch)"} : undefined}
+            style={geaendert && zu && !aendern ? {background:"var(--falsch)", color:"var(--auf-falsch)"} : multiOffen && !wahl && !lwahl && !vorschauE && !aendern ? {background:"var(--bestaetigen)", color:"var(--auf-bestaetigen)", borderColor:"var(--bestaetigen)"} : undefined}
             {...tt(wahl || lwahl ? "Auswahl übernehmen: eines → laden, mehrere → ein Quiz aus allen (Einstellungen von Nr. 1); ein Ordner zählt mit seinem ganzen Inhalt"
               : vorschauE ? `„${vorschauName}“ laden (Listen, Vokabelauswahl, Einstellungen, Fortschritt)`
               : aendern ? "Ändern beenden – Listen und Vokabeln übernehmen"
@@ -287,7 +291,7 @@ export function renderSlotKopf(app, statistik) {
                 : "Nichts ausgewählt"}</span>
               : wahl ? <span data-wahl-anzahl={multiAuswahl.length}>{mitSymbolen(wahlText)}</span> : vorschauE ? <span data-bestaetigen>{vorschauName} laden</span> : aendern ? <span data-bestaetigen>Bestätigen</span>
               : erstellen && zu ? <span data-bestaetigen>＋ Quiz erstellen</span>
-              : <>{alsListe && listeE && <span aria-hidden="true" data-kopf-liste>{listenFlagge(listeE)} </span>}{name}{heuteMarke && !bw && heuteVermerk(heuteMarke)}{ungespeichert && !heuteMarke && <span data-nicht-gespeichert style={{fontSize:"0.72em", fontWeight:500, opacity:0.8, marginLeft:8}}>nicht gespeichert</span>}</>}</span>
+              : <>{alsListe && listeE && <span aria-hidden="true" data-kopf-liste>{listenFlagge(listeE)} </span>}{multiOffen ? mitSymbolen(name) : name}{heuteMarke && !bw && heuteVermerk(heuteMarke)}{markiertMarke && !bw && heuteVermerk("markiert", "🚩")}{ungespeichert && !heuteMarke && !markiertMarke && <span data-nicht-gespeichert style={{fontSize:"0.72em", fontWeight:500, opacity:0.8, marginLeft:8}}>nicht gespeichert</span>}</>}</span>
           </button>
           {pfeile && <span className="kopf-pfeile" data-kopf-pfeile>{pfeil(-1)}{pfeil(1)}</span>}   {/* 427: beide rechts, wo sonst die Anzahl steht */}
           {anzahlSeg && (

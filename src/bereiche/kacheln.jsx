@@ -307,7 +307,7 @@ export function renderListenRaster(app) {
       const vokL = (liste?.vokabeln || []).filter(v => !v.herausgenommen);
       const pctL = Math.round(lernPctL(l.id));
       const fNL = faelligZahl(vokL);
-      const heuteGL = heuteAnteil(vokL, heuteFeldL, schwelleL, true);
+      const heuteGL = heuteAnteil(vokL, heuteFeldL, schwelleL, true, true);   // 430
       const balkenL = (
         <span className="raster-fuss" data-listen-balken={pctL} data-kachel-faellig-n={fNL || undefined}>
           {kachelBalken(pctL, fNL, vokL.length)}
@@ -604,7 +604,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     const lernstand = x => { const e = kachelEintrag(x); if (!e.ls || e.lsSchwelle !== schwelleLS) { e.ls = lernstandJeArt(e.voks); e.lsSchwelle = schwelleLS; } return e.ls; };
     // 181: Anteil der heute (in der gewählten Abfrageart) abgefragten Vokabeln eines Quiz
     const heuteFeld = FORTSCHRITT_FELD[aktArt] || "fortschritt";
-    const heuteProzent = x => heuteAnteil(kachelVoks(x).filter(y => !y.herausgenommen), heuteFeld, einstellungen.gelerntSchwelle ?? 0, true);
+    const heuteProzent = x => heuteAnteil(kachelVoks(x).filter(y => !y.herausgenommen), heuteFeld, einstellungen.gelerntSchwelle ?? 0, true, true);   // 430
     // 366: heute schon etwas abgefragt → mindestens ein schmaler Streifen (5 px), auch unter 1 %; größer, sobald der Anteil ihn überholt
     const heuteFuellung = g => g > 0 ? { backgroundImage: `linear-gradient(to right, var(--heute-farbe) max(5px, ${g}%), transparent max(5px, ${g}%))` } : {};
     const verlauf = slots.verlauf.filter(slotSichtbar);
@@ -732,7 +732,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
           : Math.round(lernstand(x).uebersetzung.pct);
         // 200: Ordner – Anteil über alle Vokabeln darin (samt Unterordnern), jede Vokabel einmal
         const heuteG = x.istOrdner
-          ? heuteAnteil([...new Map(kinder.flatMap(kachelVoks).filter(y => !y.herausgenommen).map(y => [y._key, y])).values()], heuteFeld, einstellungen.gelerntSchwelle ?? 0, true)
+          ? heuteAnteil([...new Map(kinder.flatMap(kachelVoks).filter(y => !y.herausgenommen).map(y => [y._key, y])).values()], heuteFeld, einstellungen.gelerntSchwelle ?? 0, true, true)
           : heuteProzent(x);
         const heuteP = Math.round(heuteG);
         const multiNr = multiAuswahl ? multiAuswahl.indexOf(x.id) + 1 : 0;

@@ -70,12 +70,12 @@ const startePausiere = async () => {
 await halte('[data-slot-id="s1"]', 450); await halte('[data-slot-id="s2"]', 450);
 await page.evaluate(() => document.querySelector("[data-wahl-fertig]")?.click()); await sleep(700);
 await einstellungenAuf();
-ok(/Multiquiz/.test(await kopfText()), `Multiquiz geladen (${await kopfText()})`);
+ok(/^\d+ ausgewählt · \d+ Vokabeln/.test(await kopfText()), `Multiquiz geladen (${await kopfText()})`);
 const knopf = await startePausiere();
 ok(knopf === "Pausieren", `245: Knopf im Quiz „Pausieren“ (${knopf})`);
 await einstellungenAuf();
 let t = await seite();
-ok(/Multiquiz/.test(await kopfText()) && !/Listen-Auswahl/.test(t) && !/Vokabel-Auswahl/.test(t), `244: nach dem Pausieren weiter Multiquiz, keine Listen-/Vokabel-Auswahl (${await kopfText()})`);
+ok(/^\d+ ausgewählt · \d+ Vokabeln/.test(await kopfText()) && !/Listen-Auswahl/.test(t) && !/Vokabel-Auswahl/.test(t), `244: nach dem Pausieren weiter Multiquiz, keine Listen-/Vokabel-Auswahl (${await kopfText()})`);
 const v = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots")).verlauf);
 ok(v.length === 1 && v[0].multi, `244: kein zusätzlicher Verlaufseintrag (${v.length})`);
 

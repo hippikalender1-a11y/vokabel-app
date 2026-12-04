@@ -70,8 +70,8 @@ await page.evaluate(() => document.querySelector("[data-markiert-kachel]").click
 await kopfZu();
 const titel = await page.evaluate(() => __txt(document.querySelector("[data-start-titel]")));
 ok(/^0\/3 Vokabeln/.test(titel), `antippen lädt genau die 3 markierten, auch die gelernte (${titel})`);
-const kopf = await page.evaluate(() => !!document.querySelector("[data-kopf-heute]"));
-ok(!kopf, "kein Vermerk „📅 heute“ im Kopf");
+const kopf = await page.evaluate(() => document.querySelector("[data-kopf-heute]")?.textContent.trim() || "");
+ok(kopf === "🚩 markiert", `Vermerk „🚩 markiert“ statt „📅 heute“ im Kopf (434) (${kopf})`);
 await page.evaluate(() => document.querySelector("[data-start-knopf]").click()); await sleep(800);
 const gefragt = [];
 for (let i = 0; i < 5; i++) {

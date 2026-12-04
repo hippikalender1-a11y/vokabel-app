@@ -76,7 +76,7 @@ await langDruck('[data-slot-id="g_b"]');
 ok(/2 ausgewählt/.test(await hinweis() || ""), "wieder dazu");
 // grüner Kopf mit 2 Kacheln: Multiquiz einstellen (laden, nicht starten)
 await page.click("[data-wahl-fertig]"); await sleep(700);
-ok(!(await page.$("[data-wahl-hinweis]")) && await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.textContent.trim()) === "Multiquiz" && !(await page.$(".quiz-frage-text")),
+ok(!(await page.$("[data-wahl-hinweis]")) && await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.textContent.trim()).then(t => /^2 ausgewählt · /.test(t)) && !(await page.$(".quiz-frage-text")),
   "grüner Kopf übernimmt die Auswahl und stellt das Multiquiz ein, ohne zu starten");
 await oeffneKopf(); await sleep(300);
 
@@ -104,7 +104,8 @@ await sleep(400);
 
 // Kopfzeile: „Multiquiz“, Info-Zeile nennt die Teile
 const kopfName = await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.textContent.trim());
-ok(kopfName === "Multiquiz", `Kopfzeile: „Multiquiz“ (${kopfName})`);
+const multiOffen = await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.hasAttribute("data-multi-offen"));
+ok(/^2 ausgewählt · \d+ Vokabeln/.test(kopfName) && multiOffen, `435: Kopfzeile ungespeichert: Aufzählung statt „Multiquiz“, orange (${kopfName})`);
 ok(await page.evaluate(() => document.querySelector("[data-slot-kopf]")?.dataset.slotKopf === "offen"), "190: nach „Zur Übersicht“ ist die Quiz-Auswahl offen");
 await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").click()); await sleep(400);   // zu: Einstellungen mit Start
 ok(await page.evaluate(() => document.querySelectorAll("[data-start-arten] [data-quiz-art]").length) >= 1, "Kreise der zusammengesetzten Auswahl");
@@ -130,6 +131,8 @@ await page.evaluate(() => [...document.querySelectorAll(".modal .btn-primary")].
 const sl2 = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots")));
 const g = sl2.gespeichert.find(x => x.name === "Multiquiz: Teil A + Teil B");
 ok(g && g.multi?.length === 2 && g.konfiguration.vokabelAuswahl.length === 5, "gespeichert: mit Teilen und allen 5 Vokabeln");
+const kopfGesp = await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf-name]"); return { t: k?.textContent.trim(), offen: k?.hasAttribute("data-multi-offen") }; });
+ok(/Multiquiz: Teil A \+ Teil B/.test(kopfGesp.t) && !kopfGesp.offen, `435: gespeichert – Kopf zeigt den Namen statt der Aufzählung, nicht mehr orange (${JSON.stringify(kopfGesp)})`);
 await oeffneKopf(); await sleep(300);
 ok(await page.evaluate(id => document.querySelector(`[data-slot-id="${id}"] .raster-name`)?.textContent.includes("🧩"), g?.id), "Kachel des gespeicherten Multiquiz mit 🧩");
 

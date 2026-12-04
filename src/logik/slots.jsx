@@ -1,6 +1,6 @@
 import { mitKuerzel, sprachKuerzelFuer } from "../sprache.js";
 import { BLITZ_MS, SK, SLOT_ZU_VERZOEGERUNG, defaultEinstellungen, defaultSlots, formatSlotDatum, lsDel, lsGet, lsSet, neuerSlotId, lsLesen } from "../speicher.js";
-import { STANDARD_ANTWORT_MODUS, STANDARD_PAKET_GROESSE, STANDARD_SESSION_MODUS, artBereinigt, artFelderAus, artVonKonfig, istFaellig, slotKonfigArt, slotSFAlle, standardArtEinstellungen } from "../quiz.jsx";
+import { LERN_GRUPPEN, STANDARD_ANTWORT_MODUS, STANDARD_PAKET_GROESSE, STANDARD_SESSION_MODUS, artBereinigt, artFelderAus, artVonKonfig, istFaellig, slotKonfigArt, slotSFAlle, standardArtEinstellungen } from "../quiz.jsx";
 import { ORDNER_TIEFE_MAX, ebeneVon, gruppenName, legeInOrdner, loeseOrdnerDaten, ordneRaster, ordnerBereinigen, ordnerPfad, ordnerUnter, platziereGruppe, rasterGroesse, setzeEbene, belegteZeilen } from "../raster.js";
 import { schliesseInfo } from "../infoEreignisse.js";
 
@@ -295,10 +295,12 @@ export function schliesseSlotsVerzoegert(app) {
   }
 
 export function ladeSlot(app, typ, id, art = null) {
-  const { aktiviereSlotFortschritt, applyKonfiguration, ausListeRef, getSlotEintrag, listeAlsQuizVorbereiten, neuImOrdnerRef, schliesseSlotsVerzoegert, setAktiverSlot, setGespeicherteVokabelgruppe, setQuizAbfrageModusAufgeklappt, setQuizEinstellungenAufgeklappt, setQuizListeAufgeklappt, setQuizReihenfolgeAufgeklappt, setQuizSessionAufgeklappt } = app;
+  const { aktiverSlot, setQuizLernFilter, setQuizGelerntEinschliessen, aktiviereSlotFortschritt, applyKonfiguration, ausListeRef, getSlotEintrag, listeAlsQuizVorbereiten, neuImOrdnerRef, schliesseSlotsVerzoegert, setAktiverSlot, setGespeicherteVokabelgruppe, setQuizAbfrageModusAufgeklappt, setQuizEinstellungenAufgeklappt, setQuizListeAufgeklappt, setQuizReihenfolgeAufgeklappt, setQuizSessionAufgeklappt } = app;
     const eintrag = getSlotEintrag(typ, id);
     neuImOrdnerRef.current = null;
     if (!(typ === "listen" && ausListeRef.current?.listeId === id)) ausListeRef.current = null;   // 204: andere Quiz gewählt
+    // 431: andere Liste bzw. anderes Quiz – Filter zurück: „Zu lernen“ mit allen Teilen, „Gelernte“ aus (Fällige/Heute setzt applyKonfiguration)
+    if (eintrag && !(aktiverSlot?.typ === typ && aktiverSlot?.id === id)) { setQuizLernFilter(LERN_GRUPPEN); setQuizGelerntEinschliessen(false); }
       // 217
     if (eintrag && typ === "listen" && !eintrag.konfiguration) { listeAlsQuizVorbereiten(id); return; }   // 217: erstes Mal – Standard
     if (!eintrag || !eintrag.konfiguration) return;

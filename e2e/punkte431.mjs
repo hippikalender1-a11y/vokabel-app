@@ -100,5 +100,14 @@ await zuTab("Quiz");
 const s5 = await schalter();
 ok(/^aus:/.test(s5.grund) && s5.faellig === "an:gelernt", `nur Gelernte → Zu lernen aus, „Gelernte“ (${JSON.stringify(s5)})`);
 
+// Feedback: andere Liste bzw. anderes Quiz laden → Filter zurückgesetzt
+await offeneAuswahl(); await sleep(400);
+await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter !== "quiz") { const zwei = b.dataset.auswahlUmschalter === "listen"; b.click(); if (zwei) b.click(); } }); await sleep(300);
+await page.evaluate(() => document.querySelector('[data-slot-id="sB"]').click()); await sleep(900);
+await zuAuswahl(); await sleep(300);
+await schalter(); await sleep(300);
+const s6 = await schalter();
+ok(/^an:/.test(s6.grund) && s6.faellig === "an:faellig" && await lernFilter() === "arbeit,negativ,nie", `anderes Quiz geladen: Zu lernen mit allen Teilen, Fällige, nicht „Gelernte“ (${JSON.stringify(s6)} · ${await lernFilter()})`);
+
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");
 await browser.close();

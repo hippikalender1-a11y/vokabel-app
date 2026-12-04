@@ -498,9 +498,10 @@ export function heuteAbgefragt(f) {
 // 180: Tagessperre – nur die automatischen Tests (ältere Abläufe mit mehrfachen Runden) schalten sie über einen unsichtbaren Schlüssel ab
 // 189: Tagesstand – Anteil der heute abgefragten an dem, was heute ansteht: Gelernte (nicht fällig, heute nicht abgefragt) zählen nicht mit,
 // voll also, wenn alles außer den Gelernten heute dran war
-export function heuteAnteil(voks, feld, schwelle, genau = false) {   // genau: ungerundet (366)
+export function heuteAnteil(voks, feld, schwelle, genau = false, fertigVoll = false) {   // genau: ungerundet (366)
   const gelerntRuht = v => schwelle > 0 && (v[feld]?.score ?? -Infinity) >= schwelle && !istFaellig(v[feld]);
   const ansteh = voks.filter(v => heuteAbgefragt(v[feld]) || !gelerntRuht(v));
+  if (fertigVoll && voks.length && !ansteh.length) return 100;   // 430: alles gelernt, nichts fällig → wie heute ganz abgefragt
   const p = ansteh.length ? ansteh.filter(v => heuteAbgefragt(v[feld])).length / ansteh.length * 100 : 0;
   return genau ? p : Math.round(p);
 }

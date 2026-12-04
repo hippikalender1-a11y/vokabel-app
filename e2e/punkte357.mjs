@@ -134,7 +134,7 @@ await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umsc
 await kurzHalten(page, '[data-slot-id="sA"]'); await kurzHalten(page, '[data-slot-id="sB"]');
 await page.click("[data-wahl-fertig]"); await sleep(900);
 const multi = await page.evaluate(() => ({ name: __txt(document.querySelector("[data-slot-kopf-name]")), anzahl: !!document.querySelector("[data-kopf-anzahl]") }));
-ok(/🧩|Multiquiz/.test(multi.name) && !multi.anzahl, `360: Multi-Quiz ohne „n V / Alle“-Knopf (${JSON.stringify(multi)})`);
+ok(/🧩|Multiquiz|^\d+ ausgewählt · /.test(multi.name) && !multi.anzahl, `360: Multi-Quiz ohne „n V / Alle“-Knopf (${JSON.stringify(multi)})`);
 
 // ── 358: Statistik – ‹ › blättert durch die Quiz der Ebene (im Kreis), kein „n V“-Knopf ──
 await tab("Statistik");

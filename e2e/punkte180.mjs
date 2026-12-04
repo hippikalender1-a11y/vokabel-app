@@ -53,7 +53,7 @@ await auswahlAuf();
 let a = await kachel("g_a"), b = await kachel("g_b"), c = await kachel("g_c");
 ok(!c.dunkel && c.heute === "100" && /100%/.test(c.bild), `183: alle heute abgefragt: ganz abgeschwächt gefüllt, nicht dunkel (${JSON.stringify(c)})`);
 ok(!a.dunkel && a.heute === "50" && /linear-gradient/.test(a.bild) && /50%/.test(a.bild), `zur Hälfte heute: abgeschwächt bis 50 % gefüllt (${JSON.stringify(a)})`);
-ok(!b.dunkel && b.haken && b.heute === "0", `komplett gelernt, heute nicht geübt: hell mit Haken (${JSON.stringify(b)})`);
+ok(!b.dunkel && b.haken && b.heute === "100", `430: komplett gelernt, nichts fällig, heute nicht geübt: gefüllt wie heute abgefragt, mit Haken (${JSON.stringify(b)})`);
 await kontext("[data-alle-sessions]");
 ok(await page.evaluate(() => !!document.querySelector('[data-info-aktion="🙈 Gelernte ausblenden"]') && !document.querySelector('[data-info-aktion="🖼 Ansicht ›"]')), "„Alle Quiz“ lang drücken: „🙈 Gelernte ausblenden“ direkt im Menü (290/406: keine Gruppe „Ansicht“ mehr)");
 await aktion("🙈 Gelernte ausblenden");

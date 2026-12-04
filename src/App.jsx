@@ -1456,11 +1456,13 @@ export default function VokabelApp() {
   // 386: Kopf-Vermerk – das Geladene stammt aus „Heute“ (gleiche Listen, gleiche Auswahl): „heute“ bzw. das Datum von damals
   const heuteMarke = (() => {
     const h = heuteGeladen;
-    if (!h || (tab === "statistik" && statistikGesamt) || quizBereichTyp !== "bereich" || quizCheckboxAuswahl.size !== h.n || [...quizTabListen].sort().join() !== h.ids) return null;
+    if (!h || h.markiert || (tab === "statistik" && statistikGesamt) || quizBereichTyp !== "bereich" || quizCheckboxAuswahl.size !== h.n || [...quizTabListen].sort().join() !== h.ids) return null;
     if (h.tag === tagHeute()) return "heute";
     const [, m, d] = (h.tag || "").split("-");
     return d ? `${Number(d)}.${Number(m)}.` : "heute";
   })();
+  // 434: Kopf-Vermerk „🚩 markiert“ – das Geladene sind die markierten Vokabeln (gleiche Listen, gleiche Anzahl)
+  const markiertMarke = !!heuteGeladen?.markiert && !(tab === "statistik" && statistikGesamt) && quizBereichTyp === "bereich" && quizCheckboxAuswahl.size === heuteGeladen.n && [...quizTabListen].sort().join() === heuteGeladen.ids;
   // Vor allen frühen Render-Rückgaben berechnen: starteQuiz() nutzt den Wert auch
   // vom Paket-Ende-Bildschirm aus (sonst ReferenceError → Button ohne Wirkung)
   const vokabelgruppeGeaendert = (() => {
@@ -1698,7 +1700,7 @@ export default function VokabelApp() {
     setQuizGelerntEinschliessen(f.has("gelernt") && ![3, 4, 5, 6].every(s => f.has(`ohne${s}`)));
     leuchte("slotkopf");
   }
-  function handleTabWechsel(neuerTab, ...rest) { if (tab === "statistik" && neuerTab === "quiz") uebernimmStatistikFilter(); return handleTabWechselTeil({ listenWahl, ladeTafelListen, aktiverSlot, ansicht, auswahlTafelRef, beendeMultiAuswahl, getSlotEintrag, ladeSlot, ladeSlotStatistik, multiAuswahl, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, setAktiverSlot, setEinstBereich, setEinstUnter, setFarbTab, setGespeicherteVokabelgruppe, setListenWahl, setMultiAuswahl, setMultiStart, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizTabListen, setSessionSlotAktiv, setSlotSektionAufgeklappt, setSlotVorschau, setStatistikVollbild, setTab, sichtbareListen, slotSektionAufgeklappt, slotVorschau, statistikAktiverSlot, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, tab, toggleSlotSektion, zurUebersetzung }, neuerTab, ...rest); }
+  function handleTabWechsel(neuerTab, ...rest) { const ueber = tab === "statistik" && neuerTab === "quiz"; const r = handleTabWechselTeil({ listenWahl, ladeTafelListen, aktiverSlot, ansicht, auswahlTafelRef, beendeMultiAuswahl, getSlotEintrag, ladeSlot, ladeSlotStatistik, multiAuswahl, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, setAktiverSlot, setEinstBereich, setEinstUnter, setFarbTab, setGespeicherteVokabelgruppe, setListenWahl, setMultiAuswahl, setMultiStart, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizTabListen, setSessionSlotAktiv, setSlotSektionAufgeklappt, setSlotVorschau, setStatistikVollbild, setTab, sichtbareListen, slotSektionAufgeklappt, slotVorschau, statistikAktiverSlot, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, tab, toggleSlotSektion, zurUebersetzung }, neuerTab, ...rest); if (ueber) uebernimmStatistikFilter(); return r; }   // nach dem Laden einer offenen Auswahl
 
   // Statistik: Quiz direkt mit den Vokabeln einer Gruppe (z. B. Negativ) starten.
   // Quiz-Tab wird darauf eingestellt (Bereich = diese Vokabeln, ohne Score-Grenze, Gelernte erlaubt,
@@ -1866,7 +1868,7 @@ export default function VokabelApp() {
   // Nach dem Antippen einer Kachel bleibt die Auswahl einen Moment offen, damit man die neu markierte Kachel sieht
   function schliesseSlotsVerzoegert(...args) { return schliesseSlotsVerzoegertTeil({ leuchte, setSlotSektionAufgeklappt, slotZuTimerRef }, ...args); }
 
-  function ladeSlot(...args) { return ladeSlotTeil({ aktiviereSlotFortschritt, applyKonfiguration, ausListeRef, getSlotEintrag, listeAlsQuizVorbereiten, neuImOrdnerRef, schliesseSlotsVerzoegert, setAktiverSlot, setGespeicherteVokabelgruppe, setQuizAbfrageModusAufgeklappt, setQuizEinstellungenAufgeklappt, setQuizListeAufgeklappt, setQuizReihenfolgeAufgeklappt, setQuizSessionAufgeklappt }, ...args); }
+  function ladeSlot(...args) { return ladeSlotTeil({ aktiverSlot, setQuizLernFilter, setQuizGelerntEinschliessen, aktiviereSlotFortschritt, applyKonfiguration, ausListeRef, getSlotEintrag, listeAlsQuizVorbereiten, neuImOrdnerRef, schliesseSlotsVerzoegert, setAktiverSlot, setGespeicherteVokabelgruppe, setQuizAbfrageModusAufgeklappt, setQuizEinstellungenAufgeklappt, setQuizListeAufgeklappt, setQuizReihenfolgeAufgeklappt, setQuizSessionAufgeklappt }, ...args); }
   // 217: Liste zum ersten Mal als Quiz – Standard-Einstellungen (wie früher „Quiz starten“), Kopf zeigt die Liste
   function listeAlsQuizVorbereiten(...args) { return listeAlsQuizVorbereitenTeil({ aktiviereSlotFortschritt, getSlotEintrag, initQuizDefaults, schliesseSlotsVerzoegert, setAktiverSlot, setGespeicherteVokabelgruppe, setGruppenAenderungsDialog, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizHeuteEinschliessen, setQuizListeAufgeklappt, setQuizPaketGroesse, setQuizSessionModus, setQuizTabListen, setSessionSlotAktiv, setSessionUeberschreibenModal, setStartLeerHinweis }, ...args); }
   // 217: „Quiz erstellen“ – Quiz-Tab mit dieser Liste (Listenauswahl ausgeblendet), Bereich + Einstellungen wählen;
@@ -1912,7 +1914,7 @@ export default function VokabelApp() {
     if (!keys.length) return;
     if (tab === "statistik") setStatistikGesamt(false);
     uebernimmListenWahl(wahl, keys);
-    setHeuteGeladen(null);   // kein Vermerk „📅 heute“
+    setHeuteGeladen({ ids: [...wahlListenIds(wahl)].sort().join(), n: keys.length, markiert: true });   // 434: Vermerk „🚩 markiert“ statt „📅 heute“
     if (tab !== "statistik") { const an = () => { setQuizGrund(true); setQuizNegativ(true); setQuizGelerntEinschliessen(true); setQuizHeuteEinschliessen(true); setQuizFaellig(f => ({ ...f, modus: "quiz" })); }; an(); setTimeout(an, 0); }
   }
   function ladeSlotStatistik(...args) { return ladeSlotStatistikTeil({ ladeSlot, setStatistikArt, setStatistikGesamt }, ...args); }
@@ -2745,7 +2747,7 @@ export default function VokabelApp() {
   // Speichern-Menü des Quiz (lang drücken auf den Quiz-Namen bzw. den Start-Knopf)
   function sessionSpeicherAktionen(...args) { return sessionSpeicherAktionenTeil({ aktiverSlot, getSlotEintrag, ladeSlot, oeffneModal, quizKombiListe, setModal, setModalInput, slotNamenVorschlag, ueberspeichereSession, vokabelgruppeGeaendert }, ...args); }
   function schalterRaster(...args) { return schalterRasterTeil({ schalterZaehlung, quizGrund, setQuizGrund, quizGelerntEinschliessen, setQuizGelerntEinschliessen, quizHeuteEinschliessen, setQuizHeuteEinschliessen, quizFaellig, setQuizFaellig, zeigeAuswahlTafel, slots }, ...args); }   // 305
-  function renderSlotKopf(...args) { return renderSlotKopfTeil({ heuteMarke, auswahlHeute, statistikBlaettern, statistikBlaetterElemente, alsQuizSpeichern, schalterRaster, tab, setStatistikFilter, waehleBereichGeladen, waehleListenBereich, aendereQuizVokabeln, bereichWahl, tafelBereich, nichtsGeladen, zeigeListenStatistik, wahlListenIds, schalterZaehlung, schalterStand, setzeSchalter, quizFaellig, getSlotsData, kommtAusListen, wahlQuizIds, listenOrdner, aktiverSlot, auswahlListen, auswahlTafelDaten, beendeMultiAuswahl, blitzt, einListenName, getSlotEintrag, headerH, kopieName, ladeSlot, ladeSlotStatistik, lernstandJeArt, leuchte, listenFlagge, listenIndex, listenWahl, listenWahlMenue, multiAuswahl, multiVonSlot, multiZusammenstellung, oeffneListeDetail, quizArt, quizBereichTyp, quizCheckboxAuswahl, quizKombiListe, quizTabListen, quizVokMax, renderMiniKreise, sessionSpeicherAktionen, setErstellenFenster, setLoescheSlotNr, setQuizListeAufgeklappt, setSlotSektionAufgeklappt, setSlotUmbenennen, setSlotVorschau, setSlotVorschauListe, setStatistikArt, sichtbareListen, slotOrdner, slotSektionAufgeklappt, slotSektionRef, slotVorschau, statistikAktiverSlot, statistikArt, statistikBasisVoks, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, toggleSlotSektion, tt, uebernimmListenWahl, vokabelgruppeGeaendert, vonBis, wechsleQuizArt }, ...args); }
+  function renderSlotKopf(...args) { return renderSlotKopfTeil({ markiertMarke, heuteMarke, auswahlHeute, statistikBlaettern, statistikBlaetterElemente, alsQuizSpeichern, schalterRaster, tab, setStatistikFilter, waehleBereichGeladen, waehleListenBereich, aendereQuizVokabeln, bereichWahl, tafelBereich, nichtsGeladen, zeigeListenStatistik, wahlListenIds, schalterZaehlung, schalterStand, setzeSchalter, quizFaellig, getSlotsData, kommtAusListen, wahlQuizIds, listenOrdner, aktiverSlot, auswahlListen, auswahlTafelDaten, beendeMultiAuswahl, blitzt, einListenName, getSlotEintrag, headerH, kopieName, ladeSlot, ladeSlotStatistik, lernstandJeArt, leuchte, listenFlagge, listenIndex, listenWahl, listenWahlMenue, multiAuswahl, multiVonSlot, multiZusammenstellung, oeffneListeDetail, quizArt, quizBereichTyp, quizCheckboxAuswahl, quizKombiListe, quizTabListen, quizVokMax, renderMiniKreise, sessionSpeicherAktionen, setErstellenFenster, setLoescheSlotNr, setQuizListeAufgeklappt, setSlotSektionAufgeklappt, setSlotUmbenennen, setSlotVorschau, setSlotVorschauListe, setStatistikArt, sichtbareListen, slotOrdner, slotSektionAufgeklappt, slotSektionRef, slotVorschau, statistikAktiverSlot, statistikArt, statistikBasisVoks, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, toggleSlotSektion, tt, uebernimmListenWahl, vokabelgruppeGeaendert, vonBis, wechsleQuizArt }, ...args); }
 
   // Lernfortschritt je Art (Mini-Kreise) für eine Vokabelmenge; aus = keine passenden Vokabeln
   function lernstandJeArt(...args) { return lernstandJeArtTeil({ einstellungen }, ...args); }
