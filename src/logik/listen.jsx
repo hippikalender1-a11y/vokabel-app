@@ -65,6 +65,19 @@ export function loeseListenOrdnerAuf(app, id) {
     if (listenOrdnerOffenRef.current && ordnerUnter(data.ordner, id).has(listenOrdnerOffenRef.current)) setListenOrdnerOffen(eltern);
   }
 
+// 429: Listen-Ordner samt allen Listen und Unterordnern löschen
+export function loescheListenOrdnerKomplett(app, id) {
+  const { listenOrdnerDaten, listenOrdnerOffenRef, setListenOrdnerOffen, speichereListenOrdnerDaten } = app;
+    const data = listenOrdnerDaten();
+    const alle = ordnerUnter(data.ordner, id);
+    const eltern = data.ordner.find(x => x.id === id)?.ordner || null;
+    const weg = new Set(data.gespeichert.filter(l => l.ordner && alle.has(l.ordner)).map(l => l.id));
+    weg.forEach(l => lsDel(SK.liste(l)));
+    speichereListenOrdnerDaten({ ordner: data.ordner.filter(o => !alle.has(o.id)), gespeichert: data.gespeichert.filter(l => !weg.has(l.id)) });
+    if (listenOrdnerOffenRef.current && alle.has(listenOrdnerOffenRef.current)) setListenOrdnerOffen(eltern);
+    return weg;
+  }
+
 export function benenneListenOrdnerUm(app, id, name) {
   const { listenOrdnerDaten, setOrdnerUmbenennen, speichereListenOrdnerDaten } = app;
     const data = listenOrdnerDaten();

@@ -270,12 +270,17 @@ export function benenneSlotUm(app, id, name) {
 
 // Auswahl löschen (nach Rückfrage): Konfigurationen bzw. Listen mit Vokabeln
 export function loescheAuswahl(app) {
-  const { aktiveListeId, auswahlLoeschen, listenIndex, loescheOrdnerKomplett, loescheSlotEintrag, loeseListenOrdnerAuf, loeseOrdnerAuf, setAktiveListe, setAktiveListeId, setAnsicht, setAuswahlLoeschen, setListenWahl, setMultiAuswahl, speichereIndex } = app;
+  const { aktiveListeId, auswahlLoeschen, listenIndex, loescheListenOrdnerKomplett, loescheOrdnerKomplett, loescheSlotEintrag, loeseListenOrdnerAuf, loeseOrdnerAuf, setAktiveListe, setAktiveListeId, setAnsicht, setAuswahlLoeschen, setListenWahl, setMultiAuswahl, speichereIndex } = app;
     const z = auswahlLoeschen;
     setAuswahlLoeschen(null);
     if (!z) return;
     if (z.art === "slot" && z.komplett) { (z.ordner || []).forEach(o => loescheOrdnerKomplett(o)); setMultiAuswahl(null); return; }   // 423
     if (z.art === "slot") { z.ids.forEach(id => loescheSlotEintrag("gespeichert", id)); (z.ordner || []).forEach(o => loeseOrdnerAuf(o)); setMultiAuswahl(null); return; }   // 234: Ordner nur auflösen
+    if (z.komplett) {   // 429: Listen-Ordner samt Inhalt
+      (z.ordner || []).forEach(o => loescheListenOrdnerKomplett(o));
+      if (z.ids.includes(aktiveListeId)) { setAnsicht("uebersicht"); setAktiveListeId(null); setAktiveListe(null); }
+      setListenWahl(null); return;
+    }
     z.ids.forEach(id => lsDel(SK.liste(id)));
     speichereIndex(listenIndex.filter(l => !z.ids.includes(l.id)));
     if (z.ids.includes(aktiveListeId)) { setAnsicht("uebersicht"); setAktiveListeId(null); setAktiveListe(null); }

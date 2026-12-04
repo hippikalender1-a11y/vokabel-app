@@ -108,7 +108,7 @@ await aktion("‹ zurück");
 // ── mehrere Listen: Export, Fällige direkt, Ablage-Gruppe ──
 await halte('[data-liste-id="l_b"]', 450);
 m = await menue();
-ok(m.filter(x => !/^(Neue \(|✗ Negative \(|✓ Gelernt \(|Heute \(|(\+ )?(🔁 )?Fällige \()/.test(x)).join("|") === "↔ Von–Bis|🗂 Ablage ›", `mehrere Listen: Hauptebene (${m.join(" | ")})`);
+ok(m.filter(x => !/^(Neue \(|✗ Negative \(|✓ Gelernt \(|Heute \(|(\+ )?(🔁 )?Fällige \()/.test(x)).join("|") === "↔ Von–Bis|🗂 Ablage ›|＋ Quiz erstellen", `mehrere Listen: Hauptebene (${m.join(" | ")})`);
 await aktion("🗂 Ablage ›");
 ok((await menue()).join("|") === "‹ zurück|📤 Exportieren (2)|⇄ Verschieben|📁 In Ordner… (2)|☑ Alle auswählen|🗑 Löschen (2)", `mehrere Listen: Ablage (${(await menue()).join(" | ")})`);
 await aktion("‹ zurück"); await tafelZu();
@@ -116,7 +116,7 @@ await aktion("‹ zurück"); await tafelZu();
 // ── Listen-Ordner ──
 await halte('[data-lordner-id="lo1"]', 450);
 m = await menue();
-ok(m.filter(x => !/^(Neue \(|✗ Negative \(|✓ Gelernt \(|Heute \(|(\+ )?(🔁 )?Fällige \()/.test(x)).join("|") === "🗂 Ablage ›|📂 Öffnen", `Listen-Ordner: Hauptebene (${m.join(" | ")})`);
+ok(m.filter(x => !/^(Neue \(|✗ Negative \(|✓ Gelernt \(|Heute \(|(\+ )?(🔁 )?Fällige \()/.test(x)).join("|") === "🗂 Ablage ›|＋ Quiz erstellen|📂 Öffnen", `Listen-Ordner: Hauptebene (${m.join(" | ")})`);
 await tafelZu();
 
 await browser.close();

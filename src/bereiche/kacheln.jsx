@@ -1,4 +1,4 @@
-import { ORDNER_KNOPF, ORDNER_TIEFE_MAX, RASTER_FREI_ZEILEN, RASTER_MAX_SPALTEN, ansichtVon, anzeigeReihe, rueckendeInReihe, ebeneVon, ebenenSpalten, eintraegeImOrdner, ordneRaster, ordnerPfad, rasterGroesse, rueckendeIds, zahlDe } from "../raster.js";
+import { ORDNER_KNOPF, ORDNER_TIEFE_MAX, ordnerUnter, RASTER_FREI_ZEILEN, RASTER_MAX_SPALTEN, ansichtVon, anzeigeReihe, rueckendeInReihe, ebeneVon, ebenenSpalten, eintraegeImOrdner, ordneRaster, ordnerPfad, rasterGroesse, rueckendeIds, zahlDe } from "../raster.js";
 import { Fragment } from "react";
 import { BLITZ_MS, SK, TYPEN, lsGet, lsLesen } from "../speicher.js";
 import { listenInhalt } from "../saetze.js";
@@ -184,7 +184,7 @@ export function mitSchalterRaster(app, d, art, ids) {
 }
 
 export function renderListenRaster(app) {
-  const { FORTSCHRITT_FELD, quizArt, statistikArt, markiertKeys, ladeMarkiert, entferneMarkierungen, heuteFilter, setHeuteFilter, HEUTE_GRUPPEN, auswahlHeute, heuteStand, ladeHeute, vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, setQuizGrund, setQuizNegativ, setQuizHeuteEinschliessen, setQuizFaellig, tab, ladeSlotStatistik, statistikAktiverSlot, wahlListenIds, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, einstellungen, gruppenZiel, lasso, lernstandJeArt, leuchte, listeVorschau, listenAuswahl, listenFlagge, listenIndex, listenMenue, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, listenWahlMenue, loeseListenOrdnerAuf, minSpalten, neuListePlatzRef, oeffneListeDetail, plaetzeRef, resetImport, satzStand, setAnsicht, setBlaettern, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setOrdnerUmbenennen, setSlotVorschau, setTab, setVonBis, setzeListenPlaetze, sichtbareListen, slotDragId, slotDragZiel, slotGezogenRef, slotVorschau, slotZiehenRef, sprachFilter, tt, uebernimmListe, verschiebeListenInOrdner, verweilGeht, vokabelAnzahl, wahlUmschaltenRef } = app;
+  const { FORTSCHRITT_FELD, quizArt, statistikArt, markiertKeys, ladeMarkiert, entferneMarkierungen, heuteFilter, setHeuteFilter, HEUTE_GRUPPEN, auswahlHeute, heuteStand, ladeHeute, vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, setQuizGrund, setQuizNegativ, setQuizHeuteEinschliessen, setQuizFaellig, tab, ladeSlotStatistik, statistikAktiverSlot, wahlListenIds, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, einstellungen, gruppenZiel, lasso, lernstandJeArt, leuchte, listeVorschau, listenAuswahl, listenFlagge, listenIndex, listenMenue, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, listenWahlMenue, loeseListenOrdnerAuf, setAuswahlLoeschen, minSpalten, neuListePlatzRef, oeffneListeDetail, plaetzeRef, resetImport, satzStand, setAnsicht, setBlaettern, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setOrdnerUmbenennen, setSlotVorschau, setTab, setVonBis, setzeListenPlaetze, sichtbareListen, slotDragId, slotDragZiel, slotGezogenRef, slotVorschau, slotZiehenRef, sprachFilter, tt, uebernimmListe, verschiebeListenInOrdner, verweilGeht, vokabelAnzahl, wahlUmschaltenRef } = app;
     const groesse = rasterGroesse(einstellungen, "listenRaster");
     // 193: die geöffnete Ebene (oberste oder ein Ordner) – Ordner-Kacheln und Listen
     const ordnerDaten = { ordner: listenOrdner, gespeichert: listenIndex };
@@ -259,6 +259,9 @@ export function renderListenRaster(app) {
           offen && { label: "↑ Aus dem Ordner", fn: () => verschiebeListenInOrdner([o.id], hoch) },
           ordnerPfad(listenOrdner, o.id).length < ORDNER_TIEFE_MAX && { label: "📁 Neuer Ordner darin", fn: () => setInGruppe({ art: "liste", ids: [], name: "", eltern: o.id }) },
           (drin.length || unter) ? { label: "📤 Ordner auflösen", fn: () => loeseListenOrdnerAuf(o.id) } : { label: "🗑 Ordner löschen", gefahr: true, fn: () => loeseListenOrdnerAuf(o.id) },
+          (drin.length || unter) && { label: "🗑 Ordner mit Inhalt löschen", gefahr: true,   // 429: wie beim Quiz-Ordner (423), mit Bestätigung
+            fn: () => { const alle = ordnerUnter(listenOrdner, o.id);
+              setAuswahlLoeschen({ art: "liste", ids: listenIndex.filter(l => l.ordner && alle.has(l.ordner)).map(l => l.id), ordner: [o.id], komplett: true, name: o.name, unterN: alle.size - 1 }); } },
         ]),
       ];
     };
@@ -267,13 +270,14 @@ export function renderListenRaster(app) {
     const alleWahl = { label: "☑ Alle auswählen", behalten: true, fn: () => (auswahlTafelRef.current = "liste", setListenWahl(a => [...(a || []), ...plaetzeRef.current.liste.map(x => x.id).filter(id => !(a || []).includes(id))])) };   // Tafel geht mit der neuen Auswahl wieder auf
     const tafelInhalt = ids => {
       const o = ids.length === 1 && listenOrdner.find(x => x.id === ids[0]);   // 234: ein Ordner → sein Menü
-      if (o) return { text: `📁 ${o.name}`, aktionen: inGruppe(lordnerMenue(o), GRUPPE.ablage, alleWahl) };
+      const erstellen = tab === "quiz" && wahlListenIds(ids).length ? [{ label: QUIZ_ERSTELLEN, fn: () => app.alsQuizSpeichern(ids) }] : [];   // 429: auch Ordner und mehrere Listen – ein Quiz aus allen
+      if (o) return { text: `📁 ${o.name}`, aktionen: [...inGruppe(lordnerMenue(o), GRUPPE.ablage, alleWahl), ...erstellen] };
       const l = ids.length === 1 && listenIndex.find(x => x.id === ids[0]);
       // 323: ohne „Inhalt ›“ (steht in der geöffneten Liste); „Lernen ›“ geht in die Ablage
       if (l) return { text: l.name, aktionen: [...inGruppe(menue(l).filter(a => a.label !== "☑ Auswählen" && a.label !== `${GRUPPE.inhalt} ›`)
         .flatMap(a => a.gruppe && a.label === `${GRUPPE.lernen} ›` ? a.gruppe : [a]), GRUPPE.ablage, alleWahl), ...(auswahlHeute ? [] : [{ label: "↔ Von–Bis", behalten: true, fn: () => setVonBis({ art: "liste", id: l.id }) }]),
         ...(tab === "quiz" ? [{ label: QUIZ_ERSTELLEN, fn: () => app.alsQuizSpeichern([l.id]) }] : [])] };   // 425: ein Quiz aus dieser Liste (wie „Neues Quiz aus Listen › Ein Quiz“) – Name und Ordner wählen   // 385: Heute ohne Von–Bis
-      return ids.length ? { text: `${ids.length} ausgewählt: ${wahlNamen(ids)}`, aktionen: inGruppe(wahlMenue(ids), GRUPPE.ablage, alleWahl) } : { text: "Nichts ausgewählt – Listen antippen", aktionen: [] };
+      return ids.length ? { text: `${ids.length} ausgewählt: ${wahlNamen(ids)}`, aktionen: [...inGruppe(wahlMenue(ids), GRUPPE.ablage, alleWahl), ...erstellen] } : { text: "Nichts ausgewählt – Listen antippen", aktionen: [] };
     };
     auswahlTafelDaten.current.liste = () => listenWahl && mitSchalterRaster(app, tafelInhalt(listenWahl), "liste", wahlListenIds(listenWahl));   // 288: wie die Quiz-Auswahl
     // 246: Vorschau – wer beim Ablegen hier nach unten rücken würde (nicht, wenn gleich ein Ordner entsteht)
