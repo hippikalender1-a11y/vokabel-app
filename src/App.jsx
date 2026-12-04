@@ -1685,7 +1685,20 @@ export default function VokabelApp() {
     return () => { document.removeEventListener("touchstart", start); document.removeEventListener("touchend", ende); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  function handleTabWechsel(...args) { return handleTabWechselTeil({ listenWahl, ladeTafelListen, aktiverSlot, ansicht, auswahlTafelRef, beendeMultiAuswahl, getSlotEintrag, ladeSlot, ladeSlotStatistik, multiAuswahl, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, setAktiverSlot, setEinstBereich, setEinstUnter, setFarbTab, setGespeicherteVokabelgruppe, setListenWahl, setMultiAuswahl, setMultiStart, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizTabListen, setSessionSlotAktiv, setSlotSektionAufgeklappt, setSlotVorschau, setStatistikVollbild, setTab, sichtbareListen, slotSektionAufgeklappt, slotVorschau, statistikAktiverSlot, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, tab, toggleSlotSektion, zurUebersetzung }, ...args); }
+  // 431 (Test): Statistik-Filter beim Wechsel ins Quiz übernehmen – nur wenn sie seit der letzten Übernahme geändert wurden;
+  // Neu · Negativ · Auf gutem Weg → Teile von „Zu lernen“ (keiner → „Zu lernen“ aus), Gelernt (auch einzelne Langzeit-Stufen) → „Gelernte“
+  const statistikFilterUebernommenRef = useRef("arbeit,gelernt,negativ,nie");
+  function uebernimmStatistikFilter() {
+    const f = statistikFilter, schluessel = [...f].sort().join(",");
+    if (schluessel === statistikFilterUebernommenRef.current) return;
+    statistikFilterUebernommenRef.current = schluessel;
+    const lern = LERN_GRUPPEN.filter(g => f.has(g));
+    if (lern.length) { setQuizGrund(true); setQuizLernFilter(lern); } else { setQuizGrund(false); setQuizLernFilter(LERN_GRUPPEN); }
+    setQuizNegativ(true);
+    setQuizGelerntEinschliessen(f.has("gelernt") && ![3, 4, 5, 6].every(s => f.has(`ohne${s}`)));
+    leuchte("slotkopf");
+  }
+  function handleTabWechsel(neuerTab, ...rest) { if (tab === "statistik" && neuerTab === "quiz") uebernimmStatistikFilter(); return handleTabWechselTeil({ listenWahl, ladeTafelListen, aktiverSlot, ansicht, auswahlTafelRef, beendeMultiAuswahl, getSlotEintrag, ladeSlot, ladeSlotStatistik, multiAuswahl, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, setAktiverSlot, setEinstBereich, setEinstUnter, setFarbTab, setGespeicherteVokabelgruppe, setListenWahl, setMultiAuswahl, setMultiStart, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizTabListen, setSessionSlotAktiv, setSlotSektionAufgeklappt, setSlotVorschau, setStatistikVollbild, setTab, sichtbareListen, slotSektionAufgeklappt, slotVorschau, statistikAktiverSlot, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, tab, toggleSlotSektion, zurUebersetzung }, neuerTab, ...rest); }
 
   // Statistik: Quiz direkt mit den Vokabeln einer Gruppe (z. B. Negativ) starten.
   // Quiz-Tab wird darauf eingestellt (Bereich = diese Vokabeln, ohne Score-Grenze, Gelernte erlaubt,
