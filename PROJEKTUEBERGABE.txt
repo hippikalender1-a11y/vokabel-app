@@ -4629,3 +4629,7 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
 423 (2026-12-03) UMGESETZT: Quiz-Ordner (Ablage): neben „📤 Ordner auflösen“ auch „🗑 Ordner mit Inhalt löschen“ (nur bei nicht leerem Ordner) – Bestätigung (Ordnername, Anzahl Quiz/Unterordner, Namen), löscht alle Quiz darin samt Unterordnern (loescheOrdnerKomplett). Listen-Ordner: bewusst noch nicht (würde Vokabeln löschen). Test punkte423.
 
 424 (2026-12-03) UMGESETZT: „Zu lernen“ mit gesetztem Filter (nur einige Teile an) zeigt die eingeschalteten Teile klein unter der Zahl („Vergessen · Gewusst“, data-lern-filter-text, 0.64rem – passt bei 360 px). Info-Seite ergänzt; Test punkte400.
+
+425 (2026-12-04) UMGESETZT: Listenauswahl (Quiz-Tab), Panel einer Liste: „＋ Quiz erstellen“ breit über „▦ In mehrere Quiz aufteilen“ – ein Quiz aus dieser Liste wie „Neues Quiz aus Listen › Ein Quiz“ (alsQuizSpeichern: Name und Ordner, mit Von–Bis nur der Bereich). Info-Seite ergänzt; Test punkte425, punkte288 angepasst.
+
+426 (2026-12-04) UMGESETZT: Zeile „Zu lernen · Fällige · Heute“ – alle Knöpfe immer so hoch wie mit zweiter Zeile (Filter-Text), kein Springen der Höhe (stil.js, height calc(1.788rem + 9px)). Test punkte400 (gleiche Höhen vor/nach Filter).

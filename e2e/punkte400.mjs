@@ -42,6 +42,8 @@ const sicht = () => page.evaluate(() => { const t = [...document.querySelectorAl
   return { zeile1: !!document.querySelector("[data-stufe]"), start: !!document.querySelector("[data-start-knopf]"), eineZeile: t.length === 3 && new Set(t).size === 1,
     knopf: __txt(document.querySelector('[data-schalter-zeile] [data-schalter="grund"]')).trim(), panel: !!document.querySelector("[data-info-panel]") }; });
 
+const hoehen = () => page.evaluate(() => [...document.querySelectorAll("[data-schalter-zeile] .quiz-zeile-knopf")].map(b => Math.round(b.getBoundingClientRect().height)).join(","));
+const hoeheVorher = await hoehen();
 let g = await grund();
 ok(g && g.n === "9" && g.label === "Zu lernen" && g.stufe === "alle" && !g.teilweise && !g.filter, `„Zu lernen“ 9 (4 neue + 2 negative + 3 auf dem Weg) (${JSON.stringify(g)})`);
 await lang();
@@ -71,6 +73,8 @@ await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-sc
 g = await grund();
 ok(g.n === "2" && g.teilweise && g.filter === "Vergessen" && /^0\/2 Vokabeln/.test(g.titel), `nur Negativ: Zahl und Quiz 2, 424: „Vergessen“ klein auf dem Knopf (${JSON.stringify(g)})`);
 ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_lern_filter")).join()) === "negativ", "Filter gespeichert");
+const hoeheNachher = await hoehen();
+ok(new Set(hoeheVorher.split(",")).size === 1 && hoeheNachher === hoeheVorher, `426: Knöpfe der Zeile gleich hoch, mit Filter-Text unverändert (${hoeheVorher} → ${hoeheNachher})`);
 // starten: nur die Negativen
 await page.evaluate(() => document.querySelector("[data-start-knopf]").click()); await sleep(800);
 const gefragt = [];

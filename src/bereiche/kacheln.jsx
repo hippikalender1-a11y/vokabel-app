@@ -157,6 +157,7 @@ export function schalterRaster(app, art, ids) {
   ].map(x => ({ ...x, raster: true, label: `${x.plus && x.an ? "+ " : ""}${x.zeichen || ""}${x.n}` }));   // 334: „+“ auch bei 0
 }
 
+const QUIZ_ERSTELLEN = "＋ Quiz erstellen";   // 425
 export function mitSchalterRaster(app, d, art, ids) {
   const { tab } = app;
   if (!d || tab !== "quiz" || !ids.length) return d;
@@ -165,7 +166,7 @@ export function mitSchalterRaster(app, d, art, ids) {
     .filter(a => a && !LERNEN_ALT.test(a.label) && !(a.gruppe && !a.gruppe.length));
   // 281: einzelne Aktionen in die Ablage (vorne) – unten bleibt eine kleine Zeile; 288: bei Listen alle außer Von–Bis
   const AB = `${GRUPPE.ablage} ›`, istL = a => a.label === "📝 Vokabeln ändern";
-  const nachAblage = a => !a.gruppe && !a.farbe && (art === "liste" ? a.label !== "↔ Von–Bis" && !a.label.startsWith("📂") && !a.label.startsWith("💾") && !a.label.startsWith("▦") : istL(a));   // Öffnen bleibt (wie beim Quiz-Ordner)
+  const nachAblage = a => !a.gruppe && !a.farbe && (art === "liste" ? a.label !== "↔ Von–Bis" && !a.label.startsWith("📂") && !a.label.startsWith("💾") && !a.label.startsWith("▦") && a.label !== QUIZ_ERSTELLEN : istL(a));   // Öffnen bleibt (wie beim Quiz-Ordner)
   const inAblage = akt => {
     const ausGruppen = art === "slot" ? akt.flatMap(a => a.gruppe && a.label !== AB ? a.gruppe.filter(istL) : []) : [];   // z. B. aus „Inhalt ›“
     const weg = [...akt.filter(nachAblage), ...ausGruppen];
@@ -178,8 +179,9 @@ export function mitSchalterRaster(app, d, art, ids) {
   const akt = inAblage(ohneLernen(d.aktionen));
   if (art !== "liste") return { ...d, aktionen: akt };
   // 409: „▦ In mehrere Quiz aufteilen“ breit und gefüllt direkt über „📂 Liste bearbeiten“
-  const rang = a => a.label.startsWith("📂") ? 9 : a.label.startsWith("▦") ? 8 : a.label === "↔ Von–Bis" ? 1 : a.label === AB ? 2 : 3;
-  return { ...d, aktionen: [...akt].sort((x, y) => rang(x) - rang(y)).map(a => a.label.startsWith("📂") || a.label.startsWith("▦") ? { ...a, haupt: true } : a) };
+  // 425: „＋ Quiz erstellen“ (ein Quiz aus der Liste) breit darüber
+  const rang = a => a.label.startsWith("📂") ? 9 : a.label.startsWith("▦") ? 8 : a.label === QUIZ_ERSTELLEN ? 7 : a.label === "↔ Von–Bis" ? 1 : a.label === AB ? 2 : 3;
+  return { ...d, aktionen: [...akt].sort((x, y) => rang(x) - rang(y)).map(a => a.label.startsWith("📂") || a.label.startsWith("▦") || a.label === QUIZ_ERSTELLEN ? { ...a, haupt: true } : a) };
 }
 
 export function renderListenRaster(app) {
@@ -270,7 +272,8 @@ export function renderListenRaster(app) {
       const l = ids.length === 1 && listenIndex.find(x => x.id === ids[0]);
       // 323: ohne „Inhalt ›“ (steht in der geöffneten Liste); „Lernen ›“ geht in die Ablage
       if (l) return { text: l.name, aktionen: [...inGruppe(menue(l).filter(a => a.label !== "☑ Auswählen" && a.label !== `${GRUPPE.inhalt} ›`)
-        .flatMap(a => a.gruppe && a.label === `${GRUPPE.lernen} ›` ? a.gruppe : [a]), GRUPPE.ablage, alleWahl), ...(auswahlHeute ? [] : [{ label: "↔ Von–Bis", behalten: true, fn: () => setVonBis({ art: "liste", id: l.id }) }])] };   // 385: Heute ohne Von–Bis
+        .flatMap(a => a.gruppe && a.label === `${GRUPPE.lernen} ›` ? a.gruppe : [a]), GRUPPE.ablage, alleWahl), ...(auswahlHeute ? [] : [{ label: "↔ Von–Bis", behalten: true, fn: () => setVonBis({ art: "liste", id: l.id }) }]),
+        ...(tab === "quiz" ? [{ label: QUIZ_ERSTELLEN, fn: () => app.alsQuizSpeichern([l.id]) }] : [])] };   // 425: ein Quiz aus dieser Liste (wie „Neues Quiz aus Listen › Ein Quiz“) – Name und Ordner wählen   // 385: Heute ohne Von–Bis
       return ids.length ? { text: `${ids.length} ausgewählt: ${wahlNamen(ids)}`, aktionen: inGruppe(wahlMenue(ids), GRUPPE.ablage, alleWahl) } : { text: "Nichts ausgewählt – Listen antippen", aktionen: [] };
     };
     auswahlTafelDaten.current.liste = () => listenWahl && mitSchalterRaster(app, tafelInhalt(listenWahl), "liste", wahlListenIds(listenWahl));   // 288: wie die Quiz-Auswahl

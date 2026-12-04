@@ -145,7 +145,7 @@ export const CSS_BASIS = `
   .schalter-zeile .quiz-zeile-label{text-align:center;}
   .schalter-zeile .quiz-zeile-zelle .quiz-zeile-knopf{padding-left:2px;padding-right:2px;}
   .schalter-zeile[data-schalter-zeile]{background:var(--kopfzeile);padding:2px 16px 8px;margin-bottom:10px;}   /* 351: Filter gehören zum Kopf, danach Abstand */
-  .schalter-zeile[data-schalter-zeile] .quiz-zeile-knopf{min-height:30px;padding-top:3px;padding-bottom:3px;}
+  .schalter-zeile[data-schalter-zeile] .quiz-zeile-knopf{min-height:30px;padding-top:3px;padding-bottom:3px;line-height:1.2;height:calc(1.788rem + 9px);}   /* 426: immer Platz für die zweite Zeile (Filter-Text) – alle Knöpfe gleich hoch, kein Springen */
   .quiz-zeile-knopf[data-schalter][data-gesperrt]{cursor:default;}   /* 279/283: nicht verfügbar – nicht ausgegraut, nur gesperrt (Antippen: kurzes Aufleuchten) */
   .start-titel-zeile{position:relative;}
   .start-titel-zeile .start-titel{padding:0 34px;}
