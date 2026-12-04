@@ -166,13 +166,16 @@ export const CSS_BASIS = `
   .start-balken{position:relative;height:6px;background:var(--rahmen);border-radius:3px;margin-bottom:10px;overflow:hidden;}   /* 300/302 */
   .start-balken-fuellung{height:100%;background:var(--haupt);border-radius:8px;transition:width 0.3s;}
   .start-balken-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:0.68rem;font-weight:700;color:var(--text-stark);white-space:nowrap;}
-  .slot-kopf-anzahl{flex:0 0 auto;min-width:22%;max-width:34%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:2px 8px;border-radius:12px;font-size:0.7rem;cursor:pointer;overflow:hidden;white-space:nowrap;}   /* 301/303 */
+  .slot-kopf-anzahl{flex:0 0 26%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:2px 8px;border-radius:12px;font-size:0.7rem;cursor:pointer;overflow:hidden;white-space:nowrap;}   /* 301/303 */
   .slot-kopf-anzahl b{font-size:0.95rem;}
   :root{--filter-flaeche:color-mix(in srgb, var(--haupt) 16%, var(--karte));}   /* 306: aufgeklappte Filter – abgestufter Hintergrund */
   .schalter-zeile{background:var(--filter-flaeche);}
   .kopf-filter{position:static;margin:10px -16px -10px;padding:8px 16px 10px;border-top:1px solid var(--rahmen);border-bottom:none;}   /* 305/306: Filter unter dem Kopf, ganze Breite */
   .slot-kopf-anzahl.toggle-opt.aktiv{background:var(--start);color:var(--auf-start);}
   .slot-kopf.gruen .slot-kopf-anzahl{border:1.5px solid rgba(255,255,255,0.45);}
+  .kopf-pfeile{flex:0 0 26%;display:flex;gap:6px;min-width:0;}   /* 427: ‹ › rechts, so breit wie die Anzahl */
+  .kopf-pfeile .kopf-pfeil{flex:1 1 0;min-width:0;}
+  .info-umschalter{font-weight:800;font-size:0.95rem;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 0;cursor:pointer;}   /* 427 */
   .kopf-pfeil{flex:0 0 44px;padding:0 0 3px;font-size:2.1rem;font-weight:800;line-height:1;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;}   /* 358 */
   .slot-kopf.gruen .kopf-pfeil{border:1.5px solid rgba(255,255,255,0.45);}
   .start-fortschritt{flex:0 0 auto;min-width:86px;border-radius:12px;border:1.5px solid var(--haupt-zart);background:var(--haupt-flaeche);color:var(--haupt);font-family:inherit;font-weight:800;font-size:1rem;cursor:pointer;}

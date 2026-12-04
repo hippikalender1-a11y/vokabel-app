@@ -128,7 +128,6 @@ export function listenNavi(app) {
           alleTt: listenOrdnerOffen ? "Zurück zu allen Listen – Listen hierher ziehen legt sie auf die oberste Ebene; lang drücken: neue Liste, neuer Ordner"
             : "Alle Listen – lang drücken: neue Liste, neuer Ordner",
           alleAktionen: listenEbenenMenue(null, { voll: !listenOrdnerOffen }), ordnerAktionen: o => listenEbenenMenue(o.id, { voll: o.id === listenOrdnerOffen }), einheit: "Listen" })}   {/* 248 */}
-        {!listenSortModus && quizListenUmschalter()}
       </div>
     );
   }
@@ -497,15 +496,24 @@ export function pfadTeile(app, { alleText, alleAttr, pfad, geheZu, alleTt, alleA
 // 385: drei Stufen im Kreis – Quiz → Listen → Heute (je Liste nur die heute abgefragten Vokabeln) → Quiz
 const UMSCHALTER = [
   { art: "quiz", text: "Quiz", tipp: "Hier stehen die gespeicherten Quiz – antippen zeigt die Listen" },
-  { art: "listen", text: "📋 Listen", tipp: "Hier stehen die Listen – antippen zeigt, was heute abgefragt wurde" },
-  { art: "heute", text: "📅 Heute", tipp: "Hier stehen die Listen mit heute abgefragten Vokabeln – antippen lädt nur diese; der Knopf zeigt danach die gespeicherten Quiz" },
+  { art: "listen", text: "Listen", tipp: "Hier stehen die Listen – antippen zeigt, was heute abgefragt wurde" },
+  { art: "heute", text: "Heute", tipp: "Hier stehen die Listen mit heute abgefragten Vokabeln – antippen lädt nur diese; der Knopf zeigt danach die gespeicherten Quiz" },
 ];
-export function quizListenUmschalter(app) {
+export function quizListenUmschalter(app, alsInfo = false) {
   const { anordnenEintrag, minSpalten, slotOrdner, listenOrdnerOffen, auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt } = app;
     const u = UMSCHALTER[auswahlStufe] || UMSCHALTER[0];
     // 406: lang drücken – Fenster „Listenansicht“ (Ebene, Spalten, Anordnung) der angezeigten Ebene (Heute: wie die oberste Listen-Ebene)
     const [art, ordnerId] = u.art === "quiz" ? ["slot", slotOrdner || null] : ["liste", u.art === "heute" ? null : listenOrdnerOffen || null];
     const jetzt = minSpalten(art, ordnerId);
+    const wechsle = () => { setAuswahlStufe(s => (s + 1) % 3); setSlotVorschau(null); setMultiAuswahl(null); setListenWahl(null); setListenSortModus(false); setSlotSortModus(false); setBlaettern(false); };
+    const erklaerung = `${u.tipp}; lang drücken: ${art === "slot" ? "Quizansicht" : "Listenansicht"} – Spalten (jetzt ${jetzt}) und Anordnung`;
+    // 427: in der Kopfzeile der Info-Sektion – zeigt, was die Auswahl zeigt (Quiz · Listen · Heute), antippen wechselt
+    if (alsInfo) return (
+      <div className="info-umschalter" data-auswahl-umschalter={u.art} data-auswahl-durchlass onClick={e => { e.stopPropagation(); wechsle(); }}
+        {...tt(erklaerung, null, { lang: () => anordnenEintrag(art, ordnerId).fn() })}>
+        {u.text}
+      </div>
+    );
     return (
       <button className={`typ-btn aktiv${auswahlStufe ? " eckig" : ""}`} data-auswahl-umschalter={u.art} data-auswahl-durchlass
         style={{fontSize:"0.75rem", padding:"4px 12px", alignSelf:"stretch", flexShrink:0, minWidth:64}}
@@ -541,7 +549,6 @@ export function ordnerNavi(app, stil, statistik = false) {
           alleTt: ordnerOffen ? "Zurück zu allen Quiz – Quiz hierher ziehen legt sie auf die oberste Ebene; lang drücken: neues Quiz, fällige wiederholen, neuer Ordner"
             : `Alle Quiz – lang drücken: ${statistik ? "alle Listen anzeigen" : "neues Quiz aus Listen"}, fällige wiederholen, neuer Ordner`,
           alleAktionen, ordnerAktionen, einheit: "Quiz" })}
-        {!slotSortModus && quizListenUmschalter()}   {/* 294: auch in der Statistik */}   {/* 241: auch in der Auswahl – wechseln beendet sie */}
         {slotSortModus && (
           <button className="typ-btn aktiv" data-slot-fertig style={{fontSize:"0.75rem", padding:"4px 10px", flexShrink:0}}
             onClick={() => { setSlotSortModus(false); setSlotAuswahl([]); setSlotDragId(null); setSlotDragZiel(null); }}

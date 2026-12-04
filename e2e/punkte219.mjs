@@ -38,10 +38,9 @@ const a220 = await page.evaluate(() => { const k = document.querySelector('[data
 ok(a220.umschalter === "listen" && /Fortgeschritten/.test(a220.ordner || "") && a220.gewaehlt && a220.sichtbar, `220: Liste im Kopf → Listen-Auswahl, Ordner offen, Kachel gewählt und sichtbar (${JSON.stringify(a220)})`);
 
 // ── 222: ein Knopf, so hoch wie die Pfad-Zeile ──
-const a222 = await page.evaluate(() => { const b = document.querySelectorAll("[data-auswahl-umschalter]"); const z = document.querySelector('[data-ordner-navi="liste"]');
-  const cs = getComputedStyle(z); const innen = z.getBoundingClientRect().height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  return { anzahl: b.length, hoehe: Math.round(b[0].getBoundingClientRect().height), zeile: Math.round(innen) }; });
-ok(a222.anzahl === 1 && Math.abs(a222.hoehe - a222.zeile) <= 1, `222: ein Umschalt-Knopf, so hoch wie die Pfad-Zeile (${JSON.stringify(a222)})`);
+const a222 = await page.evaluate(() => { const b = document.querySelectorAll("[data-auswahl-umschalter]");
+  return { anzahl: b.length, inInfo: !!b[0]?.closest(".slot-info"), inPfad: !!document.querySelector("[data-ordner-navi] [data-auswahl-umschalter]") }; });
+ok(a222.anzahl === 1 && a222.inInfo && !a222.inPfad, `427: ein Umschalter, in der Kopfzeile der Info statt in der Pfad-Zeile (${JSON.stringify(a222)})`);
 
 // ── 221: Listen eckig, Quiz rund ──
 const ecke = sel => page.evaluate(s => parseFloat(getComputedStyle(document.querySelector(s)).borderTopLeftRadius), sel);

@@ -95,7 +95,7 @@ await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]")
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(400); await page.evaluate(() => { const u = document.querySelector("[data-auswahl-umschalter]"); if (u && u.dataset.auswahlUmschalter === "listen") { u.click(); u.click(); } }); await sleep(400);   // 384: angetippt = geladen – Auswahl auf, Quiz zeigen
 await langDruck('[data-slot-id="g1"]'); await langDruck('[data-slot-id="g2"]');
 ok(await menue() === "🗂 Ablage ›|↔ Von–Bis|⇄ Verschieben|📁 In Ordner… (2)|🗑 Löschen (2)|☑ Alle auswählen", `Konfigurationen: Aktionen für die Auswahl (${await menue()})`);
-ok(/2 Quiz ausgewählt/.test(await page.evaluate(() => document.querySelector("[data-slot-info]")?.innerText || "")), "148: Info zeigt die Auswahl zusammengefasst");
+ok(/2 ausgewählt/.test(await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.innerText || "")), "148: Info zeigt die Auswahl zusammengefasst");
 await aktion("🗑 Löschen");
 ok(await page.evaluate(() => /2 Konfigurationen löschen\?/.test(document.querySelector('[data-auswahl-loeschen="slot"]')?.textContent || "")
   && document.querySelector("[data-auswahl-namen]").textContent === "„Quiz A“, „Quiz B“"), "Rückfrage „2 Konfigurationen löschen?“ mit Namen");

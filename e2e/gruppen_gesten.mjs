@@ -23,7 +23,7 @@ const mitte = sel => page.evaluate(sel => { const r = document.querySelector(sel
 const cdp = await page.createCDPSession();
 const finger = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
 // Auswahl-Tafel ohne schwarze Box (147): offen = Menü-Knöpfe da; der Name der Auswahl steht oben in der Info-Fläche
-const tafel = () => page.evaluate(() => document.querySelector("[data-auswahl-tafel]") ? (document.querySelector("[data-slot-info-name]")?.innerText.trim() || "") : null);
+const tafel = () => page.evaluate(() => document.querySelector("[data-auswahl-tafel]") ? (document.querySelector("[data-slot-kopf-name]")?.innerText.trim() || "") : null);
 // 329: Listen-Auswahl ohne Info-Sektion – der Kopf nennt die Auswahl
 const tafelL = () => page.evaluate(() => document.querySelector("[data-auswahl-tafel]") ? (document.querySelector("[data-listen-wahl-kopf]")?.innerText.trim() || "") : null);
 const tafelZu = async () => { await auswahlEnde(page); await sleep(100); };
@@ -71,8 +71,8 @@ ok(await page.evaluate(() => document.body.style.paddingBottom === "0px"), `340:
 ok((await menue()).includes("✎ Umbenennen") && !(await menue()).includes("☑ Auswählen"), "ein Quiz: ihr Menü (ohne „☑ Auswählen“ – sie ist schon ausgewählt)");
 ok(await gewaehlt() === "s1", "Teil 1 ist ausgewählt");
 await kontext(kachel("s2"));
-ok(/^2 Quiz ausgewählt/.test(await tafel() || ""), `Lang-Druck auf Teil 2: „2 Quiz ausgewählt“ (${await tafel()})`);
-ok(!(await page.$("[data-kopf-anzahl]")) && !(await page.$("[data-kopf-filter]")), "351: Auswahl – kein Bereichsknopf und keine Filter im Kopf");
+ok(/^2 ausgewählt/.test(await tafel() || ""), `Lang-Druck auf Teil 2: „2 Quiz ausgewählt“ (${await tafel()})`);
+ok(!!(await page.$("[data-kopf-anzahl]")) && !(await page.$("[data-kopf-filter]")), "427: Auswahl – rechts die Anzahl, keine Filter im Kopf");
 ok(await gewaehlt() === "s1,s2", "Teil 1 + 2 ausgewählt");
 await kontext(kachel("s2"));
 ok(await gewaehlt() === "s1" && (await tafel())?.startsWith("Teil 1"), "nochmal lang drücken nimmt heraus");
@@ -97,7 +97,7 @@ await kontext(kachel("s1"));
 await page.evaluate(() => [...__aktionen()].find(b => b.dataset.infoAktion === "↔ Von–Bis")?.click()); await sleep(300);
 await kontext(kachel("s3"));
 ok(await gewaehlt() === "s1,s2,s3", `Von–Bis: Teil 1 bis 3 ausgewählt (${await gewaehlt()})`);
-ok(/^3 Quiz ausgewählt/.test(await tafel() || ""), `danach Auswahl-Tafel „3 ausgewählt“ (${await tafel()})`);
+ok(/^3 ausgewählt/.test(await tafel() || ""), `danach Auswahl-Tafel „3 ausgewählt“ (${await tafel()})`);
 await tafelZu();
 
 // ── Haltestufen auf einer Kachel ──
@@ -115,7 +115,7 @@ ok(await page.$(`${kachel("s1")}.kachel-gewaehlt`) && !(await page.$("[data-ange
 for (let i = 1; i <= 8; i++) { await finger("touchMove", h.x, h.y + (h3.y - h.y) * i / 8); await sleep(40); }
 await finger("touchEnd"); await sleep(400);
 ok(await gewaehlt() === "s1,s2,s3", `kurz halten + fahren: Teil 1–3 ausgewählt (${await gewaehlt()})`);
-ok(/^3 Quiz ausgewählt/.test(await tafel() || ""), "danach Auswahl-Tafel „3 ausgewählt“");
+ok(/^3 ausgewählt/.test(await tafel() || ""), "danach Auswahl-Tafel „3 ausgewählt“");
 ok(!(await page.$("[data-slot-fertig]")) || await page.$("[data-wahl-fertig]"), "kein Verschieben-Modus");
 await tafelZu();
 // kurz halten, loslassen: Tafel mit dem Menü der Kachel

@@ -106,7 +106,7 @@ await page.reload(); await sleep(700); await page.evaluate(() => { const u = doc
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Quiz"))?.click()); await sleep(300);
 await quizEinstellungen(page);
 if (!(await kopfOffen())) await klick("[data-slot-kopf-name]");
-ok(await page.$("[data-slot-kopf-name].bestaetigen-knopf") && !(await page.$("[data-slot-laden]")), "133: Auswahl offen, nichts angetippt – Kopf trotzdem grün");
+ok(!(await page.$("[data-slot-kopf-name].bestaetigen-knopf")) && !(await page.$("[data-slot-laden]")), "427: Auswahl offen, nichts angetippt – Kopf wie in den Einstellungen");
 ok(await page.evaluate(() => document.querySelector("[data-verlauf-kopf]")?.dataset.verlaufKopf) === "zu" && !(await page.$("[data-verlauf-id]")), "130: Verlauf zugeklappt");
 await klick("[data-verlauf-kopf]");
 ok(await page.$("[data-verlauf-id]"), "130: Verlauf aufklappbar");
@@ -121,7 +121,7 @@ const rechts = async sel => { await page.evaluate(s => { const el = document.que
 await rechts('[data-slot-id="g_1"]'); await rechts('[data-slot-id="g_2"]');
 ok(/2 ausgewählt/.test(await kopf() || "") && await page.$("[data-info-menue]") && !(await page.$("[data-info-blase]")), `lang drücken ×2: Auswahl mit 2, Menü ohne schwarze Box (${await kopf()})`);
 if (await page.$("[data-slot-info-zu]")) await klick("[data-slot-info]");
-ok(/2 Quiz ausgewählt/.test(await page.evaluate(() => document.querySelector("[data-slot-info-name]")?.innerText || "")) && /Vokabeln/.test(await page.evaluate(() => document.querySelector("[data-vorschau-zahlen]")?.innerText || "")), "148: Info zeigt die Auswahl zusammengefasst");
+ok(/2 ausgewählt/.test(await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.innerText || "")) && /Vokabeln/.test(await page.evaluate(() => document.querySelector("[data-vorschau-zahlen]")?.innerText || "")), "148: Info zeigt die Auswahl zusammengefasst");
 await rechts('[data-slot-id="g_2"]');
 ok(/laden$/.test(await kopf() || "") && (await page.$$("[data-multi-nr]")).length === 1, `lang drücken auf ausgewählte Kachel: heraus (${await kopf()})`);
 await rechts('[data-slot-id="g_2"]');
@@ -135,7 +135,7 @@ await rechts('[data-slot-id="g_1"]'); await rechts('[data-slot-id="g_2"]');
 ok(!(await page.$("[data-multi-nr]")) && !(await page.$("[data-info-menue]")), `234: letzte herausgenommen – die Auswahl endet (${await kopf()})`);
 await rechts('[data-slot-id="g_2"]');   // wieder eine gewählt (Info, Laden)
 // 155: Antippen der Info-Fläche klappt sie ein und aus
-await klick("[data-slot-info-name]");
+await klick("[data-slot-info-pfeil]");   // 427: die Kopfzeile der Info wechselt Quiz/Listen
 ok(await page.$("[data-slot-info-zu]"), "155: Antippen der Fläche klappt die Info ein");
 await klick("[data-slot-info]");
 ok(!(await page.$("[data-slot-info-zu]")), "… und wieder aus");

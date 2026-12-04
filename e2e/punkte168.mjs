@@ -104,7 +104,7 @@ await page.mouse.click(5, 830); await sleep(300);
 await page.evaluate(() => document.querySelector("[data-info-blase]")?.click()); await sleep(200);
 await kontext('[data-slot-id="g_fr"]');
 const fr = await page.evaluate(() => [...document.querySelectorAll("[data-info-aktion]")].find(b => /fällig/i.test(b.dataset.infoAktion)));
-ok(!(await page.$("[data-kopf-filter]")) && !(await page.$("[data-kopf-anzahl]")), "351: Auswahl – keine Filter und kein Bereichsknopf im Kopf");
+ok(!(await page.$("[data-kopf-filter]")) && !!(await page.$("[data-kopf-anzahl]")), "427: Auswahl – keine Filter, rechts die Anzahl im Kopf");
 await page.evaluate(() => [...document.querySelectorAll("[data-info-aktion]")].find(b => /fällig/i.test(b.dataset.infoAktion))?.click()); await sleep(300);
 ok(await page.$("[data-auswahl-tafel]"), "inaktiver Knopf: antippen bewirkt nichts (Tafel bleibt)");
 await auswahlEnde(page); await sleep(300);

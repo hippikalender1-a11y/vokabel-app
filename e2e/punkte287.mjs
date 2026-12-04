@@ -23,7 +23,7 @@ const mitte = sel => page.evaluate(sel => { const r = document.querySelector(sel
 const cdp = await page.createCDPSession();
 const finger = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
 // Auswahl-Tafel ohne schwarze Box (147): offen = Menü-Knöpfe da; der Name der Auswahl steht oben in der Info-Fläche
-const tafel = () => page.evaluate(() => document.querySelector("[data-auswahl-tafel]") ? (document.querySelector("[data-slot-info-name]")?.innerText.trim() || "") : null);
+const tafel = () => page.evaluate(() => document.querySelector("[data-auswahl-tafel]") ? (document.querySelector("[data-slot-kopf-name]")?.innerText.trim() || "") : null);
 const tafelZu = async () => { await auswahlEnde(page); await sleep(100); };
 const menue = () => page.evaluate(() => [...__aktionen()].map(b => b.dataset.infoAktion));
 const gewaehlt = () => page.evaluate(() => [...document.querySelectorAll("[data-multi-nr]")].map(b => b.dataset.slotId).join(","));

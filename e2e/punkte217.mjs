@@ -51,7 +51,7 @@ ok(le?.konfiguration?.listenIds?.[0] === "l_a" && (d.verlauf || []).length === 0
 // ── Quiz-Tab: Kopf antippen → Listen-Auswahl (Umschalter „Quiz | Listen“) ──
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Quiz"))?.click()); await sleep(400);
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k?.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(400);
-const um = await page.evaluate(() => ({ listen: document.querySelector('[data-auswahl-umschalter="listen"]')?.classList.contains("aktiv"), raster: !!document.querySelector(".listen-raster"),
+const um = await page.evaluate(() => ({ listen: !!document.querySelector('[data-auswahl-umschalter="listen"]'), raster: !!document.querySelector(".listen-raster"),
   kacheln: [...document.querySelectorAll("[data-liste-id]")].map(e => e.dataset.listeId).join(",") }));
 ok(um.listen && um.raster && um.kacheln === "l_a,l_b", `Listen-Kopf → Listen-Auswahl mit Umschalter (${JSON.stringify(um)})`);
 await page.evaluate(() => (u => { u.click(); u.click(); })(document.querySelector("[data-auswahl-umschalter]"))); await sleep(300);   // 222: ein Knopf, wechselt

@@ -112,7 +112,7 @@ await oeffneKopf(); await sleep(300);
 await page.evaluate(() => { if (document.querySelector("[data-slot-info-zu]")) document.querySelector("[data-slot-info]").click(); }); await sleep(200);   // 165: Info anfangs zu
 const info = await page.evaluate(() => document.querySelector("[data-slot-info]")?.innerText.replace(/\s+/g, " ").trim());
 console.log("     Info:", info);
-ok(/Teil A \+ Teil B/.test(info) && /5 Vokabeln/.test(info), "Info-Fläche: Teile + Anzahl");
+ok(/5 Vokabeln/.test(info), "Info-Fläche: Anzahl (427: der Name steht im Kopf)");
 await page.evaluate(() => document.querySelector('[data-verlauf-kopf="zu"]')?.click()); await sleep(200);
 const sl = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots")));
 ok(sl.verlauf.length === 2 && sl.verlauf.every(v => v.multi?.map(t => t.name).join("+") === "Teil A+Teil B"), "je Multiquiz ein Verlauf-Eintrag mit den Teilen („Fertig“ + „Multiquiz starten“), die Runde legt keinen weiteren an");

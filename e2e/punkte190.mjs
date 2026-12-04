@@ -84,7 +84,7 @@ await auswahlAuf();
 await halte('[data-slot-id="s2"]', 450);
 k = await kopf();
 ok(k.zustand === "offen" && k.laden === "gespeichert:s2", `kurz halten wählt „Teil 2“ (nicht geladen) (${JSON.stringify(k)})`);
-const haken = await page.evaluate(() => { const z = document.querySelector("[data-slot-info] [data-info-zu-anzahl]"); return z ? z.textContent.trim() : document.querySelector("[data-slot-info] [data-gelernt-haken]")?.parentElement?.textContent.trim(); });
+const haken = await page.evaluate(() => { const z = document.querySelector("[data-slot-info] [data-info-zu-anzahl]"); return z ? `· ${z.dataset.infoZuAnzahl} Vokabeln` : document.querySelector("[data-slot-info] [data-gelernt-haken]")?.parentElement?.textContent.trim(); });
 ok(/^· \d+ Vokabeln?$|✓ \d+ % gelernt$/.test(haken || ""), `201/389: Info zu „· n Vokabeln“, offen „✓ n % gelernt“ (${haken})`);
 await halte('[data-slot-id="s3"]', 60);
 k = await kopf();

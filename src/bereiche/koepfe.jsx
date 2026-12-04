@@ -70,9 +70,9 @@ export function listeOeffnenKopf(app, l) {
   }
 
 export function renderListeInfo(app, l, mehrere = null) {
-  const { auswahlHeute, tafelBereich, gleicheListen, einstellungen, gruppenKurz, infoKlapp, infoZu, lernstandJeArt, renderMiniKreise, satzStand, tt } = app;
+  const { auswahlHeute, tafelBereich, gleicheListen, einstellungen, gruppenKurz, infoKlapp, infoZu, lernstandJeArt, quizListenUmschalter, renderMiniKreise, satzStand, tt } = app;
     const gruppeL = (mehrere || [l]).map(x => ({ x, liste: lsLesen(SK.liste(x.id)) })).filter(y => y.liste);
-    if (!gruppeL.length) return null;
+    if (!gruppeL.length) return nurUmschalter(app, null, {position:"static", marginLeft:-16, marginRight:-16});
     const liste = gruppeL[0].liste;
     const ausAnz = gruppeL.reduce((a, y) => a + y.liste.vokabeln.filter(v => v.herausgenommen).length, 0);   // 176
     // 390: Stufe „Heute“ – nur die heute abgefragten (und gefilterten) Vokabeln dieser Listen zählen
@@ -91,8 +91,8 @@ export function renderListeInfo(app, l, mehrere = null) {
       <div className="slot-info" data-liste-info={mehrere ? "_wahl" : l.id} data-auswahl-durchlass data-slot-info-zu={zu ? "" : undefined} onClick={infoKlapp} style={{position:"static", marginLeft:-16, marginRight:-16}}>
         <div style={{display:"flex", alignItems:"center", gap:8}}>
           <div style={{flex:1, minWidth:0}}>
-            <div data-slot-info-name style={{fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>{mehrere ? `${mehrere.length} Listen ausgewählt` : `${sprachInfo(listeSprache(l)).flagge} ${l.name}`}
-              {zu && voks.length > 0 && <span data-info-zu-anzahl={voks.length} style={{fontWeight:500, color:"var(--text2)"}}> · {voks.length} Vokabel{voks.length !== 1 ? "n" : ""}</span>}</div>   {/* 389: Anzahl statt % gelernt */}
+            {quizListenUmschalter(true)}   {/* 427: statt Name und Anzahl (stehen im Kopf) – Quiz · Listen · Heute */}
+            {zu && <span hidden data-info-zu-anzahl={voks.length}/>}
             {!zu && <div data-liste-info-spalten style={{fontSize:"0.8rem", color:"var(--text2)", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>({spalten.join(" · ")})</div>}
           </div>
           {!zu && voks.length > 0 && schwelle > 0 && <span className="mini-kreise" style={{gap:4, flexShrink:0}}>{renderMiniKreise(lernstandJeArt(voks, mehrere ? null : l.id), { groesse: 26, nurVerfuegbar: true })}</span>}
@@ -222,7 +222,7 @@ export function renderSlotKopf(app, statistik) {
     const eckigKopf = lwahl || ((alsListe || (!statistik && kommtAusListen && !geaendert)) && !wahl && !vorschauE) || vorschauE?.istListe || vorschauE?.paket;   // 263: Listen eckig, Quiz abgerundet
     const anzahlSeg = (() => {
       if (bw || vorschauE || aendern) return null;
-      if (!statistik && !zu) return null;   // 351: in der Auswahl kein Bereichsknopf – der Name geht über die ganze Breite
+      // 427: auch in der Auswahl rechts die Anzahl (351 zurückgenommen)
       if (statistik) return null;   // 358: Statistik – statt des Knopfs die Pfeile ‹ ›; 383: auch in der Auswahl kein Bereichsknopf
       const klapp = null;
       if (wahl) {
@@ -233,8 +233,8 @@ export function renderSlotKopf(app, statistik) {
         if (!listenWahl.length) return null;
         const ids = wahlListenIds(listenWahl), tb = tafelBereich && [...tafelBereich.ids].sort().join() === [...ids].sort().join() ? tafelBereich.auswahl : null;
         const n = tb ? tb.size : ids.reduce((s, id) => s + (lsLesen(SK.liste(id))?.vokabeln?.length || 0), 0);
-        return { n, text: tb ? "Auswahl" : "Alle", lang: statistik ? null : () => waehleListenBereich(), tipp: klapp,   // 383: in der Statistik keine Bereichswahl
-          erklaerung: `${tb ? "Bereich" : "Alle Vokabeln"} der gewählten Liste${ids.length > 1 ? "n" : ""}: ${n}${statistik ? "" : ` – ${klapp ? "antippen: Filter ein-/ausblenden; " : ""}lang drücken: Bereich wählen`}` };
+        return { n, text: tb ? "Auswahl" : "Alle", lang: statistik ? null : () => waehleListenBereich(), tipp: statistik ? null : () => waehleListenBereich(),   // 383: in der Statistik keine Bereichswahl; 427: antippen wählt den Bereich
+          erklaerung: `${tb ? "Bereich" : "Alle Vokabeln"} der gewählten Liste${ids.length > 1 ? "n" : ""}: ${n}${statistik ? "" : " – antippen: Bereich wählen"}` };
       }
       if (!statistik && !quizTabListen.length) return null;
       // 339: ein gespeichertes Quiz misst am Gespeicherten – seine gespeicherte Auswahl ist „Alle“, nur Abweichungen sind „Auswahl“
@@ -265,8 +265,7 @@ export function renderSlotKopf(app, statistik) {
       <div ref={slotSektionRef} data-slot-kopf={zu ? (gruen ? "gruen" : "zu") : "offen"} className={`slot-kopf${gruen ? " gruen" : ""}`}
         style={{top:headerH, ...(statistik ? {} : {marginLeft:"-16px", marginRight:"-16px"}), ...(!statistik && quizVokMax ? {display:"none"} : {})}}>
         <div style={{display:"flex", alignItems:"stretch", gap:8}}>
-          {pfeile && pfeil(-1)}
-          <button onClick={kopfKlick} className={`toggle-opt aktiv slot-kopf-name${wahl || lwahl || aendern || vorschauE || !zu || (erstellen && zu) ? " bestaetigen-knopf" : ""}${nichtsGeladen && !zu && !wahl && !lwahl && !vorschauE ? " ohne-haken" : ""}${eckigKopf ? " eckig" : ""}${blitzt("slotkopf")}${lwahl ? blitzt("wahl") : ""}`} data-slot-kopf-name data-geaendert={geaendert ? "" : undefined}
+          <button onClick={kopfKlick} className={`toggle-opt aktiv slot-kopf-name${wahl || lwahl || aendern || vorschauE || (erstellen && zu) ? " bestaetigen-knopf" : ""}${nichtsGeladen && !zu && !wahl && !lwahl && !vorschauE ? " ohne-haken" : ""}${eckigKopf ? " eckig" : ""}${blitzt("slotkopf")}${lwahl ? blitzt("wahl") : ""}`} data-slot-kopf-name data-geaendert={geaendert ? "" : undefined}
             data-kopf-art={alsListe ? "liste" : erstellen ? "erstellen" : gespeichert ? "quiz" : undefined}
             {...(wahl || lwahl ? { "data-wahl-fertig": true, "data-wahl-hinweis": true, "data-auswahl-durchlass": true } : {})} {...(aendern ? { "data-aendern-bestaetigen": true } : {})}
             {...(vorschauE ? { "data-slot-laden": `${slotVorschau.typ}:${slotVorschau.id}` }
@@ -288,7 +287,7 @@ export function renderSlotKopf(app, statistik) {
               : erstellen && zu ? <span data-bestaetigen>＋ Quiz erstellen</span>
               : <>{alsListe && listeE && <span aria-hidden="true" data-kopf-liste>{listenFlagge(listeE)} </span>}{name}{heuteMarke && !bw && heuteVermerk(heuteMarke)}{ungespeichert && !heuteMarke && <span data-nicht-gespeichert style={{fontSize:"0.72em", fontWeight:500, opacity:0.8, marginLeft:8}}>nicht gespeichert</span>}</>}</span>
           </button>
-          {pfeile && pfeil(1)}
+          {pfeile && <span className="kopf-pfeile" data-kopf-pfeile>{pfeil(-1)}{pfeil(1)}</span>}   {/* 427: beide rechts, wo sonst die Anzahl steht */}
           {anzahlSeg && (
             <button className={`toggle-opt aktiv slot-kopf-anzahl${eckigKopf ? " eckig" : ""}${anzahlSeg.text === "Auswahl" ? " mit-auswahl" : ""}`} data-auswahl-durchlass data-kopf-anzahl={anzahlSeg.n} data-kopf-bereich={anzahlSeg.text} onClick={anzahlSeg.tipp || undefined}
               {...tt(anzahlSeg.erklaerung, anzahlSeg.aktionen || null, anzahlSeg.lang ? { lang: anzahlSeg.lang } : {})}>
@@ -319,10 +318,19 @@ export function gruppenKurz(app, anz, vorn = null, hinten = null) {
   }
 
 // 219: zuklappen schließt auch die Vokabel-Liste
+// 427: Info-Sektion ohne Inhalt (nichts geladen) – nur die Kopfzeile mit dem Umschalter Quiz · Listen · Heute
+function nurUmschalter(app, ref, stil) {
+  return (
+    <div ref={ref || undefined} className="slot-info" data-slot-info="_leer" data-slot-info-zu="" data-auswahl-durchlass style={stil}>
+      <div style={{display:"flex", alignItems:"center", gap:8, minHeight:30}}><div style={{flex:1, minWidth:0}}>{app.quizListenUmschalter(true)}</div></div>
+    </div>
+  );
+}
+
 export function renderSlotInfo(app, statistik) {
-  const { FORTSCHRITT_FELD, einstellungen, getSlotEintrag, gruppenKurz, headerH, infoEintrag, infoKlapp, infoZu, lernstandJeArt, listenIndex, quizArt, renderMiniKreise, setSlotVorschauListe, slotH, slotInfoRefCb, slotVorschauListe, slots, statistikArt, tt } = app;
+  const { FORTSCHRITT_FELD, einstellungen, getSlotEintrag, gruppenKurz, headerH, infoEintrag, infoKlapp, infoZu, lernstandJeArt, listenIndex, quizArt, quizListenUmschalter, renderMiniKreise, setSlotVorschauListe, slotH, slotInfoRefCb, slotVorschauListe, slots, statistikArt, tt } = app;
     const eintrag = infoEintrag(statistik);
-    if (!eintrag) return null;
+    if (!eintrag) return nurUmschalter(app, slotInfoRefCb, {top: headerH + slotH, ...(statistik ? {} : {marginLeft:-16, marginRight:-16})});
     const multi = eintrag.multi;
     const k = eintrag.konfiguration || {};
     const ks = multi ? multi.map(m => getSlotEintrag("gespeichert", m.id)?.konfiguration).filter(Boolean) : [k];
@@ -358,8 +366,8 @@ export function renderSlotInfo(app, statistik) {
         style={{top: headerH + slotH, ...(statistik ? {} : {marginLeft:-16, marginRight:-16})}}>
         <div style={{display:"flex", alignItems:"center", gap:8}}>
           <div style={{flex:1, minWidth:0}}>
-            <div data-slot-info-name style={{fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>
-              {name}{zu && alle.length > 0 && <span data-info-zu-anzahl={alle.length} style={{fontWeight:500, color:"var(--text2)"}}> · {alle.length} Vokabel{alle.length !== 1 ? "n" : ""}</span>}</div>   {/* 389: Anzahl statt % gelernt */}
+            {quizListenUmschalter(true)}   {/* 427: statt Name und Anzahl (stehen im Kopf) – Quiz · Listen · Heute */}
+            {zu && <span hidden data-info-zu-anzahl={alle.length}/>}
           </div>
           {!zu && statistik && alle.length > 0 && <span className="mini-kreise" style={{gap:4, flexShrink:0}}>{renderMiniKreise(ls, { groesse: 26, nurVerfuegbar: true })}</span>}
           <span className="slot-info-pfeil" data-slot-info-pfeil={zu ? "zu" : "auf"}

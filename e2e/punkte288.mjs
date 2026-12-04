@@ -60,7 +60,7 @@ ok(t.raster.length === 0, "351: keine Filter in der Auswahl");
 ok(t.klein && t.rest.includes("🗂 Ablage ›") && t.rest.includes("↔ Von–Bis") && t.rest.length === 2,   // 395: 🎨 oben am Rand
    `288/323: unten kleine Zeile 🎨 · Von–Bis · Ablage (Speichern im Kopf) (${t.rest.join("|")})`);
 ok(/^2 ausgewählt · \d+ Vokabeln/.test(t.kopf), `288: Kopf „2 ausgewählt · n Vokabeln …“ (${t.kopf})`);
-ok(!(await page.$("[data-kopf-anzahl]")), "351: kein Bereichsknopf in der Auswahl");
+ok(!!(await page.$("[data-kopf-anzahl]")), "427: rechts die Anzahl auch in der Auswahl");
 const ablage = await page.evaluate(() => document.querySelector('[data-info-aktion="🗂 Ablage ›"]')?.dataset.infoGruppe);
 ok(/📤 Exportieren/.test(ablage || "") && /🗑 Löschen/.test(ablage || ""), `288: Exportieren und Löschen in der Ablage (${ablage})`);
 // Kopf antippen → Quiz aus beiden Listen; 351: Filter-Zeile immer offen

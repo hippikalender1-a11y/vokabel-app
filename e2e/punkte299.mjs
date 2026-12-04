@@ -73,7 +73,7 @@ ok(!(await page.$("[data-vok-bestaetigen]")) && k.art === "liste" && /Unit 1/.te
 await offeneAuswahl(); await sleep(400);
 await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter === "quiz") b.click(); }); await sleep(300);
 await menue('[data-liste-id="l_b"]');
-ok(!(await page.$("[data-kopf-anzahl]")), "351: Tafel ohne Bereichsknopf im Kopf");
+ok(!!(await page.$("[data-kopf-anzahl]")), "427: Tafel – rechts im Kopf die Anzahl der Liste");
 await zuAuswahl(); await sleep(500);
 let t;
 // ── C: Tabwechsel mit offener Listen-Tafel übernimmt die Auswahl ──

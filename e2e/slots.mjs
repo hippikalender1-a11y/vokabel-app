@@ -119,7 +119,7 @@ const menue = async key => { await page.evaluate(k => { const el = document.quer
 const aktion = async label => { await page.evaluate(l => __aktion(`${l}`).click(), label); await sleep(250); };
 await menue("2|0");
 const knoepfe = await page.evaluate(() => [...__aktionen()].map(b => (b.dataset.infoAktion || b.textContent).trim()));
-const blase = await page.evaluate(() => document.querySelector("[data-slot-info-name]")?.innerText || "");
+const blase = await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.innerText || "");
 console.log("     Menü:", knoepfe.join(" | "));
 ok(blase.startsWith(n3) && knoepfe.join("|") === "🗂 Ablage ›|↔ Von–Bis|📝 Vokabeln ändern|✎ Umbenennen|⧉ Duplizieren|⇄ Verschieben|📁 In Ordner…|🗑 Löschen|☑ Alle auswählen", `Lang-Druck: voller Name (Info oben) + Menü (${knoepfe.join("|")})`);
 await aktion("⇄ Verschieben");

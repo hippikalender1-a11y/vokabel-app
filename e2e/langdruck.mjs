@@ -53,13 +53,13 @@ await page.touchscreen.touchStart(p.x, p.y);
 await sleep(450);   // 234: kurz halten wählt aus (Menü)
 await page.touchscreen.touchEnd();
 await sleep(500);
-const blase = await page.evaluate(() => document.querySelector("[data-slot-info-name]")?.innerText.trim());
+const blase = await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.innerText.trim());   // 427: der Name steht im Kopf
 console.log("     Info:", blase);
 ok((blase || "").startsWith("Unregelmäßige Verben Kapitel 3 – Wiederholung"), "Lang-Druck: ausgewählt, die Info oben zeigt den vollen Namen");
 ok(await page.$("[data-info-menue]") && !(await page.$("[data-info-blase]")), "Menü-Knöpfe unten, ohne schwarze Box");
 // Auswahl-Tafel: Tipp daneben bewirkt nichts, der Wechsel Quiz/Listen schließt (241)
-{ const k = await page.evaluate(() => { const r = document.querySelector("[data-slot-info-name]").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
-  await page.touchscreen.tap(k.x, k.y); await sleep(300); }   // eindeutig neben den Kacheln (Name in der Info-Fläche)
+{ const k = await page.evaluate(() => { const r = document.querySelector("[data-ordner-navi]").getBoundingClientRect(); return { x: r.x + r.width - 12, y: r.y + r.height / 2 }; });   // 427: freie Stelle rechts in der Pfad-Zeile
+  await page.touchscreen.tap(k.x, k.y); await sleep(300); }   // eindeutig neben den Kacheln
 ok(await page.$("[data-info-menue]"), "Tipp daneben: Auswahl-Tafel bleibt offen");
 await auswahlEnde(page); await sleep(300);
 ok(!(await page.$("[data-info-menue]")), "241: Wechsel Quiz/Listen schließt das Menü");

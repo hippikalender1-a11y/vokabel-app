@@ -76,7 +76,7 @@ ok(st.kopf === "gruen" && st.name === "Paket Farben" && st.listen === "(ausgeble
   await page.evaluate(() => { if (document.querySelector("[data-slot-info-zu]")) document.querySelector("[data-slot-info]")?.click(); }); await sleep(300);
   const infoText = await page.evaluate(() => document.querySelector("[data-slot-info]")?.innerText.replace(/\s+/g, " ") || "");
   await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").click()); await sleep(300);
-  ok(anzahl === "3" && /Farben.*3 Vokabeln/.test(infoText), `Quiz: 3 Vokabeln aus Farben (Info-Zeile „Farben · 3 Vokabeln“) (${anzahl} | ${infoText.slice(0, 80)})`);
+  ok(anzahl === "3" && /3 Vokabeln.*Farben/.test(infoText), `Quiz: 3 Vokabeln aus Farben (Info-Zeile „Farben · 3 Vokabeln“) (${anzahl} | ${infoText.slice(0, 80)})`);
 }
 
 // Statistik: „Neu“ (alle Listen, keine Konfiguration) → Quiz ohne Konfiguration, beide Listen
