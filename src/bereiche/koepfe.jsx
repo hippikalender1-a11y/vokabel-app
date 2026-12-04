@@ -233,8 +233,10 @@ export function renderSlotKopf(app, statistik) {
         if (!listenWahl.length) return null;
         const ids = wahlListenIds(listenWahl), tb = tafelBereich && [...tafelBereich.ids].sort().join() === [...ids].sort().join() ? tafelBereich.auswahl : null;
         const n = tb ? tb.size : ids.reduce((s, id) => s + (lsLesen(SK.liste(id))?.vokabeln?.length || 0), 0);
-        return { n, text: tb ? "Auswahl" : "Alle", lang: statistik ? null : () => waehleListenBereich(), tipp: statistik ? null : () => waehleListenBereich(),   // 383: in der Statistik keine Bereichswahl; 427: antippen wählt den Bereich
-          erklaerung: `${tb ? "Bereich" : "Alle Vokabeln"} der gewählten Liste${ids.length > 1 ? "n" : ""}: ${n}${statistik ? "" : " – antippen: Bereich wählen"}` };
+        // 383: in der Statistik keine Bereichswahl; 427: antippen wählt den Bereich; 428: lang drücken – als Quiz speichern (wie in den Quiz-Einstellungen)
+        return { n, text: tb ? "Auswahl" : "Alle", lang: null, tipp: statistik ? null : () => waehleListenBereich(),
+          aktionen: statistik ? null : [{ label: "💾 Als Quiz speichern", fn: () => alsQuizSpeichern() }],
+          erklaerung: `${tb ? "Bereich" : "Alle Vokabeln"} der gewählten Liste${ids.length > 1 ? "n" : ""}: ${n}${statistik ? "" : " – antippen: Bereich wählen; lang drücken: als Quiz speichern"}` };
       }
       if (!statistik && !quizTabListen.length) return null;
       // 339: ein gespeichertes Quiz misst am Gespeicherten – seine gespeicherte Auswahl ist „Alle“, nur Abweichungen sind „Auswahl“

@@ -4635,3 +4635,5 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
 426 (2026-12-04) UMGESETZT: Zeile „Zu lernen · Fällige · Heute“ – alle Knöpfe immer so hoch wie mit zweiter Zeile (Filter-Text), kein Springen der Höhe (stil.js, height calc(1.788rem + 9px)). Test punkte400 (gleiche Höhen vor/nach Filter).
 
 427 (2026-12-04) UMGESETZT: Quiz-Auswahl – der Umschalter Quiz · Listen · Heute steht jetzt in der Kopfzeile der Info-Sektion (statt Name/Anzahl; antippen wechselt, ▼ klappt auf, lang: Listen-/Quizansicht), nicht mehr rechts in der Pfad-Zeile. Kopf in der offenen Auswahl wie in den Einstellungen (nicht orange, rechts „n V“, antippen: Vokabelauswahl des Geladenen); angetippte Kachel → orange „… laden“, rechts ihre Anzahl (antippen: Bereich wählen). Statistik: ‹ › beide rechts an der Stelle der Anzahl (beide 26 % breit). Zum Ausprobieren – Änderungen möglich.
+
+428 (2026-12-04) UMGESETZT: Listenauswahl, Liste angetippt – lang drücken auf die Anzahl rechts im Kopf bietet „💾 Als Quiz speichern“ (wie in den Quiz-Einstellungen) statt erneuter Bereichswahl; antippen wählt weiter den Bereich. Info-Seite ergänzt; Test punkte428.
