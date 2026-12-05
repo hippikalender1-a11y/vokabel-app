@@ -174,7 +174,7 @@ export function infoEintrag(app, statistik) {
     const e = slot ? mitKonfig(getSlotEintrag(slot.typ, slot.id)) : null;
     // 389: geladene Liste → die Info zählt das tatsächlich Geladene (z. B. nur die heute abgefragten bzw. gefilterten)
     if (e?.istListe) {
-      const ids = statistik ? statistikListenIds : quizTabListen;
+      const ids = statistik ? (statistikListenIds ? [...statistikListenIds] : null) : quizTabListen;   // 436: in der Statistik ein Set (hat kein .length) – sonst zeigte die Info immer die ganze Liste
       if (ids?.length) return { ...e, konfiguration: { ...e.konfiguration, listenIds: [...ids], bereichTyp: statistik ? statistikBereichTyp : quizBereichTyp,
         vokabelAuswahl: [...(statistik ? statistikCheckboxAuswahl : quizCheckboxAuswahl)] } };
     }
