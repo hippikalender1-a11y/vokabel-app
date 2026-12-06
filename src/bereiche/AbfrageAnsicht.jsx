@@ -4,35 +4,34 @@ import { SymWdh } from "../symbole.jsx";
 import { Fragment } from "react";
 import { IcoSpk, IcoSpkOn } from "../komponenten.jsx";
 import { SK, lsGet, splitInSeiten } from "../speicher.js";
+import { paketEndeStand } from "../logik/lernenSessions.jsx";
 import { STIMMEN_WAHL, aktiveStimmen, gewaehlteStimme, normLang, sprich, stimmeFuer } from "../sprache.js";
 import { istSynonymSpalte, synonymeAus } from "../saetze.js";
 
 // Phase 2 (Aufteilung): Ansicht aus App.jsx – if (ansicht === "quiz" && quiz) { … }
 // app = die Zustände, Setter und Funktionen der Komponente, die diese Ansicht braucht
 export function AbfrageAnsicht(app) {
-  const { markiereVokabel, setzeQuizFort, aendereStimmen, akzentStand, beendeQuiz, beendeVerzoegerung, bewerteKarte, blitzKey, brecheQuizAb, brecheWiederholungAb, deckeKarteAuf, eingabeRef, einstellungen, farbModusUI, farbRadUI, geheZurueck, getAktVok, heuteGesperrtOffen, kachelMitAkzent, karteWeiter, klickeButton, memoryTippe, naechsteVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeAkzente, pruefeAntwort, quiz, quizRegeln, renderKopfFortschritt, renderPaketLeiste, renderRundenErgebnis, renderVokabelEditor, sessionAuswertungSeite, setQuiz, setQuizPaketGroesse, setzeAkzentVariante, speichereEinst, starteQuiz, starteWiederholung, tt, ttFeld, ueberspringeWeitere, updateSessionSlotFortschritt, verlasseRunde, vokLang, waehleAkzentKachel, wechsleStimme, weiterZurAuswertung, zeigeLosung, zuordnungMixWeiter, zuordnungRunde, zuordnungTippe, zurRundenStatistik, zurueckZumLernen, zurueckZurStatistik } = app;
+  const { starteNochmal, markiereVokabel, setzeQuizFort, aendereStimmen, akzentStand, beendeQuiz, beendeVerzoegerung, bewerteKarte, blitzKey, brecheQuizAb, brecheWiederholungAb, deckeKarteAuf, eingabeRef, einstellungen, farbModusUI, farbRadUI, geheZurueck, getAktVok, kachelMitAkzent, karteWeiter, klickeButton, memoryTippe, naechsteVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeAkzente, pruefeAntwort, quiz, quizRegeln, renderKopfFortschritt, renderPaketLeiste, renderRundenErgebnis, renderVokabelEditor, sessionAuswertungSeite, setQuiz, setQuizPaketGroesse, setzeAkzentVariante, speichereEinst, starteQuiz, starteWiederholung, tt, ttFeld, ueberspringeWeitere, updateSessionSlotFortschritt, verlasseRunde, vokLang, waehleAkzentKachel, wechsleStimme, weiterZurAuswertung, zeigeLosung, zuordnungMixWeiter, zuordnungRunde, zuordnungTippe, zurRundenStatistik, zurueckZumLernen, zurueckZurStatistik } = app;
 
     if (quiz.phase === "fertig") {
       if (quiz.istSessionModus) {
-        const aktSlot = lsGet(SK.sessionAktiv);
-        // nur Vokabeln der aktuellen Quiz-Menge zählen (Slot kann aus anderer Einstellung stammen)
-        const sessionMenge = quiz.sessionIds ? new Set(quiz.sessionIds) : null;
-        const schonAbgefragt = new Set([...((aktSlot?.abgefragt) || []), ...(quiz.sessionVokIds || [])].filter(id => !sessionMenge || sessionMenge.has(id)));
-        const istLetzteBatch = schonAbgefragt.size >= (quiz.sessionGesamt || 0) && !(quiz.faelligRest > 0);   // 439: erst zu Ende, wenn auch die geplanten Fälligen dran waren
+        // 440: Stand des ganzen Quiz – Gesamtzahl zentral berechnet (samt Fälliger), abgefragt samt diesem Paket
+        const stand = paketEndeStand(lsGet(SK.sessionAktiv), quiz);
+        const istLetzteBatch = stand.letzte;
         const doBeende = (letzteRunde, pause = false) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], letzteRunde); beendeQuiz(pause ? "pause" : true); };   // 420
         const doWeiter = (n) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], false); setQuizPaketGroesse(n); starteQuiz(); };
         const r = quiz.quizRichtigAnzahl || 0;
         const f = quiz.quizFalschAnzahl || 0;
         const ges = r + f;
         const feedback = getQuizFeedback(r, ges);
-        const sessionPct = Math.round(schonAbgefragt.size / Math.max(1, quiz.sessionGesamt) * 100);
-        const heuteGesperrt = istLetzteBatch ? 0 : heuteGesperrtOffen(quiz, schonAbgefragt);
-        const heuteFertig = heuteGesperrt > 0 && schonAbgefragt.size + heuteGesperrt >= (quiz.sessionGesamt || 0);
+        const sessionPct = stand.pct;
+        const heuteGesperrt = stand.heute;
+        const heuteFertig = stand.heuteFertig;
         if (istLetzteBatch && !quiz.abgebrochen && quiz.sessionAuswertung) return sessionAuswertungSeite(quiz, (<>
           {/* 347: Zur Übersicht zuerst (hervorgehoben), Nochmal! darunter */}
           <button data-zur-uebersicht {...tt("Durchlauf beenden und zur Quiz-Übersicht")} className="btn btn-primary" style={{width:"100%", marginBottom:8, fontSize:"1.05rem"}} onClick={() => doBeende(true)}>Zur Übersicht</button>
           <button data-nochmal {...tt("Quiz gleich noch einmal von vorn durchlaufen – Scores bleiben, der Abgefragt-Stand beginnt neu")} className="btn btn-ghost-filled" style={{width:"100%"}}
-            onClick={() => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], true); starteQuiz(true); }}><SymWdh/> Nochmal!</button>
+            onClick={() => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], true); starteNochmal(); }}><SymWdh/> Nochmal!</button>   {/* 441: mit „Heute“ – sonst wäre am selben Tag nichts übrig */}
           <button className="btn btn-ghost" style={{width:"100%", marginTop:8}} onClick={() => zurRundenStatistik(() => doBeende(true))} {...tt("Statistik zu dieser Abfragerunde öffnen")}>📊 Zur Statistik</button>
         </>), () => doBeende(true));
         return (
@@ -43,13 +42,13 @@ export function AbfrageAnsicht(app) {
                 {quiz.abgebrochen && quiz.pause ? <button {...tt("Fortsetzen – weiter mit der Vokabel, bei der pausiert wurde")} className="topbar-back" data-quiz-fortsetzen onClick={setzeQuizFort}>▶ Fortsetzen</button>   /* 253 */
                   : <button {...tt("Schließen – Fortschritt wird gespeichert, zurück zur Übersicht")} className="topbar-back" onClick={() => doBeende(istLetzteBatch)}>Schließen</button>}
                 <span className="topbar-title">{quiz.abgebrochen ? "Pausiert" : istLetzteBatch ? "Durchlauf abgeschlossen" : heuteFertig ? "Für heute fertig" : "Paket fertig"}</span>
-                <span className="quiz-fortschritt">{schonAbgefragt.size}/{quiz.sessionGesamt}</span>
+                <span className="quiz-fortschritt" data-paket-ende-stand={`${stand.abgefragt}/${stand.gesamt}`}>{stand.abgefragt}/{stand.gesamt}</span>
               </div>
               <div className="sektion">
                 {/* Quiz-Fortschritt: wie viele Vokabeln der Vokabelgruppe schon abgefragt */}
                 <div style={{padding:"8px 0 16px"}} {...tt("So viele Vokabeln dieser Vokabelgruppe wurden in diesem Durchlauf schon abgefragt")}>
                   <div style={{display:"flex", justifyContent:"space-between", alignItems:"baseline", marginBottom:6}}>
-                    <span style={{fontWeight:700, fontSize:"1.05rem", color:"var(--text)"}}>{schonAbgefragt.size} von {quiz.sessionGesamt} Vokabeln abgefragt</span>
+                    <span style={{fontWeight:700, fontSize:"1.05rem", color:"var(--text)"}}>{stand.abgefragt} von {stand.gesamt} Vokabeln abgefragt</span>
                     <span style={{fontSize:"0.85rem", color:"var(--text2)"}}>{sessionPct} %</span>
                   </div>
                   <div style={{background:"var(--flaeche)", borderRadius:8, height:10, overflow:"hidden"}}>
@@ -60,7 +59,7 @@ export function AbfrageAnsicht(app) {
                   <div className="jubel" data-jubel>
                     <span className="jubel-emoji">🎉</span>
                     <div className="jubel-titel">{jubelText((quiz.sessionVokIds || []).join())}</div>
-                    <div className="jubel-sub">Alle {quiz.sessionGesamt} Vokabeln dieses Quiz abgefragt</div>
+                    <div className="jubel-sub">Alle {stand.gesamt} Vokabeln dieses Quiz abgefragt</div>
                   </div>
                 )}
                 {/* Paket-Auswertung */}
@@ -76,7 +75,7 @@ export function AbfrageAnsicht(app) {
                   <><button {...tt("Zu den Quiz-Einstellungen")} className="btn btn-primary" style={{width:"100%"}} onClick={() => beendeQuiz("pause")}>Zur Übersicht</button>
                   <button className="btn btn-ghost" style={{width:"100%", marginTop:8}} onClick={() => zurRundenStatistik(beendeQuiz)} {...tt("Statistik zu dieser Abfragerunde öffnen")}>📊 Zur Statistik</button></>
                 ) : istLetzteBatch ? weiterZurAuswertung : (
-                  naechstesPaketUI(Math.max(0, (quiz.sessionGesamt || 0) - schonAbgefragt.size - heuteGesperrt) + (quiz.faelligRest || 0), doWeiter, doBeende, heuteGesperrt)   // 438: Rest samt der noch kommenden Fälligen
+                  naechstesPaketUI(stand.rest, doWeiter, doBeende, heuteGesperrt)   // 440: Rest des ganzen Quiz (samt Fälliger)
                 )}
               </div>
             </div>

@@ -334,11 +334,14 @@ export function updateSessionSlotFortschritt(app, neueIds, isDurchlaufEnde) {
     if (!slot) return;
     const neuAbgefragt = isDurchlaufEnde ? [] : [...new Set([...(slot.abgefragt || []), ...neueIds])];
     // Durchlauf-Ende: Auswertungsdaten zurücksetzen (der nächste Durchlauf beginnt mit neuen Start-Scores)
+    // 442: auch die Fälligen des Durchlaufs (samt ihrer Start-Scores für die Auswertung) und „Zu lernen“ beginnen neu
+    const { faelligZiel: _fz, quizGesamt: _qg, ...ohneAlt } = slot;
     const updated = isDurchlaufEnde
-      ? { ...slot, abgefragt: [], startScores: {}, startZeit: null, erst: {}, pakete: 0, paketGroessen: [], ...(slot.faelligZiel != null ? { faelligZiel: null, faelligIds: [] } : {}) }
+      ? { ...ohneAlt, abgefragt: [], startScores: {}, startZeit: null, erst: {}, pakete: 0, paketGroessen: [], faelligIds: [], faelligStart: {}, zuLernenIds: [] }
       : { ...slot, abgefragt: neuAbgefragt,
           ...(quiz?.faelligIds?.length ? { faelligIds: [...new Set([...(slot.faelligIds || []), ...neueIds.filter(id => quiz.faelligIds.includes(id))])],   // 267
             faelligStart: { ...(slot.faelligStart || {}), ...Object.fromEntries(neueIds.filter(id => quiz.faelligIds.includes(id) && !(id in (slot.faelligStart || {}))).map(id => [id, quiz.rundeStartScores?.[id] ?? null])) } } : {}),   // 268
+          ...(quiz?.zuLernenIds ? { zuLernenIds: [...new Set([...(slot.zuLernenIds || []), ...neueIds.filter(id => quiz.zuLernenIds.includes(id))])] } : {}),   // 440: Grundlage des Fälligen-Anteils
           ...(slot.erst ? { erst: { ...slot.erst, ...erstAusQuiz(quiz) } } : {}),
           ...(slot.pakete != null ? { pakete: slot.pakete + 1 } : {}),
           ...(neueIds.length ? { paketGroessen: [...(slot.paketGroessen || []), new Set(neueIds).size] } : {}) };   // 365: Größe je abgefragtem Paket
@@ -599,22 +602,19 @@ export function klappeUebersichtEin(app) {
     requestAnimationFrame(() => window.scrollTo(0, 0));
   }
 
-// 437: Gesamtzahl eines Paket-Quiz samt Fälliger. Die Start-Scores zählen nur die Vokabeln des Quiz; die Fälligen
-// werden in die Pakete gestreut und zählen beim Abfragen mit („abgefragt“). Darum kommt das geplante Fälligen-Ziel
-// dazu (mindestens so viele, wie schon kamen bzw. im laufenden Paket stehen). Im letzten Paket (keine offenen
-// Vokabeln mehr) gilt nur, was tatsächlich kam – so wird der Balken am Ende voll.
-export function paketGesamtMitFaelligen(slot, q, vorher, aktLen) {
-  const startIds = Object.keys(slot?.startScores || {});
-  const neu = Math.max(startIds.length, q.sessionGesamt || 0);
-  const akt = q.sessionVokIds || [], aktSet = new Set(akt);
-  const qF = new Set(q.faelligIds || []);
-  const fKamen = new Set([...(slot?.faelligIds || []), ...akt.filter(id => qF.has(id))]).size;
-  const abg = new Set(slot?.abgefragt || []);
-  const neuOffen = (q.sessionIds || startIds).filter(id => !abg.has(id) && !aktSet.has(id)).length;
-  // 439: noch geplante Fällige nach diesem Paket (beim Paket-Start festgehalten) – das Quiz endet erst nach ihnen
-  const fGesamt = typeof q.faelligRest === "number" ? fKamen + q.faelligRest
-    : neuOffen > 0 ? Math.max(slot?.faelligZiel ?? 0, fKamen) : fKamen;
-  return Math.max(vorher + aktLen, neu + fGesamt);
+// 440: Gesamtzahl eines Paket-Quiz – beim Paket-Start zentral berechnet (logik/quizMenge.js: abgefragt + alle offenen
+// Kategorien samt Fälliger) und im Quiz-Objekt als quizGesamt mitgegeben; nie kleiner als das schon Abgefragte
+export function paketGesamt(q, vorher, aktLen) { return Math.max(q.quizGesamt || 0, vorher + aktLen); }
+
+// 440: Stand am Paket-Ende bzw. bei der Pause – abgefragt (samt diesem Paket), Gesamtzahl, Rest, heute gesperrte;
+// das Quiz ist zu Ende, wenn nichts mehr offen ist und nichts nur für heute gesperrt ist
+export function paketEndeStand(slot, q) {
+  const abgSlot = new Set(slot?.abgefragt || []);
+  const abgefragt = q.abgebrochen ? abgSlot.size : new Set([...abgSlot, ...(q.sessionVokIds || [])]).size;   // Pause: der Slot enthält schon die beantworteten
+  const gesamt = Math.max(q.quizGesamt || 0, abgefragt);
+  const rest = Math.max(0, gesamt - abgefragt), heute = q.heuteGesperrt || 0;
+  return { abgefragt, gesamt, rest, heute, letzte: rest === 0 && heute === 0, heuteFertig: rest === 0 && heute > 0,
+    pct: gesamt ? Math.round(abgefragt / gesamt * 100) : 0 };
 }
 
 // Fortschritt des ganzen Quiz während der Abfrage (Kopfzeile): frühere Pakete + Position im aktuellen
@@ -627,7 +627,7 @@ export function sessionStandImQuiz(app, q) {
       const akt = q.sessionVokIds || [];
       const vorher = (slot?.abgefragt || []).filter(id => !akt.includes(id)).length;
       // Gesamtzahl vom Quiz-Start (später gelernte Vokabeln fallen sonst aus der Zählung) – samt Fälliger (437)
-      return { erledigt: vorher + imPaket, gesamt: paketGesamtMitFaelligen(slot, q, vorher, akt.length) };
+      return { erledigt: vorher + imPaket, gesamt: paketGesamt(q, vorher, akt.length) };
     }
     const gesamt = Object.keys(q.rundeStartScores || {}).length || q.vokabeln.length;
     return { erledigt: q.wiederholungDurchgang ? gesamt : q.index, gesamt };

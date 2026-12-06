@@ -68,7 +68,7 @@ await clickText(".tab", "Quiz"); await quizEinstellungen(page);
 await listeWaehlen(page, "Verbes");
 await listenZu(page);   // Listen-Auswahl zu → Quiz-Optionen sichtbar
 await paketGroesse(page, "alle"); await sleep(300);
-await clickText("[data-start-knopf]", "2 Vokabeln");
+await clickText("[data-start-knopf]", "2 zu lernen");
 await sleep(400);
 for (let k = 0; k < 2; k++) {
   await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click());

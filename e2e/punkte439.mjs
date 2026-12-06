@@ -60,14 +60,14 @@ await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.tex
 await listeWaehlen(page, "Epsilon");
 await paketGroesse(page, 5);
 let s = await start();
-ok(s.knopf === "12 Vokabeln (davon ◇ 4)", `439: Start-Knopf zeigt die Gesamtzahl (${s.knopf})`);
+ok(s.knopf === "8 zu lernen + ◇ 4 fällig", `440: Start-Knopf aufgeschlüsselt (${s.knopf})`);
 await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(800);
 await antworte(5);
 let k = await zumPaketEnde();
 ok(k.text === "Nächste 5 Vokabeln", `nach Paket 1: „Nächste 5 Vokabeln“ (${k.text})`);
 await pause();
 s = await start();
-ok(s.knopf === "7 Vokabeln (davon ◇ 4)", `439: nach der Pause – Start-Knopf 7 samt Fälliger (${s.knopf})`);
+ok(s.knopf === "3 zu lernen + ◇ 4 fällig", `440: nach der Pause – Start-Knopf aufgeschlüsselt (${s.knopf})`);
 
 await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(800);
 let l = await leiste();
@@ -80,7 +80,7 @@ ok(titel2 === "Paket fertig" && !jubel2, `439: nach den letzten neuen ist das Qu
 ok(k.text === "Letzte 2 Vokabeln", `439: Knopf „Letzte 2 Vokabeln“ (${k.text})`);
 await pause();
 s = await start();
-ok(!s.neuerDurchlauf && !s.nurF && s.knopf === "2 Vokabeln (davon ◇ 2)", `439: nach der Pause weiter im Quiz – kein „Neuer Durchlauf“ / „Nur Fällige“ (${JSON.stringify(s)})`);
+ok(!s.neuerDurchlauf && !s.nurF && s.knopf === "◇ 2 fällig", `439: nach der Pause weiter im Quiz – kein „Neuer Durchlauf“ / „Nur Fällige“ (${JSON.stringify(s)})`);
 
 await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(800);
 l = await leiste();

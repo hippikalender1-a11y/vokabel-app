@@ -367,7 +367,8 @@ export function aktiviereSlotFortschritt(app, eintrag, typ, id, art) {
     if (sf) {
       const k = eintrag.konfiguration || {};
       const sessionObj = { slotTyp: typ, slotId: id, art, listenIds: k.listenIds || [], vokabelAuswahl: k.vokabelAuswahl || [], bereichTyp: k.bereichTyp || "alle", abgefragt: sf.abgefragt || [], gesamt: sf.gesamt || 0, paketGroesse: sf.paketGroesse || STANDARD_PAKET_GROESSE, startScores: sf.startScores || {},
-        startZeit: sf.startZeit, erst: sf.erst, pakete: sf.pakete, paketGroessen: sf.paketGroessen || [], ...(sf.faelligZiel != null ? { faelligZiel: sf.faelligZiel, faelligIds: sf.faelligIds || [], faelligStart: sf.faelligStart || {} } : {}) };   // 267/268
+        startZeit: sf.startZeit, erst: sf.erst, pakete: sf.pakete, paketGroessen: sf.paketGroessen || [], faelligIds: sf.faelligIds || [], faelligStart: sf.faelligStart || {}, zuLernenIds: sf.zuLernenIds || [],   // 267/268/440
+        ...(sf.faelligZiel != null ? { faelligZiel: sf.faelligZiel } : {}) };   // nur ältere Stände
       lsSet(SK.sessionAktiv, sessionObj);
       setSessionSlotAktiv(sessionObj);
       setQuizSessionModus("pakete");

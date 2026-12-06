@@ -1,4 +1,4 @@
-import { FORTSCHRITT_BALKEN, GRUPPE_BALKEN, clampScore, heuteAbgefragt, heuteAnteil, istFaellig, lernProzent, nrText, ohneHinweis, scoreSymbole, statistikSicht } from "../quiz.jsx";
+import { FORTSCHRITT_BALKEN, GRUPPE_BALKEN, clampScore, heuteAbgefragt, heuteAnteil, istFaellig, lernProzent, nrText, ohneHinweis, scoreSymbole, statistikSicht , lernGruppe } from "../quiz.jsx";
 import { SK, TYPEN, formatDatum, lsGet, lsLesen } from "../speicher.js";
 import { listeSprache, mitKuerzel, sprachInfo, sprachKuerzelFuer } from "../sprache.js";
 import { listenInhalt } from "../saetze.js";
@@ -10,8 +10,7 @@ import { mitSymbolen, FAELLIG_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
 export function renderVollbildKopf(app) {
   const { einstellungen, statistikArt, statistikFilter, statistikGefilterteVoks, tt } = app;
     const schwelle = einstellungen.gelerntSchwelle ?? 0;
-    const gruppe = v => !v.fortschritt ? "nie" : v.fortschritt.score < 0 ? "negativ"
-      : (schwelle > 0 && v.fortschritt.score >= schwelle) ? "gelernt" : "arbeit";
+    const gruppe = v => lernGruppe(v.fortschritt, schwelle);   // 442
     const voks = statistikSicht(statistikGefilterteVoks, statistikArt);   // 269: immer die ganze Auswahl
     const anzahl = { gelernt: 0, arbeit: 0, nie: 0, negativ: 0 };
     voks.forEach(v => { anzahl[gruppe(v)]++; });
@@ -79,7 +78,7 @@ export function renderListeInfo(app, l, mehrere = null) {
     const nur = auswahlHeute && tafelBereich && gleicheListen(tafelBereich.ids, gruppeL.map(y => y.x.id)) ? tafelBereich.auswahl : null;
     const voks = gruppeL.flatMap(y => y.liste.vokabeln.filter(v => !v.herausgenommen && (!nur || nur.has(`${y.x.id}__${v.id}`))).map(v => ({ ...v, _listeId: y.x.id })));
     const schwelle = einstellungen.gelerntSchwelle ?? 0;
-    const gruppe = v => !v.fortschritt ? "nie" : v.fortschritt.score < 0 ? "negativ" : schwelle > 0 && v.fortschritt.score >= schwelle ? "gelernt" : "arbeit";
+    const gruppe = v => lernGruppe(v.fortschritt, schwelle);   // 442
     const anz = { gelernt: 0, arbeit: 0, nie: 0, negativ: 0 };
     voks.forEach(v => { anz[gruppe(v)]++; });
     const zuletzt = voks.flatMap(v => [v.fortschritt, v.diktatFortschritt, v.akzentFortschritt].map(f => f?.letzteAbfrage).filter(Boolean)).sort().pop() || null;
@@ -351,7 +350,7 @@ export function renderSlotInfo(app, statistik) {
     }).filter(Boolean);
     const alle = teile.flatMap(x => x.voks);
     const schwelle = einstellungen.gelerntSchwelle ?? 0;
-    const gruppe = v => !v.fortschritt ? "nie" : v.fortschritt.score < 0 ? "negativ" : schwelle > 0 && v.fortschritt.score >= schwelle ? "gelernt" : "arbeit";
+    const gruppe = v => lernGruppe(v.fortschritt, schwelle);   // 442
     const anz = { gelernt: 0, arbeit: 0, nie: 0, negativ: 0 };
     alle.forEach(v => { anz[gruppe(v)]++; });
     const zuletzt = alle.flatMap(v => [v.fortschritt, v.diktatFortschritt, v.akzentFortschritt].map(f => f?.letzteAbfrage).filter(Boolean)).sort().pop() || null;

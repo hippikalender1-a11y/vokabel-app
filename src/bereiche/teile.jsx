@@ -1,11 +1,11 @@
 import { BLITZ_MS, SK, TYPEN, lsGet } from "../speicher.js";
 import { fv } from "../farben.js";
-import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, ARTIKEL_KAT, ART_KURZ, artikelInfo, vokSprache, GRUPPE_BALKEN, MODI_REIHENFOLGE, QUIZ_ARTEN, STANDARD_ANTWORT_MODUS, hatAkzentWort, istRunde, LERNSTAND_TEILE, lernProzent, mitHinweis, modiVon, modusErlaubt, scoreSymbole, umbruch } from "../quiz.jsx";
+import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, ARTIKEL_KAT, ART_KURZ, artikelInfo, vokSprache, GRUPPE_BALKEN, MODI_REIHENFOLGE, QUIZ_ARTEN, STANDARD_ANTWORT_MODUS, hatAkzentWort, istRunde, LERNSTAND_TEILE, lernProzent, mitHinweis, modiVon, modusErlaubt, scoreSymbole, umbruch , lernGruppe } from "../quiz.jsx";
 import { AUFTEILEN_GROESSEN, SUCH_SPALTEN, sucheVokabeln } from "../raster.js";
 import { MiniKreis, ZaehlZahl } from "../komponenten.jsx";
 import { CSS } from "../stil.js";
 import { FAELLIG_ZEICHEN, LANGZEIT_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
-import { paketGesamtMitFaelligen } from "../logik/lernenSessions.jsx";
+import { paketGesamt } from "../logik/lernenSessions.jsx";
 
 // Phase 2 (Aufteilung): Zeichen-Funktionen aus App.jsx. app = die Namen der Komponente, die sie brauchen.
 
@@ -131,7 +131,7 @@ export function renderPaketLeiste(app, q) {
     const slot = lsGet(SK.sessionAktiv);
     const akt = q.sessionVokIds || q.vokabeln.map(v => v.id), aktSet = new Set(akt);
     const vorher = (slot?.abgefragt || []).filter(id => !aktSet.has(id)).length;
-    const gesamt = paketGesamtMitFaelligen(slot, q, vorher, akt.length);   // 437: samt der Fälligen, die noch kommen
+    const gesamt = paketGesamt(q, vorher, akt.length);   // 440: Gesamtzahl des ganzen Quiz (zentral berechnet, samt Fälliger)
     const pg = Math.max(1, quizPaketGroesse || slot?.paketGroesse || akt.length);
     const stuecke = (n, g) => { const r = []; for (let x = n; x > 0; x -= g) r.push(Math.min(g, x)); return r; };
     let frueher = (slot?.paketGroessen || []).filter(n => n > 0);
@@ -160,10 +160,11 @@ export function renderPaketLeiste(app, q) {
 export function renderSessionAuswertung(app, d) {
   const { einstellungen, ttFeld } = app;
     const schwelle = einstellungen.gelerntSchwelle ?? 0;
-    const gruppe = sc => sc == null ? "nie" : sc < 0 ? "negativ" : schwelle > 0 && sc >= schwelle ? "gelernt" : "arbeit";
+    const gruppe = sc => lernGruppe({ score: sc }, schwelle);   // 442: eine Einteilung für alles
     const zaehle = werte => { const z = { gelernt: 0, arbeit: 0, nie: 0, negativ: 0 }; werte.forEach(sc => z[gruppe(sc)]++); return z; };
     const vorher = d.ids.map(id => d.start[id]), nachher = d.ids.map(id => d.jetzt[id]);
     const zv = zaehle(vorher), zn = zaehle(nachher), n = d.ids.length;
+    const nAlle = n + (d.faellig?.length || 0);   // 440: samt der Fälligen (Langzeit) – wie überall die Gesamtzahl
     const pV = lernProzent(vorher, schwelle), pN = lernProzent(nachher, schwelle);
     const neuGelernt = schwelle > 0 ? d.ids.filter(id => (d.start[id] ?? -Infinity) < schwelle && (d.jetzt[id] ?? -Infinity) >= schwelle).length : 0;
     const schnitt = w => { const x = w.filter(sc => sc != null); return x.length ? x.reduce((a, b) => a + b, 0) / x.length : null; };
@@ -249,7 +250,7 @@ export function renderSessionAuswertung(app, d) {
       <div data-session-auswertung>
         <div className="karte" style={{padding:"10px 12px", margin:"4px 0 10px"}}>   {/* 348: kompakt – passt samt Knöpfen auf einen Bildschirm */}
           <div style={{fontSize:"0.72rem", fontWeight:700, textTransform:"uppercase", letterSpacing:".05em", color:"var(--text2)", marginBottom:8}}>
-            {d.mitSession ? "Ganzes Quiz" : "Diese Runde"} · {d.ohneAkzent != null ? `${n} ${n === 1 ? "Wort" : "Wörter"} mit Akzent` : `${n} Vokabel${n !== 1 ? "n" : ""}`}
+            {d.mitSession ? "Ganzes Quiz" : "Diese Runde"} · {d.ohneAkzent != null ? `${n} ${n === 1 ? "Wort" : "Wörter"} mit Akzent` : `${nAlle} Vokabel${nAlle !== 1 ? "n" : ""}`}
           </div>
           {lernBalken}
           {langzeitBalken}
@@ -275,7 +276,7 @@ export function renderSessionAuswertung(app, d) {
           </div>
         </div>
         <div data-zusatzdaten style={{fontSize:"0.78rem", color:"var(--text3)", margin:"0 2px 12px"}}>
-          {zeile(d.ohneAkzent != null ? "Wörter mit Akzent" : "Vokabeln", d.pakete ? `${n} in ${d.pakete} Paket${d.pakete !== 1 ? "en" : ""}` : n)}
+          {zeile(d.ohneAkzent != null ? "Wörter mit Akzent" : "Vokabeln", d.pakete ? `${d.ohneAkzent != null ? n : nAlle} in ${d.pakete} Paket${d.pakete !== 1 ? "en" : ""}` : d.ohneAkzent != null ? n : nAlle)}
           {d.ohneAkzent > 0 && zeile("Dazu geübt ohne Akzent", `${d.ohneAkzent} (zählen nicht mit)`)}
           {zeile("Ø Score", fmt(sN))}   {/* 355: nur der aktuelle Wert */}
           {zeile("Verbessert · gleich · verschlechtert", `${besser} · ${gleich} · ${schlechter}`)}

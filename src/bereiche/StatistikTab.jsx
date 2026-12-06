@@ -1,4 +1,4 @@
-import { AKZENTE_FUER_LISTE, FORTSCHRITT_BALKEN, LERNSTAND_TEILE, STATISTIK_ARTEN, istFaellig, statistikSicht } from "../quiz.jsx";
+import { AKZENTE_FUER_LISTE, FORTSCHRITT_BALKEN, LERNSTAND_TEILE, STATISTIK_ARTEN, istFaellig, statistikSicht , lernGruppe } from "../quiz.jsx";
 import { IcoDown, IcoExpand, IcoUp } from "../komponenten.jsx";
 import { SK, TYPEN, formatDatum, lsSet } from "../speicher.js";
 import { fv } from "../farben.js";
@@ -19,7 +19,7 @@ export function StatistikTab(app) {
           const naechsteArt = () => setStatistikArt(a => artenVerfuegbar[(artenVerfuegbar.indexOf(a) + 1) % artenVerfuegbar.length]);
           const istGelerntS = v => schwelleS > 0 && (v.fortschritt?.score ?? -Infinity) >= schwelleS;
           // Drei Bewertungsgruppen + nie abgefragt; Score 0 zählt als "in Arbeit"
-          const gruppeVon = v => !v.fortschritt ? "nie" : v.fortschritt.score < 0 ? "negativ" : istGelerntS(v) ? "gelernt" : "arbeit";
+          const gruppeVon = v => lernGruppe(v.fortschritt, schwelleS);   // 442: eine Einteilung für alles
           const gruppenAnzahl = { negativ: 0, nie: 0, arbeit: 0, gelernt: 0 };
           alleVoks.forEach(v => { gruppenAnzahl[gruppeVon(v)]++; });
 
@@ -159,7 +159,7 @@ export function StatistikTab(app) {
                 const langzeit = langzeitS;
                 const gelernte = alleVoks.filter(v => v.fortschritt && sc(v) >= 3);
                 const faelligAnz = gelernte.filter(v => istFaellig(v.fortschritt)).length;   // = Summe der hohlen Teile
-                const nieAnz = alleVoks.filter(v => !v.fortschritt).length, abgefragt = alleVoks.length - nieAnz;
+                const nieAnz = alleVoks.filter(v => gruppeVon(v) === "nie").length, abgefragt = alleVoks.length - nieAnz;
                 return (
                   <div data-statistik-balken style={{marginBottom:16, borderRadius:12, border:"1px solid var(--rahmen)", background:"var(--flaeche-hell)", padding:"8px 10px 12px", position:"relative"}}>
                     <div style={{display:"flex", alignItems:"center", gap:8, marginBottom:8}}>

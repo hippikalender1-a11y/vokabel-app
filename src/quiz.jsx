@@ -505,14 +505,20 @@ export function heuteAnteil(voks, feld, schwelle, genau = false, fertigVoll = fa
   const p = ansteh.length ? ansteh.filter(v => heuteAbgefragt(v[feld])).length / ansteh.length * 100 : 0;
   return genau ? p : Math.round(p);
 }
-// 274: Schalter-Gruppen ohne Doppelungen – fällig > heute > gelernt > negativ > grund (nie abgefragt bzw. Score 0…2)
+// 442: EINE Einteilung je Vokabel (Score der Abfrageart) – Quiz, Schalter, Statistik, Kopfzeilen und Auswertung nutzen nur sie:
+// "nie" (noch kein Score = Neu) · "negativ" (Vergessen, unter 0) · "arbeit" (Gewusst, 0 bis unter der Gelernt-Schwelle) · "gelernt"
+export function lernGruppe(f, schwelle) {
+  const sc = f?.score;
+  if (sc == null) return "nie";
+  if (sc < 0) return "negativ";
+  return schwelle > 0 && sc >= schwelle ? "gelernt" : "arbeit";
+}
+// 274: Schalter-Gruppen ohne Doppelungen – fällig > heute > gelernt > negativ > grund (Neu bzw. Gewusst)
 export function schalterGruppe(f, schwelle, faellig = false, heuteSperre = false) {
   if (faellig) return "faellig";
   if (heuteSperre && heuteAbgefragt(f)) return "heute";
-  const sc = f?.score;
-  if (schwelle > 0 && (sc ?? -Infinity) >= schwelle) return "gelernt";
-  if ((sc ?? 0) < 0) return "negativ";
-  return "grund";
+  const g = lernGruppe(f, schwelle);
+  return g === "nie" || g === "arbeit" ? "grund" : g;
 }
 // 310: Filter-Stufen – Auswahl (grund): true = alle nicht gelernten | "abgefragt" = ohne die nie abgefragten | false = aus;
 // Gelernte (gelernt): an/aus. Negative gehören zur Auswahl (sie sind immer schon abgefragt)
@@ -527,7 +533,7 @@ export function imFilter(f, schwelle, grund, gelernt, lf = LERN_GRUPPEN) {
   if (g === "gelernt") return gelernt;
   if (grund === false) return false;
   if (g === "negativ") return lf.includes("negativ");
-  return f ? lf.includes("arbeit") : grund === true && lf.includes("nie");
+  return lernGruppe(f, schwelle) === "arbeit" ? lf.includes("arbeit") : grund === true && lf.includes("nie");   // 442
 }
 // 400: Anzahl „Zu lernen“ aus den Gruppen-Zahlen (nie · abgefragt = auf einem guten Weg · negativ) für die eingeschalteten Teile
 export const zuLernenAnzahl = (anz, lf = LERN_GRUPPEN) => (lf.includes("nie") ? anz.nie : 0) + (lf.includes("arbeit") ? anz.abgefragt : 0) + (lf.includes("negativ") ? anz.negativ : 0);

@@ -76,14 +76,14 @@ ok(await page.evaluate(() => { const b = document.querySelector('[data-schalter-
   ok(r.sofort && !r.danach && r.an === "aus", `283: gesperrter Schalter leuchtet kurz, bleibt aus (${JSON.stringify(r)})`); }
 console.log("     ", JSON.stringify(z));
 ok(z.s === "grund:2Vergessen · Gewusst:alle|faellig:+ 5:faellig|heute:0:aus:x", `400/424: „Zu lernen“ ohne Neu: 2, darunter „Vergessen · Gewusst“ (${z.s})`);
-ok(z.titel === "0/2 Vokabeln + ◇ 0/5", `Titel: die 2 Negativen + ◇ 5 (${z.titel})`);
+ok(z.titel === "0/7 Vokabeln", `440: Titel – Gesamtzahl der 2 Negativen + 5 Fälligen (${z.titel})`);
 // 405: alle Teile aus → „Zu lernen“ aus: nur Fällige übrig → „Nur Fällige“
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(400);   // 405: antippen klappt die Teile auf
 await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil="negativ"]').click()); await sleep(300);
 await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil="arbeit"]').click()); await sleep(300);
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
 z = await q();
-ok(/^grund:10:aus/.test(z.s) && z.nurF === "5", `310: Auswahl aus – Start „Nur Fällige“ (${JSON.stringify(z)})`);
+ok(/^grund:10:aus/.test(z.s) && z.titel === "0/5 Vokabeln" && !z.nurF, `310/440: Auswahl aus – das Quiz besteht aus den 5 Fälligen (${JSON.stringify(z)})`);
 // 405: ein Teil an → wieder an (nur Negativ); starten → die 2 Negativen + 5 Fällige
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(400);   // 405: antippen klappt die Teile auf
 await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil="negativ"]').click()); await sleep(300);

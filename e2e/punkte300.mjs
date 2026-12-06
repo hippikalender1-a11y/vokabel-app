@@ -81,7 +81,7 @@ ok(st.breit && !st.kasten && !st.pfeil, `300: Start-Knopf über die ganze Breite
 // Fortschritt klein im Balken: eine Runde mit 2 Vokabeln, dann „x/y“ im Balken; lang auf die Überschrift → zurücksetzen
 await paketGroesse(page, 5); await sleep(300);
 const balken = () => page.evaluate(() => __txt(document.querySelector("[data-start-titel]")));   // 302: Zahlen in der Überschrift
-ok(/^0\/9/.test(await balken()), `300: Balken zeigt „0/9 …“ (${await balken()})`);
+ok(/^0\/14/.test(await balken()), `300/440: Balken zeigt „0/14 …“ – Gesamtzahl samt Fälliger (${await balken()})`);
 await page.click("[data-start-knopf]"); await sleep(700);
 for (let i = 0; i < 15 && await page.evaluate(() => /\d+ \/ 5/.test(document.body.innerText) && !/Weiter →/.test(document.body.innerText)); i++) {
   await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click()); await sleep(200);
@@ -89,7 +89,7 @@ for (let i = 0; i < 15 && await page.evaluate(() => /\d+ \/ 5/.test(document.bod
 }
 for (const t of ["Pause"]) { await page.evaluate(t => [...document.querySelectorAll("button")].find(b => b.textContent.includes(t))?.click(), t); await sleep(700); }
 await zuAuswahl(); await sleep(400);
-ok(/^[1-9]\/9/.test(await balken()), `300: nach einem Paket der Fortschritt im Balken (${await balken()})`);
+ok(/^[1-9]\/14/.test(await balken()), `300: nach einem Paket der Fortschritt im Balken (${await balken()})`);
 await lang("[data-start-titel]"); await sleep(400);
 ok(!!(await page.$("[data-reset-frage]")), "300: lang auf die Überschrift – Rückfrage zum Zurücksetzen");
 // 351: antippen der Anzahl → Bereichswahl (die Rückfrage von eben schließen)

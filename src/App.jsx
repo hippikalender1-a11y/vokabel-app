@@ -4,7 +4,8 @@ import { GRUPPE, gruppe, zeigeInfo, schliesseInfo, schalteInfoModus, setzeFarbeI
 import { F, FARB_BASIS, FARB_ROLLEN, FLAECHEN, STUFE_VON, TEXT_FLAECHEN, flaecheVon, flaechenRegeln, kontrast, kontrastText, FARB_VORLAGEN, TEIL_EIGENSCHAFT, elementCSS, elementName, elementSchluessel, farbVariablen, farbeZuHex, farbenAus, fv, hervorgehoben, mische, mitFestenSchriften, schemaVon, setzeSystemLeiste, teilName, zufallsFarben, setzeF } from "./farben.js";
 import { SPALTEN_TAG, dateiVorschau, findeJsonListen, generiereExportText, generierePrompt, istBinaer, parseKolumne, parseKopfZeile, parseZeile } from "./importexport.js";
 import { FarbRad, GelerntSterne, IcoBack, IcoCollapse, IcoDown, IcoExpand, IcoPencil, IcoSpk, IcoSpkOn, IcoUp, IcoX, MiniKreis } from "./komponenten.jsx";
-import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, AKZENT_HINWEIS, AKZENT_OHNE_ANTEILE, ANTWORT_MODUS_NAMEN, ART_KURZ, BLITZ_SEKUNDEN, FAELLIG_ANTEIL_WAHL, FESTES_ZEICHEN, FORTSCHRITT_BALKEN, GELERNT_SCHWELLE, GRUPPE_BALKEN, LERNEN_STANDARD, LERNEN_TIPPEN, LIGATUR_TEILE, MAX_STUFE, MC_FEHLKLICK_HINWEIS, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, REKORDE_KEY, SATZ_ARTEN, SATZ_CACHE, SCORE_FELD, STANDARD_ABFRAGE_ZIEL, STANDARD_ANTWORT_GEWICHTE, STANDARD_ANTWORT_MODUS, STANDARD_MAX_SCORE, STANDARD_PAKET_GROESSE, STANDARD_REIHENFOLGE, STANDARD_SESSION_MODUS, STANDARD_UNBEANTWORTET_ZUERST, START_TEXT, STATISTIK_ARTEN, STUFEN_REGELN, WIEDERHOL_TAGE_WAHL, ZUORDNUNG_FARBEN, ZUORDNUNG_SEKUNDEN, ZUORDNUNG_ZEITEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, akzentOhneAnteil, akzentVarianten, alternativen, antwortSpaltenFuer, antwortStatus, artBereinigt, artFelderAus, artVonKonfig, artikelInfo, berechneDiktatScore, berechneNeuenScore, clampScore, diktatHint, ersteAlt, faelligAnteil, gelerntScore, generiereButtons, getQuizFeedback, gewichtetWaehlen, hatAkzentWort, hatAkzente, heuteAbgefragt, heuteAnteil, hinweiseAus, istFaellig, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, jubelText, lernLesezeit, lernProzent, loeseSpaltenModusAuf, lueckenPositionen, mischeFaellige, mitHinweis, modiVon, modusErlaubt, negativUmstellen, nrText, ohneAkzent, ohneHinweis, ordneVokabeln, puzzleKacheln, satzFuer, schalterGruppe, scoreSymbole, slotKonfigArt, slotSFAlle, speichereAkzentScore, speichereDiktatScore, speichereScore, standardArtEinstellungen, statistikSicht, stufenRegeln, stufenUmstellen, tagesSperre, umbruch, vokSprache, wiederholTage, zufallMitSeed, zuordnungEinst, setzeAKZENTE_FUER_LISTE, setzeANTWORT_GEWICHTE, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon } from "./quiz.jsx";
+import { quizMenge } from "./logik/quizMenge.js";
+import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, AKZENT_HINWEIS, AKZENT_OHNE_ANTEILE, ANTWORT_MODUS_NAMEN, ART_KURZ, BLITZ_SEKUNDEN, FAELLIG_ANTEIL_WAHL, FESTES_ZEICHEN, FORTSCHRITT_BALKEN, GELERNT_SCHWELLE, GRUPPE_BALKEN, LERNEN_STANDARD, LERNEN_TIPPEN, LIGATUR_TEILE, MAX_STUFE, MC_FEHLKLICK_HINWEIS, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, REKORDE_KEY, SATZ_ARTEN, SATZ_CACHE, SCORE_FELD, STANDARD_ABFRAGE_ZIEL, STANDARD_ANTWORT_GEWICHTE, STANDARD_ANTWORT_MODUS, STANDARD_MAX_SCORE, STANDARD_PAKET_GROESSE, STANDARD_REIHENFOLGE, STANDARD_SESSION_MODUS, STANDARD_UNBEANTWORTET_ZUERST, START_TEXT, STATISTIK_ARTEN, STUFEN_REGELN, WIEDERHOL_TAGE_WAHL, ZUORDNUNG_FARBEN, ZUORDNUNG_SEKUNDEN, ZUORDNUNG_ZEITEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, akzentOhneAnteil, akzentVarianten, alternativen, antwortSpaltenFuer, antwortStatus, artBereinigt, artFelderAus, artVonKonfig, artikelInfo, berechneDiktatScore, berechneNeuenScore, clampScore, diktatHint, ersteAlt, faelligAnteil, gelerntScore, generiereButtons, getQuizFeedback, gewichtetWaehlen, hatAkzentWort, hatAkzente, heuteAbgefragt, heuteAnteil, hinweiseAus, istFaellig, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, jubelText, lernLesezeit, lernProzent, loeseSpaltenModusAuf, lueckenPositionen, mischeFaellige, mitHinweis, modiVon, modusErlaubt, negativUmstellen, nrText, ohneAkzent, ohneHinweis, ordneVokabeln, puzzleKacheln, satzFuer, schalterGruppe, scoreSymbole, slotKonfigArt, slotSFAlle, speichereAkzentScore, speichereDiktatScore, speichereScore, standardArtEinstellungen, statistikSicht, stufenRegeln, stufenUmstellen, tagesSperre, umbruch, vokSprache, wiederholTage, zufallMitSeed, zuordnungEinst, setzeAKZENTE_FUER_LISTE, setzeANTWORT_GEWICHTE, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon, nurArtikel } from "./quiz.jsx";
 import { ansichtVon, anzeigeReihe, ebeneNachReihe, reiheEinsetzen, FREI_ANGEBOTEN, RASTER_MAX_SPALTEN, AUFTEILEN_GROESSEN, GRUPPE_VERWEILEN_MS, haltenHaptik, KACHEL_WAEHLEN_MS, KACHEL_ZIEHEN_MS, KACHEL_LASSO_FREI, MISCH_ARTEN, ORDNER_KNOPF, ORDNER_TIEFE_MAX, RASTER_FREI_ZEILEN, SUCHE_LEER, SUCH_SPALTEN, aufteilenGruppen, ebeneVon, ebenenSpalten, eintraegeImOrdner, gruppenName, nachPlatz, legeInOrdner, loeseOrdnerDaten, nachOrdnerBaum, nameVergleich, neuerOrdnerIn, ordneEbeneAn, ordneRaster, ordnerBereinigen, ordnerPasst, ordnerPfad, ordnerUnter, platziereGruppe, belegteZeilen, rasterGroesse, setzeEbene, sucheVokabeln, zahlDe, zielUnter } from "./raster.js";
 import { SATZ_ANZAHLEN, SATZ_BEGLEITSATZ, SATZ_PORTION, istSynonymSpalte, listenInhalt, saetzeAusAntwort, saetzeLaden, saetzeSpeichern, satzPrompt, satzStandAlle, synPrompt, synonymeAus, synonymeAusAntwort } from "./saetze.js";
 import { APP_VERSION, BLITZ_MS, SICHERUNG_TAGE, SICHERUNG_TAG_MS, SK, SLOT_ZU_VERZOEGERUNG, TYPEN, WAHL_ZU_MS, defaultEinstellungen, defaultSlots, ergaenzeSpalten, erstelleSicherung, formatDatum, formatSlotDatum, formatTag, istSicherung, leseDateiAlsText, listenAusSicherung, lsDel, lsGet, lsSet, neueListeObjekt, neuerSlotId, splitInSeiten, stelleSicherungWiederHer, lsLesen } from "./speicher.js";
@@ -267,6 +268,7 @@ export default function VokabelApp() {
   const faelligStandard = () => ({ an: true, modus: "sprache", anteil: faelligAnteil() });
   const [quizFaellig, setQuizFaellig] = useState(faelligStandard);
   const nurFaelligRef = useRef(false);   // 267: Start „🔁 Nur Fällige“
+  const nochmalRef = useRef(false);   // 441: Start über „Nochmal!“ – heute abgefragte gehören dazu
   const [startLeerHinweis, setStartLeerHinweis] = useState(false);   // 188: Start-Knopf mit 0 angetippt → Zeile unter den Knöpfen   // 180: vorübergehend (nicht gespeichert; andere Quiz → aus)
   const [gruppenQuiz, setGruppenQuiz] = useState(null);   // {name, art, ids, listenIds} – Rückfrage "Quiz mit dieser Gruppe starten?"
   const gruppenQuizStartRef = useRef(0);                 // >0: nach dem Tab-Wechsel automatisch starten
@@ -1905,7 +1907,8 @@ export default function VokabelApp() {
     if (!keys.length) return;
     if (tab === "statistik") setStatistikGesamt(false);
     uebernimmListenWahl(wahl, keys);
-    if (tab !== "statistik") { const an = () => { setQuizHeuteEinschliessen(true); setQuizFaellig(f => ({ ...f, modus: "quiz" })); }; an(); setTimeout(an, 0); }
+    // 440: „Heute“ wirkt nur auf die Gruppe aus „Zu lernen“ und Gelernten – damit alle geladenen drankommen, beides ganz einschalten
+    if (tab !== "statistik") { const an = () => { setQuizGrund(true); setQuizGelerntEinschliessen(true); setQuizHeuteEinschliessen(true); setQuizFaellig(f => ({ ...f, modus: "quiz" })); }; an(); setTimeout(an, 0); }
   }
   // 403: markierte Vokabeln einer Liste (Schlüssel) – laden wie „Heute“, aber mit allen Gruppen (Heute, Gelernte), damit jede markierte drankommt
   const markiertKeys = id => (lsLesen(SK.liste(id))?.vokabeln || []).filter(v => v.markiert && !v.herausgenommen).map(v => `${id}__${v.id}`);
@@ -2182,9 +2185,21 @@ export default function VokabelApp() {
   }
   // Teil des Quiz-Objekts, der im Slot-Eintrag je Abfrageart gespeichert wird
   const sessionSF = x => ({ abgefragt: x.abgefragt, gesamt: x.gesamt, paketGroesse: x.paketGroesse, startScores: x.startScores, startZeit: x.startZeit, erst: x.erst, pakete: x.pakete, paketGroessen: x.paketGroessen || [],
-    ...(x.faelligZiel != null ? { faelligZiel: x.faelligZiel, faelligIds: x.faelligIds || [], faelligStart: x.faelligStart || {} } : {}) });   // 267/268
+    faelligIds: x.faelligIds || [], faelligStart: x.faelligStart || {}, zuLernenIds: x.zuLernenIds || [],   // 267/268/440: Fällige und „Zu lernen“ dieses Durchlaufs
+    ...(x.faelligZiel != null ? { faelligZiel: x.faelligZiel } : {}) });   // nur ältere Stände (gesamt ohne Fällige)
   // Neuer Durchlauf einer bestehenden Quiz (nach „Nochmal“ / Durchlauf-Ende): Start-Scores, Startzeit,
   // erste Bewertungen und Paketzahl neu beginnen – für die Quiz-Auswertung am Ende
+  // 442: beim Paket-Start die Gesamtzahl merken (für Verlauf-Knöpfe nicht geladener Quiz) und später dazugekommene
+  // Vokabeln in die Start-Scores nehmen (Auswertung); ältere Stände: faelligZiel/quizGesamt entfallen
+  function merkeGesamt(gesamt, voks, feld) {
+    const s = lsGet(SK.sessionAktiv);
+    if (!s) return;
+    const { faelligZiel: _fz, quizGesamt: _qg, ...rest } = s;
+    const fehlt = voks.filter(v => !(v.id in (s.startScores || {})));
+    const upd = { ...rest, gesamt, ...(fehlt.length ? { startScores: { ...(s.startScores || {}), ...Object.fromEntries(fehlt.map(v => [v.id, v[feld]?.score ?? null])) } } : {}) };
+    lsSet(SK.sessionAktiv, upd); setSessionSlotAktiv(upd);
+    if (upd.slotTyp && upd.slotId) updateSlotSF(upd.slotTyp, upd.slotId, sessionSF(upd), upd.art || "uebersetzung");
+  }
   function sessionDurchlaufStarten(slot, voks, feld) {
     if (slot.startScores && Object.keys(slot.startScores).length > 0) { setSessionSlotAktiv(slot); return; }
     const neu = { ...slot, startScores: Object.fromEntries(voks.map(v => [v.id, v[feld]?.score ?? null])), startZeit: Date.now(), erst: {}, pakete: 0, paketGroessen: [] };
@@ -2255,12 +2270,6 @@ export default function VokabelApp() {
   // ganze Seite des Quiz-Auswertung mit den gewohnten Knöpfen darunter
   function sessionAuswertungSeite(...args) { return sessionAuswertungSeiteTeil({ farbModusUI, farbRadUI, renderSessionAuswertung, sessionAuswertungDaten, tt }, ...args); }
   // Paket-Ende: nächstes Paket wählen; Größen nur unterhalb des Quiz-Rests, beim Rest „Letzte N Vokabeln“
-  // 189: offene Vokabeln des Quiz, die heute schon abgefragt wurden – starteQuiz lässt sie aus, also zählen sie am Paket-Ende nicht als Rest
-  const heuteGesperrtOffen = (q, schonAbgefragt) => {
-    if (quizHeuteEinschliessen || !tagesSperre() || !q.sessionIds) return 0;
-    const feld = q.scoreFeld || "fortschritt", ids = new Set(q.sessionIds);
-    return (q.liste?.vokabeln || []).filter(v => ids.has(v.id) && !schonAbgefragt.has(v.id) && heuteAbgefragt(v[feld])).length;
-  };
   const naechstesPaketUI = (rest, doWeiter, doBeende, gesperrt = 0) => {
     if (rest <= 0 && gesperrt > 0) return (
       <>
@@ -2774,7 +2783,7 @@ export default function VokabelApp() {
   function uebernimmListe(...args) { return uebernimmListeTeil({ setQuizBereichTyp, setQuizCheckboxAuswahl, ladeSlot, leuchte, setBlaettern, setSlotVorschau, setSlotVorschauListe }, ...args); }
   function ordnerNavi(...args) { return ordnerNaviTeil({ setStatistikGesamt, slotEbenenMenue, listenEbenenMenue, einstellungen, faelligAlle, faelligVonSlots, headerH, minSpalten, multiAuswahl, neuImOrdnerRef, pfadTeile, quizListenUmschalter, setAnordnen, setInGruppe, setModal, setMultiAuswahl, setNeueSessionSchritt, setSlotAuswahl, setSlotDragId, setSlotDragZiel, setSlotOrdner, setSlotSektionAufgeklappt, setSlotSortModus, setSpaltenWahl, setStatistikFilter, slotAuswahl, slotH, slotInfoH, slotOrdner, slotSichtbarRef, slotSortModus, slots, speichereEinst, tt }, ...args); }
   function wahlLeiste(...args) { return wahlLeisteTeil({ listenAuswahl, listenSortModus, listenWahl, multiAuswahl, setListenAuswahl, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotAuswahl, setSlotDragId, setSlotDragZiel, setSlotSortModus, sichtbareListen, slotAuswahl, slotSichtbarRef, slotSortModus, tt }, ...args); }
-  function renderSlotBereiche(...args) { return renderSlotBereicheTeil({ vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, schalterZaehlung, schalterStand, setzeSchalter, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, quizGelerntEinschliessen, setQuizGelerntEinschliessen, quizHeuteEinschliessen, setQuizHeuteEinschliessen, quizFaellig, setQuizFaellig, zeigeAuswahlTafel, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, FORTSCHRITT_FELD, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, chipStil, einstellungen, faelligVonSlots, gruppenZiel, kopieName, lasso, lernstandJeArt, leuchte, loeseOrdnerAuf, minSpalten, multiAuswahl, multiVonSlot, neuImOrdnerRef, neuPlatzRef, plaetzeRef, quizAbfrageArt, quizArt, renderSlotChip, setAuswahlLoeschen, setBlaettern, setInGruppe, setLoescheSlotNr, setModal, setMultiAuswahl, setNeueSessionSchritt, setOrdnerUmbenennen, setSlotAuswahl, setSlotOrdner, setSlotSektionAufgeklappt, setSlotSortModus, setSlotUmbenennen, setSlotVorschau, setSlotVorschauListe, setVerlaufOffen, setVonBis, setzeSlotPlaetze, slotAuswahl, slotChipLabel, slotDragId, slotDragZiel, slotGezogenRef, slotOrdner, slotSichtbar, slotSichtbarRef, slotSortModus, slotVorschau, slotZiehenRef, slots, sprachFilter, starteMultiquiz, statistikArt, stelleMultiquizEin, tab, tt, ttFeld, uebernimmSlots, verlaufOffen, verschiebeInOrdner, verweilGeht, wahlUmschaltenRef }, ...args); }
+  function renderSlotBereiche(...args) { return renderSlotBereicheTeil({ aendereQuizVokabeln, vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, schalterZaehlung, schalterStand, setzeSchalter, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, quizGelerntEinschliessen, setQuizGelerntEinschliessen, quizHeuteEinschliessen, setQuizHeuteEinschliessen, quizFaellig, setQuizFaellig, zeigeAuswahlTafel, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, FORTSCHRITT_FELD, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, chipStil, einstellungen, faelligVonSlots, gruppenZiel, kopieName, lasso, lernstandJeArt, leuchte, loeseOrdnerAuf, minSpalten, multiAuswahl, multiVonSlot, neuImOrdnerRef, neuPlatzRef, plaetzeRef, quizAbfrageArt, quizArt, renderSlotChip, setAuswahlLoeschen, setBlaettern, setInGruppe, setLoescheSlotNr, setModal, setMultiAuswahl, setNeueSessionSchritt, setOrdnerUmbenennen, setSlotAuswahl, setSlotOrdner, setSlotSektionAufgeklappt, setSlotSortModus, setSlotUmbenennen, setSlotVorschau, setSlotVorschauListe, setVerlaufOffen, setVonBis, setzeSlotPlaetze, slotAuswahl, slotChipLabel, slotDragId, slotDragZiel, slotGezogenRef, slotOrdner, slotSichtbar, slotSichtbarRef, slotSortModus, slotVorschau, slotZiehenRef, slots, sprachFilter, starteMultiquiz, statistikArt, stelleMultiquizEin, tab, tt, ttFeld, uebernimmSlots, verlaufOffen, verschiebeInOrdner, verweilGeht, wahlUmschaltenRef }, ...args); }
 
   // Info-Fläche unter dem Quiz-Kopf: immer das Quiz, die oben steht (angetippt, sonst die geladene bzw. die aktuelle Auswahl)
   function infoEintrag(...args) { return infoEintragTeil({ getSlotsData, wahlQuizIds, aktiverSlot, getSlotEintrag, multiAuswahl, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, sichtbareListen, slotVorschau, statistikAktiverSlot, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds }, ...args); }
@@ -2819,36 +2828,23 @@ export default function VokabelApp() {
       voks = voks.filter(v => quizCheckboxAuswahl.has(v.id));
     }
     const schwelleDiktat = einstellungen.gelerntSchwelle ?? 0;
-    if (!gruppe) { const sperre = tagesSperre();   // 274: Schalter wie beim Quiz (Diktat ohne Fällige)
-      voks = voks.filter(v => imFilter(v.diktatFortschritt, schwelleDiktat, quizGrund, quizGelerntEinschliessen, quizLernFilter) || (quizHeuteEinschliessen && sperre && heuteAbgefragt(v.diktatFortschritt))); }   // 310
-    const sessionGesamt = isPakete ? voks.length : 0;
+    const listenSlot = effSlot?.typ === 'gespeichert' || effSlot?.typ === "listen";   // 217: Liste wie gespeichertes Quiz
+    if (isPakete && listenSlot && !force && vokabelgruppeGeaendert) { setGruppenAenderungsDialog(true); return; }
+    const existingSlot = isPakete ? lsGet(SK.sessionAktiv) : null;
+    const laufend = existingSlot && !sessionSlotKonflikt() && (listenSlot || (effSlot && overrideSlot === null)) ? existingSlot : null;
+    // 440: dieselbe zentrale Berechnung wie beim Quiz (Diktat ohne Fällige)
+    const heuteDazu = nochmalRef.current; nochmalRef.current = false;   // 441
+    const menge = gruppe ? null : quizMengeFuer(voks, { feld: "diktatFortschritt", laufend, heuteDazu });
+    if (menge) voks = menge.neue;
+    const quizGesamt = isPakete && menge ? menge.gesamt : 0;   // 440: Gesamtzahl des ganzen Quiz
     const sessionIds = isPakete ? voks.map(v => v.id) : null;
     if (isPakete) {
-      const existingSlot = lsGet(SK.sessionAktiv);
-      const konflikt = existingSlot && sessionSlotKonflikt();
-      if (effSlot?.typ === 'gespeichert' || effSlot?.typ === "listen") {   // 217: Liste wie gespeichertes Quiz
-        if (!force && vokabelgruppeGeaendert) { setGruppenAenderungsDialog(true); return; }
-        if (!existingSlot || konflikt) {
-          const startScores = {};
-          voks.forEach(v => { startScores[v.id] = v.diktatFortschritt?.score ?? null; });
-          speichereSessionSlotNeu(quizPaketGroesse, voks.length, startScores, effSlot.typ, effSlot.id);
-        } else {
-          voks = voks.filter(v => !new Set(existingSlot.abgefragt || []).has(v.id));
-          sessionDurchlaufStarten(existingSlot, voks, "diktatFortschritt");
-        }
-      } else {
-        if (!existingSlot || konflikt || !effSlot || overrideSlot !== null) {
-          const verlaufId = overrideSlot?.typ === 'verlauf' ? overrideSlot.id : paketVerlaufId(effSlot);   // 244: ein Paket behält seinen Eintrag
-          const startScores = {};
-          voks.forEach(v => { startScores[v.id] = v.diktatFortschritt?.score ?? null; });
-          speichereSessionSlotNeu(quizPaketGroesse, voks.length, startScores, 'verlauf', verlaufId);
-        } else {
-          voks = voks.filter(v => !new Set(existingSlot.abgefragt || []).has(v.id));
-          sessionDurchlaufStarten(existingSlot, voks, "diktatFortschritt");
-        }
-      }
+      const startScores = Object.fromEntries(voks.map(v => [v.id, v.diktatFortschritt?.score ?? null]));
+      if (laufend) sessionDurchlaufStarten(laufend, voks, "diktatFortschritt");
+      else if (listenSlot) speichereSessionSlotNeu(quizPaketGroesse, quizGesamt, startScores, effSlot.typ, effSlot.id);
+      else speichereSessionSlotNeu(quizPaketGroesse, quizGesamt, startScores, 'verlauf', overrideSlot?.typ === 'verlauf' ? overrideSlot.id : paketVerlaufId(effSlot));   // 244
+      merkeGesamt(quizGesamt, voks, "diktatFortschritt");
     }
-    if (!gruppe && !quizHeuteEinschliessen && tagesSperre()) voks = voks.filter(v => !heuteAbgefragt(v.diktatFortschritt));   // 180: heute schon abgefragte nicht noch einmal
     voks = ordneVokabeln(voks, "diktatFortschritt", reihenfolgeQ, unbeantwortetQ);
     if (isPakete) voks = voks.slice(0, quizPaketGroesse);
     if (voks.length === 0) return;
@@ -2867,7 +2863,7 @@ export default function VokabelApp() {
       sessionVokIds: isPakete ? voks.map(v => v.id) : null,
       istSessionModus: isPakete,
       ausStatistik: !!gruppe,   // Gruppen-Runde aus der Statistik: danach dorthin zurück
-      sessionGesamt, sessionIds, scoreFeld: "diktatFortschritt", rundeStartZeit: Date.now(),
+      quizGesamt, sessionIds, scoreFeld: "diktatFortschritt", rundeStartZeit: Date.now(), heuteGesperrt: isPakete && menge ? menge.heuteAus : 0,
       rundeStartScores: Object.fromEntries(voks.map(v => [v.id, v.diktatFortschritt?.score ?? null])),
     });
     setAnsicht("quiz");
@@ -2878,6 +2874,29 @@ export default function VokabelApp() {
   // eine einmalige Gelegenheit, den Score zu verbessern
   function quizRegeln(...args) { return quizRegelnTeil({ einstellungen, lernEinstellungen, quizStufeRef }, ...args); }
 
+  // 440: EIN Baustein für die zentrale Zählung – Übersicht, Quiz-Start, Diktat und Auswahl-Tafel rufen nur ihn, damit die
+  // Einstellungen überall gleich eingehen. feld: Score der Abfrageart; laufend: Quiz-Stand dieses Durchlaufs;
+  // fp: Fällige (sonst aus den geladenen Listen); heuteDazu: heute abgefragte für diesen Start dazunehmen („Nochmal!“)
+  function quizFeldJetzt() {
+    if (quizModus === "diktat") return "diktatFortschritt";
+    return quizModus !== "rotierend" && quizAntwortTypenGeordnet.length > 0 && quizAntwortTypenGeordnet.every(t => quizSpalteModus[t] === "akzent") ? "akzentFortschritt" : "fortschritt";
+  }
+  function quizMengeFuer(voks, { feld = quizFeldJetzt(), laufend = null, fp = null, heuteDazu = false } = {}) {
+    const schwelle = einstellungen.gelerntSchwelle ?? 0;
+    const mitFaelligen = feld === "fortschritt" && schwelle > 0;
+    const pool = fp || (mitFaelligen ? faelligePool(voks) : { eigene: [], fremde: [] });
+    const gelerntDabei = v => quizGelerntEinschliessen && schwelle > 0 && (v[feld]?.score ?? -Infinity) >= schwelle;   // eingeschaltete Gelernte: keine Score-Grenze
+    const festeIds = laufend && Object.keys(laufend.startScores || {}).length > 0 ? new Set(Object.keys(laufend.startScores)) : null;
+    const m = quizMenge({ voks, feld, schwelle, eigene: mitFaelligen ? pool.eigene : [], fremde: mitFaelligen ? pool.fremde : [], grund: quizGrund, lernFilter: quizLernFilter,
+      stufe: langStufeVon(quizGelerntEinschliessen, quizFaellig.an), eigeneAnteil: quizFaellig.eigeneAnteil ?? null,
+      fremdeAn: quizFaellig.modus === "sprache", fremdeAnteil: quizFaellig.anteil, heuteAn: quizHeuteEinschliessen || heuteDazu, heuteSperre: tagesSperre(),
+      zielOk: feld !== "diktatFortschritt" && abfrageZielModus === "score" && abfrageZielScoreTyp !== "session" ? v => gelerntDabei(v) || (v[feld]?.score ?? 0) < abfrageZielScore : null,
+      begrenze: feld === "akzentFortschritt" ? a => begrenzeOhneAkzent(a, quizAntwortTypenGeordnet, festeIds) : null,
+      ...(laufend ? { abgefragt: laufend.abgefragt, faelligAbgefragt: laufend.faelligIds, zuLernenAbgefragt: laufend.zuLernenIds } : {}) });
+    return { ...m, fp: pool };
+  }
+  // 441: „Nochmal!“ – neuer Durchlauf gleich danach: die eben abgefragten sind heute schon dran, also „Heute“ einschalten
+  function starteNochmal() { setQuizHeuteEinschliessen(true); nochmalRef.current = true; starteQuiz(true); }
   // stufe (optional): "lernen" = Quiz nach dem Lernen (nur Verbesserung möglich)
   // 267: fällige gelernte Vokabeln für das aktuelle Quiz – aus dem Quiz selbst (basisVoks) bzw. aus allen Listen der
   // abgefragten Sprache(n); nur mit den Spalten, die das Quiz abfragt; die am längsten wartenden zuerst
@@ -2928,25 +2947,24 @@ export default function VokabelApp() {
       const a = k.bereichTyp === "bereich" && k.vokabelAuswahl?.length ? new Set(k.vokabelAuswahl) : null;
       (k.listenIds || []).forEach(lid => vonListe(lid).forEach(v => { const key = `${lid}__${v.id}`; if (!v.herausgenommen && (!a || a.has(key))) voks.set(key, v); })); });
     const faellig = v => schwelle > 0 && (v.fortschritt?.score ?? -Infinity) >= schwelle && istFaellig(v.fortschritt, jetzt);
-    // 310: Gruppen ohne Doppelungen – fällig > heute > gelernt > negativ > nie bzw. schon abgefragt
-    const anz = { nie: 0, abgefragt: 0, negativ: 0, gelernt: 0, heute: 0, eigeneF: 0 };
-    voks.forEach(v => { if (faellig(v)) { anz.eigeneF++; return; }
-      const g = schalterGruppe(v.fortschritt, schwelle, false, sperre);
-      anz[g === "grund" ? (v.fortschritt ? "abgefragt" : "nie") : g]++; });
-    let pool = 0;   // 313: fällige außerhalb der Auswahl
+    // 440: dieselbe zentrale Berechnung wie Übersicht und Quiz-Start (logik/quizMenge.js)
+    const liste = [...voks].map(([id, v]) => ({ ...v, id }));
+    const eigene = liste.filter(faellig);
+    const fremde = [];   // 313: fällige außerhalb der Auswahl
     if (quizFaellig.modus === "sprache" && schwelle > 0) {
-      const eigene = new Set([...voks.keys()].map(k => k.split("__")[0]));
-      const sprachen = new Set(listenIndex.filter(l => eigene.has(l.id)).map(listeSprache));
-      listenIndex.filter(l => sprachen.has(listeSprache(l))).forEach(l => { pool += vonListe(l.id).filter(v => !v.herausgenommen && !voks.has(`${l.id}__${v.id}`) && faellig(v)).length; });
+      const eigeneL = new Set([...voks.keys()].map(k => k.split("__")[0]));
+      const sprachen = new Set(listenIndex.filter(l => eigeneL.has(l.id)).map(listeSprache));
+      listenIndex.filter(l => sprachen.has(listeSprache(l))).forEach(l => vonListe(l.id).forEach(v => { const id = `${l.id}__${v.id}`;
+        if (!v.herausgenommen && !voks.has(id) && faellig(v)) fremde.push({ id }); }));
     }
     const stufe = langStufeVon(quizGelerntEinschliessen, quizFaellig.an);
+    const m = quizMengeFuer(liste, { fp: { eigene, fremde } });   // 440: Feld der eingestellten Abfrageart (Diktat, Akzente) wie in der Übersicht
+    const anz = { ...m.anz, heute: m.k.heute.length, eigeneF: eigene.length };
     const auswahlAlle = anz.nie + anz.abgefragt + anz.negativ, auswahlAbgefragt = anz.abgefragt + anz.negativ;
     const zuLernen = zuLernenAnzahl(anz, quizGrund === "abgefragt" ? quizLernFilter.filter(g => g !== "nie") : quizLernFilter);   // 400
-    const regulaer = (quizGrund !== false ? zuLernen : 0)
-      + (stufe === "gelernt" ? anz.gelernt + anz.eigeneF : 0) + (quizHeuteEinschliessen ? anz.heute : 0);
-    const eigeneDazu = stufe === "faellig" ? anz.eigeneF : 0;
-    const fremde = quizFaellig.modus === "sprache" ? Math.min(pool, Math.round((regulaer + eigeneDazu) * quizFaellig.anteil / 100)) : 0;   // 376: Grundlage = alles Eingeschaltete (auch eigene Fällige)
-    return { ...anz, auswahlAlle, auswahlAbgefragt, zuLernen, stufe, pool, fremde, faellig: eigeneDazu + fremde, regulaer, summe: regulaer + eigeneDazu + fremde, faelligMoeglich: schwelle > 0 };
+    const dazu = m.k.faellig.length + m.k.langzeit.length;
+    return { ...anz, auswahlAlle, auswahlAbgefragt, zuLernen, stufe, pool: fremde.length, fremde: m.k.langzeit.length, faellig: dazu, faelligDazu: m.k.faellig.length,
+      regulaer: m.neue.length, summe: m.offen, faelligMoeglich: schwelle > 0 };
   }
   // 272: fällige Vokabeln (Übersetzung) je Sprache über alle Listen – nur beim langen Drücken berechnet
   function faelligJeSprache() {
@@ -2995,83 +3013,46 @@ export default function VokabelApp() {
       && quizAntwortTypenGeordnet.every(t => quizSpalteModus[t] === "akzent") ? "akzentFortschritt" : "fortschritt";
     const gruppeVokIds = voks.map(v => v.id);   // ganze Vokabelgruppe inkl. Gelernter (für Lern-Bilanz)
     const schwelleQ = einstellungen.gelerntSchwelle ?? 0;
-    // 267: Fällige laufen getrennt (Schalter „🔁 Fällige“) – unter den neuen Vokabeln stehen sie nie
+    // 440: welche Vokabeln dazugehören, zählt die zentrale Berechnung (logik/quizMenge.js) – dieselbe wie die Übersicht
     const nurFaellig = nurFaelligRef.current; nurFaelligRef.current = false;
-    // 274: Fällige an → sie stehen nie unter den anderen; aus → sie zählen zu den Gelernten
-    // 310/313: eigene Fällige (Stufe „Fällige“) kommen ganz dazu, fremde (Langzeitgedächtnis) mit dem Anteil
     const faelligGeht = !gruppe && scoreFeld === "fortschritt" && schwelleQ > 0;
-    const eigeneAn = faelligGeht && (langStufeVon(quizGelerntEinschliessen, quizFaellig.an) === "faellig" || nurFaellig);
     const fremdeAn = faelligGeht && quizFaellig.modus === "sprache";
-    const faelligAn = eigeneAn || fremdeAn;
-    const fp = faelligAn ? faelligePool(voks) : { eigene: [], fremde: [] };
-    const eigeneFQ = eigeneAn ? fp.eigene : [], fremdeFQ = fremdeAn ? fp.fremde : [];
-    let faelligPool = [...eigeneFQ, ...fremdeFQ];
-    if (eigeneAn) { const fIds = new Set(eigeneFQ.map(v => v.id)); voks = voks.filter(v => !fIds.has(v.id)); }
-    if (nurFaellig) voks = [];
-    // 274: Schalter Vokabeln · Negative · Gelernte; heute abgefragte kommen mit „Heute“ dazu (sonst bleiben sie für später im Quiz)
-    if (!gruppe) { const sperre = tagesSperre();
-      voks = voks.filter(v => imFilter(v[scoreFeld], schwelleQ, quizGrund, quizGelerntEinschliessen, quizLernFilter) || (quizHeuteEinschliessen && sperre && heuteAbgefragt(v[scoreFeld]))); }   // 310
-    // eingeschaltete Gelernte gehören zur Quiz – die Score-Grenzen gelten für sie nicht
-    const gelerntDabei = v => !gruppe && quizGelerntEinschliessen && schwelleQ > 0 && (v[scoreFeld]?.score ?? -Infinity) >= schwelleQ;
-    // Abfrage-Ziel Score (global): nur Vokabeln unter dem Ziel kommen in die Quiz
-    if (!gruppe && abfrageZielModus === "score" && abfrageZielScoreTyp !== "session")
-      voks = voks.filter(v => gelerntDabei(v) || (v[scoreFeld]?.score ?? 0) < abfrageZielScore);
+    const heuteDazu = nochmalRef.current; nochmalRef.current = false;   // 441
+    const fp = faelligGeht ? faelligePool(voks) : { eigene: [], fremde: [] };
     const nurAkzentQ = scoreFeld === "akzentFortschritt";
-    if (nurAkzentQ && !gruppe) {
-      const laufend = isPakete ? lsGet(SK.sessionAktiv) : null;
-      const festeIds = laufend && !sessionSlotKonflikt() && Object.keys(laufend.startScores || {}).length > 0 ? new Set(Object.keys(laufend.startScores)) : null;
-      voks = begrenzeOhneAkzent(voks, quizAntwortTypenGeordnet, festeIds);
-    }
-
     const isPaketeQ = isPakete && !nurFaellig;   // „Nur Fällige“: eine Runde, der Quiz-Fortschritt bleibt
-    const sessionGesamt = isPaketeQ ? voks.length : 0;
+    const listenSlot = effSlot?.typ === 'gespeichert' || effSlot?.typ === "listen";   // 217: Liste wie gespeichertes Quiz
+    if (isPaketeQ && listenSlot && !force && vokabelgruppeGeaendert) { setGruppenAenderungsDialog(true); return; }
+    const existingSlot = isPaketeQ ? lsGet(SK.sessionAktiv) : null;
+    const konflikt = existingSlot && sessionSlotKonflikt();
+    const laufend = existingSlot && !konflikt && (listenSlot || (effSlot && overrideSlot === null)) ? existingSlot : null;
+    let faelligQ = [], menge = null;
+    if (nurFaellig) {   // eine Runde nur mit Fälligen (höchstens eine Paketgröße)
+      const pool = [...fp.eigene, ...(fremdeAn ? fp.fremde : [])];
+      faelligQ = pool.slice(0, quizPaketGroesse && quizPaketGroesse < PAKET_ALLE ? quizPaketGroesse : pool.length);
+      voks = [];
+    } else if (!gruppe) {
+      menge = quizMengeFuer(voks, { feld: scoreFeld, laufend, fp, heuteDazu });
+      voks = menge.neue; faelligQ = menge.faelligQ;
+    }
+    const zuLernenIds = new Set(menge ? menge.k.zuLernen.map(v => v.id) : []);
+    const quizGesamt = isPaketeQ && menge ? menge.gesamt : 0;   // 440: Gesamtzahl des ganzen Quiz (samt Fälliger)
     const sessionIds = isPaketeQ ? voks.map(v => v.id) : null;
-    const faelligZielNeu = eigeneFQ.length + Math.min(fremdeFQ.length, Math.round((voks.length + eigeneFQ.length) * quizFaellig.anteil / 100));   // 376: Grundlage samt eigener Fälliger   // 267/313: eigene ganz, fremde bezogen auf die übrigen
 
     if (isPaketeQ) {
-      const existingSlot = lsGet(SK.sessionAktiv);
-      const konflikt = existingSlot && sessionSlotKonflikt();
-      if (effSlot?.typ === 'gespeichert' || effSlot?.typ === "listen") {   // 217: Liste wie gespeichertes Quiz
-        if (!force && vokabelgruppeGeaendert) { setGruppenAenderungsDialog(true); return; }
-        if (!existingSlot || konflikt) {
-          const startScores = {};
-          voks.forEach(v => { startScores[v.id] = v[scoreFeld]?.score ?? null; });
-          speichereSessionSlotNeu(quizPaketGroesse, voks.length, startScores, effSlot.typ, effSlot.id, { faelligZiel: faelligZielNeu, faelligIds: [] });
-        } else {
-          voks = voks.filter(v => !new Set(existingSlot.abgefragt || []).has(v.id));
-          sessionDurchlaufStarten(existingSlot, voks, scoreFeld);
-        }
-      } else {
-        if (!existingSlot || konflikt || !effSlot || overrideSlot !== null) {
-          const verlaufId = overrideSlot?.typ === 'verlauf' ? overrideSlot.id : paketVerlaufId(effSlot);   // 244: ein Paket behält seinen Eintrag
-          const startScores = {};
-          voks.forEach(v => { startScores[v.id] = v[scoreFeld]?.score ?? null; });
-          speichereSessionSlotNeu(quizPaketGroesse, voks.length, startScores, 'verlauf', verlaufId, { faelligZiel: faelligZielNeu, faelligIds: [] });
-        } else {
-          voks = voks.filter(v => !new Set(existingSlot.abgefragt || []).has(v.id));
-          sessionDurchlaufStarten(existingSlot, voks, scoreFeld);
-        }
-      }
+      const startScores = Object.fromEntries(voks.map(v => [v.id, v[scoreFeld]?.score ?? null]));
+      const extra = { faelligIds: [], faelligStart: {}, zuLernenIds: [] };
+      if (laufend) sessionDurchlaufStarten(laufend, voks, scoreFeld);
+      else if (listenSlot) speichereSessionSlotNeu(quizPaketGroesse, quizGesamt, startScores, effSlot.typ, effSlot.id, extra);
+      else speichereSessionSlotNeu(quizPaketGroesse, quizGesamt, startScores, 'verlauf', overrideSlot?.typ === 'verlauf' ? overrideSlot.id : paketVerlaufId(effSlot), extra);   // 244: ein Paket behält seinen Eintrag
+      merkeGesamt(quizGesamt, voks, scoreFeld);
     }
-    const restNeu = voks.length;   // 267: noch offene neue des Quiz (für die Verteilung der Fälligen)
-
-    if (!gruppe && !quizHeuteEinschliessen && tagesSperre()) voks = voks.filter(v => !heuteAbgefragt(v[scoreFeld]));   // 180: heute schon abgefragte nicht noch einmal
+    const restNeu = voks.length;   // 267: noch offene reguläre Vokabeln des Quiz (für die Verteilung der Fälligen)
     voks = ordneVokabeln(voks, scoreFeld, reihenfolgeQ, unbeantwortetQ);
 
     if (nurAkzentQ && quizRegeln().akzentOhneMischen) voks = verteileOhneAkzent(voks, quizAntwortTypenGeordnet);
     // 267: Fällige zufällig dazwischen streuen – je Platz mit Wahrscheinlichkeit offen-fällig / (offen-fällig + offen-neu),
     // so stimmt die Gesamtzahl über das ganze Quiz; ein Paket behält seine Größe
-    let faelligQ = [];
-    if (faelligAn) {
-      const s = isPaketeQ ? lsGet(SK.sessionAktiv) : null;
-      const schonF = new Set(s?.faelligIds || []);   // 439: in diesem Durchlauf schon abgefragte nicht noch einmal
-      faelligPool = faelligPool.filter(v => !schonF.has(v.id));
-      const eigeneOffen = eigeneFQ.filter(v => !schonF.has(v.id)).length;
-      const ziel = nurFaellig ? (quizPaketGroesse && quizPaketGroesse < PAKET_ALLE ? quizPaketGroesse : faelligPool.length)
-        : isPaketeQ ? Math.max(eigeneOffen, (s?.faelligZiel ?? eigeneFQ.length + Math.round(((s?.gesamt ?? restNeu) + eigeneFQ.length) * quizFaellig.anteil / 100)) - (s?.faelligIds?.length || 0)) : faelligZielNeu;   // 374: erst unterwegs eingeschaltet – die eigenen fälligen kommen trotzdem dazu
-      faelligQ = faelligPool.slice(0, Math.min(faelligPool.length, ziel));
-    }
-    const faelligGeplant = faelligQ.length;   // 438: noch geplante Fällige des Quiz (vor dem Verteilen auf dieses Paket)
     if (faelligQ.length) {
       const plaetze = isPaketeQ ? Math.min(quizPaketGroesse, voks.length + faelligQ.length) : voks.length + faelligQ.length;
       let rn = Math.max(restNeu, voks.length), rf = faelligQ.length, iN = 0, iF = 0;
@@ -3119,7 +3100,8 @@ export default function VokabelApp() {
     const neuQuiz = {
       sitzungsInfoTypen, modus: quizModus, spalteModus: spalteModus0, spalteModusBasis: quizSpalteModus,
       liste: listeQ, vokabeln: voks, index: 0, faelligIds: faelligQ.map(v => v.id),   // 267
-      faelligRest: isPaketeQ ? Math.max(0, faelligGeplant - faelligQ.length) : 0,   // 438: Fällige, die nach diesem Paket noch kommen (Knöpfe am Paket-Ende)
+      zuLernenIds: voks.filter(v => zuLernenIds.has(v.id)).map(v => v.id),   // 440: „Zu lernen“ dieses Pakets (Grundlage des Fälligen-Anteils)
+      heuteGesperrt: isPaketeQ && menge ? menge.heuteAus : 0,   // 440: heute schon abgefragte (Heute aus) – kommen morgen wieder
       frageTyp, antwortTypen, antwortTypIndex: 0, basisFA, akzentOhneAuslassen,
       phase: "eingabe", eingabe: "", flash: false, infoSichtbar: false, synSichtbar: false, infoSeite: 0,
       antwortTeile: erstesTeile, weitereIndices: [], weiterePos: 0,
@@ -3130,7 +3112,7 @@ export default function VokabelApp() {
       sessionVokIds: isPaketeQ ? voks.map(v => v.id) : null,
       istSessionModus: isPaketeQ,
       ausStatistik: !!gruppe,   // Gruppen-Runde aus der Statistik: danach dorthin zurück
-      sessionGesamt, sessionIds, abfrageZiel,
+      quizGesamt, sessionIds, abfrageZiel,
       rundeStartScores: Object.fromEntries(voks.map(v => [v.id, v[scoreFeld]?.score ?? null])), rundeStartZeit: Date.now(),
       gruppeVokIds, scoreFeld,
       ...(abfrageZiel?.modus === "blitz" || abfrageZiel?.modus === "serie" ? { spielZaehler: 0, spielBeantwortet: [], spielBasis: voks } : {}),
@@ -3289,12 +3271,12 @@ export default function VokabelApp() {
 
   if (ansicht === "quiz" && quiz && quiz.rueckIdx != null && quiz.rueckblick?.[quiz.rueckIdx] && ["eingabe", "aufgedeckt", "weitere", "richtig"].includes(quiz.phase)) return renderRueckblick();   // 175
   if (ansicht === "quiz" && quiz && quiz.modus === "diktat") {
-    return DiktatAnsicht({ markiereVokabel, beendeQuiz, blitzKey, diktatListeAufgeklappt, diktatManualPlays, eingabeRef, farbModusUI, farbRadUI, heuteGesperrtOffen, naechsteDiktatVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeDiktatAntwort, quiz, renderKopfFortschritt, renderPaketLeiste, renderVokabelEditor, sessionAuswertungSeite, setDiktatListeAufgeklappt, setDiktatManualPlays, setQuiz, setQuizPaketGroesse, sprichDiktatNochmal, starteDiktat, tt, ttFeld, updateSessionSlotFortschritt, verlasseRunde, vokLang, weiterZurAuswertung, zeigeDiktatLoesung, zurRundenStatistik, zurueckZumLernen });
+    return DiktatAnsicht({ starteNochmal, markiereVokabel, beendeQuiz, blitzKey, diktatListeAufgeklappt, diktatManualPlays, eingabeRef, farbModusUI, farbRadUI, naechsteDiktatVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeDiktatAntwort, quiz, renderKopfFortschritt, renderPaketLeiste, renderVokabelEditor, sessionAuswertungSeite, setDiktatListeAufgeklappt, setDiktatManualPlays, setQuiz, setQuizPaketGroesse, sprichDiktatNochmal, starteDiktat, tt, ttFeld, updateSessionSlotFortschritt, verlasseRunde, vokLang, weiterZurAuswertung, zeigeDiktatLoesung, zurRundenStatistik, zurueckZumLernen });
   }
 
   // ── Render: Quiz-Aktiv ────────────────────────────────────────────────────
   if (ansicht === "quiz" && quiz) {
-    return AbfrageAnsicht({ markiereVokabel, setzeQuizFort, aendereStimmen, akzentStand, beendeQuiz, beendeVerzoegerung, bewerteKarte, blitzKey, brecheQuizAb, brecheWiederholungAb, deckeKarteAuf, eingabeRef, einstellungen, farbModusUI, farbRadUI, geheZurueck, getAktVok, heuteGesperrtOffen, kachelMitAkzent, karteWeiter, klickeButton, memoryTippe, naechsteVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeAkzente, pruefeAntwort, quiz, quizRegeln, renderKopfFortschritt, renderPaketLeiste, renderRundenErgebnis, renderVokabelEditor, sessionAuswertungSeite, setQuiz, setQuizPaketGroesse, setzeAkzentVariante, speichereEinst, starteQuiz, starteWiederholung, tt, ttFeld, ueberspringeWeitere, updateSessionSlotFortschritt, verlasseRunde, vokLang, waehleAkzentKachel, wechsleStimme, weiterZurAuswertung, zeigeLosung, zuordnungMixWeiter, zuordnungRunde, zuordnungTippe, zurRundenStatistik, zurueckZumLernen, zurueckZurStatistik });
+    return AbfrageAnsicht({ starteNochmal, markiereVokabel, setzeQuizFort, aendereStimmen, akzentStand, beendeQuiz, beendeVerzoegerung, bewerteKarte, blitzKey, brecheQuizAb, brecheWiederholungAb, deckeKarteAuf, eingabeRef, einstellungen, farbModusUI, farbRadUI, geheZurueck, getAktVok, kachelMitAkzent, karteWeiter, klickeButton, memoryTippe, naechsteVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeAkzente, pruefeAntwort, quiz, quizRegeln, renderKopfFortschritt, renderPaketLeiste, renderRundenErgebnis, renderVokabelEditor, sessionAuswertungSeite, setQuiz, setQuizPaketGroesse, setzeAkzentVariante, speichereEinst, starteQuiz, starteWiederholung, tt, ttFeld, ueberspringeWeitere, updateSessionSlotFortschritt, verlasseRunde, vokLang, waehleAkzentKachel, wechsleStimme, weiterZurAuswertung, zeigeLosung, zuordnungMixWeiter, zuordnungRunde, zuordnungTippe, zurRundenStatistik, zurueckZumLernen, zurueckZurStatistik });
   }
 
 
@@ -3329,8 +3311,12 @@ export default function VokabelApp() {
     const sf = slotSFAlle(eintrag)[aktiverSlot?.id === eintrag.id ? quizAbfrageArt : slotKonfigArt(eintrag)];
     const kurz = String(eintrag.name || "").replace(/^(\d{2}\.\d{2}\.)\d{2}(\d{2},)/, "$1$2");   // 213: alte Einträge „14.11.2026,“ → „14.11.26,“
     const name = eintrag.multi ? `🧩 ${kurz}` : kurz;
-    const fGes = sf?.faelligZiel != null ? Math.max(sf.faelligZiel, (sf.faelligIds || []).length) : 0;   // 439: „abgefragt“ zählt die Fälligen mit – die Gesamtzahl auch
-    return sf ? `▶ ${name} · ${(sf.abgefragt||[]).length}/${(sf.gesamt||0) + fGes}` : name;
+    if (!sf) return name;
+    // 442: das geladene Quiz – Stand frisch aus der zentralen Zählung (wie die Übersicht); andere: Gesamtzahl vom letzten Paket-Start
+    // (ältere Stände: Vokabeln + geplante Fällige)
+    if (aktiverSlot?.id === eintrag.id && sessionSlotAktiv && !sessionSlotKonflikt()) { const m = quizMengeJetzt(); return `▶ ${name} · ${m.abgefragt}/${m.gesamt}`; }
+    const abg = (sf.abgefragt || []).length, ges = (sf.gesamt || 0) + (sf.faelligZiel != null ? Math.max(sf.faelligZiel, (sf.faelligIds || []).length) : 0);
+    return `▶ ${name} · ${abg}/${Math.max(ges, abg)}`;
   };
 
   // ── Statistik: Berechnungen ───────────────────────────────────────────────
@@ -3360,11 +3346,23 @@ export default function VokabelApp() {
   const quizGefilterteVoks = (quizBereichTyp === "bereich" && quizCheckboxAuswahl.size > 0)
     ? quizBasisVoks.filter(v => quizCheckboxAuswahl.has(v.id))
     : quizBasisVoks;
+  // 442: Auswahl für die Zählung (wie starteQuiz): Spalten „nur Akzent“ (ohne Mischen) bzw. „Artikel“ lassen Wörter ohne weg
+  const quizAkzentVoks = (() => {
+    if (quizModus === "diktat") return quizGefilterteVoks;
+    const spalten = quizModus === "rotierend" ? quizAusgewaehlt : quizAntwortTypenGeordnet;
+    const auslassen = spalten.some(t => t.startsWith('E') && quizSpalteModus[t] === "akzent") && !stufenRegeln(einstellungen).akzentOhneMischen;
+    const artikelNurDa = spalten.some(t => nurArtikel(quizSpalteModus[t]));
+    return auslassen || artikelNurDa ? quizGefilterteVoks.filter(v => antwortSpaltenFuer(v, spalten, quizSpalteModus, auslassen).length > 0) : quizGefilterteVoks;
+  })();
+  // 442: Stand des geladenen Quiz – höchstens einmal je Zeichnen berechnet; Übersicht und Verlauf-Knopf lesen beide hier
+  let quizMengeCache = null;
+  const quizMengeJetzt = () => quizMengeCache || (quizMengeCache = quizMengeFuer(quizAkzentVoks,
+    { laufend: quizSessionModus === "pakete" && sessionSlotAktiv && !sessionSlotKonflikt() ? sessionSlotAktiv : null }));
 
 
   // ── Render: Haupt (Tabs immer sichtbar) ──────────────────────────────────
   // Phase 2: alles, was die ausgelagerten Bereiche (src/bereiche/) brauchen
-  const app = { listenMenue, quizLernFilter, setQuizLernFilter, quizLernTeileAufgeklappt, setQuizLernTeileAufgeklappt, zeigeLernFilter, vonBisAbschliessen, vokWahlGeaendert, vokAuswahlZurueck, vokAuswahlAbbrechen, listeWerkzeuge, setListeWerkzeuge, umfangAuf, setUmfangAuf, waehleBereichGeladen, bereichWahl, oeffneListenTafel, alsQuizSpeichern, aendereQuizVokabeln, setStatistikGesamt, vokAuswahlZurTafel, tafelBereich, waehleListenBereich, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, faelligJeSprache, faelligePool, quizFaellig, setQuizFaellig, starteNurFaellige, istPaketQuiz, abfrageModusContainerRef, abfrageModusRef, abfrageZielAnzahl, abfrageZielModus, abfrageZielScore, abfrageZielScoreTyp, abfrageZielWiederholung, aendereStimmen, aktiveListe, aktiveListeId, aktiverSlot, akzenteAn, alleBereichH, alleBereichRef, ansichtSpaltenAn, antwortMehrfach, artenMehrfach, aufteilen, aufteilenStand, ausListeRef, auswahlListen, auswahlOrdnerZelle, begrenzeOhneAkzent, benenneSlotUm, bestaetigeWiederherstellen, blitzt, dateiName, dupliziereSlot, einstBereich, einstKopf, einstUnter, einstWahl, einstZeile, einstellungen, einzelauswahlRef, erstelleQuiz, erstelleVerlaufEintrag, erstellenFenster, exportiereAlsJsonBestaetigt, fileInputRef, fokusZeigt, fuehreImportDurch, fuehreListenZusammen, getBestehendZielOptionen, getBestehendeListe, getSlotEintrag, handleTabWechsel, headerH, importBestehendId, importDateiname, importFehler, importJsonData, importMapping, importMehrfachListen, importNeuName, importOrdnerWahl, importParsed, importSprache, importText, importZielTyp, importiereAlleListen, importiereAusJsonDaten, inGruppe, infoHeaderRef, infoKontextContainerRef, infoModus, jsonExportIds, jsonExportOptionen, klammerAenderungen, klammerZiel, ladeSicherungsDatei, ladeSlot, legeAufteilenAn, legeListenOrdnerAn, legeOrdnerAn, lernEinstellungen, lernResetFrage, lernStandVon, lernstandJeArt, letzteSicherung, leuchte, leuchtet, listeDetailKopfH, listeMenueId, listeNurAus, listeOeffnenKopf, listeVorschau, listenAuswahlPfad, listenBereich, listenContainerRef, listenFlagge, listenGelerntAusblenden, listenIndex, listenKopfRefCb, listenNavi, listenOrdner, listenOrdnerOffen, listenRasterPlaetze, listenSaetze, listenSortModus, listenWahl, listenWahlKopf, listenZeileH, listenZeileRef, listenauswahlHeaderH, listenauswahlHeaderRef, loescheSessionSlot, maxFenster, maxSpalte, mergeQuelleId, minSpalten, modalInput, neueSessionSchritt, oeffneModal, oeffneSatzFenster, oeffneSynFenster, oeffneVokabelBearbeiten, offenText, ordnerNavi, promptAnzahl, promptBeispiele, promptFalsch, promptModus, promptSprache, promptSynonyme, promptThema, quizAbfrageArt, quizAbfrageModusAufgeklappt, quizAntwortTypenGeordnet, quizArt, quizAusgewaehlt, quizBasisVoks, quizBereichTyp, quizCheckboxAuswahl, quizDiktatSpalte, quizDiktatUebersetzung, quizFokus, quizFrageTyp, quizGefilterteVoks, quizGelerntEinschliessen, quizHeuteEinschliessen, quizInfoTypenSession, quizKombiListe, quizListeAufgeklappt, quizModus, quizModusInfoAufgeklappt, quizPaketGroesse, quizReihenfolge, quizReihenfolgeAufgeklappt, quizSchlechtesteMaxScore, quizSessionAufgeklappt, quizSessionModus, quizSpalteModus, quizStufeAufgeklappt, quizTabListen, quizUnbeantwortetZuerst, quizVokMax, quizVonBisErster, quizVonBisModus, quizZeigeInfo, reihenfolgeContainerRef, renderAufteilenKasten, renderExportArtWahl, renderExportNamensFeld, renderFarbschemata, renderListeInfo, renderListenRaster, renderModusKnoepfe, renderSlotBereiche, renderSlotInfo, renderSlotKopf, renderSprachAuswahl, renderSuchleiste, resetImport, satzFenster, satzPortion, schalteEinstBereich, schliesseQuizBereiche, sessionContainerRef, sessionRef, sessionResetFrage, sessionSlotAktiv, sessionSlotKonflikt, sessionSpeicherAktionen, setAbfrageZielAnzahl, setAbfrageZielModus, setAbfrageZielScore, setAbfrageZielScoreTyp, setAbfrageZielWiederholung, setAnsicht, setAnsichtSpaltenAn, setAufteilen, setBearbeiteVokabel, setErstellenFenster, setFaelligTick, setGruppenAenderungsDialog, setGruppenQuiz, setImportBestehendId, setImportDateiname, setImportFehler, setImportJsonData, setImportMapping, setImportMehrfachListen, setImportNeuName, setImportParsed, setImportSprache, setImportText, setImportZielTyp, setInGruppe, setInfoModus, setJsonExportIds, setJsonExportOptionen, setKlammerZiel, setLernResetFrage, setListeNurAus, setListenBereich, setListenGelerntAusblenden, setMergeQuelleId, setModal, setModalInput, setNeueSessionSchritt, setPromptAnzahl, setPromptBeispiele, setPromptFalsch, setPromptModus, setPromptSprache, setPromptSynonyme, setPromptThema, setQuiz, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizDiktatSpalte, setQuizDiktatUebersetzung, setQuizGelerntEinschliessen, setQuizHeuteEinschliessen, setQuizListeAufgeklappt, setQuizModus, setQuizModusInfoAufgeklappt, setQuizPaketGroesse, setQuizReihenfolge, setQuizReihenfolgeAufgeklappt, setQuizSchlechtesteMaxScore, setQuizSessionAufgeklappt, setQuizSessionModus, setQuizStufeAufgeklappt, setQuizTabListen, setQuizUnbeantwortetZuerst, setQuizVonBisErster, setQuizVonBisModus, setSatzFenster, setSessionResetFrage, setSicherungLaden, setSlotSektionAufgeklappt, setSlotUmbenennen, setSpeicherDauerhaft, setStartLeerHinweis, setStatistikArt, setStatistikFilter, setStatistikListeZu, setStatistikSort, setStatistikVollbild, setSucheListe, setSucheQuiz, setSucheStatistik, setSynFenster, setTab, setUpdateStatus, setZuruecksetzenArten, setzeHerausgenommen, setzeLernEinst, setzeLernStand, setzeListeZurueck, setzeListenSprache, setzeMapping, setzeMinSpalten, setzeSpaltenArt, sichereAlles, sicherungErinnerungUI, sicherungFehler, sicherungInputRef, sicherungLaden, sicherungTage, sichtbareListen, slotContainerRef, slotH, slotNamenVorschlag, slotOrdner, slotSektionAufgeklappt, slotUmbenennen, slotVorschau, slots, speicherDauerhaft, speichereAlsGespeichert, speichereEinst, spracheVonListe, sprungKnopf, startLeerHinweis, starteAufteilen, starteLernen, starteQuiz, statistikAktiverSlot, statistikAlleListenObjekte, statistikArt, statistikBasisVoks, statistikBereichTyp, statistikCheckboxAuswahl, statistikFilter, statistikGefilterteVoks, statistikGewaehlteListenObjekte, statistikListeZu, statistikListenIds, statistikSort, statistikVollbild, stimmenWahl, suchInfo, suchMarke, sucheListe, sucheQuiz, sucheStatistik, synFenster, synPortion, teileAlsDatei, toggleAbfrageModus, toggleEinzelauswahl, toggleInfoSpalte, toggleQuizSpalte, toggleQuizTabListe, toggleReihenfolge, toggleSessionBereich, toggleSpalteRolle, toggleVokCheckbox, tt, ttFeld, uebernehmeSaetze, uebernehmeSynonyme, ueberspeichereSession, updateStatus, verschiebeInOrdner, verschiebeKlammern, verschiebeListenInOrdner, vokabelAufgeklappt, vonBisLangDruck, vorhandeneSprachen, wahlLeiste, wechsleQuizArt, zeileImBlick, zuruecksetzenArten };
+  const app = { quizMengeFuer, quizMengeJetzt, quizAkzentVoks, quizFeldJetzt, listenMenue, quizLernFilter, setQuizLernFilter, quizLernTeileAufgeklappt, setQuizLernTeileAufgeklappt, zeigeLernFilter, vonBisAbschliessen, vokWahlGeaendert, vokAuswahlZurueck, vokAuswahlAbbrechen, listeWerkzeuge, setListeWerkzeuge, umfangAuf, setUmfangAuf, waehleBereichGeladen, bereichWahl, oeffneListenTafel, alsQuizSpeichern, aendereQuizVokabeln, setStatistikGesamt, vokAuswahlZurTafel, tafelBereich, waehleListenBereich, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, faelligJeSprache, faelligePool, quizFaellig, setQuizFaellig, starteNurFaellige, istPaketQuiz, abfrageModusContainerRef, abfrageModusRef, abfrageZielAnzahl, abfrageZielModus, abfrageZielScore, abfrageZielScoreTyp, abfrageZielWiederholung, aendereStimmen, aktiveListe, aktiveListeId, aktiverSlot, akzenteAn, alleBereichH, alleBereichRef, ansichtSpaltenAn, antwortMehrfach, artenMehrfach, aufteilen, aufteilenStand, ausListeRef, auswahlListen, auswahlOrdnerZelle, begrenzeOhneAkzent, benenneSlotUm, bestaetigeWiederherstellen, blitzt, dateiName, dupliziereSlot, einstBereich, einstKopf, einstUnter, einstWahl, einstZeile, einstellungen, einzelauswahlRef, erstelleQuiz, erstelleVerlaufEintrag, erstellenFenster, exportiereAlsJsonBestaetigt, fileInputRef, fokusZeigt, fuehreImportDurch, fuehreListenZusammen, getBestehendZielOptionen, getBestehendeListe, getSlotEintrag, handleTabWechsel, headerH, importBestehendId, importDateiname, importFehler, importJsonData, importMapping, importMehrfachListen, importNeuName, importOrdnerWahl, importParsed, importSprache, importText, importZielTyp, importiereAlleListen, importiereAusJsonDaten, inGruppe, infoHeaderRef, infoKontextContainerRef, infoModus, jsonExportIds, jsonExportOptionen, klammerAenderungen, klammerZiel, ladeSicherungsDatei, ladeSlot, legeAufteilenAn, legeListenOrdnerAn, legeOrdnerAn, lernEinstellungen, lernResetFrage, lernStandVon, lernstandJeArt, letzteSicherung, leuchte, leuchtet, listeDetailKopfH, listeMenueId, listeNurAus, listeOeffnenKopf, listeVorschau, listenAuswahlPfad, listenBereich, listenContainerRef, listenFlagge, listenGelerntAusblenden, listenIndex, listenKopfRefCb, listenNavi, listenOrdner, listenOrdnerOffen, listenRasterPlaetze, listenSaetze, listenSortModus, listenWahl, listenWahlKopf, listenZeileH, listenZeileRef, listenauswahlHeaderH, listenauswahlHeaderRef, loescheSessionSlot, maxFenster, maxSpalte, mergeQuelleId, minSpalten, modalInput, neueSessionSchritt, oeffneModal, oeffneSatzFenster, oeffneSynFenster, oeffneVokabelBearbeiten, offenText, ordnerNavi, promptAnzahl, promptBeispiele, promptFalsch, promptModus, promptSprache, promptSynonyme, promptThema, quizAbfrageArt, quizAbfrageModusAufgeklappt, quizAntwortTypenGeordnet, quizArt, quizAusgewaehlt, quizBasisVoks, quizBereichTyp, quizCheckboxAuswahl, quizDiktatSpalte, quizDiktatUebersetzung, quizFokus, quizFrageTyp, quizGefilterteVoks, quizGelerntEinschliessen, quizHeuteEinschliessen, quizInfoTypenSession, quizKombiListe, quizListeAufgeklappt, quizModus, quizModusInfoAufgeklappt, quizPaketGroesse, quizReihenfolge, quizReihenfolgeAufgeklappt, quizSchlechtesteMaxScore, quizSessionAufgeklappt, quizSessionModus, quizSpalteModus, quizStufeAufgeklappt, quizTabListen, quizUnbeantwortetZuerst, quizVokMax, quizVonBisErster, quizVonBisModus, quizZeigeInfo, reihenfolgeContainerRef, renderAufteilenKasten, renderExportArtWahl, renderExportNamensFeld, renderFarbschemata, renderListeInfo, renderListenRaster, renderModusKnoepfe, renderSlotBereiche, renderSlotInfo, renderSlotKopf, renderSprachAuswahl, renderSuchleiste, resetImport, satzFenster, satzPortion, schalteEinstBereich, schliesseQuizBereiche, sessionContainerRef, sessionRef, sessionResetFrage, sessionSlotAktiv, sessionSlotKonflikt, sessionSpeicherAktionen, setAbfrageZielAnzahl, setAbfrageZielModus, setAbfrageZielScore, setAbfrageZielScoreTyp, setAbfrageZielWiederholung, setAnsicht, setAnsichtSpaltenAn, setAufteilen, setBearbeiteVokabel, setErstellenFenster, setFaelligTick, setGruppenAenderungsDialog, setGruppenQuiz, setImportBestehendId, setImportDateiname, setImportFehler, setImportJsonData, setImportMapping, setImportMehrfachListen, setImportNeuName, setImportParsed, setImportSprache, setImportText, setImportZielTyp, setInGruppe, setInfoModus, setJsonExportIds, setJsonExportOptionen, setKlammerZiel, setLernResetFrage, setListeNurAus, setListenBereich, setListenGelerntAusblenden, setMergeQuelleId, setModal, setModalInput, setNeueSessionSchritt, setPromptAnzahl, setPromptBeispiele, setPromptFalsch, setPromptModus, setPromptSprache, setPromptSynonyme, setPromptThema, setQuiz, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizDiktatSpalte, setQuizDiktatUebersetzung, setQuizGelerntEinschliessen, setQuizHeuteEinschliessen, setQuizListeAufgeklappt, setQuizModus, setQuizModusInfoAufgeklappt, setQuizPaketGroesse, setQuizReihenfolge, setQuizReihenfolgeAufgeklappt, setQuizSchlechtesteMaxScore, setQuizSessionAufgeklappt, setQuizSessionModus, setQuizStufeAufgeklappt, setQuizTabListen, setQuizUnbeantwortetZuerst, setQuizVonBisErster, setQuizVonBisModus, setSatzFenster, setSessionResetFrage, setSicherungLaden, setSlotSektionAufgeklappt, setSlotUmbenennen, setSpeicherDauerhaft, setStartLeerHinweis, setStatistikArt, setStatistikFilter, setStatistikListeZu, setStatistikSort, setStatistikVollbild, setSucheListe, setSucheQuiz, setSucheStatistik, setSynFenster, setTab, setUpdateStatus, setZuruecksetzenArten, setzeHerausgenommen, setzeLernEinst, setzeLernStand, setzeListeZurueck, setzeListenSprache, setzeMapping, setzeMinSpalten, setzeSpaltenArt, sichereAlles, sicherungErinnerungUI, sicherungFehler, sicherungInputRef, sicherungLaden, sicherungTage, sichtbareListen, slotContainerRef, slotH, slotNamenVorschlag, slotOrdner, slotSektionAufgeklappt, slotUmbenennen, slotVorschau, slots, speicherDauerhaft, speichereAlsGespeichert, speichereEinst, spracheVonListe, sprungKnopf, startLeerHinweis, starteAufteilen, starteLernen, starteQuiz, statistikAktiverSlot, statistikAlleListenObjekte, statistikArt, statistikBasisVoks, statistikBereichTyp, statistikCheckboxAuswahl, statistikFilter, statistikGefilterteVoks, statistikGewaehlteListenObjekte, statistikListeZu, statistikListenIds, statistikSort, statistikVollbild, stimmenWahl, suchInfo, suchMarke, sucheListe, sucheQuiz, sucheStatistik, synFenster, synPortion, teileAlsDatei, toggleAbfrageModus, toggleEinzelauswahl, toggleInfoSpalte, toggleQuizSpalte, toggleQuizTabListe, toggleReihenfolge, toggleSessionBereich, toggleSpalteRolle, toggleVokCheckbox, tt, ttFeld, uebernehmeSaetze, uebernehmeSynonyme, ueberspeichereSession, updateStatus, verschiebeInOrdner, verschiebeKlammern, verschiebeListenInOrdner, vokabelAufgeklappt, vonBisLangDruck, vorhandeneSprachen, wahlLeiste, wechsleQuizArt, zeileImBlick, zuruecksetzenArten };
   return (
     <>
       <style>{CSS}</style>{farbModusUI}{farbRadUI}

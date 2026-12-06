@@ -50,7 +50,7 @@ await page.reload(); await sleep(900);
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Quiz"))?.click()); await sleep(400);
 await listeWaehlen(page, "Epsilon");
 const titel = await page.evaluate(() => __txt(document.querySelector("[data-start-titel]")));
-ok(/0\/12 Vokabeln \+ ◇ 0\/3/.test(titel || ""), `Start: 12 neue + 3 Fällige (${titel})`);
+ok(/^0\/15 Vokabeln$/.test(titel || ""), `Start: 12 neue + 3 Fällige = 15 (${titel})`);
 await paketGroesse(page, 5);
 await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(800);
 

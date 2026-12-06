@@ -83,7 +83,7 @@ await kontext("[data-slot-kopf-name]");
 // ── 365: Paket-Leiste ──
 await paketGroesse(page, 5); await sleep(300);
 const startT = await page.evaluate(() => __txt(document.querySelector("[data-start-titel]")));
-ok(/0\/12 Vokabeln \+ ◇ 0\/3/.test(startT || ""), `437: Beta – 12 Vokabeln + ◇ 3 Fällige aus anderen Listen (25 %) (${startT})`);
+ok(/^0\/15 Vokabeln$/.test(startT || ""), `437/440: Beta – 12 Vokabeln + 3 Fällige aus anderen Listen (25 %) = 15 (${startT})`);
 await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(800);
 let l = await leiste();
 ok(l && l.n === "3" && l.teile === "aktuell:5,leer:5,leer:5" && l.gesamt === "15" && l.stand === "0/15", `365/437: drei Pakete 5 · 5 · 5, rechts 15 (12 + ◇ 3) (${JSON.stringify(l)})`);

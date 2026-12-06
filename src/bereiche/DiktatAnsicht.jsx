@@ -2,27 +2,27 @@ import { CSS } from "../stil.js";
 import { SymWdh } from "../symbole.jsx";
 import { IcoDown, IcoSpkOn, IcoUp } from "../komponenten.jsx";
 import { SK, lsGet } from "../speicher.js";
+import { paketEndeStand } from "../logik/lernenSessions.jsx";
 import { ScoreSymbolePuls, diktatHint, jubelText, mitHinweis, ohneHinweis } from "../quiz.jsx";
 import { sprich } from "../sprache.js";
 
 // Phase 2 (Aufteilung): Ansicht aus App.jsx – if (ansicht === "quiz" && quiz && quiz.modus === "diktat") { … }
 // app = die Zustände, Setter und Funktionen der Komponente, die diese Ansicht braucht
 export function DiktatAnsicht(app) {
-  const { markiereVokabel, beendeQuiz, blitzKey, diktatListeAufgeklappt, diktatManualPlays, eingabeRef, farbModusUI, farbRadUI, heuteGesperrtOffen, naechsteDiktatVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeDiktatAntwort, quiz, renderKopfFortschritt, renderPaketLeiste, renderVokabelEditor, sessionAuswertungSeite, setDiktatListeAufgeklappt, setDiktatManualPlays, setQuiz, setQuizPaketGroesse, sprichDiktatNochmal, starteDiktat, tt, ttFeld, updateSessionSlotFortschritt, verlasseRunde, vokLang, weiterZurAuswertung, zeigeDiktatLoesung, zurRundenStatistik, zurueckZumLernen } = app;
+  const { starteNochmal, markiereVokabel, beendeQuiz, blitzKey, diktatListeAufgeklappt, diktatManualPlays, eingabeRef, farbModusUI, farbRadUI, naechsteDiktatVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeDiktatAntwort, quiz, renderKopfFortschritt, renderPaketLeiste, renderVokabelEditor, sessionAuswertungSeite, setDiktatListeAufgeklappt, setDiktatManualPlays, setQuiz, setQuizPaketGroesse, sprichDiktatNochmal, starteDiktat, tt, ttFeld, updateSessionSlotFortschritt, verlasseRunde, vokLang, weiterZurAuswertung, zeigeDiktatLoesung, zurRundenStatistik, zurueckZumLernen } = app;
 
     if (quiz.phase === "fertig") {
       const richtig = quiz.diktatErgebnisse.filter(e => e.richtig).length;
       if (quiz.istSessionModus) {
-        const aktSlot = lsGet(SK.sessionAktiv);
-        const schonAbgefragt = new Set([...((aktSlot?.abgefragt) || []), ...(quiz.sessionVokIds || [])]);
-        const istLetzteBatch = schonAbgefragt.size >= (quiz.sessionGesamt || 0);
+        const stand = paketEndeStand(lsGet(SK.sessionAktiv), quiz);   // 440: zentral berechnete Gesamtzahl
+        const istLetzteBatch = stand.letzte;
         const doBeende = (letzteRunde, pause = false) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], letzteRunde); beendeQuiz(pause ? "pause" : true); };   // 420
         const doWeiter = (n) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], false); setQuizPaketGroesse(n); starteDiktat(); };
         if (istLetzteBatch && quiz.sessionAuswertung) return sessionAuswertungSeite(quiz, (<>
           {/* 347: Zur Übersicht zuerst (hervorgehoben), Nochmal! darunter */}
           <button data-zur-uebersicht {...tt("Durchlauf beenden und zur Übersicht")} className="btn btn-primary" style={{width:"100%", marginBottom:8, fontSize:"1.05rem"}} onClick={() => doBeende(true)}>Zur Übersicht</button>
           <button data-nochmal {...tt("Quiz gleich noch einmal von vorn durchlaufen – Scores bleiben, der Abgefragt-Stand beginnt neu")} className="btn btn-ghost-filled" style={{width:"100%"}}
-            onClick={() => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], true); starteDiktat(true); }}><SymWdh/> Nochmal!</button>
+            onClick={() => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], true); starteNochmal(); }}><SymWdh/> Nochmal!</button>   {/* 441 */}
           <button className="btn btn-ghost" style={{width:"100%", marginTop:8}} onClick={() => zurRundenStatistik(() => doBeende(true))} {...tt("Statistik zu dieser Abfragerunde öffnen")}>📊 Zur Statistik</button>
         </>), () => doBeende(true));
         return (
@@ -39,21 +39,18 @@ export function DiktatAnsicht(app) {
                   <div className="jubel" data-jubel style={{paddingTop:24}}>
                     <span className="jubel-emoji">🎉</span>
                     <div className="jubel-titel">{jubelText((quiz.sessionVokIds || []).join())}</div>
-                    <div className="jubel-sub">Alle {quiz.sessionGesamt} Vokabeln dieses Quiz abgefragt</div>
+                    <div className="jubel-sub">Alle {stand.gesamt} Vokabeln dieses Quiz abgefragt</div>
                   </div>
                 ) : (
                 <div className="leer">
                   <div style={{fontSize:"2.5rem"}}>✓</div>
                   <div className="leer-text">Paket abgeschlossen!</div>
                   <div style={{fontSize:"0.85rem", color:"var(--text2)", marginTop:4}}>
-                    {schonAbgefragt.size} / {quiz.sessionGesamt} ({Math.round(schonAbgefragt.size / Math.max(1, quiz.sessionGesamt) * 100)}%)
+                    {stand.abgefragt} / {stand.gesamt} ({stand.pct}%)
                   </div>
                 </div>
                 )}
-                {istLetzteBatch ? weiterZurAuswertung : (() => {
-                  const gesperrt = heuteGesperrtOffen(quiz, schonAbgefragt);
-                  return naechstesPaketUI(Math.max(0, (quiz.sessionGesamt || 0) - schonAbgefragt.size - gesperrt), doWeiter, doBeende, gesperrt);
-                })()}
+                {istLetzteBatch ? weiterZurAuswertung : naechstesPaketUI(stand.rest, doWeiter, doBeende, stand.heute)}
               </div>
             </div>
           </>

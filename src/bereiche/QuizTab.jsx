@@ -9,7 +9,7 @@ import { farbeImMenueAn, farbeHier } from "../infoEreignisse.js";
 // Phase 2 (Aufteilung): Bereich aus dem Haupt-return von App.jsx (tab === "quiz")
 // app = Zustände, Setter und Funktionen der Komponente (siehe „const app“ in App.jsx)
 export function QuizTab(app) {
-  const { quizLernFilter, setQuizLernFilter, quizLernTeileAufgeklappt, setQuizLernTeileAufgeklappt, vonBisAbschliessen, vokWahlGeaendert, vokAuswahlZurueck, vokAuswahlAbbrechen, umfangAuf, setUmfangAuf, vokAuswahlZurTafel, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, faelligJeSprache, faelligePool, quizFaellig, setQuizFaellig, starteNurFaellige, istPaketQuiz, abfrageModusContainerRef, abfrageModusRef, abfrageZielAnzahl, abfrageZielModus, abfrageZielScore, abfrageZielScoreTyp, abfrageZielWiederholung, aktiverSlot, alleBereichH, alleBereichRef, antwortMehrfach, artenMehrfach, aufteilen, aufteilenStand, auswahlListen, auswahlOrdnerZelle, begrenzeOhneAkzent, blitzt, einstellungen, einzelauswahlRef, fokusZeigt, headerH, ladeSlot, legeAufteilenAn, lernEinstellungen, lernResetFrage, lernStandVon, lernstandJeArt, leuchte, leuchtet, listenAuswahlPfad, listenContainerRef, listenFlagge, listenIndex, listenNavi, listenOrdner, listenRasterPlaetze, listenSortModus, listenWahl, listenauswahlHeaderH, listenauswahlHeaderRef, loescheSessionSlot, maxFenster, maxSpalte, offenText, ordnerNavi, quizAbfrageArt, quizAbfrageModusAufgeklappt, quizAntwortTypenGeordnet, quizArt, quizAusgewaehlt, quizBasisVoks, quizBereichTyp, quizCheckboxAuswahl, quizDiktatSpalte, quizDiktatUebersetzung, quizFokus, quizFrageTyp, quizGefilterteVoks, quizGelerntEinschliessen, quizHeuteEinschliessen, quizInfoTypenSession, quizKombiListe, quizListeAufgeklappt, quizModus, quizModusInfoAufgeklappt, quizPaketGroesse, quizReihenfolge, quizReihenfolgeAufgeklappt, quizSchlechtesteMaxScore, quizSessionAufgeklappt, quizSessionModus, quizSpalteModus, quizStufeAufgeklappt, quizTabListen, quizUnbeantwortetZuerst, quizVokMax, quizVonBisErster, quizVonBisModus, quizZeigeInfo, reihenfolgeContainerRef, renderAufteilenKasten, renderListeInfo, renderListenRaster, renderModusKnoepfe, renderSlotBereiche, renderSlotInfo, renderSlotKopf, renderSuchleiste, resetImport, schliesseQuizBereiche, sessionContainerRef, sessionRef, sessionResetFrage, sessionSlotAktiv, sessionSlotKonflikt, sessionSpeicherAktionen, setAbfrageZielAnzahl, setAbfrageZielModus, setAbfrageZielScore, setAbfrageZielScoreTyp, setAbfrageZielWiederholung, setAnsicht, setAufteilen, setLernResetFrage, setModal, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizDiktatSpalte, setQuizDiktatUebersetzung, setQuizGelerntEinschliessen, setQuizHeuteEinschliessen, setQuizListeAufgeklappt, setQuizModus, setQuizModusInfoAufgeklappt, setQuizPaketGroesse, setQuizReihenfolge, setQuizReihenfolgeAufgeklappt, setQuizSchlechtesteMaxScore, setQuizSessionAufgeklappt, setQuizSessionModus, setQuizStufeAufgeklappt, setQuizTabListen, setQuizUnbeantwortetZuerst, setQuizVonBisErster, setQuizVonBisModus, setSessionResetFrage, setStartLeerHinweis, setSucheQuiz, setTab, setzeLernStand, sicherungErinnerungUI, sichtbareListen, slotContainerRef, slotH, slotSektionAufgeklappt, slotVorschau, speichereEinst, spracheVonListe, sprungKnopf, startLeerHinweis, starteLernen, starteQuiz, suchInfo, suchMarke, sucheQuiz, toggleAbfrageModus, toggleEinzelauswahl, toggleInfoSpalte, toggleQuizSpalte, toggleQuizTabListe, toggleReihenfolge, toggleSessionBereich, toggleSpalteRolle, toggleVokCheckbox, tt, ttFeld, vonBisLangDruck, wahlLeiste, wechsleQuizArt, zeileImBlick } = app;
+  const { quizMengeFuer, quizMengeJetzt, quizAkzentVoks, quizFeldJetzt, quizLernFilter, setQuizLernFilter, quizLernTeileAufgeklappt, setQuizLernTeileAufgeklappt, vonBisAbschliessen, vokWahlGeaendert, vokAuswahlZurueck, vokAuswahlAbbrechen, umfangAuf, setUmfangAuf, vokAuswahlZurTafel, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, faelligJeSprache, faelligePool, quizFaellig, setQuizFaellig, starteNurFaellige, istPaketQuiz, abfrageModusContainerRef, abfrageModusRef, abfrageZielAnzahl, abfrageZielModus, abfrageZielScore, abfrageZielScoreTyp, abfrageZielWiederholung, aktiverSlot, alleBereichH, alleBereichRef, antwortMehrfach, artenMehrfach, aufteilen, aufteilenStand, auswahlListen, auswahlOrdnerZelle, begrenzeOhneAkzent, blitzt, einstellungen, einzelauswahlRef, fokusZeigt, headerH, ladeSlot, legeAufteilenAn, lernEinstellungen, lernResetFrage, lernStandVon, lernstandJeArt, leuchte, leuchtet, listenAuswahlPfad, listenContainerRef, listenFlagge, listenIndex, listenNavi, listenOrdner, listenRasterPlaetze, listenSortModus, listenWahl, listenauswahlHeaderH, listenauswahlHeaderRef, loescheSessionSlot, maxFenster, maxSpalte, offenText, ordnerNavi, quizAbfrageArt, quizAbfrageModusAufgeklappt, quizAntwortTypenGeordnet, quizArt, quizAusgewaehlt, quizBasisVoks, quizBereichTyp, quizCheckboxAuswahl, quizDiktatSpalte, quizDiktatUebersetzung, quizFokus, quizFrageTyp, quizGefilterteVoks, quizGelerntEinschliessen, quizHeuteEinschliessen, quizInfoTypenSession, quizKombiListe, quizListeAufgeklappt, quizModus, quizModusInfoAufgeklappt, quizPaketGroesse, quizReihenfolge, quizReihenfolgeAufgeklappt, quizSchlechtesteMaxScore, quizSessionAufgeklappt, quizSessionModus, quizSpalteModus, quizStufeAufgeklappt, quizTabListen, quizUnbeantwortetZuerst, quizVokMax, quizVonBisErster, quizVonBisModus, quizZeigeInfo, reihenfolgeContainerRef, renderAufteilenKasten, renderListeInfo, renderListenRaster, renderModusKnoepfe, renderSlotBereiche, renderSlotInfo, renderSlotKopf, renderSuchleiste, resetImport, schliesseQuizBereiche, sessionContainerRef, sessionRef, sessionResetFrage, sessionSlotAktiv, sessionSlotKonflikt, sessionSpeicherAktionen, setAbfrageZielAnzahl, setAbfrageZielModus, setAbfrageZielScore, setAbfrageZielScoreTyp, setAbfrageZielWiederholung, setAnsicht, setAufteilen, setLernResetFrage, setModal, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizDiktatSpalte, setQuizDiktatUebersetzung, setQuizGelerntEinschliessen, setQuizHeuteEinschliessen, setQuizListeAufgeklappt, setQuizModus, setQuizModusInfoAufgeklappt, setQuizPaketGroesse, setQuizReihenfolge, setQuizReihenfolgeAufgeklappt, setQuizSchlechtesteMaxScore, setQuizSessionAufgeklappt, setQuizSessionModus, setQuizStufeAufgeklappt, setQuizTabListen, setQuizUnbeantwortetZuerst, setQuizVonBisErster, setQuizVonBisModus, setSessionResetFrage, setStartLeerHinweis, setSucheQuiz, setTab, setzeLernStand, sicherungErinnerungUI, sichtbareListen, slotContainerRef, slotH, slotSektionAufgeklappt, slotVorschau, speichereEinst, spracheVonListe, sprungKnopf, startLeerHinweis, starteLernen, starteQuiz, suchInfo, suchMarke, sucheQuiz, toggleAbfrageModus, toggleEinzelauswahl, toggleInfoSpalte, toggleQuizSpalte, toggleQuizTabListe, toggleReihenfolge, toggleSessionBereich, toggleSpalteRolle, toggleVokCheckbox, tt, ttFeld, vonBisLangDruck, wahlLeiste, wechsleQuizArt, zeileImBlick } = app;
   return (
 (() => {
           const kombiListe = quizKombiListe;
@@ -29,72 +29,32 @@ export function QuizTab(app) {
             .filter(t => t.startsWith('E') && quizSpalteModus[t] === "akzent");
           const nurAkzent = quizModus === "sequenziell" && quizAntwortTypenGeordnet.length > 0
             && quizAntwortTypenGeordnet.every(t => quizSpalteModus[t] === "akzent");
-          // Zählt Vokabeln mit mindestens einer abzufragenden Spalte (= größte Anzahl je Antwortspalte)
-          // 257: Spalten nur mit „Artikel“ – Wörter ohne Artikel fallen dort weg (wie bei Akzenten)
-          const akzentAuslassen = akzentSpalten.length > 0 && !stufenRegeln(einstellungen).akzentOhneMischen;
-          const artikelNurDa = quizModus !== "diktat" && (quizModus === "rotierend" ? quizAusgewaehlt : quizAntwortTypenGeordnet).some(t => nurArtikel(quizSpalteModus[t]));
-          const akzentVoks = akzentAuslassen || artikelNurDa
-            ? gefilterteVoks.filter(v => antwortSpaltenFuer(v, quizModus === "rotierend" ? quizAusgewaehlt : quizAntwortTypenGeordnet,
-              quizSpalteModus, akzentAuslassen).length > 0) : gefilterteVoks;
+          // 257/442: Auswahl für die Zählung (Spalten „nur Akzent“/„Artikel“ lassen Wörter ohne weg) – in App berechnet
+          const akzentVoks = quizAkzentVoks;
           // Score-Filter (nur schlechteste-Modus) → Basis für Reihenfolge-Header; eingeschaltete Gelernte bleiben dabei
-          const feldVon = v => nurAkzent ? v.akzentFortschritt : quizModus === "diktat" ? v.diktatFortschritt : v.fortschritt;
-          const gelerntDabei = v => quizGelerntEinschliessen && (einstellungen.gelerntSchwelle ?? 0) > 0
-            && (nurAkzent ? (v.akzentFortschritt?.score ?? -Infinity) : gelerntScore(v, quizModus === "diktat")) >= einstellungen.gelerntSchwelle;
-          // 267: Fällige getrennt von den neuen Vokabeln (Schalter „🔁 Fällige“); Pool auch bei „aus“ für die Anzeige
-          const faelligMoeglich = quizModus !== "diktat" && !nurAkzent && (einstellungen.gelerntSchwelle ?? 0) > 0;
-          // 310/313: eigene Fällige (der Auswahl) und fremde (außerhalb, Knopf „Langzeitgedächtnis“)
-          const fp = faelligMoeglich ? faelligePool(akzentVoks) : { eigene: [], fremde: [] };
+          // 440: zentrale Zählung (logik/quizMenge.js) – die Optionen baut quizMengeFuer (App), derselbe Baustein wie beim
+          // Quiz-Start, im Diktat und in der Auswahl-Tafel; Schalter, Überschrift und Start-Knopf lesen hier ab
+          const istDiktat = quizModus === "diktat";
+          const feldQ = quizFeldJetzt();
+          const faelligMoeglich = feldQ === "fortschritt" && (einstellungen.gelerntSchwelle ?? 0) > 0;
+          const laufend = sessionHatFortschritt ? sessionSlotAktiv : null;
+          const menge = quizMengeJetzt();   // 442: derselbe Stand wie der Verlauf-Knopf
+          const fp = menge.fp;   // 310/313: eigene Fällige (der Auswahl) und fremde (außerhalb, Knopf „Langzeitgedächtnis“)
           const langStufe = langStufeVon(quizGelerntEinschliessen, quizFaellig.an);
           const fremdeAn = quizFaellig.modus === "sprache";
           const faelligeAlle = [...fp.eigene, ...(fremdeAn ? fp.fremde : [])];   // „Nur Fällige“
-          const eigeneIds = new Set(fp.eigene.map(v => v.id));
-          const faelligIdsQ = langStufe === "faellig" ? eigeneIds : new Set();   // Stufe „Fällige“: getrennt; sonst bei den Gelernten
-          let reihenfolgeVoks = akzentVoks.filter(v => !faelligIdsQ.has(v.id));   // 240: keine Score-Grenze mehr bei „schlechteste zuerst“
           const schwelle = einstellungen.gelerntSchwelle ?? 0;
-          const istDiktat = quizModus === "diktat";
-          const startScore = v => nurAkzent ? (v.akzentFortschritt?.score ?? -Infinity) : gelerntScore(v, istDiktat);
-          // 274: Schalter-Gruppen ohne Doppelungen (fällig > heute > gelernt > negativ > Vokabeln)
           const heuteSperre = tagesSperre();
-          // 310: fällig > heute > gelernt > negativ > nie bzw. schon abgefragt
-          const gruppenAnz = { nie: 0, abgefragt: 0, negativ: 0, gelernt: 0, heute: 0 };
-          akzentVoks.forEach(v => { if (eigeneIds.has(v.id)) return; const g = schalterGruppe(feldVon(v), schwelle, false, heuteSperre);
-            gruppenAnz[g === "grund" ? (feldVon(v) ? "abgefragt" : "nie") : g]++; });
-          const eigeneFAnz = fp.eigene.length;
+          const gruppenAnz = { ...menge.anz, heute: menge.k.heute.length };
+          const eigeneFAnz = menge.eigeneVerf;
           const gelernteAnzahl = langStufe === "gelernt" ? 0 : gruppenAnz.gelernt + (langStufe === "faellig" ? 0 : eigeneFAnz);   // nicht dabei (Hinweis)
-          // Quiz-Menge: Auswahl-Stufe, Gelernte; heute abgefragte bleiben in ihrer Gruppe (für später) bzw. kommen mit „Heute“ dazu
-          reihenfolgeVoks = reihenfolgeVoks.filter(v => imFilter(feldVon(v), schwelle, quizGrund, quizGelerntEinschliessen, quizLernFilter) || (quizHeuteEinschliessen && heuteSperre && heuteAbgefragt(feldVon(v))));
-          if (!istDiktat && abfrageZielModus === "score" && abfrageZielScoreTyp !== "session")
-            reihenfolgeVoks = reihenfolgeVoks.filter(v => gelerntDabei(v) || ((nurAkzent ? v.akzentFortschritt : v.fortschritt)?.score ?? 0) < abfrageZielScore);
-          if (nurAkzent) {
-            const laufend = isPakete && sessionSlotAktiv && !sessionSlotKonflikt() ? sessionSlotAktiv : null;
-            reihenfolgeVoks = begrenzeOhneAkzent(reihenfolgeVoks, quizAntwortTypenGeordnet,
-              laufend && Object.keys(laufend.startScores || {}).length > 0 ? new Set(Object.keys(laufend.startScores)) : null);
-          }
+          const heuteAnzahl = menge.heuteAus;
           const ohneAkzentAnzahl = nurAkzent && stufenRegeln(einstellungen).akzentOhneMischen
-            ? reihenfolgeVoks.filter(v => !quizAntwortTypenGeordnet.some(t => hatAkzente(v[t]?.wert))).length : null;
-          const verfuegbarReihenfolge = reihenfolgeVoks.length;
-          // Pakete/Quiz-Filter → nur für Quiz-Button
-          let verfuegbar;
-          // Anzahl-Kette: Vokabel-Auswahl → mit Akzent (Abfrage-Modus) → nach Schwierigkeits-Regel (Einstellungen)
-          // → Quiz (ohne Gelernte / Score-Grenze) → Fortschritt (davon abgefragt) → Start-Knopf (nächstes Paket)
+            ? menge.neue.filter(v => !quizAntwortTypenGeordnet.some(t => hatAkzente(v[t]?.wert))).length : null;
+          // Anzahl-Kette: Vokabel-Auswahl → mit Akzent (Abfrage-Modus) → nach Schwierigkeits-Regel (Einstellungen) → Quiz
           const mitAkzentAnzahl = akzentSpalten.length > 0
             ? gefilterteVoks.filter(v => akzentSpalten.some(t => hatAkzente(v[t]?.wert))).length : null;
-          const sessionAnzahl = verfuegbarReihenfolge;
-          let sessionAbgefragtAnzahl = 0;
-          // 180: heute schon abgefragte zählen nicht (außer „+ heute“)
-          const heuteBasis = sessionHatFortschritt ? reihenfolgeVoks.filter(v => !new Set(sessionSlotAktiv.abgefragt || []).has(v.id)) : reihenfolgeVoks;
-          const heuteAnzahl = tagesSperre() ? heuteBasis.filter(v => heuteAbgefragt(feldVon(v))).length : 0;
-          const ohneHeute = n => quizHeuteEinschliessen ? n : n - heuteAnzahl;
-          if (sessionHatFortschritt) {
-            const bereitsAbgefragt = new Set(sessionSlotAktiv.abgefragt || []);
-            const restVoks = reihenfolgeVoks.filter(v => !bereitsAbgefragt.has(v.id));
-            sessionAbgefragtAnzahl = sessionAnzahl - restVoks.length;
-            verfuegbar = quizPaketGroesse != null ? Math.min(quizPaketGroesse, ohneHeute(restVoks.length)) : 0;
-          } else if (isPakete) {
-            verfuegbar = quizPaketGroesse != null ? Math.min(quizPaketGroesse, ohneHeute(verfuegbarReihenfolge)) : 0;
-          } else {
-            verfuegbar = ohneHeute(verfuegbarReihenfolge);
-          }
+          const verfuegbar = menge.offen;   // was noch abgefragt würde (alle Kategorien)
           // Zeile "Abfrage-Modus": Art der Abfrage (Karte, MC, Tastatur, Akzente bzw. Diktat)
           const modusSpalten = quizModus === "rotierend" ? quizAusgewaehlt : quizAntwortTypenGeordnet;
           const antwortArten = MODI_REIHENFOLGE.filter(m => modusSpalten.some(t => modiVon(quizSpalteModus[t]).includes(m))).map(m => ANTWORT_MODUS_NAMEN[m]);
@@ -106,13 +66,12 @@ export function QuizTab(app) {
             : quizFrageTyp && quizAntwortTypenGeordnet[0] ? `${spracheKurz(quizFrageTyp)} – ${spracheKurz(quizAntwortTypenGeordnet[0])}` : "Frage – Antwort";
           const abfrageModusName = istDiktat ? "Diktat"
             : [quizModus === "rotierend" && "wechselnd", antwortArten.join(" + ") || (quizModus !== "rotierend" && "Frage – Antwort")].filter(Boolean).join(" · ");
-          const neueDurch = sessionHatFortschritt && sessionAbgefragtAnzahl >= sessionAnzahl;
           // Lernen: die noch offenen Vokabeln des Quiz, paketweise (ohne Score, ohne Quiz-Fortschritt)
           const lernAktiv = !!einstellungen.lernen?.aktiv;
+          const lernBasis = m => [...m.k.zuLernen, ...m.k.heute, ...m.k.gelernt];   // Lernen: ohne Score – auch heute abgefragte
           const lernVokabeln = () => {
-            const ab = sessionHatFortschritt ? new Set(sessionSlotAktiv.abgefragt || []) : null;
-            let v = reihenfolgeVoks.filter(x => !ab?.has(x.id));
-            if (!v.length) v = reihenfolgeVoks;
+            let v = lernBasis(menge);
+            if (!v.length && laufend) v = lernBasis(quizMengeFuer(akzentVoks, { feld: feldQ }));
             return ordneVokabeln(v, istDiktat ? "diktatFortschritt" : nurAkzent ? "akzentFortschritt" : "fortschritt", quizReihenfolge, quizUnbeantwortetZuerst);
           };
           const lernSpalten = (istDiktat ? [quizDiktatSpalte, quizDiktatUebersetzung] : quizModus === "rotierend" ? quizAusgewaehlt : [quizFrageTyp, ...quizAntwortTypenGeordnet]).filter(Boolean);
@@ -121,27 +80,17 @@ export function QuizTab(app) {
           const lernStand = lernAktiv ? lernStandVon(aktiverSlot, quizAbfrageArt) : null;
           const lernGesamt = lernStand ? lernStand.ids.length : 0;
           const lernAngesehen = lernStand ? Math.min(lernGesamt, lernStand.start + (lernStand.fertig ? Math.min(lernStand.groesse, lernGesamt - lernStand.start) : lernStand.index)) : 0;
-          // Start-Knopf: was in des laufenden Quiz noch übrig ist (die Paketgröße steht auf dem Umfang-Knopf)
-          // 188: Titel und Knopf-Zahl ohne die heute gesperrten (Fortschritt-Feld zählt sie weiter zur Quiz)
-          // 255: Gesamtzahl der Anzeige = was mit den Schaltern (Gelernte, heute) abgefragt würde, dazu das in diesem Durchlauf
-          // schon Abgefragte; Start-Knopf = Gesamt − Fortschritt
-          const anzeigeGesamt = Math.max(sessionAbgefragtAnzahl, sessionAnzahl - (quizHeuteEinschliessen ? 0 : heuteAnzahl));
-          const titelAnzahl = Math.max(0, anzeigeGesamt);
-          const startRest = isPakete ? Math.max(0, anzeigeGesamt - sessionAbgefragtAnzahl) : verfuegbar;
-          const sessionPct = anzeigeGesamt > 0 ? Math.round(sessionAbgefragtAnzahl / anzeigeGesamt * 100) : 0;
-          // 267: Fällige kommen hinzu – Ziel bezogen auf die neuen (im laufenden Quiz fest), davon schon abgefragt, noch offen
-          // 273: auch ausgeschaltet zeigt der Knopf, wie viele dazukämen
-          const eigeneDazu = langStufe === "faellig" ? eigeneFAnz : 0;
-          const fremdeWenn = Math.min(fp.fremde.length, Math.round((anzeigeGesamt + eigeneDazu) * quizFaellig.anteil / 100));   // 313: Anteil nur für die fremden; 376: Grundlage samt eigener Fälliger
-          const fZiel = !faelligMoeglich ? 0 : langStufe === "faellig" && sessionHatFortschritt && sessionSlotAktiv.faelligZiel != null ? sessionSlotAktiv.faelligZiel   // im laufenden Quiz fest
-            : eigeneDazu + (fremdeAn ? fremdeWenn : 0);
-          const fGemacht = sessionHatFortschritt ? (sessionSlotAktiv.faelligIds || []).length : 0;
-          const fRest = Math.max(0, Math.min(faelligeAlle.length, fZiel - fGemacht));
-          const startbar = verfuegbar + (isPakete ? fRest : 0) > 0;
-          // 439: neue durch, geplante Fällige stehen noch aus → das Quiz geht mit ihnen weiter (kein „Neuer Durchlauf“)
-          const faelligNochImQuiz = neueDurch && isPakete && fRest > 0;
-          const alleAbgefragt = neueDurch && !faelligNochImQuiz;
-          const startGesamt = startRest + (isPakete ? fRest : 0);   // 439: Start-Knopf zeigt die Gesamtzahl samt Fälliger
+          // 440: Gesamtzahl des ganzen Quiz (abgefragt + alle offenen Kategorien) – über dem Start-Knopf ohne Aufteilung;
+          // der Start-Knopf schlüsselt das Offene auf (zu lernen · fällig · heute · gelernt · Langzeit)
+          const sessionAbgefragtAnzahl = laufend ? menge.abgefragt : 0;
+          const quizGesamt = menge.gesamt;
+          const sessionPct = quizGesamt > 0 ? Math.round(sessionAbgefragtAnzahl / quizGesamt * 100) : 0;
+          const fremdeWenn = menge.fremdeWenn;
+          const startbar = menge.offen > 0;
+          const alleAbgefragt = !!laufend && menge.abgefragt > 0 && menge.offen === 0 && menge.heuteAus === 0;
+          const TEIL_NAMEN = { zuLernen: "zu lernen", faellig: "fällig", heute: "heute", gelernt: "gelernt", langzeit: "Langzeit" };
+          const startTeile = menge.teile.map(([k, n], i) => <Fragment key={k}>{i > 0 && " + "}<span data-start-teil={k} data-n={n}>{k === "faellig" && <>{FAELLIG_ZEICHEN} </>}{k === "langzeit" && <>{LANGZEIT_ZEICHEN} </>}{n} {TEIL_NAMEN[k]}</span></Fragment>);
+          const startTeileText = menge.teile.map(([k, n]) => `${n} ${TEIL_NAMEN[k]}`).join(" + ");
           const sprachKurz = [...new Set(quizTabListen.map(spracheVonListe))].map(c => SPRACH_KUERZEL[c] || sprachInfo(c).name).join(" + ");
           // 283: gesperrt statt disabled – Antippen lässt den Knopf nur kurz aufleuchten
           const gesperrtAttr = g => g ? { "aria-disabled": true, "data-gesperrt": "" } : {};
@@ -340,8 +289,12 @@ export function QuizTab(app) {
                           weiter: () => { schliesseQuizBereiche("lernteile"); setQuizLernTeileAufgeklappt(true); },
                           text: `Zu lernen: noch nicht gelernte Vokabeln${teile}`,
                           naechste: "Neu, Vergessen, Gewusst wählen" },
-                        { k: "faellig", label: langSt === "gelernt" ? `${LANGZEIT_ZEICHEN} Gelernte` : `${FAELLIG_ZEICHEN} Fällige`, stufe: langSt, plus: true,   // 433: Raute in der Überschrift;   // 418: ohne Zeichen, nur Zahl (an: „+ n“)   // 333: aus = die fälligen
-                          n: langSt === "gelernt" ? gruppenAnz.gelernt + eigeneFAnz : eigeneFAnz, an: langSt !== "aus", frei: schwelle > 0 && (keineF ? gruppenAnz.gelernt > 0 : gruppenAnz.gelernt + eigeneFAnz > 0),
+                        // 440: aus = „Fäll./Gel.“ (Fällige bzw. Gelernte); an mit Fälligen: so viele, wie dazukommen (Anteil per langem Druck)
+                        { k: "faellig", label: langSt === "gelernt" ? `${LANGZEIT_ZEICHEN} Gelernte` : langSt === "aus" ? `${FAELLIG_ZEICHEN} Fäll./Gel.` : `${FAELLIG_ZEICHEN} Fällige`, stufe: langSt, plus: true,   // 433: Raute in der Überschrift;   // 418: ohne Zeichen, nur Zahl (an: „+ n“)
+                          n: langSt === "gelernt" ? gruppenAnz.gelernt + eigeneFAnz : langSt === "faellig" ? menge.k.faellig.length : eigeneFAnz,
+                          langOpt: langSt === "faellig" ? { langText: `${FAELLIG_ZEICHEN} Fällige: ${menge.k.faellig.length} von ${eigeneFAnz} dazu`,
+                            regler: () => ({ label: "Anteil (bezogen auf „Zu lernen“)", min: 5, max: 105, step: 5, wert: quizFaellig.eigeneAnteil ?? 105,
+                              format: v => v > 100 ? "alle" : `${v} %`, aendern: v => setQuizFaellig(f => ({ ...f, eigeneAnteil: v > 100 ? null : v })) }) } : null, an: langSt !== "aus", frei: schwelle > 0 && (keineF ? gruppenAnz.gelernt > 0 : gruppenAnz.gelernt + eigeneFAnz > 0),
                           // 374: ohne fällige wie „Heute“ – 0, aus; die Stufe „Fällige“ wird übersprungen (aus → Gelernte, falls es welche gibt)
                           weiter: () => { if (langSt === "faellig") { setQuizFaellig(f => ({ ...f, an: false })); setQuizGelerntEinschliessen(true); }
                             else if (langSt === "gelernt") { setQuizFaellig(f => ({ ...f, an: false })); setQuizGelerntEinschliessen(false); }
@@ -360,7 +313,7 @@ export function QuizTab(app) {
                           onClick={e => { if (x.offen) { setQuizLernTeileAufgeklappt(false); return; }   // 404: Bestätigen – klappt die Teile zu
                             if (!x.frei) { blinke(e.currentTarget); return; } schliesseQuizBereiche(null); x.weiter(); setStartLeerHinweis(false); }}
                           data-lern-teilweise={x.teilweise ? "" : undefined}
-                          {...tt(x.offen ? "Bestätigen – klappt die Teile von „Zu lernen“ zu" : `${x.text}: ${x.n} – ${x.an ? "werden abgefragt" : "ausgeschaltet"}; antippen: ${x.naechste}${x.langText || ""}`, null, x.lang ? { lang: x.lang } : undefined)}>
+                          {...tt(x.offen ? "Bestätigen – klappt die Teile von „Zu lernen“ zu" : `${x.text}: ${x.n} – ${x.an ? "werden abgefragt" : "ausgeschaltet"}; antippen: ${x.naechste}${x.langText || ""}${x.langOpt ? "; lang drücken: Anteil" : ""}`, null, x.lang ? { lang: x.lang } : x.langOpt || undefined)}>
                           {x.offen ? offenText(true) : x.filterText ? <><span className="zeile1">{x.n}</span><span className="zeile2" data-lern-filter-text>{x.filterText}</span></>
                             : <>{x.plus && x.an && "+ "}{x.zeichen && <>{x.zeichen} </>}{x.n}</>}
                         </button></div>
@@ -723,11 +676,10 @@ export function QuizTab(app) {
                     <div className="start-titel" data-start-titel
                       {...(lernStand && !aufteilen ? { "data-lernstand": true } : isPakete && sessionHatFortschritt ? { "data-session-zuruecksetzen": "" } : {})}
                       {...tt(lernStand && !aufteilen ? `Lernstand: ${lernAngesehen} von ${lernGesamt} angesehen – lang drücken: Lernen von vorn beginnen (Scores bleiben)`
-                        : isPakete && sessionHatFortschritt ? `${sessionAbgefragtAnzahl} von ${anzeigeGesamt} abgefragt – lang drücken: Abgefragt-Stand zurücksetzen (Scores und Lernfortschritt bleiben)` : null, null,
-                        lernStand && !aufteilen ? { lang: () => setLernResetFrage(true) } : isPakete && sessionHatFortschritt ? { lang: () => setSessionResetFrage(true) } : {})}>{lernAktiv ? (lernStand && !aufteilen ? <><span data-anzahl="lernstand">{lernAngesehen}/{lernGesamt}</span> Vokabeln</> : <>{sessionAnzahl} Vokabel{sessionAnzahl !== 1 ? "n" : ""}</>)
-                        : isPakete ? <>{sessionHatFortschritt ? <span data-anzahl="fortschritt">{sessionAbgefragtAnzahl}/{anzeigeGesamt}</span> : <>0/{anzeigeGesamt}</>} Vokabeln
-                            {fZiel > 0 && <span data-start-titel-faellig={fZiel}> + {FAELLIG_ZEICHEN} <span data-anzahl="faellig">{fGemacht}/{fZiel}</span></span>}</>
-                        : <>{titelAnzahl} Vokabel{titelAnzahl !== 1 ? "n" : ""}{fZiel > 0 ? <span data-start-titel-faellig={fZiel}> + {FAELLIG_ZEICHEN} {fZiel}</span> : null}</>}</div>
+                        : isPakete && sessionHatFortschritt ? `${sessionAbgefragtAnzahl} von ${quizGesamt} abgefragt – lang drücken: Abgefragt-Stand zurücksetzen (Scores und Lernfortschritt bleiben)` : null, null,
+                        lernStand && !aufteilen ? { lang: () => setLernResetFrage(true) } : isPakete && sessionHatFortschritt ? { lang: () => setSessionResetFrage(true) } : {})}>{lernAktiv ? (lernStand && !aufteilen ? <><span data-anzahl="lernstand">{lernAngesehen}/{lernGesamt}</span> Vokabeln</> : <>{lernAnzahl} Vokabel{lernAnzahl !== 1 ? "n" : ""}</>)
+                        : isPakete ? <>{sessionHatFortschritt ? <span data-anzahl="fortschritt">{sessionAbgefragtAnzahl}/{quizGesamt}</span> : <>0/{quizGesamt}</>} Vokabeln</>   /* 440: Gesamtzahl samt Fälliger, ohne Aufteilung */
+                        : <><span data-anzahl="gesamt">{quizGesamt}</span> Vokabel{quizGesamt !== 1 ? "n" : ""}</>}</div>
                     </div>
                     {(isPakete || (lernStand && !aufteilen)) && (() => {   // 300/302: Fortschritt bzw. Lernstand als Balken (Zahlen in der Überschrift)
                       const lern = lernStand && !aufteilen, pct = lern ? (lernGesamt ? Math.round(100 * lernAngesehen / lernGesamt) : 0) : sessionPct;
@@ -755,10 +707,10 @@ export function QuizTab(app) {
                         );
                       })() : alleAbgefragt ? (
                         <>
-                        <button className="btn btn-primary start-knopf" data-start-knopf data-start-anzahl={sessionAnzahl}
+                        <button className="btn btn-primary start-knopf" data-start-knopf data-start-anzahl={quizGesamt}
                           onClick={() => { loescheSessionSlot(); }}
                           {...tt("Quiz-Fortschritt löschen und alle Vokabeln erneut abfragen", sessionSpeicherAktionen())}>
-                          <b>Neuer Durchlauf</b><span>alle {sessionAnzahl} abgefragt</span>
+                          <b>Neuer Durchlauf</b><span>alle {quizGesamt} abgefragt</span>
                         </button>
                         {faelligeAlle.length > 0 && (
                           <button className="btn btn-primary start-knopf" data-nur-faellige={faelligeAlle.length} onClick={starteNurFaellige}
@@ -767,16 +719,16 @@ export function QuizTab(app) {
                           </button>
                         )}
                         </>
-                      ) : verfuegbar === 0 && faelligeAlle.length > 0 && !lernAktiv && !faelligNochImQuiz ? (   // 310: nur Fällige übrig → „Nur Fällige“
+                      ) : verfuegbar === 0 && faelligeAlle.length > 0 && !lernAktiv ? (   // 310: nur Fällige übrig → „Nur Fällige“
                         <button className="btn btn-primary start-knopf" data-nur-faellige={faelligeAlle.length} onClick={starteNurFaellige}
                           {...tt(`Keine neuen Vokabeln offen – nur die ${faelligeAlle.length} fälligen abfragen (eine Runde) – der Quiz-Fortschritt bleibt`)}>
                           <b>{FAELLIG_ZEICHEN} Nur Fällige</b><span>{faelligeAlle.length} fällig</span>
                         </button>
                       ) : (
-                        <button className={`btn btn-primary start-knopf${!startbar ? " leer" : ""}`} data-start-knopf data-start-anzahl={verfuegbar} data-start-rest={startRest} data-start-faellig={fRest}
+                        <button className={`btn btn-primary start-knopf${!startbar ? " leer" : ""}`} data-start-knopf data-start-anzahl={isPakete && quizPaketGroesse != null ? Math.min(quizPaketGroesse, verfuegbar) : verfuegbar} data-start-rest={verfuegbar} data-start-faellig={menge.k.faellig.length + menge.k.langzeit.length}
                           onClick={() => !startbar ? setStartLeerHinweis(h => !h) : starteQuiz()} disabled={!kannStarten}
-                          {...tt((isPakete ? `${START_TEXT[quizArt] || "Quiz starten"} – in diesem Quiz sind noch ${startGesamt} Vokabeln übrig${isPakete && fRest > 0 ? `, davon ${fRest} fällige` : ""}; abgefragt wird ${quizPaketGroesse >= PAKET_ALLE ? "alles in einem Paket" : `in Paketen zu ${quizPaketGroesse}`}` : `${START_TEXT[quizArt] || "Quiz starten"} – die Zahl nennt die Vokabeln dieser Fragerunde`) + umfangTipp, null, { lang: () => setUmfangAuf(true) })}>
-                          <b data-start-umfang={umfangText}>{START_TEXT[quizArt] || "Quiz starten"} – {umfangText}</b><span>{startGesamt} Vokabel{startGesamt !== 1 ? "n" : ""}{isPakete && fRest > 0 ? <> (davon {FAELLIG_ZEICHEN} {fRest})</> : ""}</span>
+                          {...tt((isPakete ? `${START_TEXT[quizArt] || "Quiz starten"} – in diesem Quiz sind noch ${verfuegbar} Vokabeln übrig${startTeileText ? ` (${startTeileText})` : ""}; abgefragt wird ${quizPaketGroesse >= PAKET_ALLE ? "alles in einem Paket" : `in Paketen zu ${quizPaketGroesse}`}` : `${START_TEXT[quizArt] || "Quiz starten"} – die Zahl nennt die Vokabeln dieser Fragerunde`) + umfangTipp, null, { lang: () => setUmfangAuf(true) })}>
+                          <b data-start-umfang={umfangText}>{START_TEXT[quizArt] || "Quiz starten"} – {umfangText}</b><span data-start-teile>{startTeile.length ? startTeile : "0 Vokabeln"}</span>
                         </button>
                       )}
                     </div>

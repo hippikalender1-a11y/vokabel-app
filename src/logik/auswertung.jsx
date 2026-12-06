@@ -17,7 +17,9 @@ export function sessionAuswertungDaten(app, q) {
     const mitSession = !!(slot?.startScores && Object.keys(slot.startScores).length > 0);
     const start = mitSession ? slot.startScores : (q.rundeStartScores || {});
     const vokMap = new Map(q.liste.vokabeln.map(v => [v.id, v]));
-    const ids = Object.keys(start).filter(id => feld !== "akzentFortschritt" || hatAkzentWort(vokMap.get(id)));
+    // 440: ganzes Quiz – nur, was in diesem Durchlauf tatsächlich abgefragt wurde (samt dem letzten Paket)
+    const gefragt = mitSession ? new Set([...(slot.abgefragt || []), ...(q.sessionVokIds || [])]) : null;
+    const ids = Object.keys(start).filter(id => (!gefragt || gefragt.has(id)) && (feld !== "akzentFortschritt" || hatAkzentWort(vokMap.get(id))));
     const jetztMap = new Map(q.liste.vokabeln.map(v => [v.id, v[feld]?.score ?? null]));
     const jetzt = Object.fromEntries(ids.map(id => [id, jetztMap.has(id) ? jetztMap.get(id) : start[id]]));
     const erstRunde = erstAusQuiz(q);

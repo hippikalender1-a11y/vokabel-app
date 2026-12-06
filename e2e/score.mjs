@@ -69,7 +69,7 @@ async function vorbereiten(modus) {
     await page.evaluate(() => document.querySelector("[data-abfrageziel]")?.click());
   await sleep(300);
   await clickText(".typ-btn", "Anzahl", true);
-  await clickText("[data-start-knopf]", "2 Vokabeln");
+  await clickText("[data-start-knopf]", "2 zu lernen");
   await sleep(500);
 }
 

@@ -68,7 +68,7 @@ await new Promise(r => setTimeout(r, 400));
 ok(!(await page.$("[data-reihenfolge-wahl]")) && await text("[data-reihenfolge]") === "Listenplatz", `… dann zu, Knopf „Listenplatz“ (${await text("[data-reihenfolge]")})`);
 // Beschriftungen über den Knöpfen, gleich hohe Knöpfe
 const labels = await page.evaluate(() => [...document.querySelectorAll(".quiz-zeile-label")].map(l => l.textContent).join("|"));
-ok(/^(Zu lernen\|◇ Fällige\|Heute\|)?Lern-Modus\|\w+ – \w+\|Reihenfolge\|Wie oft\|◇ \d+ % Langzeitgedächtnis/.test(labels), `Beschriftungen, über „Art der Antwort“ die Sprachen Frage – Antwort (${labels})`);
+ok(/^(Zu lernen\|◇ (Fällige|Fäll\.\/Gel\.)\|Heute\|)?Lern-Modus\|\w+ – \w+\|Reihenfolge\|Wie oft\|◇ \d+ % Langzeitgedächtnis/.test(labels), `Beschriftungen, über „Art der Antwort“ die Sprachen Frage – Antwort (${labels})`);
 const hoehe = s => page.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().height), s);
 const zu1 = [await hoehe("[data-stufe]"), await hoehe("[data-abfragemodus]"), await hoehe("[data-reihenfolge]"), await hoehe("[data-abfrageziel]"), await hoehe("[data-langzeit]")];
 await page.click("[data-reihenfolge]"); await sleep(300);

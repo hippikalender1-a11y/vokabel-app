@@ -55,8 +55,8 @@ for (let i = 0; i < 6; i++) {
 }
 const ende = await page.evaluate(() => ({ titel: document.querySelector(".topbar-title")?.textContent.trim(), fertig: document.querySelector("[data-heute-fertig]")?.textContent.trim(),
   weiter: !!document.querySelector("[data-naechstes-paket]"), pause: !!document.querySelector("[data-pause]"), stand: document.querySelector(".quiz-fortschritt")?.textContent.trim() }));
-ok(ende.titel === "Für heute fertig" && /Für heute geschafft · 1 morgen/.test(ende.fertig || "") && !ende.weiter && ende.pause && ende.stand === "2/3",
-  `Paket-Ende: „Für heute fertig“, kein „Letzte 1 Vokabel“, Pause bleibt, Stand 2/3 (${JSON.stringify(ende)})`);
+ok(ende.titel === "Für heute fertig" && /Für heute geschafft · 1 morgen/.test(ende.fertig || "") && !ende.weiter && ende.pause && ende.stand === "2/2",
+  `Paket-Ende: „Für heute fertig“, kein „Letzte 1 Vokabel“, Pause bleibt, Stand 2/2 – 440: heute gesperrte zählen bei „Heute“ aus nicht mit (${JSON.stringify(ende)})`);
 
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");
 await browser.close();

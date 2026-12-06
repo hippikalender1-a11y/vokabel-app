@@ -72,7 +72,7 @@ await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-sc
 await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil="nie"]').click()); await sleep(300);
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
 const titel = await page.evaluate(() => __txt(document.querySelector("[data-start-titel]")));
-ok(await grund() === "alle" && /^0\/2 Vokabeln/.test(titel), `288/400: „Zu lernen“ ohne Neu – Quiz mit den 2 negativen (${titel})`);
+ok(await grund() === "alle" && /^0\/7 Vokabeln/.test(titel), `288/400/440: „Zu lernen“ ohne Neu – die 2 negativen + 5 Fällige (${titel})`);
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(400);   // 405: antippen klappt die Teile auf
 await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil="nie"]').click()); await sleep(300);
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300);
@@ -104,7 +104,7 @@ ok(await page.evaluate(() => document.querySelectorAll("[data-anzahl=auswahl]")[
 await zeilen([5]);
 await page.evaluate(() => document.querySelector("[data-vok-bestaetigen]").click()); await sleep(1000);
 k297 = await kb();
-const start = await page.evaluate(() => document.querySelector("[data-start-knopf]")?.dataset.startAnzahl);
+const start = await page.evaluate(() => document.querySelector('[data-start-knopf] [data-start-teil="zuLernen"]')?.dataset.n);   // 440: „zu lernen“ des Start-Knopfs
 ok(k297.n === "4" && start === "4", `297: geändert – „4 V“, Quiz mit den 4 Vokabeln des Bereichs (${JSON.stringify(k297)}, ${start})`);
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

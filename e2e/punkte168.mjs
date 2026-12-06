@@ -89,10 +89,10 @@ await einstUnter(page, "lernen", "wiederholen");
 ok(await page.$('[data-faellig-anteil="25"].aktiv'), "267: Vorgabe für Fällige: 25 %");
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Quiz"))?.click()); await sleep(300);
 const startText = () => page.evaluate(() => __txt(document.querySelector("[data-start-knopf] span")));
-ok(/3 Vokabeln \(davon ◇ 1\)$/.test(await startText()) && await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]')?.dataset.filterStufe) === "faellig",
-  `267/310: 2 neue + die 1 fällige der Auswahl = 3 (439: Gesamtzahl) – Stufe „Fällige“ (${await startText()})`);
+ok(/^2 zu lernen \+ ◇ 1 fällig$/.test(await startText()) && await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]')?.dataset.filterStufe) === "faellig",
+  `267/310: 2 neue + die 1 fällige der Auswahl (440: aufgeschlüsselt) – Stufe „Fällige“ (${await startText()})`);
 await klick('[data-schalter-zeile] [data-schalter="faellig"]'); await klick('[data-schalter-zeile] [data-schalter="faellig"]');   // → Gelernte → aus
-ok(await startText() === "2 Vokabeln" && await page.evaluate(() => __txt(document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]'))) === "1", `267/273/310/418: Fällige aus – nur die neuen, Knopf zeigt trotzdem „1“ (${await startText()})`);
+ok(await startText() === "2 zu lernen" && await page.evaluate(() => __txt(document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]'))) === "1", `267/273/310/418: Fällige aus – nur die neuen, Knopf zeigt trotzdem „1“ (${await startText()})`);
 await klick('[data-schalter-zeile] [data-schalter="faellig"]');
 
 // ── 170: nichts fällig → inaktiver Knopf ──

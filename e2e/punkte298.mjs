@@ -48,7 +48,7 @@ const tafel = async () => { await filterAuf(); return tafelRoh(); };
 const tafelRoh = () => page.evaluate(() => ({ raster: [...document.querySelectorAll("[data-schalter-raster] button")].map(b => `${b.dataset.schalter}:${b.dataset.rasterText || __txt(b)}`),
   kopf: __txt(document.querySelector("[data-wahl-anzahl]")) }));
 const kopf = () => page.evaluate(() => ({ text: __txt(document.querySelector("[data-slot-kopf-name]")), art: document.querySelector("[data-slot-kopf-name]")?.dataset.kopfArt || "",
-  start: document.querySelector("[data-start-knopf]")?.dataset.startAnzahl }));
+  start: document.querySelector('[data-start-knopf] [data-start-teil="zuLernen"]')?.dataset.n }));   // 440: „zu lernen“ des Start-Knopfs
 const langVokabeln = () => page.evaluate(() => document.querySelector('[data-kopf-anzahl]').click());   // 351: antippen
 const zeilen = async nr => { for (const i of nr) { await page.evaluate(i => document.querySelectorAll(".vok-zeile")[i - 1].click(), i); await sleep(150); } };
 await ladeQuiz();

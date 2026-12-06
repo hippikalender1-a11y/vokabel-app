@@ -54,7 +54,7 @@ await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-sc
 for (let i = 0; i < 3; i++) { const an = await page.evaluate(() => document.querySelector('[data-lern-teile] [data-lern-teil][data-an="an"]')?.dataset.lernTeil); if (!an) break;
   await page.evaluate(g => document.querySelector(`[data-lern-teile] [data-lern-teil="${g}"]`).click(), an); await sleep(250); }
 await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="grund"]').click()); await sleep(300); await stufe("faellig", "faellig");
-ok(await page.evaluate(() => document.querySelector("[data-nur-faellige]")?.dataset.nurFaellige) === "1", "geladen: nur die fällige Vokabel (1)");
+ok(await page.evaluate(() => document.querySelector("[data-nur-faellige]")?.dataset.nurFaellige || document.querySelector("[data-start-knopf]")?.dataset.startFaellig) === "1", "geladen: nur die fällige Vokabel (1)");   // 440: Fällige gehören zum Quiz (Start-Knopf „◇ 1 fällig“)
 
 // Abfrage: „two“ (fällig) gewusst → Stufe 2 (Score 4)
 await page.evaluate(() => (document.querySelector("[data-nur-faellige]") || document.querySelector("[data-start-knopf]"))?.click()); await sleep(600);
