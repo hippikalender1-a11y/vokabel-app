@@ -3,12 +3,12 @@ import { Fragment } from "react";
 import { BLITZ_MS, SK, TYPEN, lsGet, lsLesen } from "../speicher.js";
 import { listenInhalt } from "../saetze.js";
 import { GRUPPE, gruppe, inGruppe, schliesseInfo, zeigeInfo } from "../infoEreignisse.js";
-import { GRUPPEN_NAMEN, heuteAnteil, istFaellig, slotKonfigArt, slotSFAlle, tagesSperre } from "../quiz.jsx";
+import { GRUPPEN_NAMEN, heuteAnteil, istFaellig, slotKonfigArt, slotSFAlle, tagesSperre , vokStand } from "../quiz.jsx";
 import { sprachKuerzelFuer } from "../sprache.js";
 
 // 276: Fortschrittsbalken der Kacheln – die fälligen (Übersetzung) liegen am Anfang der Füllung „hohl“: eine dünne Linie
 // in der Farbe der Kachel (Maske schneidet sie aus Balken und Füllung heraus). n = Anzahl fällige, ges = alle Vokabeln.
-function faelligZahl(voks) { const jetzt = Date.now(); return voks.filter(v => !v.herausgenommen && istFaellig(v.fortschritt, jetzt)).length; }
+function faelligZahl(voks, schwelle) { const jetzt = Date.now(); return voks.filter(v => !v.herausgenommen && vokStand(v.fortschritt, schwelle, jetzt).faellig).length; }   // 446: wie überall – nur mit Gelernt-Schwelle
 function kachelBalken(pct, n, ges) {
   const f = ges > 0 && n > 0 ? Math.min(pct, n / ges * 100) : 0;
   const maske = f > 0 ? `linear-gradient(to right, #000 1.5px, transparent 1.5px, transparent ${f}%, #000 ${f}%), linear-gradient(to bottom, #000 2px, transparent 2px, transparent calc(100% - 2px), #000 calc(100% - 2px))` : undefined;
@@ -306,7 +306,7 @@ export function renderListenRaster(app) {
       // 412: wie die Quiz-Kacheln – Balken (Übersetzung), fällige hohl am Anfang (276), heute Abgefragtes als Füllung (181)
       const vokL = (liste?.vokabeln || []).filter(v => !v.herausgenommen);
       const pctL = Math.round(lernPctL(l.id));
-      const fNL = faelligZahl(vokL);
+      const fNL = faelligZahl(vokL, schwelleL);
       const heuteGL = heuteAnteil(vokL, heuteFeldL, schwelleL, true, true);   // 430
       const balkenL = (
         <span className="raster-fuss" data-listen-balken={pctL} data-kachel-faellig-n={fNL || undefined}>
@@ -744,7 +744,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
         const vokAnz = x.istOrdner ? new Set(kinder.flatMap(kachelVoks).map(y => y._key)).size : kachelVoks(x).length;
         // 276: fällige – Ordner: jede Vokabel einmal
         const fVoks = (x.istOrdner ? [...new Map(kinder.flatMap(kachelVoks).map(y => [y._key, y])).values()] : kachelVoks(x)).filter(y => !y.herausgenommen);
-        const fN = faelligZahl(fVoks);
+        const fN = faelligZahl(fVoks, einstellungen.gelerntSchwelle ?? 0);
         const inhalt = (<>
           <span className="raster-kopf">
             <span className="raster-name">{x.istOrdner && <span aria-hidden="true">📁 </span>}{x.multi && <span aria-hidden="true">🧩 </span>}{x.name}{x.istOrdner && <span className="ordner-anzahl" data-ordner-anzahl={kinder.length}> · {kinder.length} {kurzText ? "Q." : "Quiz"}</span>}</span>

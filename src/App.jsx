@@ -5,6 +5,14 @@ import { F, FARB_BASIS, FARB_ROLLEN, FLAECHEN, STUFE_VON, TEXT_FLAECHEN, flaeche
 import { SPALTEN_TAG, dateiVorschau, findeJsonListen, generiereExportText, generierePrompt, istBinaer, parseKolumne, parseKopfZeile, parseZeile } from "./importexport.js";
 import { FarbRad, GelerntSterne, IcoBack, IcoCollapse, IcoDown, IcoExpand, IcoPencil, IcoSpk, IcoSpkOn, IcoUp, IcoX, MiniKreis } from "./komponenten.jsx";
 import { durchlaufLesen, durchlaufFuerEintrag, neuerDurchlauf, durchlaufPaketStart } from "./logik/durchlauf.js";
+import { useImportZustand, useExportZustand, useStatistikZustand, useDialogZustand, useBearbeitenZustand, useAbfrageZielZustand, useFarbZustand, useEinstellungenAnsichtZustand } from "./zustand/bereiche.js";
+import { useStatistikAuswahl, statistikVokabeln } from "./zustand/statistik.js";
+import { quizFeldJetzt as quizFeldJetztTeil, quizMengeFuer as quizMengeFuerTeil, faelligePool as faelligePoolTeil, schalterZaehlung as schalterZaehlungTeil, faelligJeSprache as faelligJeSpracheTeil } from "./logik/quizZaehlung.js";
+import { starteQuiz as starteQuizTeil, starteDiktat as starteDiktatTeil } from "./logik/quizStarten.jsx";
+import { useKachelGesten } from "./zustand/kachelGesten.js";
+import { useRasterZiehen } from "./zustand/rasterZiehen.js";
+import { useLernenAblauf } from "./zustand/lernenAblauf.js";
+import { useSpaltenAnListen } from "./zustand/spaltenAnListen.js";
 import { quizMenge } from "./logik/quizMenge.js";
 import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, AKZENT_HINWEIS, AKZENT_OHNE_ANTEILE, ANTWORT_MODUS_NAMEN, ART_KURZ, BLITZ_SEKUNDEN, FAELLIG_ANTEIL_WAHL, FESTES_ZEICHEN, FORTSCHRITT_BALKEN, GELERNT_SCHWELLE, GRUPPE_BALKEN, LERNEN_STANDARD, LERNEN_TIPPEN, LIGATUR_TEILE, MAX_STUFE, MC_FEHLKLICK_HINWEIS, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, REKORDE_KEY, SATZ_ARTEN, SATZ_CACHE, SCORE_FELD, STANDARD_ABFRAGE_ZIEL, STANDARD_ANTWORT_GEWICHTE, STANDARD_ANTWORT_MODUS, STANDARD_MAX_SCORE, STANDARD_PAKET_GROESSE, STANDARD_REIHENFOLGE, STANDARD_SESSION_MODUS, STANDARD_UNBEANTWORTET_ZUERST, START_TEXT, STATISTIK_ARTEN, STUFEN_REGELN, WIEDERHOL_TAGE_WAHL, ZUORDNUNG_FARBEN, ZUORDNUNG_SEKUNDEN, ZUORDNUNG_ZEITEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, akzentOhneAnteil, akzentVarianten, alternativen, antwortSpaltenFuer, antwortStatus, artBereinigt, artFelderAus, artVonKonfig, artikelInfo, berechneDiktatScore, berechneNeuenScore, clampScore, diktatHint, ersteAlt, faelligAnteil, gelerntScore, generiereButtons, getQuizFeedback, gewichtetWaehlen, hatAkzentWort, hatAkzente, heuteAbgefragt, heuteAnteil, hinweiseAus, istFaellig, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, jubelText, lernLesezeit, lernProzent, loeseSpaltenModusAuf, lueckenPositionen, mischeFaellige, mitHinweis, modiVon, modusErlaubt, negativUmstellen, nrText, ohneAkzent, ohneHinweis, ordneVokabeln, puzzleKacheln, satzFuer, schalterGruppe, scoreSymbole, slotKonfigArt, slotSFAlle, speichereAkzentScore, speichereDiktatScore, speichereScore, standardArtEinstellungen, statistikSicht, stufenRegeln, stufenUmstellen, tagesSperre, umbruch, vokSprache, wiederholTage, zufallMitSeed, zuordnungEinst, setzeAKZENTE_FUER_LISTE, setzeANTWORT_GEWICHTE, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon, nurArtikel } from "./quiz.jsx";
 import { ansichtVon, anzeigeReihe, ebeneNachReihe, reiheEinsetzen, FREI_ANGEBOTEN, RASTER_MAX_SPALTEN, AUFTEILEN_GROESSEN, GRUPPE_VERWEILEN_MS, haltenHaptik, KACHEL_WAEHLEN_MS, KACHEL_ZIEHEN_MS, KACHEL_LASSO_FREI, MISCH_ARTEN, ORDNER_KNOPF, ORDNER_TIEFE_MAX, RASTER_FREI_ZEILEN, SUCHE_LEER, SUCH_SPALTEN, aufteilenGruppen, ebeneVon, ebenenSpalten, eintraegeImOrdner, gruppenName, nachPlatz, legeInOrdner, loeseOrdnerDaten, nachOrdnerBaum, nameVergleich, neuerOrdnerIn, ordneEbeneAn, ordneRaster, ordnerBereinigen, ordnerPasst, ordnerPfad, ordnerUnter, platziereGruppe, belegteZeilen, rasterGroesse, setzeEbene, sucheVokabeln, zahlDe, zielUnter } from "./raster.js";
@@ -39,7 +47,6 @@ import { akzentFehlgriff as akzentFehlgriffTeil, akzentStand as akzentStandTeil,
 
 // 386: heutiges Datum (Ortszeit) als „JJJJ-MM-TT“
 const tagHeute = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const LEERE_AUSWAHL = new Set();   // Statistik „▦ Alle Listen“: kein Bereich
 
 // 359: einmalig – Listen- und Quiz-Ansicht auf den neuen Standard (automatisch, nach Name, 2 Spalten): eigene Werte entfernen
 const ANSICHT_FELDER = ["spalten", "anordnung", "sortierung"];
@@ -57,23 +64,13 @@ export default function VokabelApp() {
   const [tab, setTab] = useState("quiz");
   const [listenIndex, setListenIndex] = useState([]);
   const [einstellungen, setEinstellungen] = useState(defaultEinstellungen());   // gelerntSchwelle ist fest 3 (157)
-  const [schemaBearbeiten, setSchemaBearbeiten] = useState(null);   // id des eigenen Schemas im Editor
+  const { schemaBearbeiten, setSchemaBearbeiten, farbModus, setFarbModus, farbVorschau, setFarbVorschau, elementVorschau, setElementVorschau, farbFeld, setFarbFeld, farbMarke, setFarbMarke, pruefung, setPruefung, farbName, setFarbName, farbRad, setFarbRad, klammerZiel, setKlammerZiel, schemaMenueId, setSchemaMenueId, farbTab, setFarbTab, wechselFarben, setWechselFarben } = useFarbZustand();   // 445: zustand/bereiche.js
   // Farbmodus: Farben direkt am Element ändern (Vorschau bis „Farben übernehmen“)
-  const [farbModus, setFarbModus] = useState(false);
   const [tabGleiten, setTabGleiten] = useState(null);   // "links" | "rechts": Tab per Wischen gewechselt – Inhalt gleitet herein
   useEffect(() => { if (!tabGleiten) return; const x = setTimeout(() => setTabGleiten(null), 320); return () => clearTimeout(x); }, [tabGleiten]);
-  const [farbVorschau, setFarbVorschau] = useState(null);           // Grundfarben während des Farbmodus
-  const [elementVorschau, setElementVorschau] = useState(null);     // Element-Farben während des Farbmodus
-  const [farbFeld, setFarbFeld] = useState(null);                   // {gruppen, zeit} nach langem Druck
-  const [farbMarke, setFarbMarke] = useState(null);                 // Rechteck des hervorgehobenen Elements
-  const [pruefung, setPruefung] = useState(null);   // 265 E: { treffer, uebernehmen } – Lesbarkeit der Seite
-  const [farbName, setFarbName] = useState(null);                   // Name beim Übernehmen einer Vorlage
   const farbModusRef = useRef(false);
-  const [farbRad, setFarbRad] = useState(null);
   const arbeitRef = useRef(null);   // 265: Flächen-Editor – { werte, stapel (Rückgängig), zeit }
-  const [klammerZiel, setKlammerZiel] = useState("i1");                // Aufräum-Werkzeug: Ziel-Info-Spalte                     // {rolle, titel, start, basis, ziel: "vorschau"|schemaId}
   farbModusRef.current = farbModus;
-  const [schemaMenueId, setSchemaMenueId] = useState(null);         // Schema für Umbenennen / Löschen
   // Farbschema: Farben je Rolle (CSS-Variablen + F für SVG); vor dem Laden der Einstellungen aus dem Speicher
   const farbSchema = schemaVon(einstellungen.farbschema || einstellungen.eigeneSchemata ? einstellungen : lsGet(SK.einstellungen, {}));
   setzeF(farbenAus(farbModus && farbVorschau ? farbVorschau : farbSchema.farben));
@@ -85,20 +82,10 @@ export default function VokabelApp() {
   const [ansicht, setAnsicht] = useState("uebersicht");
   const [aktiveListeId, setAktiveListeId] = useState(null);
   const [aktiveListe, setAktiveListe] = useState(null);
-  const [modal, setModal] = useState(null);
-  const [modalInput, setModalInput] = useState("");
-  const [modalFehler, setModalFehler] = useState("");
-  const [jsonExportIds, setJsonExportIds] = useState(null);
-  const [exportName, setExportName] = useState("");        // Dateiname im Export-Fenster (ohne .txt)
-  const [dateiExport, setDateiExport] = useState(null);    // TXT oder Gesamtsicherung: { art: "txt", ids } | { art: "sicherung" }
-  const [jsonExportOptionen, setJsonExportOptionen] = useState({ fortschritt: true, diktatFortschritt: true, akzentFortschritt: true, falsch: true });
-  const [editSpalteTyp, setEditSpalteTyp] = useState(null);
+  const { modal, setModal, modalInput, setModalInput, modalFehler, setModalFehler, inGruppe, setInGruppe, ordnerUmbenennen, setOrdnerUmbenennen, mergeQuelleId, setMergeQuelleId, satzFenster, setSatzFenster, synFenster, setSynFenster, erstellenFenster, setErstellenFenster, sessionUeberschreibenModal, setSessionUeberschreibenModal, loescheSlotNr, setLoescheSlotNr, slotUmbenennen, setSlotUmbenennen, auswahlLoeschen, setAuswahlLoeschen, sessionResetFrage, setSessionResetFrage, lernResetFrage, setLernResetFrage, gruppenAenderungsDialog, setGruppenAenderungsDialog, zuruecksetzenArten, setZuruecksetzenArten } = useDialogZustand();   // 445: zustand/bereiche.js
+  const { jsonExportIds, setJsonExportIds, exportName, setExportName, dateiExport, setDateiExport, jsonExportOptionen, setJsonExportOptionen, promptThema, setPromptThema, promptAnzahl, setPromptAnzahl, promptBeispiele, setPromptBeispiele, promptFalsch, setPromptFalsch, promptModus, setPromptModus, promptSynonyme, setPromptSynonyme, promptKopiert, setPromptKopiert, promptSprache, setPromptSprache, letzterPrompt, setLetzterPrompt, exportKopiert, setExportKopiert, kopierExportIds, setKopierExportIds } = useExportZustand();   // 445: zustand/bereiche.js
+  const { editSpalteTyp, setEditSpalteTyp, bearbeiteVokabel, setBearbeiteVokabel, bearbeiteEingaben, setBearbeiteEingaben, bearbeiteListe, setBearbeiteListe, bearbeiteNur, setBearbeiteNur, bearbeiteFalsch, setBearbeiteFalsch } = useBearbeitenZustand();   // 445: zustand/bereiche.js
 
-  const [bearbeiteVokabel, setBearbeiteVokabel] = useState(null);
-  const [bearbeiteEingaben, setBearbeiteEingaben] = useState({});
-  const [bearbeiteListe, setBearbeiteListe] = useState(null);   // Liste der bearbeiteten Vokabel (Listen, Statistik, Abfrage)
-  const [bearbeiteNur, setBearbeiteNur] = useState(null);       // Abfrage: nur diese Spalte (richtige Antwort), ohne falsche Antworten
-  const [bearbeiteFalsch, setBearbeiteFalsch] = useState(null);
   const [neueSessionSchritt, setNeueSessionSchritt] = useState("art");
   const [umfangAuf, setUmfangAuf] = useState(false);
   const [listeWerkzeuge, setListeWerkzeuge] = useState(false);   // 330: Vorlesen · Bearbeiten · Löschen in der Vokabelliste   // 316: Kasten „Anzahl je Runde“ unter dem Start-Knopf
@@ -107,26 +94,8 @@ export default function VokabelApp() {
   const [listenOrdner, setListenOrdner] = useState(() => { ansichtUmstellen(); return lsGet(SK.listenOrdner, []); });   // 359: vorher einmal umstellen   // 193: Listen-Ordner
   const [listenOrdnerOffen, setListenOrdnerOffen] = useState(null);                    // geöffneter Listen-Ordner (Listen-Tab und Listenauswahl)
   const listenOrdnerOffenRef = useRef(null); listenOrdnerOffenRef.current = listenOrdnerOffen;
-  const [inGruppe, setInGruppe] = useState(null);                // Dialog „In Gruppe…“: { ids, name }
-  const [ordnerUmbenennen, setOrdnerUmbenennen] = useState(null); // { id, name }   // Dialog „Neues Quiz aus Listen“: art | liste // Abfrage (MC): diese falsche Antwort der Spalte bearbeiteNur
-  const [mergeQuelleId, setMergeQuelleId] = useState("");
 
-  const [importText, setImportText] = useState("");
-  const [importDateiname, setImportDateiname] = useState("");
-  const [importParsed, setImportParsed] = useState(null);
-  const [importMehrfachListen, setImportMehrfachListen] = useState(null);
-  const [importJsonData, setImportJsonData] = useState(null);
-  const [importNeuerOrdner, setImportNeuerOrdner] = useState(null);   // 195: Name des neuen Ordners für den Import (null = aus)
-  const [speicherDauerhaft, setSpeicherDauerhaft] = useState(null);   // navigator.storage.persisted(): null = unbekannt
-  const [letzteSicherung, setLetzteSicherung] = useState(() => lsGet(SK.letzteSicherung));
-  const [sicherungLaden, setSicherungLaden] = useState(null);         // geladene Gesamtsicherung, wartet auf Bestätigung
-  const [sicherungFehler, setSicherungFehler] = useState("");
-  const [sicherungSpaeter, setSicherungSpaeter] = useState(() => lsGet(SK.sicherungSpaeter, 0));
-  const [importMapping, setImportMapping] = useState({});
-  const [importZielTyp, setImportZielTyp] = useState("neu");
-  const [importNeuName, setImportNeuName] = useState("");
-  const [importBestehendId, setImportBestehendId] = useState("");
-  const [importFehler, setImportFehler] = useState("");
+  const { importText, setImportText, importDateiname, setImportDateiname, importParsed, setImportParsed, importMehrfachListen, setImportMehrfachListen, importJsonData, setImportJsonData, importNeuerOrdner, setImportNeuerOrdner, speicherDauerhaft, setSpeicherDauerhaft, letzteSicherung, setLetzteSicherung, sicherungLaden, setSicherungLaden, sicherungFehler, setSicherungFehler, sicherungSpaeter, setSicherungSpaeter, importMapping, setImportMapping, importZielTyp, setImportZielTyp, importNeuName, setImportNeuName, importBestehendId, setImportBestehendId, importFehler, setImportFehler, importSprache, setImportSprache } = useImportZustand();   // 445: zustand/bereiche.js
 
   const [quizAusgewaehlt, setQuizAusgewaehlt] = useState(["D1", "E1"]);
   const [quizFrageTyp, setQuizFrageTyp] = useState("D1");
@@ -153,24 +122,8 @@ export default function VokabelApp() {
   const [quizCheckboxAuswahl, setQuizCheckboxAuswahl] = useState(new Set());
   const [quizVonBisModus, setQuizVonBisModus] = useState(false);
   const [quizVonBisErster, setQuizVonBisErster] = useState(null);
-  const [promptThema, setPromptThema] = useState("");
-  const [promptAnzahl, setPromptAnzahl] = useState(20);
-  const [promptBeispiele, setPromptBeispiele] = useState(false);
-  const [promptFalsch, setPromptFalsch] = useState(3);
-  const [promptModus, setPromptModus] = useState("generieren");
-  const [promptSynonyme, setPromptSynonyme] = useState(false);
-  const [promptKopiert, setPromptKopiert] = useState(false);
-  const [promptSprache, setPromptSprache] = useState("en");
-  const [letzterPrompt, setLetzterPrompt] = useState("");
-  const [exportKopiert, setExportKopiert] = useState(false);
-  const [kopierExportIds, setKopierExportIds] = useState(null);   // Export-Fenster „Kopieren“
-  const [satzFenster, setSatzFenster] = useState(null);   // { listeId, antwort, meldung }
-  const [synFenster, setSynFenster] = useState(null);     // Synonyme ergänzen: { listeId, antwort, meldung }
   const [listenSaetze, setListenSaetze] = useState({ listeId: null, saetze: {} });   // Beispielsätze der geöffneten Liste
-  const [statistikSort, setStatistikSort] = useState("score-asc");
-  const [statistikArt, setStatistikArt] = useState("uebersetzung");   // uebersetzung / diktat / akzente
-  const [statistikFilter, setStatistikFilter] = useState(new Set(['negativ', 'nie', 'arbeit', 'gelernt'])); // Gruppen: negativ / nie / arbeit / gelernt
-  const [statistikVollbild, setStatistikVollbild] = useState(false);
+  const { statistikSort, setStatistikSort, statistikArt, setStatistikArt, statistikFilter, setStatistikFilter, statistikVollbild, setStatistikVollbild, statistikListeZu, setStatistikListeZu, statistikGesamt, setStatistikGesamt } = useStatistikZustand();   // 445: zustand/bereiche.js
   // Lang-Druck auf eine Vokabel startet Von–Bis (sie ist der Anfang); die Tafel unten bleibt offen, bis das Ende angetippt ist
   const vonBisTafelRef = useRef(null);   // "quiz" | "statistik" | null
   useEffect(() => {
@@ -198,7 +151,6 @@ export default function VokabelApp() {
   const [spaltenWahl, setSpaltenWahl] = useState(null);
   const [anordnen, setAnordnen] = useState(null);
   const [listenPaket, setListenPaket] = useState(null);           // 230: Listen-Ids eines aus der Mehrfach-Auswahl übernommenen Quiz (festes Paket)
-  const [erstellenFenster, setErstellenFenster] = useState(null); // 217: { name, ordner } – Fenster zum Anlegen
   // 385: Umschalter in drei Stufen – 0 = Quiz, 1 = Listen, 2 = Heute (je Liste nur die heute abgefragten Vokabeln)
   const [auswahlStufe, setAuswahlStufe] = useState(0);
   const auswahlListen = auswahlStufe > 0, auswahlHeute = auswahlStufe === 2;
@@ -246,18 +198,11 @@ export default function VokabelApp() {
   const plaetzeRef = useRef({ slot: [], liste: [] });   // sichtbare Kacheln mit Platz (für Von–Bis: spaltenweise)   // Multiquiz: gewählte Kacheln (Reihenfolge = Nummern), null = aus
   const [multiStart, setMultiStart] = useState(null);
   const slotZuTimerRef = useRef(null);   // Auswahl klappt nach dem Laden kurz verzögert zu (neue Kachel sichtbar markiert)       // Verlauf-Id des eben gebildeten Multiquiz – startet nach dem Laden
-  const [abfrageZielModus, setAbfrageZielModus] = useState(STANDARD_ABFRAGE_ZIEL);
-  const [abfrageZielAnzahl, setAbfrageZielAnzahl] = useState(1);
-  const [abfrageZielWiederholung, setAbfrageZielWiederholung] = useState(1);
-  const [abfrageZielScore, setAbfrageZielScore] = useState(0);
-  const [abfrageZielScoreTyp, setAbfrageZielScoreTyp] = useState("global");
+  const { abfrageZielModus, setAbfrageZielModus, abfrageZielAnzahl, setAbfrageZielAnzahl, abfrageZielWiederholung, setAbfrageZielWiederholung, abfrageZielScore, setAbfrageZielScore, abfrageZielScoreTyp, setAbfrageZielScoreTyp } = useAbfrageZielZustand();   // 445: zustand/bereiche.js
   const [sessionSlotAktiv, setSessionSlotAktiv] = useState(null);
   const [slotH, setSlotH] = useState(0);
   const [listenauswahlHeaderH, setListenauswahlHeaderH] = useState(0);
-  const [sessionUeberschreibenModal, setSessionUeberschreibenModal] = useState(false);
-  const [loescheSlotNr, setLoescheSlotNr] = useState(null);
   const [slotSektionAufgeklappt, setSlotSektionAufgeklappt] = useState(true);
-  const [slotUmbenennen, setSlotUmbenennen] = useState(null);   // {id, name, kopie} – Fenster "Umbenennen" bzw. "Duplizieren"
   const [quizGelerntEinschliessen, setQuizGelerntEinschliessen] = useState(false);
   const [quizHeuteEinschliessen, setQuizHeuteEinschliessen] = useState(false);
   const [quizGrund, setQuizGrund] = useState(true);       // 274: reguläre Vokabeln (nie abgefragt, Score 0…2)
@@ -294,12 +239,10 @@ export default function VokabelApp() {
   const bereichGesehenRef = useRef(false);
   const bereichZielRef = useRef(null);   // 299: Bereich des Geladenen – „Bestätigen“ führt zurück in den Quiz- bzw. Statistik-Tab
   const [listeVorschau, setListeVorschau] = useState(null);   // Einstellungen › Listen: angetippte Liste (Info oben, öffnen über den grünen Knopf)
-  const [auswahlLoeschen, setAuswahlLoeschen] = useState(null);     // { art: "slot" | "liste", ids } wartet auf Bestätigung
   const rasterAuswahlRef = useRef({ slot: [], liste: [] });          // für die Zieh-Logik (Effekte ohne Abhängigkeiten)
   rasterAuswahlRef.current = { slot: slotAuswahl, liste: listenAuswahl, slotWahl: multiAuswahl, listeWahl: listenWahl,
     slotEinzel: slotVorschau?.typ === "gespeichert" ? slotVorschau.id : null, listeEinzel: slotVorschau?.typ === "listen" ? slotVorschau.id : null };   // 225/228
   const [listeMenueId, setListeMenueId] = useState(null);          // Liste aus dem Lang-Druck-Menü (Umbenennen, Duplizieren, Zurücksetzen, Löschen)
-  const [zuruecksetzenArten, setZuruecksetzenArten] = useState(new Set(Object.keys(SCORE_FELD)));
   // Liste in mehrere Quiz aufteilen (Quiz-Tab): { listeId, name, groesse, von, bis, restAnhaengen }
   const [aufteilen, setAufteilen] = useState(null);
   // Vokabel-Suche je Stelle: { text, nr (aktueller Treffer), nurTreffer }; Aufteilen: { feld: "von"|"bis", text } oder null
@@ -330,16 +273,12 @@ export default function VokabelApp() {
   const [angehoben, setAngehoben] = useState(null);           // Id der angehobenen Kachel (bereit zum Ziehen)
   const auswahlTafelStelle = useRef(null);                    // { x, y } für „🎨 Farbe ändern“, wenn die Tafel nach dem Einsammeln aufgeht                   // { art, ids } während des Einsammelns (erst beim Loslassen übernommen – Raster springt nicht)
   // Rückfrage "Abgefragt-Stand löschen?" in der Fortschrittszeile; ohne Antwort nach 6 s wieder weg
-  const [sessionResetFrage, setSessionResetFrage] = useState(false);
-  const [lernResetFrage, setLernResetFrage] = useState(false);
   useEffect(() => {
     if (!sessionResetFrage) return;
     const t = setTimeout(() => setSessionResetFrage(false), 6000);
     return () => clearTimeout(t);
   }, [sessionResetFrage]);
-  const [importSprache, setImportSprache] = useState("en");
   const [gespeicherteVokabelgruppe, setGespeicherteVokabelgruppe] = useState(null);
-  const [gruppenAenderungsDialog, setGruppenAenderungsDialog] = useState(false);
   const [quizBereichTyp, setQuizBereichTyp] = useState("alle");
   const [quizReihenfolge, setQuizReihenfolge] = useState(STANDARD_REIHENFOLGE);
   const [quizSchlechtesteMaxScore, setQuizSchlechtesteMaxScore] = useState(STANDARD_MAX_SCORE);
@@ -353,16 +292,11 @@ export default function VokabelApp() {
   const listenZeileRef = useRef(null);
   const [listenZeileH, setListenZeileH] = useState(0);
   const [ansichtSpaltenAn, setAnsichtSpaltenAn] = useState(() => lsGet(SK.ansichtSpalten, {}));
-  const [statistikListeZu, setStatistikListeZu] = useState(() => lsGet(SK.statistikListeZu, true) !== false);
   const [diktatManualPlays, setDiktatManualPlays] = useState(0);
   const [quizTabListen, setQuizTabListen] = useState([]);
-  // Statistik zeigt, was im Quiz-Tab geladen ist; „▦ Alle Listen“ (statistikGesamt) zeigt alle Listen, bis wieder etwas geladen wird
-  const [statistikGesamt, setStatistikGesamt] = useState(false);
-  const statistikListenIds = useMemo(() => statistikGesamt || quizTabListen.length === 0 ? null : new Set(quizTabListen), [statistikGesamt, quizTabListen]);
-  const statistikBereichTyp = statistikGesamt ? "alle" : quizBereichTyp;
-  const statistikCheckboxAuswahl = statistikGesamt ? LEERE_AUSWAHL : quizCheckboxAuswahl;
-  const statistikAktiverSlot = statistikGesamt ? null : aktiverSlot;
-  useEffect(() => { setStatistikGesamt(false); }, [aktiverSlot, quizTabListen]);
+  // Statistik zeigt, was im Quiz-Tab geladen ist (zustand/statistik.js)
+  const { statistikListenIds, statistikBereichTyp, statistikCheckboxAuswahl, statistikAktiverSlot } =
+    useStatistikAuswahl({ statistikGesamt, setStatistikGesamt, quizTabListen, quizBereichTyp, quizCheckboxAuswahl, aktiverSlot });
   const eingabeRef = useRef(null);
   const flashTimerRef = useRef(null);
   const flashWeiterRef = useRef(null);   // was nach der Verzögerung passiert (Antippen beendet sie sofort)
@@ -387,9 +321,7 @@ export default function VokabelApp() {
   const slotContainerRef = useRef(null);
   const listenauswahlHeaderRef = useRef(null);
   const infoHeaderRef = useRef(null);
-  const [einstBereich, setEinstBereich] = useState(null);
-  const [einstUnter, setEinstUnter] = useState(null);   // offener Knopf der Knopfzeile im Einstellungs-Bereich
-  const [farbTab, setFarbTab] = useState(null);   // Einstellungen › Farben: vorlagen | eigene | werkzeuge
+  const { einstBereich, setEinstBereich, einstUnter, setEinstUnter } = useEinstellungenAnsichtZustand();   // 445: zustand/bereiche.js
   const [stimmenWahl, setStimmenWahlState] = useState(STIMMEN_WAHL);   // Einstellungen › Stimmen
   const [, setStimmenGeladen] = useState(0);
   useEffect(() => {
@@ -530,33 +462,7 @@ export default function VokabelApp() {
     setAlleBereichH(el.offsetHeight);
     return () => obs.disconnect();
   }, [quizTabListen.length, aktiverSlot, tab, quizFokus]);   // Fokus: Zeile wird neu eingehängt
-  // Lernen: aktuelle Seite (Wort bzw. Übersetzung) ggf. vorlesen, danach die eingestellte Pause, dann weiter
-  useEffect(() => {
-    if (!lernen || lernen.pausiert || lernen.fertig) return;
-    const v = lernen.voks[lernen.index];
-    if (!v) return;
-    const le = lernEinstellungen();
-    // Abschnitte: 0 Wort, 1 Übersetzung, 2 Zusatzinfo – danach jeweils Lese-/Vorlesezeit plus Pause
-    const spalten = lernen.phase === 0 ? lernen.zuerst : lernen.phase === 1 ? lernen.danach : lernen.info;
-    const infoLang = le.infoSprache === "deutsch" ? "de-DE" : vokLang(v, "E1");
-    const texte = spalten.filter(t => v[t]?.wert).map(t => [lernen.phase === 2 ? v[t].wert : v[t].wert.split('/')[0].trim(), lernen.phase === 2 ? infoLang : vokLang(v, t)]);
-    const pauseS = lernPause(lernen, v);
-    const pause = pauseS * 1000;
-    const vorlesen = lernen.phase === 0 ? le.vorlesen1 : lernen.phase === 1 ? le.vorlesen2 : le.vorlesen3;
-    let timer = null, aus = false;
-    const warte = ms => { if (pauseS < LERNEN_TIPPEN) timer = setTimeout(() => { if (!aus) lernenWeiter(); }, ms); };
-    if (!(vorlesen && texte.length && window.speechSynthesis)) {
-      warte((texte.length ? lernLesezeit(texte.map(x => x[0]).join(" ")) : 0) + pause);
-    } else {
-      window.speechSynthesis.cancel();
-      texte.forEach(([t, l]) => window.speechSynthesis.speak(aeusserung(t, l)));
-      // Pause erst nach dem Vorlesen (Sicherung: höchstens 15 s warten)
-      const start = Date.now();
-      const pruefe = () => { if (aus) return; if (window.speechSynthesis.speaking && Date.now() - start < 15000) timer = setTimeout(pruefe, 150); else warte(pause); };
-      timer = setTimeout(pruefe, 300);
-    }
-    return () => { aus = true; clearTimeout(timer); window.speechSynthesis?.cancel(); };
-  }, [lernen?.lauf, lernen?.index, lernen?.phase, lernen?.pausiert, lernen?.fertig]);
+  useLernenAblauf({ lernen, lernEinstellungen, lernPause, lernenWeiter, vokLang: (...a) => vokLang(...a), setzeLernStand });   // 445: Lernen vorlesen/weiter, Lernstand mitschreiben – zustand/lernenAblauf.js
 
   // Statistik auf Akzente, aber die Akzente sind für keine Sprache der Auswahl eingeschaltet → Übersetzung
   useEffect(() => {
@@ -569,13 +475,6 @@ export default function VokabelApp() {
     if (!quizKombiListe.vokabeln.some(v => hatAkzentWort(v))) wechsleQuizArt("uebersetzung");
   }, [quizArt, quizTabListen, einstellungen.akzenteSprachen]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Lernstand mitschreiben (Lernen schließen = pausieren; „Weiter lernen“ macht an derselben Stelle weiter)
-  useEffect(() => {
-    if (!lernen?.slot) return;
-    const ende = lernen.fertig && lernen.start + lernen.voks.length >= lernen.alle.length;
-    setzeLernStand(lernen.slot, lernen.art, ende ? null : { ids: lernen.alle.map(v => v.id), groesse: lernen.groesse, start: lernen.start,
-      index: lernen.index, fertig: !!lernen.fertig, quizGemacht: !!lernen.quizGemacht, zeit: Date.now() });
-  }, [lernen?.start, lernen?.index, lernen?.fertig, lernen?.quizGemacht]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // Multiquiz: erst laden (Einstellungen stehen dann im State), dann ggf. starten
   useEffect(() => {
@@ -791,150 +690,7 @@ export default function VokabelApp() {
     return () => { clearTimeout(t); document.removeEventListener("pointerdown", weg, true); };
   }, [rueckgaengig]);
 
-  // 246: Abbild der gezogenen Kachel folgt dem Finger (direkt im DOM, ohne neu zu zeichnen); bei mehreren mit Anzahl
-  const geistRef = useRef(null);
-  function geistStart(d, anzahl) {
-    geistEnde();
-    const el = document.querySelector(d.art === "liste" ? `[data-liste-id="${d.id}"], [data-lordner-id="${d.id}"]` : `[data-slot-id="${d.id}"]`);
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const g = el.cloneNode(true);
-    [g, ...g.querySelectorAll("*")].forEach(n => [...n.attributes].forEach(at => { if (at.name.startsWith("data-") || at.name === "id") n.removeAttribute(at.name); }));
-    g.classList.add("zug-geist"); g.setAttribute("data-zug-geist", ""); g.setAttribute("aria-hidden", "true");
-    Object.assign(g.style, { position: "fixed", left: "0px", top: "0px", margin: "0px", width: `${r.width}px`, height: `${r.height}px`, pointerEvents: "none", zIndex: "10003", opacity: "0.92", transition: "none" });
-    if (anzahl > 1) { const b = document.createElement("span"); b.className = "zug-geist-anz"; b.textContent = String(anzahl); g.appendChild(b); }
-    document.body.appendChild(g);
-    geistRef.current = { g, dx: d.x - r.left, dy: d.y - r.top };
-    geistZiehen(d.x, d.y);
-  }
-  function geistZiehen(x, y) { const z = geistRef.current; if (z) z.g.style.transform = `translate(${x - z.dx}px, ${y - z.dy}px) scale(1.04)`; }
-  function geistEnde() { geistRef.current?.g.remove(); geistRef.current = null; }
-
-  // Lang-Druck auf einen Raster-Eintrag und dann ziehen (auch außerhalb des Verschieben-Modus):
-  // sobald der Finger sich bewegt, Menü/Erklärung weg, Verschieben-Modus an, Eintrag folgt dem Finger
-  useEffect(() => {
-    const zelleUnter = t => zielUnter(t.clientX, t.clientY);
-    const bewegen = e => {
-      const d = slotZiehenRef.current;
-      if (!d?.langdruck) return;
-      const t = e.touches[0];
-      if (!d.aktiv && Math.hypot(t.clientX - d.x, t.clientY - d.y) > 8) {
-        d.aktiv = true;
-        clearTimeout(tooltipTimer.current); tooltipShown.current = false; schliesseInfo();
-        const r = rasterAuswahlRef.current;
-        if (d.art === "liste") {
-          setListenSortModus(true);
-          if (r.listeWahl) { d.wahl = r.listeWahl.includes(d.id) ? r.listeWahl : [...r.listeWahl, d.id]; setListenAuswahl(d.wahl); setListenWahl(null); }   // 237: nicht ausgewählte kommt dazu
-          else if (!r.liste.includes(d.id)) setListenAuswahl([]);
-        } else {
-          setSlotSortModus(true);
-          if (r.slotWahl) { d.wahl = r.slotWahl.includes(d.id) ? r.slotWahl : [...r.slotWahl, d.id]; setSlotAuswahl(d.wahl); setMultiAuswahl(null); }   // 237: nicht ausgewählte kommt dazu
-          else if (!r.slot.includes(d.id)) setSlotAuswahl([]);
-        }
-        setSlotDragId(d.id); setZugRand(false);
-        geistStart(d, d.wahl ? d.wahl.length : ((d.art === "liste" ? r.liste : r.slot).includes(d.id) ? (d.art === "liste" ? r.liste : r.slot).length : 1));   // 246
-      }
-      if (!d.aktiv) return;
-      if (e.cancelable) e.preventDefault();   // Seite nicht scrollen, solange gezogen wird
-      geistZiehen(t.clientX, t.clientY);   // 246
-      if (!d.rand) {   // 231: Finger am rechten Rand des Rasters → eine freie Spalte dazu
-        const feld = document.querySelector(d.art === "liste" ? ".listen-raster[data-raster-spalten-anz]" : ".slot-raster[data-raster-spalten-anz]:not([data-quiz-listen-raster])");
-        const r = feld?.getBoundingClientRect(), n = Number(feld?.dataset.rasterSpaltenAnz) || 1;
-        if (r && t.clientX > r.right - (r.width / n) * 0.3) { d.rand = true; setZugRand(true); }
-      }
-      setSlotDragZiel(zelleUnter(t));
-      if (t.clientY < 90) window.scrollBy(0, -12); else if (t.clientY > window.innerHeight - 60) window.scrollBy(0, 12);
-    };
-    const loslassen = e => {
-      const d = slotZiehenRef.current;
-      if (!d?.langdruck) return;
-      slotZiehenRef.current = null;
-      geistEnde();   // 246
-      if (!d.aktiv) return;   // nur Lang-Druck: Menü bleibt offen
-      slotGezogenRef.current = true; setTimeout(() => { slotGezogenRef.current = false; }, 400);   // nur den Klick direkt danach schlucken
-      const t = e.changedTouches[0];
-      const ziel = e.type === "touchend" && t ? zelleUnter(t) : null;
-      setSlotDragId(null); setSlotDragZiel(null); setZugRand(null);
-      // 238: in einen Ordner (Ring bzw. Pfad) gelegt – die Kacheln verlassen die Ebene, die Auswahl endet
-      const inOrdner = !!ziel && (ziel.startsWith("raus") || gruppenZielRef.current === ziel);
-      if (ziel) { merkeVerschieben(); legeGezogenAb(d, ziel); }
-      // per Geste verschoben: Verschieben-Modus wieder aus (über das Menü „⇄ Verschieben“ bleibt er bis „Fertig“)
-      if (d.art === "liste") { setListenSortModus(false); setListenAuswahl([]); } else { setSlotSortModus(false); setSlotAuswahl([]); }
-      // 238: eine verschobene Auswahl bleibt ausgewählt (mit der Tafel)
-      if (d.wahl && !inOrdner) {
-        auswahlTafelRef.current = d.art === "liste" ? "liste" : "slot"; auswahlTafelZeigenRef.current = true;   // 399: Ziehen beginnt mit Halten
-        auswahlTafelStelle.current = { x: t?.clientX ?? null, y: t?.clientY ?? null };
-        (d.art === "liste" ? setListenWahl : setMultiAuswahl)([...d.wahl]);
-      }
-    };
-    window.addEventListener("touchmove", bewegen, { passive: false });
-    window.addEventListener("touchend", loslassen);
-    window.addEventListener("touchcancel", loslassen);
-    return () => {
-      window.removeEventListener("touchmove", bewegen);
-      window.removeEventListener("touchend", loslassen);
-      window.removeEventListener("touchcancel", loslassen);
-    };
-  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Raster verschieben per Ziehen: ab 8 px Bewegung wird gezogen, beim Loslassen auf den Platz darunter
-  // (belegt → die übrigen rücken nach unten, 242). Ohne Bewegung bleibt es ein Antippen (Auswahl) bzw. Lang-Druck (Info).
-  useEffect(() => {
-    if (!slotSortModus && !listenSortModus) return;
-    const zelleUnter = e => zielUnter(e.clientX, e.clientY);
-    const bewegen = e => {
-      const d = slotZiehenRef.current;
-      if (!d || d.langdruck) return;   // Lang-Druck-Zug läuft über die Touch-Verfolgung
-      if (!d.aktiv && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) {
-        d.aktiv = true; setSlotDragId(d.id);
-        const ausw = rasterAuswahlRef.current[d.art === "liste" ? "liste" : "slot"];
-        if (!ausw.includes(d.id)) { setSlotAuswahl([]); setListenAuswahl([]); }
-        clearTimeout(tooltipTimer.current); schliesseInfo();   // Lang-Druck-Erklärung weg, sobald gezogen wird
-        geistStart(d, ausw.includes(d.id) ? ausw.length : 1);   // 246
-      }
-      if (!d.aktiv) return;
-      geistZiehen(e.clientX, e.clientY);   // 246
-      setSlotDragZiel(zelleUnter(e));
-      if (e.clientY < 90) window.scrollBy(0, -12); else if (e.clientY > window.innerHeight - 60) window.scrollBy(0, 12);
-    };
-    const loslassen = e => {
-      const d = slotZiehenRef.current;
-      if (d?.langdruck) return;
-      slotZiehenRef.current = null;
-      geistEnde();   // 246
-      if (!d?.aktiv) return;
-      slotGezogenRef.current = true; setTimeout(() => { slotGezogenRef.current = false; }, 400);   // nur den Klick direkt danach schlucken
-      const ziel = e.type === "pointerup" ? zelleUnter(e) : null;
-      setSlotDragId(null); setSlotDragZiel(null);
-      if (ziel) { merkeVerschieben(); legeGezogenAb(d, ziel); }
-    };
-    window.addEventListener("pointermove", bewegen);
-    window.addEventListener("pointerup", loslassen);
-    window.addEventListener("pointercancel", loslassen);
-    return () => {
-      window.removeEventListener("pointermove", bewegen);
-      window.removeEventListener("pointerup", loslassen);
-      window.removeEventListener("pointercancel", loslassen);
-    };
-  }, [slotSortModus, listenSortModus]);   // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Beim Ziehen über einer anderen Quiz oder Gruppe verweilen: nach 1,2 s bildet Loslassen eine Gruppe
-  // (nur auf der obersten Ebene; Gruppen selbst lassen sich nicht in Gruppen legen)
-  useEffect(() => {
-    gruppenZielRef.current = null; setGruppenZiel(null);
-    if (!slotDragId || !slotDragZiel || slotDragZiel.startsWith("raus")) return;
-    // 193: auf jeder Ebene; auf einen Ordner: hinein (Ordner nur, wenn sie samt Unterordnern noch passen),
-    // auf einen Eintrag: neuer Ordner (nur Einträge, und nur wenn die Ebene noch einen Ordner tragen kann)
-    const liste = slotZiehenRef.current?.art === "liste";
-    const el = document.querySelector(liste ? `[data-raster-zelle="${slotDragZiel}"]:is([data-liste-id], [data-lordner-id])` : `[data-raster-zelle="${slotDragZiel}"][data-slot-id]`);
-    const ausw = rasterAuswahlRef.current[liste ? "liste" : "slot"];
-    const ids = ausw.includes(slotDragId) ? ausw : [slotDragId];
-    const zielId = el && (liste ? el.dataset.listeId || el.dataset.lordnerId : el.dataset.slotId);
-    if (!el || !verweilGeht(liste, zielId, ids)) return;
-    const ziel = slotDragZiel;
-    const t = setTimeout(() => { gruppenZielRef.current = ziel; setGruppenZiel(ziel); navigator.vibrate?.(30); }, GRUPPE_VERWEILEN_MS);
-    return () => clearTimeout(t);
-  }, [slotDragZiel, slotDragId]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useRasterZiehen({ auswahlTafelRef, auswahlTafelStelle, auswahlTafelZeigenRef, gruppenZielRef, legeGezogenAb, listenSortModus, merkeVerschieben, rasterAuswahlRef, setGruppenZiel, setListenAuswahl, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotAuswahl, setSlotDragId, setSlotDragZiel, setSlotSortModus, setZugRand, slotDragId, slotDragZiel, slotGezogenRef, slotSortModus, slotZiehenRef, tooltipShown, tooltipTimer, verweilGeht });   // 445: Verschieben im Raster (Touch und Maus), Gruppe durch Verweilen – zustand/rasterZiehen.js
 
   // Auswahl-Tafel aktuell halten (Inhalt hängt an der Auswahl); Auswahl beendet → Tafel zu
   useEffect(() => {
@@ -1103,206 +859,10 @@ export default function VokabelApp() {
     return () => { window.removeEventListener("touchstart", start); window.removeEventListener("touchend", ende); };
   }, [ansicht]);
 
-  // 234: Kachel-Gesten (Touch, Quiz, Listen und Ordner): sofort wischen scrollt; KACHEL_WAEHLEN_MS halten färbt die Kachel ein –
-  // loslassen wählt sie aus (Auswahl beginnt bzw. dazu/heraus), weiterfahren sammelt weitere ein; KACHEL_ZIEHEN_MS halten hebt
-  // sie an (Rückmeldung am Finger) – ziehen verschiebt (237: bei aktiver Auswahl die ganze Auswahl, eine nicht ausgewählte kommt dazu);
-  // 236: angehoben und ohne Ziehen losgelassen wählt ebenfalls aus (dazu/heraus).
-  useEffect(() => {
-    const aus = () => {
-      const g = kachelGesteRef.current;
-      if (g) { clearTimeout(g.t1); clearTimeout(g.t2); if (g.stufe === 1 && !g.lasso) setLasso(null); }
-      kachelGesteRef.current = null; setAngehoben(null);
-    };
-    const wahlVon = art => { const r = rasterAuswahlRef.current; return (art === "liste" ? r.listeWahl : r.slotWahl) || []; };
-    const start = e => {
-      aus();
-      if (e.touches.length !== 1 || farbModusRef.current) return;
-      const el = e.target.closest?.("[data-kachel-geste]");
-      if (!el) return;
-      const t = e.touches[0];
-      const ga = el.dataset.kachelGeste;   // "slot" | "liste" | "ordner" | "lordner" (Listen-Ordner, 193)
-      const id = ga === "liste" ? el.dataset.listeId : ga === "lordner" ? el.dataset.lordnerId : el.dataset.slotId;
-      const art = ga === "liste" || ga === "lordner" ? "liste" : "slot";   // zu welcher Auswahl sie gehört
-      const g = { art, id, x: t.clientX, y: t.clientY, stufe: 0, t0: Date.now() };
-      // Stufe 1: eingefärbt (wie ausgewählt) – zählt erst beim Loslassen
-      g.waehlen = () => {
-        if (g.stufe >= 1) return;
-        g.stufe = 1;
-        const w = wahlVon(art);
-        setLasso({ art, ids: w.includes(id) ? w : [...w, id] });
-      };
-      // Stufe 1 + weiterfahren: einsammeln (jede überstrichene Kachel kommt dazu)
-      g.einsammeln = () => {
-        g.lasso = true; clearTimeout(g.t1); clearTimeout(g.t2);
-        const w = wahlVon(art), ids = w.includes(id) ? [...w] : [...w, id];
-        lassoRef.current = { art, feld: el.closest("[data-lasso]") || el.parentElement, x: g.x, y: g.y, aktiv: true, ids };
-        setLasso({ art, ids });
-      };
-      // Stufe 2: angehoben, Rückmeldung am Finger – ziehen verschiebt
-      g.heben = () => {
-        if (g.stufe >= 2 || g.lasso) return;
-        g.stufe = 2; setLasso(null); setAngehoben(id); haltenHaptik(haptikRef.current);
-        if (el.dataset.kachelZieh === undefined) return;
-        slotZiehenRef.current = { ...(art === "liste" ? { art: "liste" } : {}), id, x: g.x, y: g.y, aktiv: false, langdruck: true };
-      };
-      g.t1 = setTimeout(g.waehlen, KACHEL_WAEHLEN_MS);
-      g.t2 = setTimeout(g.heben, KACHEL_ZIEHEN_MS);
-      kachelGesteRef.current = g;
-    };
-    const bewegen = e => {
-      const g = kachelGesteRef.current;
-      if (!g || g.lasso) return;   // Einsammeln läuft über den Lasso-Effekt
-      const t = e.touches[0];
-      if (Math.hypot(t.clientX - g.x, t.clientY - g.y) <= 8) return;
-      g.bewegt = true;
-      // Timer können sich verspäten (Browser beschäftigt): maßgeblich ist die gehaltene Zeit
-      const gehalten = Date.now() - g.t0;
-      if (gehalten >= KACHEL_ZIEHEN_MS) g.heben();
-      else if (gehalten >= KACHEL_WAEHLEN_MS) { g.waehlen(); g.einsammeln(); if (e.cancelable) e.preventDefault(); return; }
-      if (g.stufe < 2) { aus(); return; }   // sofort gewischt: Seite scrollt
-      aus();                                 // angehoben und gezogen: das Verschieben läuft
-    };
-    const loslassen = e => {
-      const g = kachelGesteRef.current;
-      if (!g) return;
-      if (g.stufe >= 1 && e.cancelable) e.preventDefault();   // kein Klick hinterher (würde laden bzw. die Auswahl neu beginnen)
-      // iPhone: der Klick kommt nach dem Halten trotzdem – auf einem Ordner würde er ihn öffnen und die Tafel schließen
-      if (g.stufe >= 1) { klickWeg = "kachel"; clearTimeout(klickWegT); klickWegT = setTimeout(() => { klickWeg = false; }, 600); }
-      const ruhig = !g.bewegt && !slotZiehenRef.current?.aktiv;
-      // auswählen bzw. dazu/heraus – 236: auch nach dem langen Halten (angehoben), solange nicht gezogen
-      if (ruhig && g.stufe >= 1) kachelLangRef.current?.(g.art, g.id, 1);
-      if (slotZiehenRef.current && !slotZiehenRef.current.aktiv) slotZiehenRef.current = null;
-      if (g.stufe === 1 && !g.lasso) setLasso(null);
-      kachelGesteRef.current = null; clearTimeout(g.t1); clearTimeout(g.t2); setAngehoben(null);
-    };
-    // 192: Maus – Kachel gedrückt halten (ab KACHEL_WAEHLEN_MS, ohne Bewegung) wirkt wie kurzes Halten mit dem Finger;
-    // der Klick danach wird verschluckt. (Rechtsklick bleibt der Lang-Druck.)
-    let maus = null, klickWeg = false, klickWegT = null;
-    const mausAb = e => {
-      maus = null;
-      if (e.pointerType !== "mouse" || e.button !== 0 || farbModusRef.current) return;
-      const el = e.target.closest?.("[data-kachel-geste]");
-      if (!el) return;
-      const ga = el.dataset.kachelGeste;   // 234: Ordner wie Kacheln
-      maus = { art: ga === "liste" || ga === "lordner" ? "liste" : "slot", id: ga === "liste" ? el.dataset.listeId : ga === "lordner" ? el.dataset.lordnerId : el.dataset.slotId, x: e.clientX, y: e.clientY, t0: Date.now() };
-    };
-    const mausAuf = e => {
-      const m = maus; maus = null;
-      if (!m || e.pointerType !== "mouse" || Math.hypot(e.clientX - m.x, e.clientY - m.y) > 8 || slotZiehenRef.current?.aktiv) return;
-      if (Date.now() - m.t0 < KACHEL_WAEHLEN_MS) return;
-      klickWeg = true; setTimeout(() => { klickWeg = false; }, 400);
-      kachelLangRef.current?.(m.art, m.id, 1);
-    };
-    const klickSchlucken = e => {
-      if (!klickWeg || (klickWeg === "kachel" && !e.target.closest?.("[data-kachel-geste]"))) return;   // nach Touch nur den Klick auf eine Kachel
-      klickWeg = false; e.stopPropagation(); e.preventDefault();
-    };
-    document.addEventListener("pointerdown", mausAb, true);
-    document.addEventListener("pointerup", mausAuf, true);
-    document.addEventListener("click", klickSchlucken, true);
-    document.addEventListener("touchstart", start, { passive: true });
-    window.addEventListener("touchmove", bewegen, { passive: false });   // 234: Einsammeln beginnt ohne zu scrollen
-    window.addEventListener("touchend", loslassen, { passive: false });
-    window.addEventListener("touchcancel", aus);
-    return () => {
-      document.removeEventListener("pointerdown", mausAb, true);
-      document.removeEventListener("pointerup", mausAuf, true);
-      document.removeEventListener("click", klickSchlucken, true);
-      document.removeEventListener("touchstart", start);
-      window.removeEventListener("touchmove", bewegen);
-      window.removeEventListener("touchend", loslassen);
-      window.removeEventListener("touchcancel", aus);
-    };
-  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Lang-Druck auf eine freie Stelle im Raster und dann ziehen: jede überstrichene Kachel kommt in die Auswahl
-  useEffect(() => {
-    const setze = (art, ids) => (art === "liste" ? setListenWahl : setMultiAuswahl)(ids);
-    const start = e => {
-      if (e.touches.length !== 1) { if (lassoRef.current) clearTimeout(lassoRef.current.timer); lassoRef.current = null; return; }
-      if (!KACHEL_LASSO_FREI) return;   // 167: Mehrfach-Auswahl durch Ziehen von einer freien Stelle ist aus (Von–Bis im Menü)
-      const feld = e.target.closest?.("[data-lasso]");
-      if (!feld || e.target.closest("[data-slot-id], [data-liste-id]")) return;
-      const t = e.touches[0];
-      const l = { art: feld.dataset.lasso, feld, x: t.clientX, y: t.clientY, aktiv: false, ids: [] };
-      l.timer = setTimeout(() => {
-        l.aktiv = true; navigator.vibrate?.(15);
-        const r = rasterAuswahlRef.current;
-        l.ids = [...((l.art === "liste" ? r.listeWahl : r.slotWahl) || [])];
-        setLasso({ art: l.art, ids: l.ids });
-      }, 500);
-      lassoRef.current = l;
-    };
-    const bewegen = e => {
-      const l = lassoRef.current;
-      if (!l) return;
-      const t = e.touches[0];
-      if (!l.aktiv) { if (Math.hypot(t.clientX - l.x, t.clientY - l.y) > 8) { clearTimeout(l.timer); lassoRef.current = null; } return; }
-      if (e.cancelable) e.preventDefault();   // Seite nicht scrollen, solange eingesammelt wird
-      const el = document.elementFromPoint(t.clientX, t.clientY)?.closest(l.art === "liste" ? "[data-liste-id], [data-lordner-id]" : "[data-slot-id]");   // 234: Ordner auch
-      const id = el && l.feld.contains(el) ? (l.art === "liste" ? el.dataset.listeId || el.dataset.lordnerId : el.dataset.slotId) : null;
-      if (id && !l.ids.includes(id)) { l.ids = [...l.ids, id]; setLasso({ art: l.art, ids: l.ids }); }
-      if (t.clientY < 90) window.scrollBy(0, -12); else if (t.clientY > window.innerHeight - 60) window.scrollBy(0, 12);
-    };
-    const ende = () => {
-      const l = lassoRef.current;
-      if (!l) return;
-      lassoRef.current = null; clearTimeout(l.timer);
-      if (!l.aktiv) return;
-      setLasso(null);
-      if (!l.ids.length) return;
-      auswahlTafelRef.current = l.art; auswahlTafelZeigenRef.current = true;   // die Tafel geht mit der übernommenen Auswahl auf (Effekt); 399: Einsammeln beginnt mit Halten
-      auswahlTafelStelle.current = { x: l.x, y: l.y };
-      setze(l.art, l.ids);
-    };
-    document.addEventListener("touchstart", start, { passive: true });
-    window.addEventListener("touchmove", bewegen, { passive: false });
-    window.addEventListener("touchend", ende);
-    window.addEventListener("touchcancel", ende);
-    return () => {
-      document.removeEventListener("touchstart", start);
-      window.removeEventListener("touchmove", bewegen);
-      window.removeEventListener("touchend", ende);
-      window.removeEventListener("touchcancel", ende);
-    };
-  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useKachelGesten({ auswahlTafelRef, auswahlTafelStelle, auswahlTafelZeigenRef, farbModusRef, haptikRef, kachelGesteRef, kachelLangRef, lassoRef, rasterAuswahlRef, setAngehoben, setLasso, setListenWahl, setMultiAuswahl, slotZiehenRef });   // 445: Kachel-Gesten und Lasso – zustand/kachelGesten.js
 
   const quizListenKey = quizTabListen.join(",");
-  // Spalten-Konfiguration an neu gewählte Listen anpassen: Spalten, die dort fehlen,
-  // würden sonst alle Vokabeln ausfiltern (0 abfragbar) und sind im UI nicht abwählbar
-  useEffect(() => {
-    if (quizTabListen.length === 0) return;
-    const kombi = getKombinierteListe(quizTabListen);
-    if (!kombi) return;
-    const aktiv = t => !!kombi.spalten[t]?.aktiv;
-    const abfragbar = TYPEN.filter(t => !t.startsWith('i') && aktiv(t));
-    if (quizModus === "diktat" && !aktiv(quizDiktatSpalte)) {
-      setQuizDiktatSpalte(abfragbar.find(t => t.startsWith('E')) || abfragbar[0] || "E1");
-    }
-    const fehlt = [...quizAusgewaehlt, quizFrageTyp, ...quizAntwortTypenGeordnet, ...quizInfoTypenSession].some(t => t && !aktiv(t));
-    if (!fehlt) return;
-    const ausgewaehlt = quizAusgewaehlt.filter(aktiv);
-    const frage = aktiv(quizFrageTyp) ? quizFrageTyp : "";
-    const antworten = quizAntwortTypenGeordnet.filter(aktiv);
-    const nochGueltig = quizModus === "rotierend" ? ausgewaehlt.length >= 2 : !!frage && antworten.length > 0;
-    if (nochGueltig) {
-      setQuizAusgewaehlt(ausgewaehlt);
-      setQuizFrageTyp(frage);
-      setQuizAntwortTypenGeordnet(antworten);
-      setQuizInfoTypenSession(p => p.filter(aktiv));
-      setQuizSpalteModus(p => Object.fromEntries(Object.entries(p).filter(([t]) => aktiv(t))));
-    } else {
-      // Standard wie initQuizDefaults (nur Spalten)
-      const neuAus = abfragbar.includes('E1') && abfragbar.includes('D1') ? ['E1', 'D1'] : abfragbar.slice(0, 2);
-      const neuFrage = neuAus.find(t => t.startsWith('D')) || neuAus[0] || '';
-      const neuAntw = neuAus.filter(t => t !== neuFrage);
-      setQuizAusgewaehlt(neuAus);
-      setQuizFrageTyp(neuFrage);
-      setQuizAntwortTypenGeordnet(neuAntw);
-      setQuizInfoTypenSession([]);
-      setQuizSpalteModus(Object.fromEntries(neuAntw.map(t => [t, quizArt === "akzente" ? 'akzent' : 'karte'])));
-    }
-  }, [quizListenKey, listenIndex]);
+  useSpaltenAnListen({ quizTabListen, quizListenKey, listenIndex, getKombinierteListe, quizModus, quizDiktatSpalte, setQuizDiktatSpalte, quizAusgewaehlt, setQuizAusgewaehlt, quizFrageTyp, setQuizFrageTyp, quizAntwortTypenGeordnet, setQuizAntwortTypenGeordnet, quizInfoTypenSession, setQuizInfoTypenSession, setQuizSpalteModus, quizArt });   // 445: Spalten an neu gewählte Listen anpassen – zustand/spaltenAnListen.js
 
   useEffect(() => {
     let geaendert = false;
@@ -1521,7 +1081,6 @@ export default function VokabelApp() {
   const farbWechselAn = !!einstellungen.farbWechsel && !einstellungen.sprachFarben?.an && !farbModus;
   const abschnitt = ansicht === "quiz" && quiz ? `${quiz.phase === "fertig" || quiz.phase === "spielEnde" ? "ende" : "quiz"}:${quiz.rundeStartZeit || ""}`
     : lernen ? `lernen:${lernen.start ?? ""}:${lernen.groesse ?? ""}` : "uebersicht";
-  const [wechselFarben, setWechselFarben] = useState(null);
   useEffect(() => { if (farbWechselAn) setWechselFarben(zufallsFarben()); }, [abschnitt, farbWechselAn]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (farbWechselAn && wechselFarben) {
     setzeF(farbenAus(wechselFarben));
@@ -1858,7 +1417,7 @@ export default function VokabelApp() {
   // art (optional): Konfiguration direkt in dieser Abfrageart laden
   // Fällige Vokabeln (Abfrageart des Quiz-Tabs) einer Menge von Konfigurationen bzw. Listen: Schlüssel „listeId__vokId“
   const FORTSCHRITT_FELD = { uebersetzung: "fortschritt", diktat: "diktatFortschritt", akzente: "akzentFortschritt" };
-  function faelligeSchluessel(...args) { return faelligeSchluesselTeil({}, ...args); }
+  function faelligeSchluessel(...args) { return faelligeSchluesselTeil({ einstellungen }, ...args); }
   const faelligVonSlots = ids => faelligeSchluessel(ids.map(id => getSlotEintrag("gespeichert", id)?.konfiguration).filter(Boolean));
   const faelligVonListen = ids => faelligeSchluessel([{ listenIds: ids }]);
   // 290: „🔁 Fällige wiederholen“ / „✗ Negative abfragen“ in den Menüs entfallen – das machen die Vokabel-Schalter
@@ -2788,61 +2347,7 @@ export default function VokabelApp() {
   function brecheQuizAb(...args) { return brecheQuizAbTeil({ beendeQuiz, quiz, setQuiz, updateSessionSlotFortschritt }, ...args); }
   function setzeQuizFort(...args) { return setzeQuizFortTeil({ durchlaufSpeichern, quiz, setQuiz, setSessionSlotAktiv }, ...args); }
 
-  function starteDiktat(force = false, overrideSlot = null, gruppe = null) {
-    // gruppe (Set von Vokabel-IDs, Quiz aus der Statistik): einmalige Runde nur mit diesen Vokabeln –
-    // Auswahl, Konfiguration und Quiz-Fortschritt bleiben unberührt; schlechteste zuerst, ohne Score-Grenze
-    const reihenfolgeQ = gruppe ? "schlechteste" : quizReihenfolge;
-    const unbeantwortetQ = gruppe ? { schlechteste: true } : quizUnbeantwortetZuerst;
-    const kombiListe = quizTabListen.length > 0 ? getKombinierteListe(quizTabListen) : aktiveListe;
-    if (!kombiListe) return;
-    const isPakete = !gruppe && quizSessionModus === "pakete";
-    if (isPakete && quizPaketGroesse == null) return;
-    const effSlot = overrideSlot !== null ? overrideSlot : aktiverSlot;
-    if (effSlot?.typ === "listen") speichereListenKonfig(effSlot.id);   // 217: Einstellungen der Liste merken
-    if (!force && isPakete && sessionSlotAktiv && sessionSlotKonflikt() && effSlot?.typ !== 'gespeichert' && effSlot?.typ !== "listen") {
-      setSessionUeberschreibenModal(true); return;
-    }
-    let voks = kombiListe.vokabeln.filter(v => v[quizDiktatSpalte]);
-    if (gruppe) voks = voks.filter(v => gruppe.has(v.id));
-    else if (quizBereichTyp === "bereich" && quizCheckboxAuswahl.size > 0) {
-      voks = voks.filter(v => quizCheckboxAuswahl.has(v.id));
-    }
-    const schwelleDiktat = einstellungen.gelerntSchwelle ?? 0;
-    const listenSlot = effSlot?.typ === 'gespeichert' || effSlot?.typ === "listen";   // 217: Liste wie gespeichertes Quiz
-    if (isPakete && listenSlot && !force && vokabelgruppeGeaendert) { setGruppenAenderungsDialog(true); return; }
-    const existingSlot = isPakete ? durchlaufLesen() : null;
-    const laufend = existingSlot && !sessionSlotKonflikt() && (listenSlot || (effSlot && overrideSlot === null)) ? existingSlot : null;
-    // 440: dieselbe zentrale Berechnung wie beim Quiz (Diktat ohne Fällige)
-    const heuteDazu = nochmalRef.current; nochmalRef.current = false;   // 441
-    const menge = gruppe ? null : quizMengeFuer(voks, { feld: "diktatFortschritt", laufend, heuteDazu });
-    if (menge) voks = menge.neue;
-    const quizGesamt = isPakete && menge ? menge.gesamt : 0;   // 440: Gesamtzahl des ganzen Quiz
-    const sessionIds = isPakete ? voks.map(v => v.id) : null;
-    if (isPakete) durchlaufZumPaket(laufend, () => listenSlot ? { slotTyp: effSlot.typ, slotId: effSlot.id }
-      : { slotTyp: "verlauf", slotId: overrideSlot?.typ === "verlauf" ? overrideSlot.id : paketVerlaufId(effSlot) }, { gesamt: quizGesamt, voks, feld: "diktatFortschritt" });   // 244: ein Paket behält seinen Eintrag
-    voks = ordneVokabeln(voks, "diktatFortschritt", reihenfolgeQ, unbeantwortetQ);
-    if (isPakete) voks = voks.slice(0, quizPaketGroesse);
-    if (voks.length === 0) return;
-    if (!isPakete && !gruppe) merkeRundeImVerlauf(effSlot, Object.fromEntries(voks.map(v => [v.id, v.fortschritt?.score ?? null])));
-    if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
-    setDiktatListeAufgeklappt(false);
-    setDiktatManualPlays(0);
-    diktatPlayCountRef.current = 0;
-    setQuiz({
-      modus: "diktat",
-      diktatSpalte: quizDiktatSpalte,
-      diktatUeberspalte: quizDiktatUebersetzung,
-      liste: kombiListe, vokabeln: voks, index: 0,
-      phase: "eingabe", eingabe: "", flash: false,
-      diktatAufgedeckt: 0, diktatErgebnisse: [], feedback: "",
-      sessionVokIds: isPakete ? voks.map(v => v.id) : null,
-      istSessionModus: isPakete,
-      ausStatistik: !!gruppe,   // Gruppen-Runde aus der Statistik: danach dorthin zurück
-      quizGesamt, sessionIds, scoreFeld: "diktatFortschritt", rundeStartZeit: Date.now(), heuteGesperrt: isPakete && menge ? menge.heuteAus : 0,
-      rundeStartScores: Object.fromEntries(voks.map(v => [v.id, v.diktatFortschritt?.score ?? null])),
-    });
-    setAnsicht("quiz");
-  }
+  function starteDiktat(...args) { return starteDiktatTeil({ aktiveListe, aktiverSlot, diktatPlayCountRef, durchlaufZumPaket, einstellungen, flashTimerRef, getKombinierteListe, merkeRundeImVerlauf, nochmalRef, paketVerlaufId, quizBereichTyp, quizCheckboxAuswahl, quizDiktatSpalte, quizDiktatUebersetzung, quizMengeFuer, quizPaketGroesse, quizReihenfolge, quizSessionModus, quizTabListen, quizUnbeantwortetZuerst, sessionSlotAktiv, sessionSlotKonflikt, setAnsicht, setDiktatListeAufgeklappt, setDiktatManualPlays, setGruppenAenderungsDialog, setQuiz, setSessionUeberschreibenModal, speichereListenKonfig, vokabelgruppeGeaendert }, ...args); }
 
   // Regeln der laufenden Runde: Stufe der Einstellungen; Quiz nach dem Lernen ("lernen"): Regeln wie Leicht,
   // wie Schwer oder ohne Hilfen (Standard; „Lernen einstellen“), aber nie ein Punktabzug –
@@ -2852,24 +2357,8 @@ export default function VokabelApp() {
   // 440: EIN Baustein für die zentrale Zählung – Übersicht, Quiz-Start, Diktat und Auswahl-Tafel rufen nur ihn, damit die
   // Einstellungen überall gleich eingehen. feld: Score der Abfrageart; laufend: Quiz-Stand dieses Durchlaufs;
   // fp: Fällige (sonst aus den geladenen Listen); heuteDazu: heute abgefragte für diesen Start dazunehmen („Nochmal!“)
-  function quizFeldJetzt() {
-    if (quizModus === "diktat") return "diktatFortschritt";
-    return quizModus !== "rotierend" && quizAntwortTypenGeordnet.length > 0 && quizAntwortTypenGeordnet.every(t => quizSpalteModus[t] === "akzent") ? "akzentFortschritt" : "fortschritt";
-  }
-  function quizMengeFuer(voks, { feld = quizFeldJetzt(), laufend = null, fp = null, heuteDazu = false } = {}) {
-    const schwelle = einstellungen.gelerntSchwelle ?? 0;
-    const mitFaelligen = feld === "fortschritt" && schwelle > 0;
-    const pool = fp || (mitFaelligen ? faelligePool(voks) : { eigene: [], fremde: [] });
-    const gelerntDabei = v => quizGelerntEinschliessen && schwelle > 0 && (v[feld]?.score ?? -Infinity) >= schwelle;   // eingeschaltete Gelernte: keine Score-Grenze
-    const festeIds = laufend && Object.keys(laufend.startScores || {}).length > 0 ? new Set(Object.keys(laufend.startScores)) : null;
-    const m = quizMenge({ voks, feld, schwelle, eigene: mitFaelligen ? pool.eigene : [], fremde: mitFaelligen ? pool.fremde : [], grund: quizGrund, lernFilter: quizLernFilter,
-      stufe: langStufeVon(quizGelerntEinschliessen, quizFaellig.an), eigeneAnteil: quizFaellig.eigeneAnteil ?? null,
-      fremdeAn: quizFaellig.modus === "sprache", fremdeAnteil: quizFaellig.anteil, heuteAn: quizHeuteEinschliessen || heuteDazu, heuteSperre: tagesSperre(),
-      zielOk: feld !== "diktatFortschritt" && abfrageZielModus === "score" && abfrageZielScoreTyp !== "session" ? v => gelerntDabei(v) || (v[feld]?.score ?? 0) < abfrageZielScore : null,
-      begrenze: feld === "akzentFortschritt" ? a => begrenzeOhneAkzent(a, quizAntwortTypenGeordnet, festeIds) : null,
-      ...(laufend ? { abgefragt: laufend.abgefragt, faelligAbgefragt: laufend.faelligIds, zuLernenAbgefragt: laufend.zuLernenIds } : {}) });
-    return { ...m, fp: pool };
-  }
+  function quizFeldJetzt() { return quizFeldJetztTeil({ quizModus, quizAntwortTypenGeordnet, quizSpalteModus }); }
+  function quizMengeFuer(...args) { return quizMengeFuerTeil({ einstellungen, quizFeldJetzt, faelligePool, quizGelerntEinschliessen, quizGrund, quizLernFilter, quizFaellig, quizHeuteEinschliessen, abfrageZielModus, abfrageZielScoreTyp, abfrageZielScore, begrenzeOhneAkzent, quizAntwortTypenGeordnet }, ...args); }
   // 441: „Nochmal!“ – neuer Durchlauf gleich danach: die eben abgefragten sind heute schon dran, also „Heute“ einschalten
   function starteNochmal() { setQuizHeuteEinschliessen(true); nochmalRef.current = true; starteQuiz(true); }
   // stufe (optional): "lernen" = Quiz nach dem Lernen (nur Verbesserung möglich)
@@ -2877,26 +2366,7 @@ export default function VokabelApp() {
   // abgefragten Sprache(n); nur mit den Spalten, die das Quiz abfragt; die am längsten wartenden zuerst
   // 310/313: getrennt – eigene (fällige der Auswahl, kommen ganz dazu) und fremde (außerhalb der Auswahl: übrige der
   // geladenen Listen und andere Listen derselben Sprache; Anteil per Schieber am Knopf „Langzeitgedächtnis“)
-  function faelligePool(basisVoks) {
-    const leer = { eigene: [], fremde: [] };
-    const schwelle = einstellungen.gelerntSchwelle ?? 0;
-    if (schwelle <= 0 || quizModus === "diktat") return leer;
-    const spalten = quizModus === "rotierend" ? quizAusgewaehlt : quizAntwortTypenGeordnet;
-    if (quizModus !== "rotierend" && spalten.length && spalten.every(t => quizSpalteModus[t] === "akzent")) return leer;   // Akzente: keine Fälligen
-    const alleAbfragbar = quizModus === "rotierend" ? quizAusgewaehlt : [quizFrageTyp, ...quizAntwortTypenGeordnet].filter(Boolean);
-    const akzentOhne = !quizRegeln().akzentOhneMischen;
-    const ok = v => !v.herausgenommen && alleAbfragbar.every(t => v[t]) && (v.fortschritt?.score ?? -Infinity) >= schwelle && istFaellig(v.fortschritt)
-      && antwortSpaltenFuer(v, spalten, quizSpalteModus, akzentOhne).length > 0;
-    const ordne = a => a.sort((x, y) => (x.fortschritt?.stufeSeit || x.fortschritt?.letzteAbfrage || "").localeCompare(y.fortschritt?.stufeSeit || y.fortschritt?.letzteAbfrage || ""));
-    const eigene = ordne(basisVoks.filter(ok));
-    let fremde = [];
-    if (quizTabListen.length) {   // auch ausgeschaltet – der Knopf zeigt, wie viele dazukämen
-      const basis = new Set(basisVoks.map(v => v.id)), sprachen = new Set(quizTabListen.map(spracheVonListe));
-      const ids = listenIndex.filter(l => sprachen.has(listeSprache(l))).map(l => l.id);   // auch die geladenen (außerhalb des Bereichs)
-      fremde = ordne((getKombinierteListe(ids)?.vokabeln || []).filter(v => !basis.has(v.id) && ok(v)));
-    }
-    return { eigene, fremde };
-  }
+  function faelligePool(...args) { return faelligePoolTeil({ einstellungen, quizModus, quizAusgewaehlt, quizAntwortTypenGeordnet, quizSpalteModus, quizFrageTyp, quizRegeln, quizTabListen, spracheVonListe, listenIndex, getKombinierteListe }, ...args); }
   const starteNurFaellige = () => { nurFaelligRef.current = true; starteQuiz(); };
   // 274: Schalter-Stand – die Auswahl-Tafel stellt ihn ein, das Laden aus der Auswahl behält ihn
   // 400: Lang-Druck auf „Zu lernen“ – Panel mit Neu · Negativ · Auf einem guten Weg (antippen ein/aus, einer bleibt an)
@@ -2912,199 +2382,10 @@ export default function VokabelApp() {
   const schalterStand = () => ({ grund: quizGrund, negativ: quizNegativ, gelernt: quizGelerntEinschliessen, heute: quizHeuteEinschliessen, faellig: quizFaellig });
   const setzeSchalter = s => { setQuizGrund(s.grund); setQuizNegativ(s.negativ); setQuizGelerntEinschliessen(s.gelernt); setQuizHeuteEinschliessen(s.heute); setQuizFaellig(s.faellig); };
   // 274: Zählung der Auswahl (Quiz-IDs) je Gruppe ohne Doppelungen + Fällige (wie viele dazukämen) + Summe der eingeschalteten
-  function schalterZaehlung(quizIds, art = "slot") {   // 288: art "liste" – quizIds sind dann Listen-IDs (ganze Listen)
-    const schwelle = einstellungen.gelerntSchwelle ?? 0, sperre = tagesSperre(), jetzt = Date.now();
-    const vonListe = id => lsLesen(SK.liste(id))?.vokabeln || [];
-    const voks = new Map();
-    const tb = art === "liste" && gleicheListen(tafelBereich?.ids, quizIds) ? [...tafelBereich.auswahl] : null;   // 297/298: Bereich aus der Tafel
-    quizIds.forEach(qid => { const k = art === "konfig" ? qid : art === "liste" ? (tb ? { listenIds: [qid], bereichTyp: "bereich", vokabelAuswahl: tb } : { listenIds: [qid] })
-      : getSlotEintrag("gespeichert", qid)?.konfiguration || {};
-      const a = k.bereichTyp === "bereich" && k.vokabelAuswahl?.length ? new Set(k.vokabelAuswahl) : null;
-      (k.listenIds || []).forEach(lid => vonListe(lid).forEach(v => { const key = `${lid}__${v.id}`; if (!v.herausgenommen && (!a || a.has(key))) voks.set(key, v); })); });
-    const faellig = v => schwelle > 0 && (v.fortschritt?.score ?? -Infinity) >= schwelle && istFaellig(v.fortschritt, jetzt);
-    // 440: dieselbe zentrale Berechnung wie Übersicht und Quiz-Start (logik/quizMenge.js)
-    const liste = [...voks].map(([id, v]) => ({ ...v, id }));
-    const eigene = liste.filter(faellig);
-    const fremde = [];   // 313: fällige außerhalb der Auswahl
-    if (quizFaellig.modus === "sprache" && schwelle > 0) {
-      const eigeneL = new Set([...voks.keys()].map(k => k.split("__")[0]));
-      const sprachen = new Set(listenIndex.filter(l => eigeneL.has(l.id)).map(listeSprache));
-      listenIndex.filter(l => sprachen.has(listeSprache(l))).forEach(l => vonListe(l.id).forEach(v => { const id = `${l.id}__${v.id}`;
-        if (!v.herausgenommen && !voks.has(id) && faellig(v)) fremde.push({ id }); }));
-    }
-    const stufe = langStufeVon(quizGelerntEinschliessen, quizFaellig.an);
-    const m = quizMengeFuer(liste, { fp: { eigene, fremde } });   // 440: Feld der eingestellten Abfrageart (Diktat, Akzente) wie in der Übersicht
-    const anz = { ...m.anz, heute: m.k.heute.length, eigeneF: eigene.length };
-    const auswahlAlle = anz.nie + anz.abgefragt + anz.negativ, auswahlAbgefragt = anz.abgefragt + anz.negativ;
-    const zuLernen = zuLernenAnzahl(anz, quizGrund === "abgefragt" ? quizLernFilter.filter(g => g !== "nie") : quizLernFilter);   // 400
-    const dazu = m.k.faellig.length + m.k.langzeit.length;
-    return { ...anz, auswahlAlle, auswahlAbgefragt, zuLernen, stufe, pool: fremde.length, fremde: m.k.langzeit.length, faellig: dazu, faelligDazu: m.k.faellig.length,
-      regulaer: m.neue.length, summe: m.offen, faelligMoeglich: schwelle > 0 };
-  }
+  function schalterZaehlung(...args) { return schalterZaehlungTeil({ einstellungen, gleicheListen, tafelBereich, getSlotEintrag, quizFaellig, listenIndex, quizGelerntEinschliessen, quizMengeFuer, quizGrund, quizLernFilter }, ...args); }
   // 272: fällige Vokabeln (Übersetzung) je Sprache über alle Listen – nur beim langen Drücken berechnet
-  function faelligJeSprache() {
-    const schwelle = einstellungen.gelerntSchwelle ?? 0, jetzt = Date.now();
-    if (schwelle <= 0) return [];
-    return vorhandeneSprachen.map(s => ({ code: s.code, kurz: SPRACH_KUERZEL[s.code] || sprachInfo(s.code).name,
-      n: listenIndex.filter(l => listeSprache(l) === s.code).reduce((a, l) => a + (lsLesen(SK.liste(l.id))?.vokabeln || [])
-        .filter(v => !v.herausgenommen && (v.fortschritt?.score ?? -Infinity) >= schwelle && istFaellig(v.fortschritt, jetzt)).length, 0) }));
-  }
-  function starteQuiz(force = false, overrideSlot = null, gruppe = null, stufe = null) {
-    quizStufeRef.current = stufe;
-    // gruppe (Set von Vokabel-IDs, Quiz aus der Statistik): einmalige Runde nur mit diesen Vokabeln –
-    // Auswahl, Konfiguration und Quiz-Fortschritt bleiben unberührt; schlechteste zuerst, ohne Score-Grenze
-    const reihenfolgeQ = gruppe ? "schlechteste" : quizReihenfolge;
-    const unbeantwortetQ = gruppe ? { schlechteste: true } : quizUnbeantwortetZuerst;
-    if (quizModus === "diktat") { starteDiktat(force, overrideSlot, gruppe); return; }
-    const kombiListe = quizTabListen.length > 0 ? getKombinierteListe(quizTabListen) : aktiveListe;
-    if (!kombiListe) return;
-    const isPakete = !gruppe && quizSessionModus === "pakete";
-    if (isPakete && quizPaketGroesse == null) return;
-    const effSlot = overrideSlot !== null ? overrideSlot : aktiverSlot;
-    if (effSlot?.typ === "listen") speichereListenKonfig(effSlot.id);   // 217: Einstellungen der Liste merken
-    if (!force && isPakete && sessionSlotAktiv && sessionSlotKonflikt() && effSlot?.typ !== 'gespeichert' && effSlot?.typ !== "listen") {
-      setSessionUeberschreibenModal(true); return;
-    }
-    const alleAbfragbar = quizModus === "rotierend"
-      ? quizAusgewaehlt
-      : [quizFrageTyp, ...quizAntwortTypenGeordnet].filter(Boolean);
-    const sitzungsInfoTypen = [
-      ...quizInfoTypenSession,
-      ...TYPEN.filter(t => t.startsWith('i') && kombiListe.spalten[t].aktiv && quizZeigeInfo[t]),
-    ];
-
-    let voks = kombiListe.vokabeln.filter(v => !v.herausgenommen && alleAbfragbar.every(t => v[t]));
-
-    if (gruppe) voks = voks.filter(v => gruppe.has(v.id));
-    else if (quizBereichTyp === "bereich" && quizCheckboxAuswahl.size > 0) {
-      voks = voks.filter(v => quizCheckboxAuswahl.has(v.id));
-    }
-    // Akzent-Spalten: Wörter ohne Akzent nur auf Wunsch – sonst wird für sie nur die Akzent-Spalte
-    // übersprungen; ganz raus nur, wenn keine andere Antwortspalte bleibt. Reine Akzent-Abfrage nutzt den Akzent-Score
-    const akzentOhneAuslassen = !quizRegeln().akzentOhneMischen;
-    voks = voks.filter(v => antwortSpaltenFuer(v, quizModus === "rotierend" ? quizAusgewaehlt : quizAntwortTypenGeordnet,
-      quizSpalteModus, akzentOhneAuslassen).length > 0);
-    const scoreFeld = quizModus !== "rotierend" && quizAntwortTypenGeordnet.length > 0
-      && quizAntwortTypenGeordnet.every(t => quizSpalteModus[t] === "akzent") ? "akzentFortschritt" : "fortschritt";
-    const gruppeVokIds = voks.map(v => v.id);   // ganze Vokabelgruppe inkl. Gelernter (für Lern-Bilanz)
-    const schwelleQ = einstellungen.gelerntSchwelle ?? 0;
-    // 440: welche Vokabeln dazugehören, zählt die zentrale Berechnung (logik/quizMenge.js) – dieselbe wie die Übersicht
-    const nurFaellig = nurFaelligRef.current; nurFaelligRef.current = false;
-    const faelligGeht = !gruppe && scoreFeld === "fortschritt" && schwelleQ > 0;
-    const fremdeAn = faelligGeht && quizFaellig.modus === "sprache";
-    const heuteDazu = nochmalRef.current; nochmalRef.current = false;   // 441
-    const fp = faelligGeht ? faelligePool(voks) : { eigene: [], fremde: [] };
-    const nurAkzentQ = scoreFeld === "akzentFortschritt";
-    const isPaketeQ = isPakete && !nurFaellig;   // „Nur Fällige“: eine Runde, der Quiz-Fortschritt bleibt
-    const listenSlot = effSlot?.typ === 'gespeichert' || effSlot?.typ === "listen";   // 217: Liste wie gespeichertes Quiz
-    if (isPaketeQ && listenSlot && !force && vokabelgruppeGeaendert) { setGruppenAenderungsDialog(true); return; }
-    const existingSlot = isPaketeQ ? durchlaufLesen() : null;
-    const konflikt = existingSlot && sessionSlotKonflikt();
-    const laufend = existingSlot && !konflikt && (listenSlot || (effSlot && overrideSlot === null)) ? existingSlot : null;
-    let faelligQ = [], menge = null;
-    if (nurFaellig) {   // eine Runde nur mit Fälligen (höchstens eine Paketgröße)
-      const pool = [...fp.eigene, ...(fremdeAn ? fp.fremde : [])];
-      faelligQ = pool.slice(0, quizPaketGroesse && quizPaketGroesse < PAKET_ALLE ? quizPaketGroesse : pool.length);
-      voks = [];
-    } else if (!gruppe) {
-      menge = quizMengeFuer(voks, { feld: scoreFeld, laufend, fp, heuteDazu });
-      voks = menge.neue; faelligQ = menge.faelligQ;
-    }
-    const zuLernenIds = new Set(menge ? menge.k.zuLernen.map(v => v.id) : []);
-    const quizGesamt = isPaketeQ && menge ? menge.gesamt : 0;   // 440: Gesamtzahl des ganzen Quiz (samt Fälliger)
-    const sessionIds = isPaketeQ ? voks.map(v => v.id) : null;
-
-    if (isPaketeQ) durchlaufZumPaket(laufend, () => listenSlot ? { slotTyp: effSlot.typ, slotId: effSlot.id }
-      : { slotTyp: "verlauf", slotId: overrideSlot?.typ === "verlauf" ? overrideSlot.id : paketVerlaufId(effSlot) }, { gesamt: quizGesamt, voks, feld: scoreFeld });   // 244: ein Paket behält seinen Eintrag
-    const restNeu = voks.length;   // 267: noch offene reguläre Vokabeln des Quiz (für die Verteilung der Fälligen)
-    voks = ordneVokabeln(voks, scoreFeld, reihenfolgeQ, unbeantwortetQ);
-
-    if (nurAkzentQ && quizRegeln().akzentOhneMischen) voks = verteileOhneAkzent(voks, quizAntwortTypenGeordnet);
-    // 267: Fällige zufällig dazwischen streuen – je Platz mit Wahrscheinlichkeit offen-fällig / (offen-fällig + offen-neu),
-    // so stimmt die Gesamtzahl über das ganze Quiz; ein Paket behält seine Größe
-    if (faelligQ.length) {
-      const plaetze = isPaketeQ ? Math.min(quizPaketGroesse, voks.length + faelligQ.length) : voks.length + faelligQ.length;
-      let rn = Math.max(restNeu, voks.length), rf = faelligQ.length, iN = 0, iF = 0;
-      const erg = [];
-      for (let i = 0; i < plaetze; i++) {
-        const nimmF = iF < faelligQ.length && (iN >= voks.length || Math.random() < rf / (rf + rn));
-        if (nimmF) { erg.push(faelligQ[iF++]); rf--; } else if (iN < voks.length) { erg.push(voks[iN++]); rn--; } else break;
-      }
-      faelligQ = faelligQ.slice(0, iF);
-      voks = erg;
-    } else if (isPaketeQ) voks = voks.slice(0, quizPaketGroesse);
-    if (voks.length === 0) return;
-    // Fällige aus anderen Listen: für diese Runde mit in die Liste (Score landet über _listeId in ihrer Liste)
-    const fremdeF = faelligQ.filter(v => !kombiListe.vokabeln.some(x => x.id === v.id));
-    const listeQ = fremdeF.length ? { ...kombiListe, vokabeln: [...kombiListe.vokabeln, ...fremdeF] } : kombiListe;
-    if (!isPaketeQ && !gruppe) merkeRundeImVerlauf(effSlot, Object.fromEntries(voks.map(v => [v.id, v[scoreFeld]?.score ?? null])));
-
-    function getFA(idx) {
-      if (quizModus === "rotierend") {
-        const ft = alleAbfragbar[idx % alleAbfragbar.length];
-        return { frageTyp: ft, antwortTypen: alleAbfragbar.filter(t => t !== ft) };
-      }
-      return { frageTyp: quizFrageTyp, antwortTypen: quizAntwortTypenGeordnet };
-    }
-
-    const basisFA = getFA(0);   // ungefiltert; je Vokabel werden Akzent-Spalten ohne Akzent ggf. ausgelassen
-    const frageTyp = basisFA.frageTyp;
-    const antwortTypen = antwortSpaltenFuer(voks[0], basisFA.antwortTypen, quizSpalteModus, akzentOhneAuslassen, true);
-    const erstesTeile = voks[0][antwortTypen[0]]?.wert.split('/').map(s => s.trim()) || [];
-    const spalteModus0 = loeseSpaltenModusAuf(quizSpalteModus, voks[0], frageTyp);
-    const ersterModusTyp0 = spalteModus0[antwortTypen[0]] || STANDARD_ANTWORT_MODUS;
-    const erstesMC = istMC(ersterModusTyp0)
-      ? generiereButtons(voks, voks[0], antwortTypen[0], ersterModusTyp0) : null;
-
-    const startScoresZiel = abfrageZielModus === "score" && abfrageZielScoreTyp === "session"
-      ? Object.fromEntries(voks.map(v => [v.id, v[scoreFeld]?.score ?? 0]))
-      : null;
-    const abfrageZiel = abfrageZielModus !== "anzahl" || abfrageZielAnzahl > 1
-      ? { modus: abfrageZielModus, anzahl: abfrageZielAnzahl, wiederholung: abfrageZielWiederholung,
-          score: abfrageZielScore, scoreTyp: abfrageZielScoreTyp, runde: 0, startScoresZiel,
-          ...(abfrageZielModus === "blitz" ? { sek: BLITZ_SEKUNDEN, ende: Date.now() + BLITZ_SEKUNDEN * 1000 } : {}) }
-      : null;
-
-    if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
-    const neuQuiz = {
-      sitzungsInfoTypen, modus: quizModus, spalteModus: spalteModus0, spalteModusBasis: quizSpalteModus,
-      liste: listeQ, vokabeln: voks, index: 0, faelligIds: faelligQ.map(v => v.id),   // 267
-      zuLernenIds: voks.filter(v => zuLernenIds.has(v.id)).map(v => v.id),   // 440: „Zu lernen“ dieses Pakets (Grundlage des Fälligen-Anteils)
-      heuteGesperrt: isPaketeQ && menge ? menge.heuteAus : 0,   // 440: heute schon abgefragte (Heute aus) – kommen morgen wieder
-      frageTyp, antwortTypen, antwortTypIndex: 0, basisFA, akzentOhneAuslassen,
-      phase: "eingabe", eingabe: "", flash: false, infoSichtbar: false, synSichtbar: false, infoSeite: 0,
-      antwortTeile: erstesTeile, weitereIndices: [], weiterePos: 0,
-      mcButtons: erstesMC?.buttons || [], mcRichtig: erstesMC?.richtig || [],
-      vorigeAntworten: [], sessionFalsch: {}, feedback: "", mcWechsel: false,
-      aktuelleFehlversuche: 0, falschFlash: false, richtigMap: {}, spaltenErgebnisse: {}, vokErgebnis: null, gewertet: {},
-      quizRichtigAnzahl: 0, quizFalschAnzahl: 0,
-      sessionVokIds: isPaketeQ ? voks.map(v => v.id) : null,
-      istSessionModus: isPaketeQ,
-      ausStatistik: !!gruppe,   // Gruppen-Runde aus der Statistik: danach dorthin zurück
-      quizGesamt, sessionIds, abfrageZiel,
-      rundeStartScores: Object.fromEntries(voks.map(v => [v.id, v[scoreFeld]?.score ?? null])), rundeStartZeit: Date.now(),
-      gruppeVokIds, scoreFeld,
-      ...(abfrageZiel?.modus === "blitz" || abfrageZiel?.modus === "serie" ? { spielZaehler: 0, spielBeantwortet: [], spielBasis: voks } : {}),
-    };
-    // Zuordnung: Runden zu mehreren Vokabeln (Frage-Spalte + Antwort-Spalten, höchstens 4)
-    const wechselnd = quizModus === "rotierend";
-    const zuoTypen = wechselnd ? alleAbfragbar : quizAntwortTypenGeordnet;
-    const mitZuo = !gruppe ? zuoTypen.filter(t => modiVon(quizSpalteModus[t]).some(istRunde)) : [];
-    const nurZuordnung = mitZuo.length > 0 && zuoTypen.every(t => modiVon(quizSpalteModus[t]).every(istRunde));
-    const rundenArten = mitZuo.length ? modiVon(quizSpalteModus[mitZuo[0]]).filter(istRunde) : [];
-    if (mitZuo.length) {
-      const ze = zuordnungEinst(einstellungen), r = quizRegeln();
-      const grenze = Math.max(3, Math.min(window.innerWidth > 700 ? 12 : 10, Math.floor((window.innerHeight - 250) / 52)));
-      const basis = { spalten: (wechselnd ? alleAbfragbar : [quizFrageTyp, ...quizAntwortTypenGeordnet]).slice(0, 4), wechselnd, paare: Math.max(3, Math.min(ze.paare, grenze)), zeit: ze.zeit, sek: ze.sek,
-        amEnde: !!r.zuordnungAmEnde, abzug: !!r.zuordnungAbzug, runde: 0, arten: rundenArten };
-      if (nurZuordnung) {
-        neuQuiz.abfrageZiel = null;
-        neuQuiz.zuordnung = { ...basis, queue: voks.map(v => v.id), beantwortet: [] };
-        setQuiz(zuordnungRunde(neuQuiz));
-      } else setQuiz(mitZuordnungMix({ ...neuQuiz, zuordnungMix: basis }));
-    } else setQuiz(neuQuiz);
-    setAnsicht("quiz");
-  }
+  function faelligJeSprache(...args) { return faelligJeSpracheTeil({ einstellungen, vorhandeneSprachen, listenIndex }, ...args); }
+  function starteQuiz(...args) { return starteQuizTeil({ abfrageZielAnzahl, abfrageZielModus, abfrageZielScore, abfrageZielScoreTyp, abfrageZielWiederholung, aktiveListe, aktiverSlot, durchlaufZumPaket, einstellungen, faelligePool, flashTimerRef, getKombinierteListe, merkeRundeImVerlauf, mitZuordnungMix, nochmalRef, nurFaelligRef, paketVerlaufId, quizAntwortTypenGeordnet, quizAusgewaehlt, quizBereichTyp, quizCheckboxAuswahl, quizFaellig, quizFrageTyp, quizInfoTypenSession, quizMengeFuer, quizModus, quizPaketGroesse, quizRegeln, quizReihenfolge, quizSessionModus, quizSpalteModus, quizStufeRef, quizTabListen, quizUnbeantwortetZuerst, quizZeigeInfo, sessionSlotAktiv, sessionSlotKonflikt, setAnsicht, setGruppenAenderungsDialog, setQuiz, setSessionUeberschreibenModal, speichereListenKonfig, starteDiktat, verteileOhneAkzent, vokabelgruppeGeaendert, zuordnungRunde }, ...args); }
 
   // ── Zuordnung: nächste Runde aus der Warteschlange (nicht beantwortete kommen vorne wieder hinein) ──
   function zuordnungRunde(...args) { return zuordnungRundeTeil({ zuordnungRundeAus }, ...args); }
@@ -3289,16 +2570,8 @@ export default function VokabelApp() {
   };
 
   // ── Statistik: Berechnungen ───────────────────────────────────────────────
-  const statistikAlleListenObjekte = sichtbareListen.map(l => lsLesen(SK.liste(l.id))).filter(Boolean);   // 238: zwischengespeichert
-  const statistikGewaehlteListenObjekte = statistikListenIds === null
-    ? statistikAlleListenObjekte
-    : statistikAlleListenObjekte.filter(l => statistikListenIds.has(l.id));
-  const statistikBasisVoks = statistikGewaehlteListenObjekte.flatMap((l, lRank) =>
-    l.vokabeln.map((v, vIdx) => v.herausgenommen ? null : ({...v, id: `${l.id}__${v.id}`, _origId: v.id, _listeId: l.id, _listeName: l.name, _spalten: l.spalten, _listenIndexRank: lRank, _listIndex: vIdx})).filter(Boolean)
-  );
-  const statistikGefilterteVoks = statistikBereichTyp === "bereich" && statistikCheckboxAuswahl.size > 0
-    ? statistikBasisVoks.filter(v => statistikCheckboxAuswahl.has(v.id))
-    : statistikBasisVoks;
+  const { statistikAlleListenObjekte, statistikGewaehlteListenObjekte, statistikBasisVoks, statistikGefilterteVoks } =
+    statistikVokabeln({ sichtbareListen, statistikListenIds, statistikBereichTyp, statistikCheckboxAuswahl });   // zustand/statistik.js
 
   // ── Quiz: Berechnungen (auch im Header gebraucht) ────────────────────────
   const quizKombiListe = quizTabListen.length > 0 ? getKombinierteListe(quizTabListen) : null;

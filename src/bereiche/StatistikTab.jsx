@@ -1,4 +1,4 @@
-import { AKZENTE_FUER_LISTE, FORTSCHRITT_BALKEN, LERNSTAND_TEILE, STATISTIK_ARTEN, istFaellig, statistikSicht , lernGruppe } from "../quiz.jsx";
+import { AKZENTE_FUER_LISTE, FORTSCHRITT_BALKEN, LERNSTAND_TEILE, STATISTIK_ARTEN, istFaellig, statistikSicht , lernGruppe , vokStand } from "../quiz.jsx";
 import { IcoDown, IcoExpand, IcoUp } from "../komponenten.jsx";
 import { SK, TYPEN, formatDatum, lsSet } from "../speicher.js";
 import { fv } from "../farben.js";
@@ -158,7 +158,7 @@ export function StatistikTab(app) {
                 const gel = zaehle(v => v.fortschritt && sc(v) >= 3);
                 const langzeit = langzeitS;
                 const gelernte = alleVoks.filter(v => v.fortschritt && sc(v) >= 3);
-                const faelligAnz = gelernte.filter(v => istFaellig(v.fortschritt)).length;   // = Summe der hohlen Teile
+                const faelligAnz = gelernte.filter(v => vokStand(v.fortschritt, schwelleS).faellig).length;   // 446   // = Summe der hohlen Teile
                 const nieAnz = alleVoks.filter(v => gruppeVon(v) === "nie").length, abgefragt = alleVoks.length - nieAnz;
                 return (
                   <div data-statistik-balken style={{marginBottom:16, borderRadius:12, border:"1px solid var(--rahmen)", background:"var(--flaeche-hell)", padding:"8px 10px 12px", position:"relative"}}>
@@ -204,7 +204,7 @@ export function StatistikTab(app) {
                       <div className="st-reihe" data-st-langzeit>
                         {[[3, "◇◇◇"], [4, "◆◇◇"], [5, "◆◆◇"], [6, "◆◆◆"]].map(([s, sym]) => {
                           const hier = gelernte.filter(v => (s === 6 ? sc(v) >= 6 : sc(v) === s));
-                          const f = hier.filter(v => istFaellig(v.fortschritt)).length;
+                          const f = hier.filter(v => vokStand(v.fortschritt, schwelleS).faellig).length;   // 446
                           const lzAus = !statistikFilter.has("gelernt") || statistikFilter.has(`ohne${s}`);   // 302: Filter wie die Lernstand-Balken
                           const lzUmschalten = () => setStatistikFilter(prev => { const x = new Set(prev);
                             if (!x.has("gelernt")) { x.add("gelernt"); [3, 4, 5, 6].forEach(t => { if (t !== s) x.add(`ohne${t}`); }); x.delete(`ohne${s}`); }

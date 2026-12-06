@@ -1,4 +1,4 @@
-import { FORTSCHRITT_BALKEN, GRUPPE_BALKEN, clampScore, heuteAbgefragt, heuteAnteil, istFaellig, lernProzent, nrText, ohneHinweis, scoreSymbole, statistikSicht , lernGruppe } from "../quiz.jsx";
+import { FORTSCHRITT_BALKEN, GRUPPE_BALKEN, clampScore, heuteAbgefragt, heuteAnteil, istFaellig, lernProzent, nrText, ohneHinweis, scoreSymbole, statistikSicht , lernGruppe , vokStand } from "../quiz.jsx";
 import { SK, TYPEN, formatDatum, lsGet, lsLesen } from "../speicher.js";
 import { listeSprache, mitKuerzel, sprachInfo, sprachKuerzelFuer } from "../sprache.js";
 import { listenInhalt } from "../saetze.js";
@@ -356,7 +356,7 @@ export function renderSlotInfo(app, statistik) {
     const zuletzt = alle.flatMap(v => [v.fortschritt, v.diktatFortschritt, v.akzentFortschritt].map(f => f?.letzteAbfrage).filter(Boolean)).sort().pop() || null;
     const ls = lernstandJeArt(alle);
     const pct = Math.round(lernProzent(alle.map(v => v.fortschritt?.score), schwelle));
-    const faelligN = alle.filter(v => istFaellig(v[FORTSCHRITT_FELD[quizArt] || "fortschritt"])).length;
+    const faelligN = alle.filter(v => vokStand(v[FORTSCHRITT_FELD[quizArt] || "fortschritt"], schwelle).faellig).length;   // 446
     const gruppenText = gruppenKurz(anz, faelligN ? <span key="f" data-faellig-text={faelligN}>{FAELLIG_ZEICHEN} {faelligN} fällig</span> : null);
     // 184: Anteil der heute (in der gewählten Abfrageart) abgefragten – wie die Füllung der Kachel
     const heuteFeld = FORTSCHRITT_FELD[statistik ? statistikArt : quizArt] || "fortschritt";

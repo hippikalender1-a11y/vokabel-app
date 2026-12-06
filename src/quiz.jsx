@@ -498,11 +498,12 @@ export function heuteAbgefragt(f, jetzt = Date.now()) {   // 443: jetzt als Eing
 // 180: Tagessperre – nur die automatischen Tests (ältere Abläufe mit mehrfachen Runden) schalten sie über einen unsichtbaren Schlüssel ab
 // 189: Tagesstand – Anteil der heute abgefragten an dem, was heute ansteht: Gelernte (nicht fällig, heute nicht abgefragt) zählen nicht mit,
 // voll also, wenn alles außer den Gelernten heute dran war
-export function heuteAnteil(voks, feld, schwelle, genau = false, fertigVoll = false) {   // genau: ungerundet (366)
-  const gelerntRuht = v => schwelle > 0 && (v[feld]?.score ?? -Infinity) >= schwelle && !istFaellig(v[feld]);
-  const ansteh = voks.filter(v => heuteAbgefragt(v[feld]) || !gelerntRuht(v));
+export function heuteAnteil(voks, feld, schwelle, genau = false, fertigVoll = false, jetzt = Date.now()) {   // genau: ungerundet (366)
+  // 446: aus dem Vokabel-Stand – ruhend = gelernt und nicht fällig
+  const st = voks.map(v => vokStand(v[feld], schwelle, jetzt));
+  const ansteh = st.filter(x => x.heute || !(x.gruppe === "gelernt" && !x.faellig));
   if (fertigVoll && voks.length && !ansteh.length) return 100;   // 430: alles gelernt, nichts fällig → wie heute ganz abgefragt
-  const p = ansteh.length ? ansteh.filter(v => heuteAbgefragt(v[feld])).length / ansteh.length * 100 : 0;
+  const p = ansteh.length ? ansteh.filter(x => x.heute).length / ansteh.length * 100 : 0;
   return genau ? p : Math.round(p);
 }
 // 442: EINE Einteilung je Vokabel (Score der Abfrageart) – Quiz, Schalter, Statistik, Kopfzeilen und Auswertung nutzen nur sie:

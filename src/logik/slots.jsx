@@ -1,7 +1,7 @@
 import { durchlaufAusEintrag } from "./durchlauf.js";
 import { mitKuerzel, sprachKuerzelFuer } from "../sprache.js";
 import { BLITZ_MS, SK, SLOT_ZU_VERZOEGERUNG, defaultEinstellungen, defaultSlots, formatSlotDatum, lsDel, lsGet, lsSet, neuerSlotId, lsLesen } from "../speicher.js";
-import { LERN_GRUPPEN, STANDARD_ANTWORT_MODUS, STANDARD_PAKET_GROESSE, STANDARD_SESSION_MODUS, artBereinigt, artFelderAus, artVonKonfig, istFaellig, slotKonfigArt, slotSFAlle, standardArtEinstellungen } from "../quiz.jsx";
+import { LERN_GRUPPEN, STANDARD_ANTWORT_MODUS, STANDARD_PAKET_GROESSE, STANDARD_SESSION_MODUS, artBereinigt, artFelderAus, artVonKonfig, istFaellig, slotKonfigArt, slotSFAlle, standardArtEinstellungen , vokStand } from "../quiz.jsx";
 import { ORDNER_TIEFE_MAX, ebeneVon, gruppenName, legeInOrdner, loeseOrdnerDaten, ordneRaster, ordnerBereinigen, ordnerPfad, ordnerUnter, platziereGruppe, rasterGroesse, setzeEbene, belegteZeilen } from "../raster.js";
 import { schliesseInfo } from "../infoEreignisse.js";
 
@@ -235,12 +235,13 @@ export function zurUebersetzung(app) {
 
 // 267: Fällige nur in der Übersetzung (Diktat/Akzente ohne Wiederholung); dazu die Negativen als .negativ
 export function faelligeSchluessel(app, konfigs) {
+    const schwelle = app.einstellungen?.gelerntSchwelle ?? 0;   // 446: fällig nur mit Gelernt-Schwelle (wie überall)
     const feld = "fortschritt", jetzt = Date.now(), erg = new Set(), neg = new Set();
     konfigs.forEach(k => (k.listenIds || []).forEach(id => {
       const l = lsLesen(SK.liste(id));
       const auswahl = k.bereichTyp === "bereich" && (k.vokabelAuswahl || []).length ? new Set(k.vokabelAuswahl) : null;
       l?.vokabeln.forEach(v => { const key = `${id}__${v.id}`; if (v.herausgenommen || (auswahl && !auswahl.has(key))) return;
-        if (istFaellig(v[feld], jetzt)) erg.add(key);
+        if (vokStand(v[feld], schwelle, jetzt).faellig) erg.add(key);
         if ((v[feld]?.score ?? 0) < 0) neg.add(key); });
     }));
     const keys = [...erg]; keys.negativ = [...neg];
