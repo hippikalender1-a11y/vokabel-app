@@ -82,7 +82,7 @@ ok(s.eigene === "faellig:+ 2", `310: Kreislauf – wieder „Fällige“ (${JSON
 
 // ── Runde: alle Abfragen (9 neue + 5 fällige, Fällige anderer Listen werden in ihrer Liste gespeichert) ──
 s = await stand();
-ok(/9 Vokabeln \+ ◇ 5/.test(s.start), `Start-Knopf: 9 Vokabeln + ◇ 5 (${s.start})`);
+ok(/14 Vokabeln \(davon ◇ 5\)/.test(s.start), `Start-Knopf: 14 Vokabeln (davon ◇ 5) (${s.start})`);
 await page.evaluate(() => document.querySelector("[data-start-knopf]").click()); await sleep(800);
 const gefragt = [];
 for (let i = 0; i < 20; i++) {

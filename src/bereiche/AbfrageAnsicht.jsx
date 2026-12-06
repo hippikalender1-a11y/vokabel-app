@@ -18,7 +18,7 @@ export function AbfrageAnsicht(app) {
         // nur Vokabeln der aktuellen Quiz-Menge zählen (Slot kann aus anderer Einstellung stammen)
         const sessionMenge = quiz.sessionIds ? new Set(quiz.sessionIds) : null;
         const schonAbgefragt = new Set([...((aktSlot?.abgefragt) || []), ...(quiz.sessionVokIds || [])].filter(id => !sessionMenge || sessionMenge.has(id)));
-        const istLetzteBatch = schonAbgefragt.size >= (quiz.sessionGesamt || 0);
+        const istLetzteBatch = schonAbgefragt.size >= (quiz.sessionGesamt || 0) && !(quiz.faelligRest > 0);   // 439: erst zu Ende, wenn auch die geplanten Fälligen dran waren
         const doBeende = (letzteRunde, pause = false) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], letzteRunde); beendeQuiz(pause ? "pause" : true); };   // 420
         const doWeiter = (n) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], false); setQuizPaketGroesse(n); starteQuiz(); };
         const r = quiz.quizRichtigAnzahl || 0;
@@ -76,7 +76,7 @@ export function AbfrageAnsicht(app) {
                   <><button {...tt("Zu den Quiz-Einstellungen")} className="btn btn-primary" style={{width:"100%"}} onClick={() => beendeQuiz("pause")}>Zur Übersicht</button>
                   <button className="btn btn-ghost" style={{width:"100%", marginTop:8}} onClick={() => zurRundenStatistik(beendeQuiz)} {...tt("Statistik zu dieser Abfragerunde öffnen")}>📊 Zur Statistik</button></>
                 ) : istLetzteBatch ? weiterZurAuswertung : (
-                  naechstesPaketUI(Math.max(0, (quiz.sessionGesamt || 0) - schonAbgefragt.size - heuteGesperrt), doWeiter, doBeende, heuteGesperrt)
+                  naechstesPaketUI(Math.max(0, (quiz.sessionGesamt || 0) - schonAbgefragt.size - heuteGesperrt) + (quiz.faelligRest || 0), doWeiter, doBeende, heuteGesperrt)   // 438: Rest samt der noch kommenden Fälligen
                 )}
               </div>
             </div>

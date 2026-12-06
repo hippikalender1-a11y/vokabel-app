@@ -5,6 +5,7 @@ import { AUFTEILEN_GROESSEN, SUCH_SPALTEN, sucheVokabeln } from "../raster.js";
 import { MiniKreis, ZaehlZahl } from "../komponenten.jsx";
 import { CSS } from "../stil.js";
 import { FAELLIG_ZEICHEN, LANGZEIT_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
+import { paketGesamtMitFaelligen } from "../logik/lernenSessions.jsx";
 
 // Phase 2 (Aufteilung): Zeichen-Funktionen aus App.jsx. app = die Namen der Komponente, die sie brauchen.
 
@@ -130,7 +131,7 @@ export function renderPaketLeiste(app, q) {
     const slot = lsGet(SK.sessionAktiv);
     const akt = q.sessionVokIds || q.vokabeln.map(v => v.id), aktSet = new Set(akt);
     const vorher = (slot?.abgefragt || []).filter(id => !aktSet.has(id)).length;
-    const gesamt = Math.max(Object.keys(slot?.startScores || {}).length, q.sessionGesamt || 0, vorher + akt.length);
+    const gesamt = paketGesamtMitFaelligen(slot, q, vorher, akt.length);   // 437: samt der Fälligen, die noch kommen
     const pg = Math.max(1, quizPaketGroesse || slot?.paketGroesse || akt.length);
     const stuecke = (n, g) => { const r = []; for (let x = n; x > 0; x -= g) r.push(Math.min(g, x)); return r; };
     let frueher = (slot?.paketGroessen || []).filter(n => n > 0);

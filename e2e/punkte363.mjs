@@ -82,14 +82,16 @@ await kontext("[data-slot-kopf-name]");
 
 // ── 365: Paket-Leiste ──
 await paketGroesse(page, 5); await sleep(300);
+const startT = await page.evaluate(() => __txt(document.querySelector("[data-start-titel]")));
+ok(/0\/12 Vokabeln \+ ◇ 0\/3/.test(startT || ""), `437: Beta – 12 Vokabeln + ◇ 3 Fällige aus anderen Listen (25 %) (${startT})`);
 await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(800);
 let l = await leiste();
-ok(l && l.n === "3" && l.teile === "aktuell:5,leer:5,leer:2" && l.gesamt === "12" && l.stand === "0/12", `365: drei Pakete 5 · 5 · 2, rechts 12 (${JSON.stringify(l)})`);
+ok(l && l.n === "3" && l.teile === "aktuell:5,leer:5,leer:5" && l.gesamt === "15" && l.stand === "0/15", `365/437: drei Pakete 5 · 5 · 5, rechts 15 (12 + ◇ 3) (${JSON.stringify(l)})`);
 ok(await page.evaluate(() => /^1 \/ 5$/.test(document.querySelector(".topbar-title > span")?.textContent.trim())), "365: „1 / 5“ bleibt in der Kopfzeile");
 await antworte(2);
 l = await leiste();
 await bild("b365", 260);
-ok(l?.stand === "2/12" && l.fuell === "40%", `365: das laufende Paket füllt sich (2 von 5 → 40 %) (${JSON.stringify(l)})`);
+ok(l?.stand === "2/15" && l.fuell === "40%", `365: das laufende Paket füllt sich (2 von 5 → 40 %) (${JSON.stringify(l)})`);
 await antworte(3);
 await page.evaluate(() => document.querySelector("[data-zur-auswertung]")?.click()); await sleep(400);
 // 391: „Paket fertig“ – unter „Nächstes Paket“ auch „Alle“ (die übrigen in einem Paket)
@@ -101,11 +103,11 @@ let p = await pa();
 ok(p.knoepfe === "5,Alle" && !/aktiv/.test(p.alle) && p.n === "5", `391: Knöpfe „5, Alle“, Paket 5 gewählt (${JSON.stringify(p)})`);
 await page.evaluate(() => document.querySelector("[data-paket-alle]").click()); await sleep(300);
 p = await pa();
-ok(/aktiv/.test(p.alle) && p.rest && p.n === p.rest && p.text === `Letzte ${p.rest} Vokabeln`, `391: „Alle“ → nächstes Paket mit allen übrigen (${JSON.stringify(p)})`);
+ok(/aktiv/.test(p.alle) && p.n === "10" && p.text === "Letzte 10 Vokabeln", `391/438: „Alle“ → nächstes Paket mit allen übrigen – 15 − 5 = 10 samt Fälligen (${JSON.stringify(p)})`);
 await page.evaluate(() => [...document.querySelectorAll("[data-paket-groessen] button")].find(b => b.textContent.trim() === "5").click()); await sleep(300);
 await page.evaluate(() => document.querySelector("[data-naechstes-paket]")?.click()); await sleep(900);
 l = await leiste();
-ok(l?.teile === "voll:5,aktuell:5,leer:2" && l.stand === "5/12", `365: zweites Paket – erstes gefüllt (${JSON.stringify(l)})`);
+ok(l?.teile === "voll:5,aktuell:5,leer:5" && l.stand === "5/15", `365: zweites Paket – erstes gefüllt (${JSON.stringify(l)})`);
 const sf = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_session_aktiv") || "{}").paketGroessen);
 ok(JSON.stringify(sf) === "[5]", `365: Paketgrößen werden gemerkt (${JSON.stringify(sf)})`);
 await antworte(1);
@@ -113,7 +115,7 @@ await page.evaluate(() => document.querySelector("[data-quiz-pause]")?.click());
 await page.evaluate(() => [...document.querySelectorAll("button")].find(b => /Fortsetzen/.test(b.textContent))?.click()); await sleep(600);
 l = await leiste();
 const sf2 = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_session_aktiv") || "{}").paketGroessen);
-ok(l?.teile === "voll:5,aktuell:5,leer:2" && JSON.stringify(sf2) === "[5]", `365: Pause + Fortsetzen – Teil-Paket nicht doppelt (${JSON.stringify(l)}, ${JSON.stringify(sf2)})`);
+ok(l?.teile === "voll:5,aktuell:5,leer:5" && JSON.stringify(sf2) === "[5]", `365: Pause + Fortsetzen – Teil-Paket nicht doppelt (${JSON.stringify(l)}, ${JSON.stringify(sf2)})`);
 await page.evaluate(() => document.querySelector("[data-quiz-pause]")?.click()); await sleep(600);
 await page.evaluate(() => [...document.querySelectorAll("button")].find(b => /Zur Übersicht/.test(b.textContent))?.click()); await sleep(800);
 

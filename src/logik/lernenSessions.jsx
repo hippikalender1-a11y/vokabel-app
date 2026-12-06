@@ -599,6 +599,24 @@ export function klappeUebersichtEin(app) {
     requestAnimationFrame(() => window.scrollTo(0, 0));
   }
 
+// 437: Gesamtzahl eines Paket-Quiz samt Fälliger. Die Start-Scores zählen nur die Vokabeln des Quiz; die Fälligen
+// werden in die Pakete gestreut und zählen beim Abfragen mit („abgefragt“). Darum kommt das geplante Fälligen-Ziel
+// dazu (mindestens so viele, wie schon kamen bzw. im laufenden Paket stehen). Im letzten Paket (keine offenen
+// Vokabeln mehr) gilt nur, was tatsächlich kam – so wird der Balken am Ende voll.
+export function paketGesamtMitFaelligen(slot, q, vorher, aktLen) {
+  const startIds = Object.keys(slot?.startScores || {});
+  const neu = Math.max(startIds.length, q.sessionGesamt || 0);
+  const akt = q.sessionVokIds || [], aktSet = new Set(akt);
+  const qF = new Set(q.faelligIds || []);
+  const fKamen = new Set([...(slot?.faelligIds || []), ...akt.filter(id => qF.has(id))]).size;
+  const abg = new Set(slot?.abgefragt || []);
+  const neuOffen = (q.sessionIds || startIds).filter(id => !abg.has(id) && !aktSet.has(id)).length;
+  // 439: noch geplante Fällige nach diesem Paket (beim Paket-Start festgehalten) – das Quiz endet erst nach ihnen
+  const fGesamt = typeof q.faelligRest === "number" ? fKamen + q.faelligRest
+    : neuOffen > 0 ? Math.max(slot?.faelligZiel ?? 0, fKamen) : fKamen;
+  return Math.max(vorher + aktLen, neu + fGesamt);
+}
+
 // Fortschritt des ganzen Quiz während der Abfrage (Kopfzeile): frühere Pakete + Position im aktuellen
 // Paket; in der Wiederholung gilt das Paket als durch. Ohne Pakete: diese Runde.
 export function sessionStandImQuiz(app, q) {
@@ -606,10 +624,10 @@ export function sessionStandImQuiz(app, q) {
     const imPaket = q.wiederholungDurchgang ? (q.sessionVokIds || q.vokabeln).length : q.index;
     if (q.istSessionModus) {
       const slot = lsGet(SK.sessionAktiv);
-      const vorher = (slot?.abgefragt || []).filter(id => !(q.sessionVokIds || []).includes(id)).length;
-      // Gesamtzahl vom Quiz-Start (später gelernte Vokabeln fallen sonst aus der Zählung)
-      const startAnzahl = Object.keys(slot?.startScores || {}).length;
-      return { erledigt: vorher + imPaket, gesamt: Math.max(startAnzahl, q.sessionGesamt || 0) };
+      const akt = q.sessionVokIds || [];
+      const vorher = (slot?.abgefragt || []).filter(id => !akt.includes(id)).length;
+      // Gesamtzahl vom Quiz-Start (später gelernte Vokabeln fallen sonst aus der Zählung) – samt Fälliger (437)
+      return { erledigt: vorher + imPaket, gesamt: paketGesamtMitFaelligen(slot, q, vorher, akt.length) };
     }
     const gesamt = Object.keys(q.rundeStartScores || {}).length || q.vokabeln.length;
     return { erledigt: q.wiederholungDurchgang ? gesamt : q.index, gesamt };

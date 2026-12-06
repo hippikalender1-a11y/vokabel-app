@@ -3005,7 +3005,7 @@ export default function VokabelApp() {
     const faelligAn = eigeneAn || fremdeAn;
     const fp = faelligAn ? faelligePool(voks) : { eigene: [], fremde: [] };
     const eigeneFQ = eigeneAn ? fp.eigene : [], fremdeFQ = fremdeAn ? fp.fremde : [];
-    const faelligPool = [...eigeneFQ, ...fremdeFQ];
+    let faelligPool = [...eigeneFQ, ...fremdeFQ];
     if (eigeneAn) { const fIds = new Set(eigeneFQ.map(v => v.id)); voks = voks.filter(v => !fIds.has(v.id)); }
     if (nurFaellig) voks = [];
     // 274: Schalter Vokabeln · Negative · Gelernte; heute abgefragte kommen mit „Heute“ dazu (sonst bleiben sie für später im Quiz)
@@ -3064,10 +3064,14 @@ export default function VokabelApp() {
     let faelligQ = [];
     if (faelligAn) {
       const s = isPaketeQ ? lsGet(SK.sessionAktiv) : null;
+      const schonF = new Set(s?.faelligIds || []);   // 439: in diesem Durchlauf schon abgefragte nicht noch einmal
+      faelligPool = faelligPool.filter(v => !schonF.has(v.id));
+      const eigeneOffen = eigeneFQ.filter(v => !schonF.has(v.id)).length;
       const ziel = nurFaellig ? (quizPaketGroesse && quizPaketGroesse < PAKET_ALLE ? quizPaketGroesse : faelligPool.length)
-        : isPaketeQ ? Math.max(eigeneFQ.length, (s?.faelligZiel ?? eigeneFQ.length + Math.round(((s?.gesamt ?? restNeu) + eigeneFQ.length) * quizFaellig.anteil / 100)) - (s?.faelligIds?.length || 0)) : faelligZielNeu;   // 374: erst unterwegs eingeschaltet – die eigenen fälligen kommen trotzdem dazu
+        : isPaketeQ ? Math.max(eigeneOffen, (s?.faelligZiel ?? eigeneFQ.length + Math.round(((s?.gesamt ?? restNeu) + eigeneFQ.length) * quizFaellig.anteil / 100)) - (s?.faelligIds?.length || 0)) : faelligZielNeu;   // 374: erst unterwegs eingeschaltet – die eigenen fälligen kommen trotzdem dazu
       faelligQ = faelligPool.slice(0, Math.min(faelligPool.length, ziel));
     }
+    const faelligGeplant = faelligQ.length;   // 438: noch geplante Fällige des Quiz (vor dem Verteilen auf dieses Paket)
     if (faelligQ.length) {
       const plaetze = isPaketeQ ? Math.min(quizPaketGroesse, voks.length + faelligQ.length) : voks.length + faelligQ.length;
       let rn = Math.max(restNeu, voks.length), rf = faelligQ.length, iN = 0, iF = 0;
@@ -3115,6 +3119,7 @@ export default function VokabelApp() {
     const neuQuiz = {
       sitzungsInfoTypen, modus: quizModus, spalteModus: spalteModus0, spalteModusBasis: quizSpalteModus,
       liste: listeQ, vokabeln: voks, index: 0, faelligIds: faelligQ.map(v => v.id),   // 267
+      faelligRest: isPaketeQ ? Math.max(0, faelligGeplant - faelligQ.length) : 0,   // 438: Fällige, die nach diesem Paket noch kommen (Knöpfe am Paket-Ende)
       frageTyp, antwortTypen, antwortTypIndex: 0, basisFA, akzentOhneAuslassen,
       phase: "eingabe", eingabe: "", flash: false, infoSichtbar: false, synSichtbar: false, infoSeite: 0,
       antwortTeile: erstesTeile, weitereIndices: [], weiterePos: 0,
@@ -3324,7 +3329,8 @@ export default function VokabelApp() {
     const sf = slotSFAlle(eintrag)[aktiverSlot?.id === eintrag.id ? quizAbfrageArt : slotKonfigArt(eintrag)];
     const kurz = String(eintrag.name || "").replace(/^(\d{2}\.\d{2}\.)\d{2}(\d{2},)/, "$1$2");   // 213: alte Einträge „14.11.2026,“ → „14.11.26,“
     const name = eintrag.multi ? `🧩 ${kurz}` : kurz;
-    return sf ? `▶ ${name} · ${(sf.abgefragt||[]).length}/${sf.gesamt||0}` : name;
+    const fGes = sf?.faelligZiel != null ? Math.max(sf.faelligZiel, (sf.faelligIds || []).length) : 0;   // 439: „abgefragt“ zählt die Fälligen mit – die Gesamtzahl auch
+    return sf ? `▶ ${name} · ${(sf.abgefragt||[]).length}/${(sf.gesamt||0) + fGes}` : name;
   };
 
   // ── Statistik: Berechnungen ───────────────────────────────────────────────

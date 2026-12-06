@@ -106,7 +106,7 @@ export function QuizTab(app) {
             : quizFrageTyp && quizAntwortTypenGeordnet[0] ? `${spracheKurz(quizFrageTyp)} – ${spracheKurz(quizAntwortTypenGeordnet[0])}` : "Frage – Antwort";
           const abfrageModusName = istDiktat ? "Diktat"
             : [quizModus === "rotierend" && "wechselnd", antwortArten.join(" + ") || (quizModus !== "rotierend" && "Frage – Antwort")].filter(Boolean).join(" · ");
-          const alleAbgefragt = sessionHatFortschritt && sessionAbgefragtAnzahl >= sessionAnzahl;
+          const neueDurch = sessionHatFortschritt && sessionAbgefragtAnzahl >= sessionAnzahl;
           // Lernen: die noch offenen Vokabeln des Quiz, paketweise (ohne Score, ohne Quiz-Fortschritt)
           const lernAktiv = !!einstellungen.lernen?.aktiv;
           const lernVokabeln = () => {
@@ -138,6 +138,10 @@ export function QuizTab(app) {
           const fGemacht = sessionHatFortschritt ? (sessionSlotAktiv.faelligIds || []).length : 0;
           const fRest = Math.max(0, Math.min(faelligeAlle.length, fZiel - fGemacht));
           const startbar = verfuegbar + (isPakete ? fRest : 0) > 0;
+          // 439: neue durch, geplante Fällige stehen noch aus → das Quiz geht mit ihnen weiter (kein „Neuer Durchlauf“)
+          const faelligNochImQuiz = neueDurch && isPakete && fRest > 0;
+          const alleAbgefragt = neueDurch && !faelligNochImQuiz;
+          const startGesamt = startRest + (isPakete ? fRest : 0);   // 439: Start-Knopf zeigt die Gesamtzahl samt Fälliger
           const sprachKurz = [...new Set(quizTabListen.map(spracheVonListe))].map(c => SPRACH_KUERZEL[c] || sprachInfo(c).name).join(" + ");
           // 283: gesperrt statt disabled – Antippen lässt den Knopf nur kurz aufleuchten
           const gesperrtAttr = g => g ? { "aria-disabled": true, "data-gesperrt": "" } : {};
@@ -763,7 +767,7 @@ export function QuizTab(app) {
                           </button>
                         )}
                         </>
-                      ) : verfuegbar === 0 && faelligeAlle.length > 0 && !lernAktiv ? (   // 310: nur Fällige übrig → „Nur Fällige“
+                      ) : verfuegbar === 0 && faelligeAlle.length > 0 && !lernAktiv && !faelligNochImQuiz ? (   // 310: nur Fällige übrig → „Nur Fällige“
                         <button className="btn btn-primary start-knopf" data-nur-faellige={faelligeAlle.length} onClick={starteNurFaellige}
                           {...tt(`Keine neuen Vokabeln offen – nur die ${faelligeAlle.length} fälligen abfragen (eine Runde) – der Quiz-Fortschritt bleibt`)}>
                           <b>{FAELLIG_ZEICHEN} Nur Fällige</b><span>{faelligeAlle.length} fällig</span>
@@ -771,8 +775,8 @@ export function QuizTab(app) {
                       ) : (
                         <button className={`btn btn-primary start-knopf${!startbar ? " leer" : ""}`} data-start-knopf data-start-anzahl={verfuegbar} data-start-rest={startRest} data-start-faellig={fRest}
                           onClick={() => !startbar ? setStartLeerHinweis(h => !h) : starteQuiz()} disabled={!kannStarten}
-                          {...tt((isPakete ? `${START_TEXT[quizArt] || "Quiz starten"} – in dieses Quiz sind noch ${startRest} Vokabeln übrig; abgefragt wird ${quizPaketGroesse >= PAKET_ALLE ? "alles in einem Paket" : `in Paketen zu ${quizPaketGroesse}`}` : `${START_TEXT[quizArt] || "Quiz starten"} – die Zahl nennt die Vokabeln dieser Fragerunde`) + umfangTipp, null, { lang: () => setUmfangAuf(true) })}>
-                          <b data-start-umfang={umfangText}>{START_TEXT[quizArt] || "Quiz starten"} – {umfangText}</b><span>{startRest} Vokabel{startRest !== 1 ? "n" : ""}{isPakete && fRest > 0 ? <> + {FAELLIG_ZEICHEN} {fRest}</> : ""}</span>
+                          {...tt((isPakete ? `${START_TEXT[quizArt] || "Quiz starten"} – in diesem Quiz sind noch ${startGesamt} Vokabeln übrig${isPakete && fRest > 0 ? `, davon ${fRest} fällige` : ""}; abgefragt wird ${quizPaketGroesse >= PAKET_ALLE ? "alles in einem Paket" : `in Paketen zu ${quizPaketGroesse}`}` : `${START_TEXT[quizArt] || "Quiz starten"} – die Zahl nennt die Vokabeln dieser Fragerunde`) + umfangTipp, null, { lang: () => setUmfangAuf(true) })}>
+                          <b data-start-umfang={umfangText}>{START_TEXT[quizArt] || "Quiz starten"} – {umfangText}</b><span>{startGesamt} Vokabel{startGesamt !== 1 ? "n" : ""}{isPakete && fRest > 0 ? <> (davon {FAELLIG_ZEICHEN} {fRest})</> : ""}</span>
                         </button>
                       )}
                     </div>
