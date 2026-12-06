@@ -1890,7 +1890,7 @@ export default function VokabelApp() {
     let zuletzt = "";
     const schwelle = einstellungen.gelerntSchwelle || GELERNT_SCHWELLE, gruppen = { negativ: 0, arbeit: 0, gelernt: 0 };
     const keys = (lsLesen(SK.liste(id))?.vokabeln || []).filter(v => {
-      const fs = [v.fortschritt, v.diktatFortschritt, v.akzentFortschritt].filter(heuteAbgefragt);
+      const fs = [v.fortschritt, v.diktatFortschritt, v.akzentFortschritt].filter(f => heuteAbgefragt(f));   // 443: nicht direkt übergeben (zweites Argument = Zeitpunkt)
       if (!fs.length) return false;
       fs.forEach(f => { const t = new Date(f.letzteAbfrage).toISOString(); if (t > zuletzt) zuletzt = t; });
       const sc = Math.min(...fs.map(f => f.score ?? 0)), g = sc < 0 ? "negativ" : sc >= schwelle ? "gelernt" : "arbeit";

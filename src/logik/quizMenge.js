@@ -17,7 +17,7 @@ import { LERN_GRUPPEN, heuteAbgefragt, imFilter, lernGruppe, schalterGruppe } fr
 // stufe: "faellig" | "gelernt" | "aus"; abgefragt/faelligAbgefragt/zuLernenAbgefragt: IDs dieses Durchlaufs (Slot)
 export function quizMenge({ voks, feld = "fortschritt", schwelle = 0, eigene = [], fremde = [], grund = true, lernFilter = LERN_GRUPPEN,
   stufe = "aus", eigeneAnteil = null, fremdeAn = false, fremdeAnteil = 0, heuteAn = false, heuteSperre = false,
-  zielOk = null, begrenze = null, abgefragt = null, faelligAbgefragt = null, zuLernenAbgefragt = null }) {
+  zielOk = null, begrenze = null, abgefragt = null, faelligAbgefragt = null, zuLernenAbgefragt = null, jetzt = Date.now() }) {   // 443: jetzt als Eingabe
   const abg = new Set(abgefragt || []);
   const fAbg = new Set(faelligAbgefragt || []);
   const lf = grund === "abgefragt" ? lernFilter.filter(g => g !== "nie") : lernFilter;
@@ -29,7 +29,7 @@ export function quizMenge({ voks, feld = "fortschritt", schwelle = 0, eigene = [
   let dabei = [];
   voks.forEach(v => {
     if (abg.has(v.id) || eigeneIds.has(v.id)) return;
-    const f = v[feld], g = schalterGruppe(f, schwelle), heute = heuteSperre && heuteAbgefragt(f);
+    const f = v[feld], g = schalterGruppe(f, schwelle), heute = heuteSperre && heuteAbgefragt(f, jetzt);
     if (!heute) anz[g === "grund" ? (lernGruppe(f, schwelle) === "nie" ? "nie" : "abgefragt") : g]++;   // 442: eine Einteilung
     if (!imFilter(f, schwelle, grund, stufe === "gelernt", lf)) return;
     if (zielOk && !zielOk(v)) return;

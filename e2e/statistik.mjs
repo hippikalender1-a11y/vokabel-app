@@ -29,8 +29,12 @@ const karteGewusst = async (n) => {
   for (let k = 0; k < n; k++) {
     await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click());
     await sleep(250);
+    const zaehler = () => page.evaluate(() => (document.querySelector(".topbar")?.innerText.match(/(\d+) \/ (\d+)/) || [""])[0]);
+    const vorher = await zaehler();
     await clickText(".karte-btn", "Gewusst");
     await sleep(1200);
+    // 443: wird eine Vokabel gelernt, bleibt die Rückmeldung länger stehen – warten, bis die nächste Karte (Zähler „n / m“) bzw. das Ende da ist
+    for (let w = 0; w < 20 && await zaehler() === vorher && vorher; w++) await sleep(200);
   }
 };
 const seed = async () => {

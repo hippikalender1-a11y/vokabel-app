@@ -490,9 +490,9 @@ export function stufenRegel(alt, neu, ereignis) {
 }
 // Score als Symbole: 3 Kreise (bis gelernt, je richtiger Antwort) + 3 Rauten (Wiederholungs-Stufen 2–4); negativ: alle leer, erster Kreis rot umrandet
 // 180/181: heute (seit Mitternacht) im Quiz abgefragt – letzteAbfrage setzt nur eine Antwort (nicht das Ansehen im Lernen)
-export function heuteAbgefragt(f) {
+export function heuteAbgefragt(f, jetzt = Date.now()) {   // 443: jetzt als Eingabe (testbar)
   if (!f?.letzteAbfrage) return false;
-  const a = new Date(f.letzteAbfrage), h = new Date();
+  const a = new Date(f.letzteAbfrage), h = new Date(jetzt);
   return a.getFullYear() === h.getFullYear() && a.getMonth() === h.getMonth() && a.getDate() === h.getDate();
 }
 // 180: Tagessperre – nur die automatischen Tests (ältere Abläufe mit mehrfachen Runden) schalten sie über einen unsichtbaren Schlüssel ab
@@ -512,6 +512,11 @@ export function lernGruppe(f, schwelle) {
   if (sc == null) return "nie";
   if (sc < 0) return "negativ";
   return schwelle > 0 && sc >= schwelle ? "gelernt" : "arbeit";
+}
+// 443: vollständiger Stand einer Vokabel (Score der Abfrageart) zu einem Zeitpunkt – Gruppe, Gelernt-Stufe, fällig, heute abgefragt
+export function vokStand(f, schwelle, jetzt = Date.now()) {
+  const gruppe = lernGruppe(f, schwelle);
+  return { gruppe, stufe: stufeVon(f?.score), faellig: gruppe === "gelernt" && istFaellig(f, jetzt), heute: heuteAbgefragt(f, jetzt) };
 }
 // 274: Schalter-Gruppen ohne Doppelungen – fällig > heute > gelernt > negativ > grund (Neu bzw. Gewusst)
 export function schalterGruppe(f, schwelle, faellig = false, heuteSperre = false) {
