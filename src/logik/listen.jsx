@@ -134,7 +134,7 @@ export function speichereEinst(app, e) {
 
 // eslint-disable-line react-hooks/exhaustive-deps
 export function wechsleSprache(app, code) {
-  const { aktiveListeId, ansicht, einstellungen, quizTabListen, setAktiveListe, setAktiveListeId, setAktiverSlot, setAnsicht, setGespeicherteVokabelgruppe, setListenWahl, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizPaketGroesse, setQuizSessionModus, setQuizTabListen, setSessionSlotAktiv, setSprachMenuOffen, speichereEinst, spracheVonListe, statistikAktiverSlot, statistikListenIds, zurUebersetzung } = app;
+  const { durchlaufAbwaehlen, aktiveListeId, ansicht, einstellungen, quizTabListen, setAktiveListe, setAktiveListeId, setAktiverSlot, setAnsicht, setGespeicherteVokabelgruppe, setListenWahl, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizPaketGroesse, setQuizSessionModus, setQuizTabListen, setSessionSlotAktiv, setSprachMenuOffen, speichereEinst, spracheVonListe, statistikAktiverSlot, statistikListenIds, zurUebersetzung } = app;
     setSprachMenuOffen(false);
     speichereEinst({ ...einstellungen, sprache: code });
     if (code === "alle") return;
@@ -142,7 +142,7 @@ export function wechsleSprache(app, code) {
     // Quiz: Auswahl/Konfiguration mit Listen anderer Sprache zurücksetzen
     if (quizTabListen.some(id => !passt(id))) {
       setAktiverSlot(null); setGespeicherteVokabelgruppe(null); zurUebersetzung();
-      lsDel(SK.sessionAktiv); setSessionSlotAktiv(null); setQuizSessionModus(STANDARD_SESSION_MODUS); setQuizPaketGroesse(STANDARD_PAKET_GROESSE);
+      durchlaufAbwaehlen(); setQuizSessionModus(STANDARD_SESSION_MODUS); setQuizPaketGroesse(STANDARD_PAKET_GROESSE);
       setQuizTabListen(quizTabListen.filter(passt));
       setQuizBereichTyp("alle"); setQuizCheckboxAuswahl(new Set());
     }

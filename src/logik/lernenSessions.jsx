@@ -1,3 +1,4 @@
+import { durchlaufLesen, durchlaufNachPaket, durchlaufEnde, durchlaufAnpassen } from "./durchlauf.js";
 import { LERNEN_STANDARD, STANDARD_ABFRAGE_ZIEL, STANDARD_MAX_SCORE, STANDARD_PAKET_GROESSE, STANDARD_REIHENFOLGE, STANDARD_SESSION_MODUS, STANDARD_UNBEANTWORTET_ZUERST, slotSFAlle } from "../quiz.jsx";
 import { SK, TYPEN, lsDel, lsGet, lsSet, neuerSlotId, lsLesen } from "../speicher.js";
 import { ORDNER_TIEFE_MAX, ordnerPfad } from "../raster.js";
@@ -169,14 +170,14 @@ export function speichereAlsGespeichert(app, id, name) {
 // Geänderte Vokabelauswahl in die geladene gespeichertes Quiz übernehmen. Ihr Quiz-Fortschritt (je Abfrageart)
 // passt sich an: „abgefragt“ behält nur Vokabeln im neuen Bereich, neue zählen als noch nicht abgefragt
 export function ueberspeichereSession(app) {
-  const { aktiverSlot, getKombinierteListe, getSlotEintrag, getSlotsData, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, setSessionSlotAktiv, setSlotsData, speichereAlsGespeichert } = app;
+  const { durchlaufSpeichern, aktiverSlot, getKombinierteListe, getSlotEintrag, getSlotsData, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, setSessionSlotAktiv, setSlotsData, speichereAlsGespeichert } = app;
     if (aktiverSlot?.typ !== 'gespeichert') return;
     const id = aktiverSlot.id;
     const name = getSlotEintrag('gespeichert', id)?.name || id;
     let ids = (quizTabListen.length ? getKombinierteListe(quizTabListen)?.vokabeln || [] : []).map(v => v.id);
     if (quizBereichTyp === "bereich" && quizCheckboxAuswahl.size) ids = ids.filter(x => quizCheckboxAuswahl.has(x));
     const imBereich = new Set(ids);
-    const anpassen = sf => ({ ...sf, abgefragt: (sf.abgefragt || []).filter(x => imBereich.has(x)), gesamt: ids.length });
+    const anpassen = sf => durchlaufAnpassen(sf, imBereich);   // 444
     speichereAlsGespeichert(id, name);
     const data = getSlotsData();
     setSlotsData({ ...data, gespeichert: data.gespeichert.map(x => {
@@ -184,11 +185,9 @@ export function ueberspeichereSession(app) {
       const { sessionFortschritt: _alt, ...rest } = x;   // eslint-disable-line no-unused-vars
       return { ...rest, sessionFortschritte: Object.fromEntries(Object.entries(slotSFAlle(x)).map(([a, sf]) => [a, anpassen(sf)])) };
     }) });
-    const sa = lsGet(SK.sessionAktiv);
-    if (sa && sa.slotTyp === 'gespeichert' && sa.slotId === id) {
-      const neu = { ...anpassen(sa), slotTyp: sa.slotTyp, slotId: sa.slotId, art: sa.art, listenIds: [...quizTabListen], vokabelAuswahl: [...quizCheckboxAuswahl], bereichTyp: quizBereichTyp };
-      lsSet(SK.sessionAktiv, neu); setSessionSlotAktiv(neu);
-    }
+    const sa = durchlaufLesen();
+    if (sa && sa.slotTyp === 'gespeichert' && sa.slotId === id)
+      durchlaufSpeichern({ ...anpassen(sa), listenIds: [...quizTabListen], vokabelAuswahl: [...quizCheckboxAuswahl], bereichTyp: quizBereichTyp }, false);   // Slot-Eintrag ist oben schon angepasst
   }
 
 // ── Liste in mehrere Quiz aufteilen: Quiz-Tab mit dieser Liste, alle Einstellungen wie gewohnt,
@@ -289,16 +288,14 @@ export function loescheAuswahl(app) {
   }
 
 export function loescheSlotEintrag(app, typ, id) {
-  const { aktiverSlot, getSlotsData, setAktiverSlot, setLoescheSlotNr, setSessionSlotAktiv, setSlotsData, zurUebersetzung } = app;
+  const { durchlaufAbwaehlen, aktiverSlot, getSlotsData, setAktiverSlot, setLoescheSlotNr, setSessionSlotAktiv, setSlotsData, zurUebersetzung } = app;
     const data = getSlotsData();
     const updated = { ...data, [typ]: data[typ].filter(s => s.id !== id) };   // die Gruppe bleibt, auch leer
     setSlotsData(updated);
     if (lsGet(SK.letzterSlot) === id) lsDel(SK.letzterSlot);
     if (aktiverSlot?.typ === typ && aktiverSlot?.id === id) {
       setAktiverSlot(null); zurUebersetzung();
-      
-      lsDel(SK.sessionAktiv);
-      setSessionSlotAktiv(null);
+      durchlaufAbwaehlen();   // 444
     }
     setLoescheSlotNr(null);
   }
@@ -328,37 +325,21 @@ export function erstAusQuiz(app, q) {
     return erst;
   }
 
+// 444: Paket-Ende bzw. Pause (neueIds = beantwortete) oder Durchlauf-Ende – Übergänge aus logik/durchlauf.js, EIN Speicherweg
 export function updateSessionSlotFortschritt(app, neueIds, isDurchlaufEnde) {
-  const { erstAusQuiz, quiz, sessionSF, setSessionSlotAktiv, updateSlotSF } = app;
-    const slot = lsGet(SK.sessionAktiv);
-    if (!slot) return;
-    const neuAbgefragt = isDurchlaufEnde ? [] : [...new Set([...(slot.abgefragt || []), ...neueIds])];
-    // Durchlauf-Ende: Auswertungsdaten zurücksetzen (der nächste Durchlauf beginnt mit neuen Start-Scores)
-    // 442: auch die Fälligen des Durchlaufs (samt ihrer Start-Scores für die Auswertung) und „Zu lernen“ beginnen neu
-    const { faelligZiel: _fz, quizGesamt: _qg, ...ohneAlt } = slot;
-    const updated = isDurchlaufEnde
-      ? { ...ohneAlt, abgefragt: [], startScores: {}, startZeit: null, erst: {}, pakete: 0, paketGroessen: [], faelligIds: [], faelligStart: {}, zuLernenIds: [] }
-      : { ...slot, abgefragt: neuAbgefragt,
-          ...(quiz?.faelligIds?.length ? { faelligIds: [...new Set([...(slot.faelligIds || []), ...neueIds.filter(id => quiz.faelligIds.includes(id))])],   // 267
-            faelligStart: { ...(slot.faelligStart || {}), ...Object.fromEntries(neueIds.filter(id => quiz.faelligIds.includes(id) && !(id in (slot.faelligStart || {}))).map(id => [id, quiz.rundeStartScores?.[id] ?? null])) } } : {}),   // 268
-          ...(quiz?.zuLernenIds ? { zuLernenIds: [...new Set([...(slot.zuLernenIds || []), ...neueIds.filter(id => quiz.zuLernenIds.includes(id))])] } : {}),   // 440: Grundlage des Fälligen-Anteils
-          ...(slot.erst ? { erst: { ...slot.erst, ...erstAusQuiz(quiz) } } : {}),
-          ...(slot.pakete != null ? { pakete: slot.pakete + 1 } : {}),
-          ...(neueIds.length ? { paketGroessen: [...(slot.paketGroessen || []), new Set(neueIds).size] } : {}) };   // 365: Größe je abgefragtem Paket
-    lsSet(SK.sessionAktiv, updated);
-    setSessionSlotAktiv(updated);
-    const { slotTyp, slotId } = slot;
-    if (slotTyp && slotId) updateSlotSF(slotTyp, slotId, sessionSF(updated), slot.art || "uebersetzung");
+  const { erstAusQuiz, quiz, durchlaufSpeichern } = app;
+    const d = durchlaufLesen();
+    if (!d) return;
+    durchlaufSpeichern(isDurchlaufEnde ? durchlaufEnde(d)
+      : durchlaufNachPaket(d, { ids: neueIds, faelligIds: quiz?.faelligIds || [], zuLernenIds: quiz?.zuLernenIds || [], erst: erstAusQuiz(quiz), startScoresRunde: quiz?.rundeStartScores || {} }));
   }
 
 // Löscht nur den Fortschritt der aktuellen Abfrageart; die anderen Arten bleiben im Slot erhalten
 export function loescheSessionSlot(app) {
-  const { setSessionSlotAktiv, updateSlotSF } = app;
-    const sSlot = lsGet(SK.sessionAktiv);
-    const { slotTyp, slotId } = sSlot || {};
-    lsDel(SK.sessionAktiv);
-    setSessionSlotAktiv(null);
-    if (slotTyp && slotId) updateSlotSF(slotTyp, slotId, null, sSlot.art || "uebersetzung");
+  const { durchlaufAbwaehlen, updateSlotSF } = app;
+    const d = durchlaufLesen();
+    durchlaufAbwaehlen();
+    if (d?.slotTyp && d?.slotId) updateSlotSF(d.slotTyp, d.slotId, null, d.art || "uebersetzung");
   }
 
 export function initQuizDefaults(app, kombiListe) {
@@ -623,7 +604,7 @@ export function sessionStandImQuiz(app, q) {
   const {  } = app;
     const imPaket = q.wiederholungDurchgang ? (q.sessionVokIds || q.vokabeln).length : q.index;
     if (q.istSessionModus) {
-      const slot = lsGet(SK.sessionAktiv);
+      const slot = durchlaufLesen();
       const akt = q.sessionVokIds || [];
       const vorher = (slot?.abgefragt || []).filter(id => !akt.includes(id)).length;
       // Gesamtzahl vom Quiz-Start (später gelernte Vokabeln fallen sonst aus der Zählung) – samt Fälliger (437)

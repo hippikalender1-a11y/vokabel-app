@@ -1,3 +1,4 @@
+import { durchlaufLesen } from "./durchlauf.js";
 import { SK, lsGet } from "../speicher.js";
 import { hatAkzentWort } from "../quiz.jsx";
 import { CSS } from "../stil.js";
@@ -12,7 +13,7 @@ import { schliesseInfo } from "../infoEreignisse.js";
 // Quiz mit Paketen: alle Vokabeln des Quiz seit Durchlauf-Start; sonst: diese Runde
 export function sessionAuswertungDaten(app, q) {
   const { erstAusQuiz } = app;
-    const slot = q.istSessionModus ? lsGet(SK.sessionAktiv) : null;
+    const slot = q.istSessionModus ? durchlaufLesen() : null;
     const feld = q.scoreFeld || (q.modus === "diktat" ? "diktatFortschritt" : "fortschritt");
     const mitSession = !!(slot?.startScores && Object.keys(slot.startScores).length > 0);
     const start = mitSession ? slot.startScores : (q.rundeStartScores || {});

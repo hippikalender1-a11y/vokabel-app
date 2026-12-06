@@ -1,3 +1,4 @@
+import { durchlaufLesen } from "../logik/durchlauf.js";
 import { BLITZ_SEKUNDEN, FESTES_ZEICHEN, SATZ_ARTEN, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, akzentVarianten, alternativen, antwortStatus, artikelInfo, clampScore, ersteAlt, getQuizFeedback, istMC, istRichtigeAntwort, istRichtigeEinzeln, jubelText, lueckenPositionen, mitHinweis, ohneHinweis, puzzleKacheln, satzFindenWoerter, satzFuer, scoreSymbole, ScoreSymbolePuls, umbruch, vokSprache, zufallMitSeed } from "../quiz.jsx";
 import { CSS } from "../stil.js";
 import { SymWdh } from "../symbole.jsx";
@@ -16,7 +17,7 @@ export function AbfrageAnsicht(app) {
     if (quiz.phase === "fertig") {
       if (quiz.istSessionModus) {
         // 440: Stand des ganzen Quiz – Gesamtzahl zentral berechnet (samt Fälliger), abgefragt samt diesem Paket
-        const stand = paketEndeStand(lsGet(SK.sessionAktiv), quiz);
+        const stand = paketEndeStand(durchlaufLesen(), quiz);
         const istLetzteBatch = stand.letzte;
         const doBeende = (letzteRunde, pause = false) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], letzteRunde); beendeQuiz(pause ? "pause" : true); };   // 420
         const doWeiter = (n) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], false); setQuizPaketGroesse(n); starteQuiz(); };

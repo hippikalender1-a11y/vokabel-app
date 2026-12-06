@@ -1,3 +1,4 @@
+import { durchlaufLesen } from "../logik/durchlauf.js";
 import { CSS } from "../stil.js";
 import { SymWdh } from "../symbole.jsx";
 import { IcoDown, IcoSpkOn, IcoUp } from "../komponenten.jsx";
@@ -14,7 +15,7 @@ export function DiktatAnsicht(app) {
     if (quiz.phase === "fertig") {
       const richtig = quiz.diktatErgebnisse.filter(e => e.richtig).length;
       if (quiz.istSessionModus) {
-        const stand = paketEndeStand(lsGet(SK.sessionAktiv), quiz);   // 440: zentral berechnete Gesamtzahl
+        const stand = paketEndeStand(durchlaufLesen(), quiz);   // 440: zentral berechnete Gesamtzahl
         const istLetzteBatch = stand.letzte;
         const doBeende = (letzteRunde, pause = false) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], letzteRunde); beendeQuiz(pause ? "pause" : true); };   // 420
         const doWeiter = (n) => { updateSessionSlotFortschritt(quiz.sessionVokIds || [], false); setQuizPaketGroesse(n); starteDiktat(); };

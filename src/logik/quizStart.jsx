@@ -1,3 +1,4 @@
+import { durchlaufLesen, durchlaufPauseZurueck } from "./durchlauf.js";
 import { SATZ_PORTION, saetzeAusAntwort, saetzeLaden, saetzeSpeichern, satzPrompt } from "../saetze.js";
 import { SK, TYPEN, lsGet, lsLesen, lsSet } from "../speicher.js";
 import { GRUPPE, gruppe } from "../infoEreignisse.js";
@@ -231,7 +232,7 @@ export function brecheQuizAb(app) {
       )];
       if (answeredIds.length > 0) updateSessionSlotFortschritt(answeredIds, false);
     }
-    const gezaehlt = !!quiz.istSessionModus && !!lsGet(SK.sessionAktiv) && ((quiz.zuordnung ? (quiz.zuordnung.beantwortet || []).length : quiz.wiederholungDurchgang ? (quiz.sessionVokIds || []).length : (quiz.index || 0)) > 0);
+    const gezaehlt = !!quiz.istSessionModus && !!durchlaufLesen() && ((quiz.zuordnung ? (quiz.zuordnung.beantwortet || []).length : quiz.wiederholungDurchgang ? (quiz.sessionVokIds || []).length : (quiz.index || 0)) > 0);
     const ges = (quiz.quizRichtigAnzahl || 0) + (quiz.quizFalschAnzahl || 0);
     if (ges > 0) {
       // 253: Zustand vor der Pause merken – „▶ Fortsetzen“ macht weiter, wo pausiert wurde
@@ -244,12 +245,12 @@ export function brecheQuizAb(app) {
 // 253: Pause zurücknehmen – weiter mit der Vokabel, bei der pausiert wurde. Das Pausieren hat das Paket im
 // Session-Slot schon einmal gezählt; beim Paket-Ende wird es erneut gezählt, daher hier wieder abziehen.
 export function setzeQuizFort(app) {
-  const { quiz, setQuiz, setSessionSlotAktiv } = app;
+  const { durchlaufSpeichern, quiz, setQuiz, setSessionSlotAktiv } = app;
     const p = quiz?.pause;
     if (!p) return;
     if (p.gezaehlt) {
-      const slot = lsGet(SK.sessionAktiv);
-      if (slot && slot.pakete > 0) { const neu = { ...slot, pakete: slot.pakete - 1, ...(slot.paketGroessen?.length ? { paketGroessen: slot.paketGroessen.slice(0, -1) } : {}) }; lsSet(SK.sessionAktiv, neu); setSessionSlotAktiv(neu); }   // 365: Teil-Paket der Pause wieder heraus
+      const d = durchlaufLesen();
+      if (d && d.pakete > 0) durchlaufSpeichern(durchlaufPauseZurueck(d));   // 365/444: Teil-Paket der Pause wieder heraus
     }
     setQuiz(prev => { if (!prev?.pause) return prev; const { pause, ...rest } = prev; return { ...rest, phase: pause.phase, abgebrochen: false }; });
   }

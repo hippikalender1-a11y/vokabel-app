@@ -105,7 +105,7 @@ export function gruppenQuizPasst(app, g) {
   }
 
 export function starteGruppenQuiz(app, g) {
-  const { setQuizFaellig, getKombinierteListe, gruppenQuizPasst, gruppenQuizStartRef, setAktiverSlot, setGespeicherteVokabelgruppe, setGruppenAenderungsDialog, setGruppenQuiz, setGruppenQuizTick, setQuiz, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizGelerntEinschliessen, setQuizReihenfolge, setQuizSchlechtesteMaxScore, setQuizSessionModus, setQuizTabListen, setSessionSlotAktiv, setSessionUeberschreibenModal, setSlotSektionAufgeklappt, setStatistikVollbild, setTab, starteQuiz, wechsleQuizArt } = app;
+  const { durchlaufAbwaehlen, setQuizFaellig, getKombinierteListe, gruppenQuizPasst, gruppenQuizStartRef, setAktiverSlot, setGespeicherteVokabelgruppe, setGruppenAenderungsDialog, setGruppenQuiz, setGruppenQuizTick, setQuiz, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizGelerntEinschliessen, setQuizReihenfolge, setQuizSchlechtesteMaxScore, setQuizSessionModus, setQuizTabListen, setSessionSlotAktiv, setSessionUeberschreibenModal, setSlotSektionAufgeklappt, setStatistikVollbild, setTab, starteQuiz, wechsleQuizArt } = app;
     setGruppenQuiz(null);
     if (gruppenQuizPasst(g)) {
       setStatistikVollbild(false);
@@ -119,8 +119,7 @@ export function starteGruppenQuiz(app, g) {
     
     setGespeicherteVokabelgruppe(null);
     lsDel(SK.letzterSlot);
-    lsDel(SK.sessionAktiv);
-    setSessionSlotAktiv(null);
+    durchlaufAbwaehlen();   // 444
     setQuizSessionModus("alle");
     setQuizTabListen(g.listenIds);
     setQuizBereichTyp("bereich");

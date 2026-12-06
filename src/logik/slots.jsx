@@ -1,3 +1,4 @@
+import { durchlaufAusEintrag } from "./durchlauf.js";
 import { mitKuerzel, sprachKuerzelFuer } from "../sprache.js";
 import { BLITZ_MS, SK, SLOT_ZU_VERZOEGERUNG, defaultEinstellungen, defaultSlots, formatSlotDatum, lsDel, lsGet, lsSet, neuerSlotId, lsLesen } from "../speicher.js";
 import { LERN_GRUPPEN, STANDARD_ANTWORT_MODUS, STANDARD_PAKET_GROESSE, STANDARD_SESSION_MODUS, artBereinigt, artFelderAus, artVonKonfig, istFaellig, slotKonfigArt, slotSFAlle, standardArtEinstellungen } from "../quiz.jsx";
@@ -328,12 +329,12 @@ export function ladeSlot(app, typ, id, art = null) {
 
 // 217: Liste zum ersten Mal als Quiz – Standard-Einstellungen (wie früher „Quiz starten“), Kopf zeigt die Liste
 export function listeAlsQuizVorbereiten(app, id) {
-  const { aktiviereSlotFortschritt, getSlotEintrag, initQuizDefaults, schliesseSlotsVerzoegert, setAktiverSlot, setGespeicherteVokabelgruppe, setGruppenAenderungsDialog, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizHeuteEinschliessen, setQuizListeAufgeklappt, setQuizPaketGroesse, setQuizSessionModus, setQuizTabListen, setSessionSlotAktiv, setSessionUeberschreibenModal, setStartLeerHinweis } = app;
+  const { durchlaufAbwaehlen, aktiviereSlotFortschritt, getSlotEintrag, initQuizDefaults, schliesseSlotsVerzoegert, setAktiverSlot, setGespeicherteVokabelgruppe, setGruppenAenderungsDialog, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizHeuteEinschliessen, setQuizListeAufgeklappt, setQuizPaketGroesse, setQuizSessionModus, setQuizTabListen, setSessionSlotAktiv, setSessionUeberschreibenModal, setStartLeerHinweis } = app;
     const liste = lsGet(SK.liste(id));
     if (!liste) return;
     setSessionUeberschreibenModal(false); setGruppenAenderungsDialog(false);
     setGespeicherteVokabelgruppe(null); 
-    lsDel(SK.sessionAktiv); setSessionSlotAktiv(null);
+    durchlaufAbwaehlen();
     setQuizSessionModus(STANDARD_SESSION_MODUS); setQuizPaketGroesse(STANDARD_PAKET_GROESSE);
     setQuizHeuteEinschliessen(false); setStartLeerHinweis(false);
     setQuizTabListen([id]); setQuizBereichTyp("alle"); setQuizCheckboxAuswahl(new Set());
@@ -362,20 +363,14 @@ export function speichereListenKonfig(app, id) {
 
 // Quiz-Fortschritt der Abfrageart aus dem Slot-Eintrag aktivieren (oder kein Quiz, wenn es keinen gibt)
 export function aktiviereSlotFortschritt(app, eintrag, typ, id, art) {
-  const { setQuizPaketGroesse, setQuizSessionModus, setSessionSlotAktiv } = app;
+  const { durchlaufSpeichern, durchlaufAbwaehlen, setQuizPaketGroesse, setQuizSessionModus, setSessionSlotAktiv } = app;
     const sf = slotSFAlle(eintrag)[art];
     if (sf) {
-      const k = eintrag.konfiguration || {};
-      const sessionObj = { slotTyp: typ, slotId: id, art, listenIds: k.listenIds || [], vokabelAuswahl: k.vokabelAuswahl || [], bereichTyp: k.bereichTyp || "alle", abgefragt: sf.abgefragt || [], gesamt: sf.gesamt || 0, paketGroesse: sf.paketGroesse || STANDARD_PAKET_GROESSE, startScores: sf.startScores || {},
-        startZeit: sf.startZeit, erst: sf.erst, pakete: sf.pakete, paketGroessen: sf.paketGroessen || [], faelligIds: sf.faelligIds || [], faelligStart: sf.faelligStart || {}, zuLernenIds: sf.zuLernenIds || [],   // 267/268/440
-        ...(sf.faelligZiel != null ? { faelligZiel: sf.faelligZiel } : {}) };   // nur ältere Stände
-      lsSet(SK.sessionAktiv, sessionObj);
-      setSessionSlotAktiv(sessionObj);
+      durchlaufSpeichern(durchlaufAusEintrag(sf, { slotTyp: typ, slotId: id, art, konfiguration: eintrag.konfiguration }, STANDARD_PAKET_GROESSE), false);   // 444
       setQuizSessionModus("pakete");
       setQuizPaketGroesse(sf.paketGroesse || STANDARD_PAKET_GROESSE);
     } else {
-      lsDel(SK.sessionAktiv);
-      setSessionSlotAktiv(null);
+      durchlaufAbwaehlen();   // 444
     }
   }
 
