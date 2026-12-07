@@ -42,7 +42,20 @@ export function lsLesen(key, fallback = null) {
   catch { return fallback; }
 }
 export function lsSet(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { meldeSpeicherFehler(key); }   // 454: nicht mehr still verschlucken
+}
+// ── 454: Füllstand des Speichers ───────────────────────────────────────────
+// Browser erlauben je Seite etwa 5 MB (gezählt in Zeichen von Schlüssel + Inhalt); genauer lässt es sich nicht abfragen.
+export const SPEICHER_GRENZE = 5 * 1024 * 1024;
+export const SPEICHER_FEHLER_EVENT = "vokabel-speicher-fehler";
+export function speicherBelegt() {
+  let n = 0;
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || "").length; } } catch { /* ohne Zugriff: 0 */ }
+  return n;
+}
+export const speicherMB = n => (n / 1024 / 1024).toFixed(1).replace(".", ",");
+export function meldeSpeicherFehler(key) {
+  try { window.dispatchEvent(new CustomEvent(SPEICHER_FEHLER_EVENT, { detail: { key } })); } catch { /* ohne Fenster (Tests) */ }
 }
 export function lsDel(key) {
   try { localStorage.removeItem(key); } catch {}

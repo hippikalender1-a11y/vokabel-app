@@ -1,4 +1,4 @@
-import { APP_VERSION, SICHERUNG_TAGE, SK, formatTag, listenAusSicherung, lsGet } from "../speicher.js";
+import { APP_VERSION, SICHERUNG_TAGE, SK, SPEICHER_GRENZE, formatTag, listenAusSicherung, lsGet, speicherBelegt, speicherMB } from "../speicher.js";
 import { FAELLIG_ANTEIL_WAHL, MAX_STUFE, STANDARD_ANTWORT_GEWICHTE, WIEDERHOL_TAGE_WAHL, faelligAnteil, wiederholTage } from "../quiz.jsx";
 import { IcoX } from "../komponenten.jsx";
 import { HALTEN_HAPTIK, MISCH_ARTEN, haltenHaptik } from "../raster.js";
@@ -185,6 +185,16 @@ export function EinstellungenTab(app) {
                     {...tt("Den Browser erneut bitten, den Speicher dauerhaft zu behalten (Chrome gewährt das meist, wenn die App installiert ist)")}>Schützen</button>
                 )}
               </div>
+              {(() => {   // 454: Füllstand des Browser-Speichers
+                const belegt = speicherBelegt(), anteil = Math.min(1, belegt / SPEICHER_GRENZE), p = Math.round(anteil * 100);
+                const farbe = anteil >= 0.95 ? "var(--falsch)" : anteil >= 0.8 ? "var(--bestaetigen)" : "var(--haupt)";
+                return (
+                  <div className="karte-zeile" style={{borderTop:"1px solid var(--rahmen)", display:"block"}} data-speicher-stand={p}>
+                    <div className="karte-zeile-name" {...tt("Browser-Speicher dieser App: Listen mit Scores, gespeicherte Quiz, Einstellungen. Browser erlauben je Seite etwa 5 MB – ist er voll, gehen Änderungen verloren (dann erscheint eine Warnung). Platz schaffen: alles sichern, nicht mehr gebrauchte Listen löschen.")}>Speicher</div>
+                    <div className="karte-zeile-sub" style={anteil >= 0.8 ? { color: farbe, fontWeight: 600 } : undefined}>{speicherMB(belegt)} MB von ca. {speicherMB(SPEICHER_GRENZE)} MB belegt ({p} %)</div>
+                    <div style={{height:6, borderRadius:3, background:"var(--flaeche)", marginTop:6, overflow:"hidden"}}><div style={{width:`${Math.max(p, 1)}%`, height:"100%", background:farbe}}/></div>
+                  </div>);
+              })()}
               <div className="karte-zeile" style={{borderTop:"1px solid var(--rahmen)"}}>
                 <div className="karte-zeile-info">
                   <div className="karte-zeile-name" {...tt("Listen mit Scores, Einstellungen, Farben und gespeicherte Quiz in einer Datei")}>Alles sichern</div>
