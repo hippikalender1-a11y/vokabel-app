@@ -282,6 +282,9 @@ export function QuizTab(app) {
                       const lf = quizGrund === "abgefragt" ? quizLernFilter.filter(g => g !== "nie") : quizLernFilter, zuLernen = zuLernenAnzahl(gruppenAnz, lf);   // 400
                       const teile = lf.length < LERN_GRUPPEN.length ? ` (nur ${lf.map(g => LERN_GRUPPEN_NAMEN[g]).join(", ")})` : "";
                       const keineF = eigeneFAnz === 0, langSt = langStufe === "faellig" && keineF ? "aus" : langStufe;   // 374
+                      // 456: Gelernte samt heute abgefragten, solange „Heute“ an ist (doppelt gezeigt, auch in „Heute“); aus ohne Fällige zeigt, was antippen bringt
+                      const gelernteN = gruppenAnz.gelernt + eigeneFAnz + (quizHeuteEinschliessen ? gruppenAnz.gelerntHeute : 0);
+                      const faelligN = langSt === "gelernt" || (langSt === "aus" && keineF) ? gelernteN : langSt === "faellig" ? menge.k.faellig.length : eigeneFAnz;
                       const kn = [
                         // 400/404/405: antippen klappt die Teile darunter auf (wie Lern-Modus); alle Teile aus = „Zu lernen“ aus
                         { k: "grund", label: "Zu lernen", stufe: quizGrund !== false ? "alle" : "aus", teilweise: !!teile, offen: quizLernTeileAufgeklappt,
@@ -292,10 +295,10 @@ export function QuizTab(app) {
                           naechste: "Neu, Vergessen, Gewusst wählen" },
                         // 440: aus = „Fäll./Gel.“ (Fällige bzw. Gelernte); an mit Fälligen: so viele, wie dazukommen (Anteil per langem Druck)
                         { k: "faellig", label: langSt === "gelernt" ? `${LANGZEIT_ZEICHEN} Gelernte` : langSt === "aus" ? `${FAELLIG_ZEICHEN} Fäll./Gel.` : `${FAELLIG_ZEICHEN} Fällige`, stufe: langSt, plus: true,   // 433: Raute in der Überschrift;   // 418: ohne Zeichen, nur Zahl (an: „+ n“)
-                          n: langSt === "gelernt" ? gruppenAnz.gelernt + eigeneFAnz : langSt === "faellig" ? menge.k.faellig.length : eigeneFAnz,
+                          n: faelligN,
                           langOpt: langSt === "faellig" ? { langText: `${FAELLIG_ZEICHEN} Fällige: ${menge.k.faellig.length} von ${eigeneFAnz} dazu`,
                             regler: () => ({ label: "Anteil (bezogen auf „Zu lernen“)", min: 5, max: 105, step: 5, wert: quizFaellig.eigeneAnteil ?? 105,
-                              format: v => v > 100 ? "alle" : `${v} %`, aendern: v => setQuizFaellig(f => ({ ...f, eigeneAnteil: v > 100 ? null : v })) }) } : null, an: langSt !== "aus", frei: schwelle > 0 && (keineF ? gruppenAnz.gelernt + gruppenAnz.gelerntHeute > 0 : gruppenAnz.gelernt + gruppenAnz.gelerntHeute + eigeneFAnz > 0)   /* 455: auch heute abgefragte Gelernte */,
+                              format: v => v > 100 ? "alle" : `${v} %`, aendern: v => setQuizFaellig(f => ({ ...f, eigeneAnteil: v > 100 ? null : v })) }) } : null, an: langSt !== "aus" && faelligN > 0, frei: schwelle > 0 && faelligN > 0,   /* 456: bei 0 immer deaktiviert */
                           // 374: ohne fällige wie „Heute“ – 0, aus; die Stufe „Fällige“ wird übersprungen (aus → Gelernte, falls es welche gibt)
                           weiter: () => { if (langSt === "faellig") { setQuizFaellig(f => ({ ...f, an: false })); setQuizGelerntEinschliessen(true); }
                             else if (langSt === "gelernt") { setQuizFaellig(f => ({ ...f, an: false })); setQuizGelerntEinschliessen(false); }

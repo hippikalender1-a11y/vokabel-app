@@ -139,14 +139,16 @@ export function schalterRaster(app, art, ids) {
   if (!ids.length) return null;
   const z = schalterZaehlung(ids, art);
   // 310: Stufen-Knöpfe (antippen schaltet weiter, Kreislauf): Auswahl → Bereits abgefragte → aus; Fällige → Gelernte → aus; Heute
-  const keineF = z.eigeneF === 0, st = z.stufe === "faellig" && keineF ? "aus" : z.stufe;   // 374: ohne fällige wie „Heute“ – Stufe „Fällige“ übersprungen
+  const keineF = z.eigeneF === 0, st = z.stufe === "faellig" && keineF ? "aus" : z.stufe;
+  const gelernteN = z.gelernt + z.eigeneF + (quizHeuteEinschliessen ? z.gelerntHeute : 0);   // 456: wie im Quiz-Tab
+  const faelligN = st === "gelernt" || (st === "aus" && keineF) ? gelernteN : st === "faellig" ? z.faelligDazu : z.eigeneF;   // 374: ohne fällige wie „Heute“ – Stufe „Fällige“ übersprungen
   return [
     { schalter: "grund", titel: "Zu lernen", stufe: quizGrund !== false ? "alle" : "aus",   // 400: an/aus; lang drücken: Teile
       n: z.zuLernen, an: quizGrund !== false && z.zuLernen > 0, aus: z.auswahlAlle === 0,   // 378: bei 0 inaktiv dargestellt
       fn: () => setQuizGrund(g => g === false),
       naechste: quizGrund !== false ? "aus" : "ein" },
     { schalter: "faellig", titel: st === "gelernt" ? "Gelernte" : st === "aus" ? "Fäll./Gel." : "Fällige", stufe: st, plus: true,   // 418: ohne Zeichen   // 440: aus = „Fäll./Gel.“
-      n: st === "gelernt" ? z.gelernt + z.eigeneF : st === "faellig" ? z.faelligDazu : z.eigeneF, an: st !== "aus", aus: !z.faelligMoeglich || (keineF ? z.gelernt + z.gelerntHeute === 0 : z.gelernt + z.gelerntHeute + z.eigeneF === 0)   /* 455 */,
+      n: faelligN, an: st !== "aus" && faelligN > 0, aus: !z.faelligMoeglich || faelligN === 0,   /* 456: bei 0 immer deaktiviert */
       fn: () => { setQuizFaellig(f => ({ ...f, an: st === "aus" && !keineF })); setQuizGelerntEinschliessen(st === "faellig" || (st === "aus" && keineF)); },
       naechste: st === "faellig" ? "alle gelernten" : st === "gelernt" ? "aus" : keineF ? "alle gelernten" : "die fälligen" },
     { schalter: "heute", titel: "Heute", stufe: quizHeuteEinschliessen ? "an" : "aus", plus: true, n: z.heute, an: quizHeuteEinschliessen, aus: !tagesSperre() || z.heute === 0,
