@@ -102,6 +102,17 @@ describe("quizMenge – Regeln des Nutzers", () => {
     const mitHeute = quizMenge({ voks, schwelle: SCHWELLE, heuteSperre: true, jetzt: JETZT, stufe: "faellig", heuteAn: true, eigene: fp(voks).eigene, fremde, fremdeAn: true, fremdeAnteil: 50 });
     expect(mitHeute.k.langzeit.length).toBe(7);   // 8 zu lernen + 4 heute + 2 fällig = 14 → 7
   });
+  it("455: heute gelernt gewordene zählen für den Gelernte-Schalter (sonst ließe er sich nicht einschalten)", () => {
+    const voks = [...viele(15, "gewusst"), ...viele(4, "hGewusst"), ...viele(6, "hGelernt")];
+    const aus = menge(voks, { stufe: "aus" });
+    expect(Object.fromEntries(aus.teile)).toEqual({ zuLernen: 15 });
+    expect(aus.k.heute.length).toBe(4);
+    expect(aus.anz.gelernt).toBe(0);         // offene Gelernte: keine
+    expect(aus.anz.gelerntHeute).toBe(6);    // aber 6 heute abgefragte Gelernte
+    const an = menge(voks, { stufe: "gelernt", heuteAn: true });
+    expect(an.k.heute.length).toBe(10);      // mit Stufe „Gelernte“ und Heute an: alle 25
+    expect(an.gesamt).toBe(25);
+  });
   it("450: kleiner Anteil ergibt mindestens 1 Fällige bzw. 1 Langzeit", () => {
     const voks = [...viele(3, "neu"), ...viele(5, "faellig")], fremde = viele(5, "faellig");
     const m = quizMenge({ voks, schwelle: SCHWELLE, heuteSperre: true, jetzt: JETZT, stufe: "faellig", eigeneAnteil: 10, eigene: fp(voks).eigene, fremde, fremdeAn: true, fremdeAnteil: 5 });

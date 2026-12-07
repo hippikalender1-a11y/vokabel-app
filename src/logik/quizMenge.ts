@@ -49,7 +49,7 @@ export interface QuizMengeOptionen<V extends Vokabel = Vokabel> {
 export interface QuizMenge<V extends Vokabel = Vokabel> {
   k: Record<Kategorie, V[]>;
   /** Gruppen-Zahlen für Schalter (offen, ohne heute abgefragte und ohne Fällige) */
-  anz: { nie: number; abgefragt: number; negativ: number; gelernt: number };
+  anz: { nie: number; abgefragt: number; negativ: number; gelernt: number; gelerntHeute: number };
   /** reguläre Vokabeln des Quiz (Reihenfolge ordnet der Aufrufer) */
   neue: V[];
   /** Fällige der Auswahl + Langzeit */
@@ -80,7 +80,7 @@ export function quizMenge<V extends Vokabel>({ voks, feld = "fortschritt", schwe
   const eigeneIds = new Set(eigene.map(idVon));
   const k: Record<Kategorie, V[]> = { zuLernen: [], heute: [], gelernt: [], faellig: [], langzeit: [] };
   // Gruppen-Zahlen für Schalter und Teile von „Zu lernen“ (offen, ohne heute abgefragte und ohne Fällige)
-  const anz = { nie: 0, abgefragt: 0, negativ: 0, gelernt: 0 };
+  const anz = { nie: 0, abgefragt: 0, negativ: 0, gelernt: 0, gelerntHeute: 0 };
   let dabei: { v: V; kat: Kategorie }[] = [];
   voks.forEach(v => {
     if (abg.has(idVon(v)) || eigeneIds.has(idVon(v))) return;
@@ -88,7 +88,7 @@ export function quizMenge<V extends Vokabel>({ voks, feld = "fortschritt", schwe
     if (!heute) {   // 442: eine Einteilung
       if (g === "grund") anz[lernGruppe(f, schwelle) === "nie" ? "nie" : "abgefragt"]++;
       else if (g === "negativ" || g === "gelernt") anz[g]++;
-    }
+    } else if (g === "gelernt") anz.gelerntHeute++;   // 455: heute abgefragte Gelernte – der Gelernte-Schalter muss sich dafür einschalten lassen
     if (!imFilter(f, schwelle, grund, stufe === "gelernt", lf)) return;
     if (zielOk && !zielOk(v)) return;
     dabei.push({ v, kat: heute ? "heute" : g === "gelernt" ? "gelernt" : "zuLernen" });

@@ -146,7 +146,7 @@ export function schalterRaster(app, art, ids) {
       fn: () => setQuizGrund(g => g === false),
       naechste: quizGrund !== false ? "aus" : "ein" },
     { schalter: "faellig", titel: st === "gelernt" ? "Gelernte" : st === "aus" ? "Fäll./Gel." : "Fällige", stufe: st, plus: true,   // 418: ohne Zeichen   // 440: aus = „Fäll./Gel.“
-      n: st === "gelernt" ? z.gelernt + z.eigeneF : st === "faellig" ? z.faelligDazu : z.eigeneF, an: st !== "aus", aus: !z.faelligMoeglich || (keineF ? z.gelernt === 0 : z.gelernt + z.eigeneF === 0),
+      n: st === "gelernt" ? z.gelernt + z.eigeneF : st === "faellig" ? z.faelligDazu : z.eigeneF, an: st !== "aus", aus: !z.faelligMoeglich || (keineF ? z.gelernt + z.gelerntHeute === 0 : z.gelernt + z.gelerntHeute + z.eigeneF === 0)   /* 455 */,
       fn: () => { setQuizFaellig(f => ({ ...f, an: st === "aus" && !keineF })); setQuizGelerntEinschliessen(st === "faellig" || (st === "aus" && keineF)); },
       naechste: st === "faellig" ? "alle gelernten" : st === "gelernt" ? "aus" : keineF ? "alle gelernten" : "die fälligen" },
     { schalter: "heute", titel: "Heute", stufe: quizHeuteEinschliessen ? "an" : "aus", plus: true, n: z.heute, an: quizHeuteEinschliessen, aus: !tagesSperre() || z.heute === 0,
