@@ -528,8 +528,8 @@ export const CSS_BASIS = `
   .score-symbole .sym.kreis{border-radius:50%;}
   .score-symbole .sym.raute{width:8px;height:8px;transform:rotate(45deg);margin:0 1px;}
   .score-symbole .sym.voll{background:var(--bestaetigen);}
-  .score-symbole .sym.negativ{border-color:var(--falsch);}
-  .score-symbole .sym.negativ.voll{background:var(--falsch);}
+  .score-symbole .sym.negativ{border-color:var(--falsch-zart);background:var(--falsch-zart);}   /* 458: nicht gewusst hellrot gefüllt */
+  .score-symbole .sym.negativ.tief{border-color:var(--falsch-dunkel);background:var(--falsch-dunkel);}   /* 458: tiefe Stufe dunkelrot */
   .score-symbole .sym.puls{animation:symPuls 0.45s ease-out;}
   @keyframes symPuls{0%{scale:1;}40%{scale:1.6;}100%{scale:1;}}
   .score-symbole .sym.welle{animation:symPuls 0.3s ease-out both;}   /* 346: Welle zu „gelernt“ */

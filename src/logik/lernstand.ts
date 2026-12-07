@@ -114,7 +114,7 @@ export const zuLernenAnzahl = (anz: { nie: number; abgefragt: number; negativ: n
 export const langStufeVon = (gelernt: boolean, faelligAn: boolean): FaelligStufe => gelernt ? "gelernt" : faelligAn ? "faellig" : "aus";
 
 // ── Score-Regeln ────────────────────────────────────────────────────────────
-// 178: Nichtwissen in zwei Stufen – −1…−3 rote Umrisse, −4…−6 rot gefüllt; tiefer nicht. Richtig bei negativem Score:
+// 178: Nichtwissen in zwei Stufen – −1…−3 hellrot gefüllt, −4…−6 dunkelrot gefüllt (458); tiefer nicht. Richtig bei negativem Score:
 // eine ganze Stufe hoch (−4…−6 → −3, −1…−3 → 0). 179: kein Streak-Sprung, kein −100 mehr
 export const NEGATIV_MIN = -6;
 export function negativRegel(alt: F, neu: Fortschritt, ereignis: Ereignis): Fortschritt {

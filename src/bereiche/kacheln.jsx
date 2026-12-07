@@ -148,12 +148,12 @@ export function schalterRaster(app, art, ids) {
       fn: () => setQuizGrund(g => g === false),
       naechste: quizGrund !== false ? "aus" : "ein" },
     { schalter: "faellig", titel: st === "gelernt" ? "Gelernte" : st === "aus" ? "Fäll./Gel." : "Fällige", stufe: st, plus: true,   // 418: ohne Zeichen   // 440: aus = „Fäll./Gel.“
-      n: faelligN, an: st !== "aus" && faelligN > 0, aus: !z.faelligMoeglich || faelligN === 0,   /* 456: bei 0 immer deaktiviert */
+      n: faelligN, anzeige: st === "aus" ? `${z.eigeneF}/${gelernteN}` : null, an: st !== "aus" && faelligN > 0,   // 459 aus: !z.faelligMoeglich || faelligN === 0,   /* 456: bei 0 immer deaktiviert */
       fn: () => { setQuizFaellig(f => ({ ...f, an: st === "aus" && !keineF })); setQuizGelerntEinschliessen(st === "faellig" || (st === "aus" && keineF)); },
       naechste: st === "faellig" ? "alle gelernten" : st === "gelernt" ? "aus" : keineF ? "alle gelernten" : "die fälligen" },
     { schalter: "heute", titel: "Heute", stufe: quizHeuteEinschliessen ? "an" : "aus", plus: true, n: z.heute, an: quizHeuteEinschliessen, aus: !tagesSperre() || z.heute === 0,
       fn: () => setQuizHeuteEinschliessen(v => !v), naechste: quizHeuteEinschliessen ? "aus" : "ein" },
-  ].map(x => ({ ...x, raster: true, label: `${x.plus && x.an ? "+ " : ""}${x.zeichen || ""}${x.n}` }));   // 334: „+“ auch bei 0
+  ].map(x => ({ ...x, raster: true, label: `${x.plus && x.an ? "+ " : ""}${x.zeichen || ""}${x.anzeige ?? x.n}` }));   // 334: „+“ auch bei 0
 }
 
 const QUIZ_ERSTELLEN = "＋ Quiz erstellen";   // 425

@@ -92,7 +92,7 @@ const startText = () => page.evaluate(() => __txt(document.querySelector("[data-
 ok(/^2 zu lernen \+ ◇ 1 fällig$/.test(await startText()) && await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]')?.dataset.filterStufe) === "faellig",
   `267/310: 2 neue + die 1 fällige der Auswahl (440: aufgeschlüsselt) – Stufe „Fällige“ (${await startText()})`);
 await klick('[data-schalter-zeile] [data-schalter="faellig"]'); await klick('[data-schalter-zeile] [data-schalter="faellig"]');   // → Gelernte → aus
-ok(await startText() === "2 zu lernen" && await page.evaluate(() => __txt(document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]'))) === "1", `267/273/310/418: Fällige aus – nur die neuen, Knopf zeigt trotzdem „1“ (${await startText()})`);
+ok(await startText() === "2 zu lernen" && await page.evaluate(() => __txt(document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]'))) === "1/1", `267/273/310/418/459: Fällige aus – nur die neuen, Knopf zeigt trotzdem „1/1“ (Fällige/Gelernte) (${await startText()})`);
 await klick('[data-schalter-zeile] [data-schalter="faellig"]');
 
 // ── 170: nichts fällig → inaktiver Knopf ──

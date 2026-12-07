@@ -478,8 +478,8 @@ export function mischeFaellige(voks, feld) {
 // Klassen der drei Symbole: Kreise bis 2 (negativ rot, 178), ab gelernt (3) Rauten – 252: Score 3 = drei LEERE Rauten,
 // jede bestandene Stufen-Prüfung füllt eine (drei volle = Stufe 4)
 function symKlassen(s) {
-  if (s < 0) { const tief = s <= -4, n = tief ? -s - 3 : -s;   // 178: rote Umrisse, darunter rot gefüllt
-    return [0, 1, 2].map(i => `kreis${tief || i < n ? " negativ" : ""}${tief && i < n ? " voll" : ""}`); }
+  if (s < 0) { const tief = s <= -4, n = tief ? -s - 3 : -s;   // 458: −1…−3 hellrot gefüllt, −4…−6 füllen sich dunkelrot
+    return [0, 1, 2].map(i => `kreis${tief || i < n ? " negativ" : ""}${tief && i < n ? " tief" : ""}`); }
   if (s < GELERNT_SCHWELLE) return [0, 1, 2].map(i => `kreis${s >= i + 1 ? " voll" : ""}`);
   return [0, 1, 2].map(i => `raute${s >= GELERNT_SCHWELLE + i + 1 ? " voll" : ""}`);
 }

@@ -295,7 +295,7 @@ export function QuizTab(app) {
                           naechste: "Neu, Vergessen, Gewusst wählen" },
                         // 440: aus = „Fäll./Gel.“ (Fällige bzw. Gelernte); an mit Fälligen: so viele, wie dazukommen (Anteil per langem Druck)
                         { k: "faellig", label: langSt === "gelernt" ? `${LANGZEIT_ZEICHEN} Gelernte` : langSt === "aus" ? `${FAELLIG_ZEICHEN} Fäll./Gel.` : `${FAELLIG_ZEICHEN} Fällige`, stufe: langSt, plus: true,   // 433: Raute in der Überschrift;   // 418: ohne Zeichen, nur Zahl (an: „+ n“)
-                          n: faelligN,
+                          n: faelligN, anzeige: langSt === "aus" ? `${eigeneFAnz}/${gelernteN}` : null,   // 459: aus – Fällige/Gelernte
                           langOpt: langSt === "faellig" ? { langText: `${FAELLIG_ZEICHEN} Fällige: ${menge.k.faellig.length} von ${eigeneFAnz} dazu`,
                             regler: () => ({ label: "Anteil (bezogen auf „Zu lernen“)", min: 5, max: 105, step: 5, wert: quizFaellig.eigeneAnteil ?? 105,
                               format: v => v > 100 ? "alle" : `${v} %`, aendern: v => setQuizFaellig(f => ({ ...f, eigeneAnteil: v > 100 ? null : v })) }) } : null, an: langSt !== "aus" && faelligN > 0, frei: schwelle > 0 && faelligN > 0,   /* 456: bei 0 immer deaktiviert */
@@ -304,7 +304,7 @@ export function QuizTab(app) {
                             else if (langSt === "gelernt") { setQuizFaellig(f => ({ ...f, an: false })); setQuizGelerntEinschliessen(false); }
                             else if (keineF) { setQuizFaellig(f => ({ ...f, an: false })); setQuizGelerntEinschliessen(true); }
                             else { setQuizFaellig(f => ({ ...f, an: true })); setQuizGelerntEinschliessen(false); } },
-                          text: langStufe === "gelernt" ? "Alle gelernten der Auswahl" : "Gelernte der Auswahl, die jetzt zur Prüfung fällig sind",
+                          text: langSt === "gelernt" ? "Alle gelernten der Auswahl" : langSt === "aus" ? "Fällige / Gelernte der Auswahl (ohne heute abgefragte)" : "Gelernte der Auswahl, die jetzt zur Prüfung fällig sind",
                           naechste: langSt === "faellig" ? "alle gelernten" : langSt === "gelernt" ? "aus" : keineF ? "alle gelernten" : "die fälligen" },
                         { k: "heute", label: "Heute", stufe: quizHeuteEinschliessen ? "an" : "aus", n: gruppenAnz.heute, an: quizHeuteEinschliessen, frei: heuteSperre && gruppenAnz.heute > 0, plus: true,
                           weiter: () => setQuizHeuteEinschliessen(v => !v), text: "Heute schon abgefragte Vokabeln – sonst kommen sie erst morgen wieder",
@@ -317,9 +317,9 @@ export function QuizTab(app) {
                           onClick={e => { if (x.offen) { setQuizLernTeileAufgeklappt(false); return; }   // 404: Bestätigen – klappt die Teile zu
                             if (!x.frei) { blinke(e.currentTarget); return; } schliesseQuizBereiche(null); x.weiter(); setStartLeerHinweis(false); }}
                           data-lern-teilweise={x.teilweise ? "" : undefined}
-                          {...tt(x.offen ? "Bestätigen – klappt die Teile von „Zu lernen“ zu" : `${x.text}: ${x.n} – ${x.an ? "werden abgefragt" : "ausgeschaltet"}; antippen: ${x.naechste}${x.langText || ""}${x.langOpt ? "; lang drücken: Anteil" : ""}`, null, x.lang ? { lang: x.lang } : x.langOpt || undefined)}>
+                          {...tt(x.offen ? "Bestätigen – klappt die Teile von „Zu lernen“ zu" : `${x.text}: ${x.anzeige ?? x.n} – ${x.an ? "werden abgefragt" : "ausgeschaltet"}; antippen: ${x.naechste}${x.langText || ""}${x.langOpt ? "; lang drücken: Anteil" : ""}`, null, x.lang ? { lang: x.lang } : x.langOpt || undefined)}>
                           {x.offen ? offenText(true) : x.filterText ? <><span className="zeile1">{x.n}</span><span className="zeile2" data-lern-filter-text>{x.filterText}</span></>
-                            : <>{x.plus && x.an && "+ "}{x.zeichen && <>{x.zeichen} </>}{x.n}</>}
+                            : <>{x.plus && x.an && "+ "}{x.zeichen && <>{x.zeichen} </>}{x.anzeige ?? x.n}</>}
                         </button></div>
                       ));
                     })()}

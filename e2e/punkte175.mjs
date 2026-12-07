@@ -137,8 +137,8 @@ ok(!(await vok(5)).herausgenommen, "„↩ Wieder abfragen“: wieder dabei");
 ok(!(await page.$("[data-nur-aus]")) && await page.evaluate(() => document.querySelectorAll("[data-such-ziel='liste']").length) === 6, "Liste zeigt wieder alle 6");
 
 // ── 178: Symbole ──
-const sym = await page.evaluate(() => [...document.querySelectorAll(".score-symbole")].map(s => `${s.dataset.scoreSymbole}:${s.querySelectorAll(".negativ").length}n${s.querySelectorAll(".negativ.voll").length}v`).join(","));
-ok(/-3:3n0v/.test(sym) && /-6:3n3v/.test(sym), `178: −3 = drei rote Umrisse, −6 = drei rot gefüllt (${sym})`);
+const sym = await page.evaluate(() => [...document.querySelectorAll(".score-symbole")].map(s => `${s.dataset.scoreSymbole}:${s.querySelectorAll(".negativ").length}n${s.querySelectorAll(".negativ.tief").length}t`).join(","));
+ok(/-3:3n0t/.test(sym) && /-6:3n3t/.test(sym), `178/458: −3 = drei hellrot gefüllt, −6 = drei dunkelrot (${sym})`);
 
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");
 await browser.close();
