@@ -82,6 +82,8 @@ ok(!(await page.$("[data-paket-groessen]")), "keine Paketgrößen-Auswahl, da al
 // Pause: Übersicht wie vorher
 await page.click("[data-pause]"); await sleep(500);
 ok(await page.$("[data-start-knopf]") && !(await reihenfolgeOffen()), "Pause: Übersicht wie vorher (kein Bereich offen, Start sichtbar)");
+const weiter = await page.evaluate(() => ({ text: document.querySelector("[data-start-knopf] b")?.textContent, n: document.querySelector("[data-start-knopf]")?.dataset.startWeiter }));
+ok(weiter.text === "Weiter – Je 5" && weiter.n === "5", `451: gespeicherter Durchlauf → Start-Knopf „Weiter – Je 5“ (${JSON.stringify(weiter)})`);
 
 // letzte 2 → Auswertung → Zur Übersicht: eingeklappt
 await page.click("[data-start-knopf]"); await sleep(500);

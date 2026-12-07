@@ -48,9 +48,14 @@ await page.evaluate(() => [...document.querySelectorAll("button")].find(b => /st
 
 // ── 252: Symbole auf der Karte – Score 3 = drei leere Rauten, das geänderte Symbol pulsiert ──
 const gesehen = {};
+// 452: auf die nächste Karte warten – nach „gelernt“ bleibt die beantwortete Karte 1,5 s stehen (346), sonst würde sie als neue gelesen
+const frageText = () => page.evaluate(() => document.querySelector(".quiz-frage-text")?.textContent.trim());
+const beantwortet = new Set();
 for (let i = 0; i < 10 && !(gesehen.a && gesehen.b); i++) {
+  for (let w = 0; w < 30 && beantwortet.has(await frageText()); w++) await sleep(100);
   const vor = await symbole();
   if (!vor) break;
+  beantwortet.add(await frageText());
   await gewusst(); await sleep(120);
   const nach = await symbole();
   if (vor.score === 2 && !gesehen.a) { await sleep(600); const zus = await symbole(); await sleep(400); gesehen.a = { vor, welle: nach, zus, nach: await symbole() }; }
@@ -102,8 +107,8 @@ await page.evaluate(() => localStorage.removeItem("vokabel_letzter_slot"));
 await page.reload(); await sleep(1000); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Quiz"))?.click()); await sleep(400);
 await page.evaluate(() => { if (document.querySelector('[data-quiz-ansicht="auswahl"]')) document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(600);
-const nachStart = await page.evaluate(() => ({ kopf: document.querySelector("[data-slot-kopf-name]")?.innerText || "", start: !![...document.querySelectorAll("button")].find(b => /starten/.test(b.textContent)) }));
-ok(/📋 Engl · 2 Listen/.test(nachStart.kopf) && nachStart.start, `254: nach dem Neuladen Paket mit Einstellungen und Start-Knopf (${JSON.stringify(nachStart)})`);
+const nachStart = await page.evaluate(() => ({ kopf: document.querySelector("[data-slot-kopf-name]")?.innerText || "", start: document.querySelector("[data-start-knopf] b")?.textContent || null }));
+ok(/📋 Engl · 2 Listen/.test(nachStart.kopf) && /^Weiter – /.test(nachStart.start || ""), `254/451: nach dem Neuladen Paket mit Einstellungen und Start-Knopf „Weiter“ (${JSON.stringify(nachStart)})`);
 ok(((await session())?.abgefragt || []).length === abgefragt, "254: Fortschritt bleibt beim Neuladen");
 
 await browser.close();

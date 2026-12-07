@@ -22,10 +22,11 @@ const lauf = t => new Promise(resolve => {
   p.stderr.on("data", d => { out += d; });
   p.on("close", () => {
     const zeilen = out.trim().split(/\r?\n/);
-    resolve({ t, letzte: zeilen[zeilen.length - 1] || "", sek: (Date.now() - start) / 1000 });
+    resolve({ t, letzte: zeilen[zeilen.length - 1] || "", fails: zeilen.filter(z => /^(FAIL|PAGEERROR)\b/.test(z)).length, sek: (Date.now() - start) / 1000 });
   });
 });
-const gut = r => /^ALLES OK/.test(r.letzte) || /^OK\b/.test(r.letzte);
+// 452: auch eine FAIL-Zeile mitten im Test zählt (früher nur die letzte Zeile – Tests ohne Schlusszeile rutschten durch)
+const gut = r => !r.fails && (/^ALLES OK/.test(r.letzte) || /^OK\b/.test(r.letzte));
 
 const start = Date.now();
 const ergebnis = {};
@@ -37,7 +38,7 @@ await Promise.all(Array.from({ length: parallel }, async () => {
 const nochmal = tests.filter(t => !gut(ergebnis[t]));
 for (const t of nochmal) { const r = await lauf(t); if (gut(r)) r.letzte += "  (beim 2. Versuch)"; ergebnis[t] = r; }
 
-for (const t of tests) console.log(`== ${t}: ${ergebnis[t].letzte}`);
+for (const t of tests) console.log(`== ${t}: ${ergebnis[t].letzte}${ergebnis[t].fails ? `  [${ergebnis[t].fails} FAIL]` : ""}`);
 const fehl = tests.filter(t => !gut(ergebnis[t]));
 console.log(`\n${tests.length} Tests, ${parallel} parallel, ${Math.round((Date.now() - start) / 1000)} s` +
   (nochmal.length ? ` · wiederholt: ${nochmal.join(", ")}` : "") + (fehl.length ? ` · FEHLGESCHLAGEN: ${fehl.join(", ")}` : " · alle OK"));

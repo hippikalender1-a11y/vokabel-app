@@ -88,6 +88,7 @@ export function QuizTab(app) {
           const fremdeWenn = menge.fremdeWenn;
           const startbar = menge.offen > 0;
           const alleAbgefragt = !!laufend && menge.abgefragt > 0 && menge.offen === 0 && menge.heuteAus === 0;
+          const startWort = laufend && menge.abgefragt > 0 ? "Weiter" : START_TEXT[quizArt] || "Quiz starten";   // 451: gespeicherter Durchlauf → „Weiter“
           const TEIL_NAMEN = { zuLernen: "zu lernen", faellig: "fällig", heute: "heute", gelernt: "gelernt", langzeit: "Langzeit" };
           const startTeile = menge.teile.map(([k, n], i) => <Fragment key={k}>{i > 0 && " + "}<span data-start-teil={k} data-n={n}>{k === "faellig" && <>{FAELLIG_ZEICHEN} </>}{k === "langzeit" && <>{LANGZEIT_ZEICHEN} </>}{n} {TEIL_NAMEN[k]}</span></Fragment>);
           const startTeileText = menge.teile.map(([k, n]) => `${n} ${TEIL_NAMEN[k]}`).join(" + ");
@@ -725,10 +726,10 @@ export function QuizTab(app) {
                           <b>{FAELLIG_ZEICHEN} Nur Fällige</b><span>{faelligeAlle.length} fällig</span>
                         </button>
                       ) : (
-                        <button className={`btn btn-primary start-knopf${!startbar ? " leer" : ""}`} data-start-knopf data-start-anzahl={isPakete && quizPaketGroesse != null ? Math.min(quizPaketGroesse, verfuegbar) : verfuegbar} data-start-rest={verfuegbar} data-start-faellig={menge.k.faellig.length + menge.k.langzeit.length}
+                        <button className={`btn btn-primary start-knopf${!startbar ? " leer" : ""}`} data-start-knopf data-start-anzahl={isPakete && quizPaketGroesse != null ? Math.min(quizPaketGroesse, verfuegbar) : verfuegbar} data-start-rest={verfuegbar} data-start-faellig={menge.k.faellig.length + menge.k.langzeit.length} data-start-weiter={startWort === "Weiter" ? menge.abgefragt : undefined}
                           onClick={() => !startbar ? setStartLeerHinweis(h => !h) : starteQuiz()} disabled={!kannStarten}
-                          {...tt((isPakete ? `${START_TEXT[quizArt] || "Quiz starten"} – in diesem Quiz sind noch ${verfuegbar} Vokabeln übrig${startTeileText ? ` (${startTeileText})` : ""}; abgefragt wird ${quizPaketGroesse >= PAKET_ALLE ? "alles in einem Paket" : `in Paketen zu ${quizPaketGroesse}`}` : `${START_TEXT[quizArt] || "Quiz starten"} – die Zahl nennt die Vokabeln dieser Fragerunde`) + umfangTipp, null, { lang: () => setUmfangAuf(true) })}>
-                          <b data-start-umfang={umfangText}>{START_TEXT[quizArt] || "Quiz starten"} – {umfangText}</b><span data-start-teile>{startTeile.length ? startTeile : "0 Vokabeln"}</span>
+                          {...tt((isPakete ? `${startWort === "Weiter" ? `Weiter, wo du aufgehört hast (${menge.abgefragt} von ${quizGesamt} schon abgefragt)` : startWort} – in diesem Quiz sind noch ${verfuegbar} Vokabeln übrig${startTeileText ? ` (${startTeileText})` : ""}; abgefragt wird ${quizPaketGroesse >= PAKET_ALLE ? "alles in einem Paket" : `in Paketen zu ${quizPaketGroesse}`}` : `${START_TEXT[quizArt] || "Quiz starten"} – die Zahl nennt die Vokabeln dieser Fragerunde`) + umfangTipp, null, { lang: () => setUmfangAuf(true) })}>
+                          <b data-start-umfang={umfangText}>{startWort} – {umfangText}</b><span data-start-teile>{startTeile.length ? startTeile : "0 Vokabeln"}</span>
                         </button>
                       )}
                     </div>
