@@ -62,13 +62,15 @@ describe("quizMenge – Regeln des Nutzers", () => {
     const m = menge(liste(), { lernFilter: ["negativ", "arbeit"] });
     expect(Object.fromEntries(m.teile)).toEqual({ zuLernen: 75, faellig: 22 });
     expect(m.gesamt).toBe(97);
-    expect(m.k.heute.length).toBe(20);   // Heute nur aus der Gruppe (ohne die heute abgefragte Gelernte)
-    expect(m.heuteAus).toBe(20);
+    expect(m.k.heute.length).toBe(25);   // 457: Heute = alle heute abgefragten (auch die Gelernten)
+    expect(m.heuteAus).toBe(25);
   });
-  it("Heute wirkt nur auf die übrige Gruppe: ohne „Vergessen“ zählen heute abgefragte Vergessene nicht", () => {
-    const m = menge(liste(), { lernFilter: ["arbeit"], heuteAn: true });
-    expect(m.k.heute.every(v => v.art === "hGewusst")).toBe(true);
-    expect(m.k.heute.length).toBe(10);
+  it("457: Heute ist eine feste Zahl – alle heute abgefragten, egal welche Gruppen eingeschaltet sind", () => {
+    const nurGewusst = menge(liste(), { lernFilter: ["arbeit"], stufe: "aus", heuteAn: true });
+    const alles = menge(liste(), { stufe: "gelernt", heuteAn: true });
+    const ohneZuLernen = menge(liste(), { grund: false, stufe: "aus", heuteAn: true });
+    expect([nurGewusst, alles, ohneZuLernen].map(m => m.k.heute.length)).toEqual([25, 25, 25]);
+    expect(Object.fromEntries(ohneZuLernen.teile)).toEqual({ heute: 25 });
   });
   it("Stufe Gelernte: fällig > heute > gelernt, nichts doppelt", () => {
     const m = menge(liste(), { stufe: "gelernt", heuteAn: true });
@@ -98,19 +100,18 @@ describe("quizMenge – Regeln des Nutzers", () => {
     const voks = [...viele(8, "neu"), ...viele(6, "gelernt"), ...viele(2, "faellig"), ...viele(4, "hGewusst")], fremde = viele(20, "faellig");
     const m = quizMenge({ voks, schwelle: SCHWELLE, heuteSperre: true, jetzt: JETZT, grund: false, stufe: "gelernt", heuteAn: true, eigene: fp(voks).eigene, fremde, fremdeAn: true, fremdeAnteil: 50 });
     expect(m.k.zuLernen.length).toBe(0);
-    expect(m.k.langzeit.length).toBe(4);   // gelernt 6 + fällig 2 = 8 → 50 % = 4 (früher 0, weil nur „Zu lernen“ zählte)
+    expect(m.k.langzeit.length).toBe(6);   // gelernt 6 + fällig 2 + heute 4 (457: Heute auch ohne „Zu lernen“) = 12 → 50 % = 6
     const mitHeute = quizMenge({ voks, schwelle: SCHWELLE, heuteSperre: true, jetzt: JETZT, stufe: "faellig", heuteAn: true, eigene: fp(voks).eigene, fremde, fremdeAn: true, fremdeAnteil: 50 });
     expect(mitHeute.k.langzeit.length).toBe(7);   // 8 zu lernen + 4 heute + 2 fällig = 14 → 7
   });
-  it("455: heute gelernt gewordene zählen für den Gelernte-Schalter (sonst ließe er sich nicht einschalten)", () => {
+  it("455/457: heute gelernt gewordene stehen in „Heute“ – erreichbar ohne den Gelernte-Schalter", () => {
     const voks = [...viele(15, "gewusst"), ...viele(4, "hGewusst"), ...viele(6, "hGelernt")];
     const aus = menge(voks, { stufe: "aus" });
     expect(Object.fromEntries(aus.teile)).toEqual({ zuLernen: 15 });
-    expect(aus.k.heute.length).toBe(4);
-    expect(aus.anz.gelernt).toBe(0);         // offene Gelernte: keine
-    expect(aus.anz.gelerntHeute).toBe(6);    // aber 6 heute abgefragte Gelernte
-    const an = menge(voks, { stufe: "gelernt", heuteAn: true });
-    expect(an.k.heute.length).toBe(10);      // mit Stufe „Gelernte“ und Heute an: alle 25
+    expect(aus.k.heute.length).toBe(10);     // 457: 4 + 6 heute abgefragte, auch bei Gelernte aus
+    expect(aus.anz.gelernt).toBe(0);         // offene Gelernte: keine → Knopf 0, gesperrt
+    const an = menge(voks, { stufe: "aus", heuteAn: true });
+    expect(Object.fromEntries(an.teile)).toEqual({ zuLernen: 15, heute: 10 });   // Heute an: alle 25
     expect(an.gesamt).toBe(25);
   });
   it("450: kleiner Anteil ergibt mindestens 1 Fällige bzw. 1 Langzeit", () => {

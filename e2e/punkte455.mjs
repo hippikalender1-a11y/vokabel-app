@@ -3,7 +3,7 @@ import { quizEinstellungen, listenZu, listeWaehlen } from "./hilfen.mjs";
 
 // 455: Quiz mit 25 Vokabeln – 15 zu lernen, 4 heute abgefragte (Gewusst), 6 heute gelernt gewordene.
 // Früher: „Fäll./Gel.“ gesperrt (die heute Gelernten zählten nirgends) → nur 19 erreichbar. Jetzt: Gelernte lassen sich einschalten.
-// 456: Gelernte zählen die heute abgefragten mit, solange „Heute“ an ist (doppelt gezeigt); ein Knopf mit 0 ist immer deaktiviert.
+// 457: wie vor 440 – jeder Knopf eine feste Zahl; Heute = alle heute abgefragten (auch Gelernte); Knopf mit 0 deaktiviert (456).
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -37,23 +37,19 @@ const stand = () => page.evaluate(() => {
 });
 let s = await stand();
 console.log("     vorher:", JSON.stringify(s));
-ok(s.zuLernen === "15" && /4/.test(s.heute) && s.teile === "15 zu lernen", "Ausgangslage wie beim Nutzer: 15 zu lernen, Heute 4");
-ok(s.fg === "0" && s.fgGesperrt, `456: Heute aus – „Fäll./Gel.“ zeigt 0 und ist deaktiviert (alle 6 Gelernten heute schon dran) (${s.fg})`);
+ok(s.zuLernen === "15" && s.teile === "15 zu lernen", "Ausgangslage wie beim Nutzer: 15 zu lernen");
+ok(s.heute === "10", `457: Heute zeigt fest alle heute abgefragten: 4 + 6 = 10 (${s.heute})`);
+ok(s.fg === "0" && s.fgGesperrt, `456/457: „Fäll./Gel.“ 0 und deaktiviert (alle 6 Gelernten sind heute schon dran) (${s.fg})`);
 await page.click('[data-schalter="heute"]'); await sleep(300);
-s = await stand();
-console.log("     Heute an:", JSON.stringify(s));
-ok(s.fg === "6" && !s.fgGesperrt && /^[+] 4$/.test(s.heute), `456: Heute an – „Fäll./Gel.“ zeigt 6 (was antippen bringt), freigegeben (${s.fg} / ${s.heute})`);
-await page.click('[data-schalter="faellig"]'); await sleep(300);
 s = await stand();
 const summe = (s.teile.match(/\d+/g) || []).map(Number).reduce((a, b) => a + b, 0);
-console.log("     Gelernte an:", JSON.stringify(s));
-ok(s.stufe === "gelernt", "antippen: Stufe „Gelernte“ (keine Fälligen)");
-ok(/^[+] 6$/.test(s.fg) && /^[+] 10$/.test(s.heute), `456: Gelernte „+ 6“ und Heute „+ 10“ (die 6 doppelt gezeigt) (${s.fg} / ${s.heute})`);
-ok(summe === 25, `Gelernte + Heute an: alle 25 abfragbar (${s.teile})`);
+console.log("     Heute an:", JSON.stringify(s));
+ok(/^[+] 10$/.test(s.heute) && summe === 25, `457: Heute an bringt alle 10 – alle 25 abfragbar (${s.heute} / ${s.teile})`);
+ok(s.fg === "0" && s.fgGesperrt, `457: die anderen Knöpfe ändern ihre Zahl nicht (${s.fg})`);
+ok(s.zuLernen === "15", "457: Zu lernen bleibt 15");
 await page.click('[data-schalter="heute"]'); await sleep(300);
 s = await stand();
-console.log("     Heute aus:", JSON.stringify(s));
-ok(s.fg === "0" && s.fgGesperrt, `456: Heute wieder aus – Gelernte 0 und deaktiviert (${s.fg})`);
+ok(s.heute === "10" && s.teile === "15 zu lernen", `Heute wieder aus: 10, Start 15 (${s.heute} / ${s.teile})`);
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

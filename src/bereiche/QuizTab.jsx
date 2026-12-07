@@ -282,8 +282,8 @@ export function QuizTab(app) {
                       const lf = quizGrund === "abgefragt" ? quizLernFilter.filter(g => g !== "nie") : quizLernFilter, zuLernen = zuLernenAnzahl(gruppenAnz, lf);   // 400
                       const teile = lf.length < LERN_GRUPPEN.length ? ` (nur ${lf.map(g => LERN_GRUPPEN_NAMEN[g]).join(", ")})` : "";
                       const keineF = eigeneFAnz === 0, langSt = langStufe === "faellig" && keineF ? "aus" : langStufe;   // 374
-                      // 456: Gelernte samt heute abgefragten, solange „Heute“ an ist (doppelt gezeigt, auch in „Heute“); aus ohne Fällige zeigt, was antippen bringt
-                      const gelernteN = gruppenAnz.gelernt + eigeneFAnz + (quizHeuteEinschliessen ? gruppenAnz.gelerntHeute : 0);
+                      // 456/457: feste Zahl (ohne heute abgefragte – die stehen in „Heute“); aus ohne Fällige zeigt, was antippen bringt; 0 = deaktiviert
+                      const gelernteN = gruppenAnz.gelernt + eigeneFAnz;
                       const faelligN = langSt === "gelernt" || (langSt === "aus" && keineF) ? gelernteN : langSt === "faellig" ? menge.k.faellig.length : eigeneFAnz;
                       const kn = [
                         // 400/404/405: antippen klappt die Teile darunter auf (wie Lern-Modus); alle Teile aus = „Zu lernen“ aus

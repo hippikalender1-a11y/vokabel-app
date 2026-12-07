@@ -140,7 +140,7 @@ export function schalterRaster(app, art, ids) {
   const z = schalterZaehlung(ids, art);
   // 310: Stufen-Knöpfe (antippen schaltet weiter, Kreislauf): Auswahl → Bereits abgefragte → aus; Fällige → Gelernte → aus; Heute
   const keineF = z.eigeneF === 0, st = z.stufe === "faellig" && keineF ? "aus" : z.stufe;
-  const gelernteN = z.gelernt + z.eigeneF + (quizHeuteEinschliessen ? z.gelerntHeute : 0);   // 456: wie im Quiz-Tab
+  const gelernteN = z.gelernt + z.eigeneF;   // 456/457: wie im Quiz-Tab
   const faelligN = st === "gelernt" || (st === "aus" && keineF) ? gelernteN : st === "faellig" ? z.faelligDazu : z.eigeneF;   // 374: ohne fällige wie „Heute“ – Stufe „Fällige“ übersprungen
   return [
     { schalter: "grund", titel: "Zu lernen", stufe: quizGrund !== false ? "alle" : "aus",   // 400: an/aus; lang drücken: Teile

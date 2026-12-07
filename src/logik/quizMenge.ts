@@ -5,9 +5,11 @@ import type { FaelligStufe, Fortschritt, Grund, Vokabel, ZuLernenGruppe } from "
 // Paket-Leiste, Paket-Ende, Auswahl-Tafel. Alle Anzeigen lesen hier ab, damit die Zahlen überall gleich sind.
 //
 // Regeln:
-// 1. Welche Vokabeln dazugehören: erst „Zu lernen“ mit seinem Filter (Neu · Vergessen · Gewusst) und die Stufe des
-//    Fällige-Schalters (Fällige / Gelernte / aus); „Heute“ wirkt danach nur auf diese Gruppe (aus = heute schon
-//    abgefragte fallen weg, an = sie bleiben). Das Langzeitgedächtnis bringt Fällige aus anderen Listen dazu.
+// 1. Welche Vokabeln dazugehören: „Zu lernen“ mit seinem Filter (Neu · Vergessen · Gewusst) und die Stufe des
+//    Fällige-Schalters (Fällige / Gelernte / aus) – jeweils ohne heute schon abgefragte. „Heute“ ist eine eigene
+//    Gruppe: ALLE heute abgefragten der Auswahl (egal aus welcher Gruppe), an = sie kommen dazu (457: wie vor 440 –
+//    jeder Knopf zeigt eine feste Zahl, die anderen Knöpfe ändern sie nicht). Das Langzeitgedächtnis bringt Fällige
+//    aus anderen Listen dazu.
 // 2. Jede Vokabel steht in genau einer Kategorie: fällig > heute > gelernt > zu lernen (Langzeit getrennt).
 // 3. Was in diesem Durchlauf schon abgefragt wurde, zählt nur noch als „abgefragt“ (wechselt nicht mehr die Kategorie).
 //    Gesamtzahl = abgefragt + alle offenen Kategorien.
@@ -89,7 +91,7 @@ export function quizMenge<V extends Vokabel>({ voks, feld = "fortschritt", schwe
       if (g === "grund") anz[lernGruppe(f, schwelle) === "nie" ? "nie" : "abgefragt"]++;
       else if (g === "negativ" || g === "gelernt") anz[g]++;
     } else if (g === "gelernt") anz.gelerntHeute++;   // 455: heute abgefragte Gelernte – der Gelernte-Schalter muss sich dafür einschalten lassen
-    if (!imFilter(f, schwelle, grund, stufe === "gelernt", lf)) return;
+    if (!heute && !imFilter(f, schwelle, grund, stufe === "gelernt", lf)) return;   // 457: heute abgefragte immer in „Heute“
     if (zielOk && !zielOk(v)) return;
     dabei.push({ v, kat: heute ? "heute" : g === "gelernt" ? "gelernt" : "zuLernen" });
   });

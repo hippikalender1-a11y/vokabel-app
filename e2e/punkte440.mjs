@@ -55,11 +55,11 @@ await paketGroesse(page, 20);
 await klick("grund"); await page.evaluate(() => document.querySelector('[data-lern-teil="nie"]')?.click()); await sleep(300); await klick("grund");
 
 let s = await stand();
-ok(s.zl === "75" && s.f === "+ 22" && s.h === "26" && s.titel === "0/97 Vokabeln" && s.knopf === "75 zu lernen + ◇ 22 fällig",
-  `Gesamtzahl 97 über dem Knopf, Knopf 75 zu lernen + ◇ 22 fällig; Heute 26 = nur aus Vergessen · Gewusst (ohne die heute abgefragte Gelernte) (${JSON.stringify(s)})`);
+ok(s.zl === "75" && s.f === "+ 22" && s.h === "31" && s.titel === "0/97 Vokabeln" && s.knopf === "75 zu lernen + ◇ 22 fällig",
+  `Gesamtzahl 97 über dem Knopf, Knopf 75 zu lernen + ◇ 22 fällig; Heute 31 = alle heute abgefragten, auch die Gelernte (457: feste Zahl) (${JSON.stringify(s)})`);
 await klick("heute");
 s = await stand();
-ok(s.titel === "0/123 Vokabeln" && s.knopf === "75 zu lernen + ◇ 22 fällig + 26 heute", `Heute an: + 26, Gesamtzahl wächst genau darum (${JSON.stringify(s)})`);
+ok(s.titel === "0/128 Vokabeln" && s.knopf === "75 zu lernen + ◇ 22 fällig + 31 heute", `Heute an: + 31, Gesamtzahl wächst genau darum (${JSON.stringify(s)})`);
 await klick("faellig");   // → Gelernte
 s = await stand();
 ok(s.fLabel === "◆ Gelernte" || /Gelernte/.test(s.fLabel || ""), `Stufe Gelernte (${s.fLabel})`);
@@ -67,7 +67,7 @@ ok(s.h === "+ 31" && s.knopf === "75 zu lernen + ◇ 22 fällig + 31 heute + 20 
   `Gelernte: fällige zuerst, heute abgefragte Gelernte unter „heute“, der Rest „gelernt“ – Rechnung geht auf (${JSON.stringify(s)})`);
 await klick("faellig");   // → aus
 s = await stand();
-ok(/Fäll\.\/Gel\./.test(s.fLabel || "") && s.knopf === "75 zu lernen + 26 heute" && s.titel === "0/101 Vokabeln", `aus: Überschrift „◇ Fäll./Gel.“, nur zu lernen + heute (${JSON.stringify(s)})`);
+ok(/Fäll\.\/Gel\./.test(s.fLabel || "") && s.knopf === "75 zu lernen + 31 heute" && s.titel === "0/106 Vokabeln", `aus: Überschrift „◇ Fäll./Gel.“, nur zu lernen + heute (${JSON.stringify(s)})`);
 await klick("faellig");   // → Fällige
 await klick("heute");     // Heute aus
 // Anteil der Fälligen: lang drücken → Regler, 20 % von 75 = 15
