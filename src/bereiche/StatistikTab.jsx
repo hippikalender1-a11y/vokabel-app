@@ -1,13 +1,12 @@
-import { AKZENTE_FUER_LISTE, FORTSCHRITT_BALKEN, LERNSTAND_TEILE, STATISTIK_ARTEN, istFaellig, statistikSicht , lernGruppe , vokStand } from "../quiz.jsx";
+import { AKZENTE_FUER_LISTE, LERNSTAND_TEILE, STATISTIK_ARTEN, istFaellig, statistikSicht , lernGruppe , vokStand } from "../quiz.jsx";
 import { IcoDown, IcoExpand, IcoUp } from "../komponenten.jsx";
 import { SK, TYPEN, formatDatum, lsSet } from "../speicher.js";
-import { fv } from "../farben.js";
 import { FAELLIG_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
 
 // Phase 2 (Aufteilung): Bereich aus dem Haupt-return von App.jsx (tab === "statistik")
 // app = Zustände, Setter und Funktionen der Komponente (siehe „const app“ in App.jsx)
 export function StatistikTab(app) {
-  const { speichereEinst, einstellungen, headerH, oeffneVokabelBearbeiten, setGruppenQuiz, setStatistikArt, setStatistikFilter, setStatistikListeZu, setStatistikSort, setStatistikVollbild, slotH, statistikArt, statistikBereichTyp, statistikCheckboxAuswahl, statistikFilter, statistikGefilterteVoks, statistikGewaehlteListenObjekte, statistikListeZu, statistikListenIds, statistikSort, statistikVollbild, tt } = app;
+  const { speichereEinst, einstellungen, oeffneVokabelBearbeiten, setGruppenQuiz, setStatistikArt, setStatistikFilter, setStatistikListeZu, setStatistikSort, setStatistikVollbild, statistikArt, statistikBereichTyp, statistikCheckboxAuswahl, statistikFilter, statistikGefilterteVoks, statistikGewaehlteListenObjekte, statistikListeZu, statistikListenIds, statistikSort, statistikVollbild, tt } = app;
   return (
 (() => {
           const schwelleS = einstellungen.gelerntSchwelle ?? 0;
@@ -17,7 +16,6 @@ export function StatistikTab(app) {
           // Akzente nur, wenn sie für eine Sprache der Auswahl eingeschaltet sind (Einstellungen → Akzente)
           const artenVerfuegbar = STATISTIK_ARTEN.map(([x]) => x).filter(x => x !== "akzente" || statistikGefilterteVoks.some(v => AKZENTE_FUER_LISTE(v._listeId)));
           const naechsteArt = () => setStatistikArt(a => artenVerfuegbar[(artenVerfuegbar.indexOf(a) + 1) % artenVerfuegbar.length]);
-          const istGelerntS = v => schwelleS > 0 && (v.fortschritt?.score ?? -Infinity) >= schwelleS;
           // Drei Bewertungsgruppen + nie abgefragt; Score 0 zählt als "in Arbeit"
           const gruppeVon = v => lernGruppe(v.fortschritt, schwelleS);   // 442: eine Einteilung für alles
           const gruppenAnzahl = { negativ: 0, nie: 0, arbeit: 0, gelernt: 0 };
@@ -49,22 +47,10 @@ export function StatistikTab(app) {
           const stufeVon = v => Math.min(6, Math.max(3, v.fortschritt?.score ?? 0));
           const filterVok = v => { const g = gruppeVon(v); return statistikFilter.has(g) && !(g === "gelernt" && langzeitS && statistikFilter.has(`ohne${stufeVon(v)}`)); };
           const alleFilterAktiv = ['negativ', 'nie', 'arbeit', 'gelernt'].every(g => statistikFilter.has(g)) && ![3, 4, 5, 6].some(x => statistikFilter.has(`ohne${x}`));
-          // Kopfzeile (Lernfortschritt, Ø) und „Lernstand · n Vokabeln“ zählen die eingeblendeten Vokabeln (302)
+          // „Lernstand · n Vokabeln“ zählen die eingeblendeten Vokabeln (302)
           const kopfVoks = alleFilterAktiv ? alleVoks : alleVoks.filter(filterVok);
           const kopfAnzahl = { negativ: 0, nie: 0, arbeit: 0, gelernt: 0 };
           kopfVoks.forEach(v => { kopfAnzahl[gruppeVon(v)]++; });
-          const abgefragt = kopfVoks.filter(v => v.fortschritt);
-          const avgScore = abgefragt.length > 0
-            ? abgefragt.reduce((s, v) => s + v.fortschritt.score, 0) / abgefragt.length
-            : null;
-
-          // Lernfortschritt: jede Vokabel zählt anteilig bis zur Gelernt-Schwelle (0…100 %),
-          // 100 % = alle Vokabeln gelernt. Negativ/nie abgefragt = 0 %.
-          const anteil = score => schwelleS > 0 ? Math.min(1, Math.max(0, (score ?? 0) / schwelleS)) : 0;
-          const prozent = (voks, scoreVon) => voks.length > 0 ? voks.reduce((s, v) => s + anteil(scoreVon(v)), 0) / voks.length * 100 : 0;
-          const lernFortschritt = prozent(kopfVoks, v => v.fortschritt?.score);
-          const gelerntAnzahl = kopfVoks.filter(istGelerntS).length;
-
 
           // Filter-Logik (Graph + Vokabelliste): siehe oben (302)
           const anzeigeVoks = alleVoks;
@@ -83,44 +69,7 @@ export function StatistikTab(app) {
           const GRUPPE_BG = { negativ:"var(--falsch-flaeche)", gelernt:"var(--haupt-flaeche)" };
 
           return (<>
-            {/* Ø-Score sticky Header */}
-            {!statistikVollbild && (
-            <div style={{position:"sticky", top:headerH+slotH, zIndex:6, background:"var(--kopfzeile)", borderBottom:"1px solid var(--rahmen)", padding:"8px 16px", display:"flex", justifyContent:"space-between", alignItems:"center", gap:8}}>
-              <div style={{display:"flex", flexDirection:"column", alignItems:"flex-start", gap:2, flexShrink:0}}>
-                <span data-statistik-kopf-titel style={{fontWeight:600, fontSize:"0.85rem", color:"var(--kopf-schrift)"}}>{schwelleS > 0 ? "Lernfortschritt" : "Ø Score"}</span>
-                <span style={{fontSize:"0.72rem", fontWeight:700, color:"var(--kopf-schrift-leise)"}} {...tt("Ausgewertet wird dieser Score – Tap in die Kreismitte wechselt")}>{artName}</span>
-              </div>
-              {schwelleS > 0 && (
-                <div style={{display:"flex", flexDirection:"column", alignItems:"center", flex:1, minWidth:0}}>
-                  <div style={{display:"flex", alignItems:"baseline", gap:6}}>
-                    <span data-statistik-kopf-prozent style={{fontWeight:800, fontSize:"1.25rem", color: keineAkzente ? "var(--kopf-schrift-leise)" : "var(--kopf-schrift)"}}>{keineAkzente ? "–" : `${Math.round(lernFortschritt)} %`}</span>
-                  </div>
-                  <div data-statistik-kopf-balken style={{display:"flex", width:"min(260px, 100%)", height:6, borderRadius:3, overflow:"hidden", background:"var(--fortschritt-balken)", margin:"3px 0 2px"}}
-                    {...tt(`Vergessen ${kopfAnzahl.negativ} · Gewusst ${kopfAnzahl.arbeit} · Gelernt ${kopfAnzahl.gelernt} · Neu ${kopfAnzahl.nie}`)}>
-                    {kopfVoks.length > 0 && FORTSCHRITT_BALKEN.map(([g, farbe]) => kopfAnzahl[g] > 0 && (
-                      <div key={g} data-gruppe={g} style={{width:`${kopfAnzahl[g] / kopfVoks.length * 100}%`, background:farbe}}/>
-                    ))}
-                  </div>
-                  <div data-statistik-kopf-zahl style={{fontSize:"0.7rem", color:"var(--kopf-schrift-leise)", whiteSpace:"nowrap"}}>
-                    {keineAkzente ? "keine Akzente" : <>{gelerntAnzahl} / {kopfVoks.length} gelernt</>}
-                    {avgScore !== null && <> · Ø {avgScore > 0 ? "+" : ""}{avgScore.toFixed(1)}</>}
-                  </div>
-                </div>
-              )}
-              {schwelleS <= 0 && (
-              <div style={{display:"flex", alignItems:"center", gap:12, flex:1, justifyContent:"center"}}>
-                <div style={{display:"flex", alignItems:"center", gap:4}}>
-                  <svg width="14" height="3" viewBox="0 0 14 3" style={{flexShrink:0}}><line x1="0" y1="1.5" x2="14" y2="1.5" stroke={fv("var(--haupt)")} strokeWidth="2.5"/></svg>
-                  {avgScore !== null ? (
-                    <span style={{fontWeight:700, fontSize:"0.88rem", color: avgScore > 0 ? "var(--haupt)" : avgScore < 0 ? "var(--falsch)" : "var(--text2)"}}>
-                      {avgScore > 0 ? "+" : ""}{avgScore.toFixed(1)}
-                    </span>
-                  ) : <span style={{color:"var(--text3)", fontSize:"0.8rem"}}>–</span>}
-                </div>
-              </div>
-              )}
-            </div>
-            )}
+            {/* 449: die Kopfzeile „Lernfortschritt“ entfällt – oben steht die Info-Zeile der Auswahl (App.jsx, renderSlotInfo) */}
             <div className="sektion" style={{paddingTop:12, paddingBottom:0}}>
               {/* 269: Balken statt Kreisdiagramm – Lernstand (Negativ · Kurzzeit · Gelernt), Langzeit (je Raute), Gesamtübersicht */}
               {(() => {
@@ -166,7 +115,7 @@ export function StatistikTab(app) {
                       <button className="typ-btn aktiv" data-kreismitte="1" onClick={naechsteArt} style={{fontSize:"0.75rem", padding:"3px 10px"}}
                         {...tt("Antippen: zwischen Übersetzung, Diktat und Akzenten wechseln")}><span data-st-art-name>{artName} ⇄</span></button>
                       <span style={{flex:1}}/>
-                      {!statistikVollbild && <button onClick={() => setStatistikVollbild(true)} style={{background:"none", border:"none", padding:"4px 6px", cursor:"pointer", color:"var(--text2)", display:"flex"}}
+                      {!statistikVollbild && <button data-statistik-vollbild-knopf onClick={() => setStatistikVollbild(true)} style={{background:"none", border:"none", padding:"4px 6px", cursor:"pointer", color:"var(--text2)", display:"flex"}}
                         {...tt("Statistik im Vollbild anzeigen")}><IcoExpand s={18}/></button>}
                     </div>
                     {keineAkzente ? <div data-keine-akzente style={{textAlign:"center", color:"var(--text)", fontWeight:600, padding:"30px 0"}}>Für dieses Quiz sind keine Akzente vorhanden.</div> : (<>

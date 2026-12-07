@@ -51,7 +51,7 @@ await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]").cl
 ok(await umschalter() === "listen", `1× antippen: Listen (${await umschalter()})`);
 await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]").click()); await sleep(300);
 const st = await page.evaluate(() => { const u = document.querySelector("[data-auswahl-umschalter]");
-  return { art: u?.dataset.auswahlUmschalter, text: u?.textContent.trim(), titel: document.querySelector("[data-heute-titel]")?.textContent.trim(), filterInZeile: !!document.querySelector("[data-ordner-navi] [data-heute-filter] [data-heute-filter-gruppe]"),
+  return { art: u?.dataset.auswahlUmschalter, text: u?.querySelector("[data-aktuell]")?.textContent.trim(), titel: document.querySelector("[data-heute-titel]")?.textContent.trim(), filterInZeile: !!document.querySelector("[data-ordner-navi] [data-heute-filter] [data-heute-filter-gruppe]"),
     alle: document.querySelector("[data-heute-alle]")?.dataset.heuteAlle, alleText: document.querySelector("[data-heute-alle]")?.textContent,
     zieh: [...document.querySelectorAll("[data-liste-id]")].some(e => e.hasAttribute("data-kachel-zieh")), pfad: !!document.querySelector("[data-alle-listen]") }; });
 ok(st.art === "heute" && st.text === "Heute" && !st.titel && st.filterInZeile && !st.pfad, `2× antippen: „📅 Heute“, 414: statt „Heute abgefragt“ die Filter in der Zeile (${JSON.stringify(st)})`);

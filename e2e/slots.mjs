@@ -1,6 +1,6 @@
 import puppeteer from "puppeteer-core";
 import { quizEinstellungen, listenZu, bereichZu, einstUnter, menueShim, listeWaehlen, paketGroesse } from "./hilfen.mjs";
-import { auswahlZu } from "./hilfen.mjs";
+import { auswahlZu, infoStand } from "./hilfen.mjs";
 
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({
@@ -242,10 +242,9 @@ if (!offen) { await page.evaluate(() => [...document.querySelectorAll("div")].fi
 await page.evaluate(() => document.querySelector(".slot-chip.verlauf")?.click());
 await sleep(300); await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click());
 await sleep(400);
-t = await page.evaluate(() => document.body.innerText);
-const kopf = (t.match(/(Lernfortschritt|Ø Score)[\s\S]{0,80}/) || [""])[0].split("\n").join(" | ");
-console.log("     Statistik-Kopf:", kopf);
-ok(!/Quiz|Global/.test(kopf) && /Ø Score|Lernfortschritt/.test(kopf), "Statistik: Verlauf-Eintrag lädt, Kopfzeile ohne Global/Quiz");
+const info = await infoStand(page);   // 449: Info-Zeile statt Kopfzeile „Lernfortschritt“
+console.log("     Statistik-Info:", info.zahlen);
+ok(/Vokabel/.test(info.zahlen) && !/Global/.test(info.text), "Statistik: Verlauf-Eintrag lädt, Info-Zeile ohne Global");
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

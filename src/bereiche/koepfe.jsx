@@ -22,9 +22,9 @@ export function renderVollbildKopf(app) {
         {schwelle > 0
           ? <span style={{fontWeight:800, fontSize:"1.1rem", color:"var(--haupt)", lineHeight:1}}>{Math.round(lernProzent(voks.map(v => v.fortschritt?.score), schwelle))} %</span>
           : <span style={{fontWeight:800, fontSize:"1.1rem", color:"var(--haupt)", lineHeight:1}}>Ø {avg === null ? "–" : `${avg > 0 ? "+" : ""}${avg.toFixed(1)}`}</span>}
-        <div style={{display:"flex", width:"min(200px, 100%)", height:6, borderRadius:3, overflow:"hidden", background:"var(--flaeche)"}}>
+        <div data-vollbild-balken style={{display:"flex", width:"min(200px, 100%)", height:6, borderRadius:3, overflow:"hidden", background:"var(--flaeche)"}}>
           {voks.length > 0 && FORTSCHRITT_BALKEN.map(([g, farbe]) => anzahl[g] > 0 && (
-            <div key={g} style={{width:`${anzahl[g] / voks.length * 100}%`, background:farbe}}/>
+            <div key={g} data-gruppe={g} style={{width:`${anzahl[g] / voks.length * 100}%`, background:farbe}}/>
           ))}
         </div>
         <span style={{fontSize:"0.68rem", fontWeight:500, color:"var(--text2)", lineHeight:1}}>

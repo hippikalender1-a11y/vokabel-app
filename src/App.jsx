@@ -2749,7 +2749,7 @@ export default function VokabelApp() {
           return (
             <>
               {renderSlotKopf(true)}
-              {slotSektionAufgeklappt && renderSlotInfo(true)}
+              {renderSlotInfo(true)}   {/* 449: immer – ersetzt die frühere Kopfzeile „Lernfortschritt“ der Statistik */}
               <div ref={slotContainerRef} style={{overflow:'clip', paddingTop: slotSektionAufgeklappt ? 12 : 0, paddingBottom: slotSektionAufgeklappt ? 8 : 0}}>
                 {slotSektionAufgeklappt && (<>
                   {auswahlListen ? <div style={{margin:"0 16px"}}>{listenNavi()}</div> : ordnerNavi({margin:"0 16px 8px"}, true)}

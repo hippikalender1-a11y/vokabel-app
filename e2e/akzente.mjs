@@ -190,7 +190,7 @@ const leg = await legende();
 const balken = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-st-balken]")].map(b => [b.dataset.stBalken, b.closest(".st-spalte").querySelector(".st-zahl").textContent])));
 ok(await mitte() === "Akzente" && await gesamt() === "3" && /^2 ·/.test((await balken()).negativ) && /^1 ·/.test((await balken()).arbeit),
   `2. Tap: Akzente – nur Wörter mit Akzent, Gruppen nach Akzent-Score (Gesamt ${await gesamt()}: ${leg})`);
-ok((await text()).includes("Akzente") && /Lernfortschritt|Ø Score/.test(await text()), "Kopfzeile nennt die ausgewertete Art");
+ok(/^Akzente/.test(await page.evaluate(() => document.querySelector("[data-st-art-name]")?.textContent || "")), "der Art-Knopf nennt die ausgewertete Art");   // 449: Kopfzeile entfällt
 await page.evaluate(() => document.querySelector("[data-kreismitte]").dispatchEvent(new MouseEvent("click", { bubbles: true })));
 await sleep(250);
 ok(await mitte() === "Übersetzung", "3. Tap: zurück zu Übersetzung");

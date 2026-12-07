@@ -4668,3 +4668,5 @@ Gemeldet (offen, Rückfrage): nach „Auswahl beenden“ ist eine andere Kachel 
 
 448 ENTSCHIEDEN (2026-12-06): Vorschlag (a) – alle drei Wörter in der Info-Zeile („Quiz · Listen · Heute“), das aktuelle groß/dunkel, die anderen klein/grau; antippen wechselt direkt.
 449 ENTSCHIEDEN (2026-12-06): Der Ø-Score entfällt (nicht in die Info-Zeile übernehmen).
+
+448/449 (2026-12-07) UMGESETZT: 448 Info-Zeile der Auswahl zeigt „Quiz · Listen · Heute“ (kacheln.jsx quizListenUmschalter, alsInfo) – aktuelle Stufe groß/kräftig (text-stark), die anderen klein/leise (text3); eine andere antippen wechselt direkt dorthin, die aktuelle bzw. die Zeile selbst schaltet wie bisher weiter; lang drücken weiter Listen-/Quizansicht. 449 Statistik: die Info-Zeile (renderSlotInfo(true)) steht immer oben, auch bei zugeklappter Auswahl; die Kopfzeile „Lernfortschritt · Übersetzung · % · x / y gelernt · Ø“ ist entfernt (StatistikTab.jsx), der Ø-Score entfällt. Der Fortschrittsbalken im Statistik-Vollbild bleibt (Rollen fortschritt-…). Test e2e/punkte448.mjs; statistik_kopf.mjs und kreis.mjs angepasst.

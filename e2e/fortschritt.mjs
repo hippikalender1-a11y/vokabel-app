@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { quizEinstellungen, listenZu, bereichZu, listeWaehlen, paketGroesse } from "./hilfen.mjs";
+import { quizEinstellungen, listenZu, bereichZu, listeWaehlen, paketGroesse, infoStand } from "./hilfen.mjs";
 
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({
@@ -49,9 +49,10 @@ await page.reload(); await sleep(500); await page.evaluate(() => { const u = doc
 await clickText(".tab", "Statistik");
 await sleep(400);
 let t = await text();
-console.log("     Kopf:", (t.match(/Lernfortschritt[\s\S]{0,80}/) || [""])[0].replace(/\n/g, " | "));
-ok(/67 %/.test(t), "Lernfortschritt 67 % (100+100+67+0)/4");
-ok(/2 \/ 4 gelernt/.test(t), "„2 / 4 gelernt“");
+let info = await infoStand(page);   // 449: Info-Zeile statt Kopfzeile „Lernfortschritt“
+console.log("     Info:", info.zahlen, "·", info.gelernt);
+ok(/67 % gelernt/.test(info.zahlen), "Lernfortschritt 67 % (100+100+67+0)/4");
+ok(/^4 Vokabeln/.test(info.zahlen) && info.gelernt === "2 gelernt", "„4 Vokabeln“, „2 gelernt“");
 ok(await page.evaluate(() => document.querySelector('[data-st-balken="gelernt"]')?.closest(".st-spalte").querySelector(".st-zahl").textContent.startsWith("2 ·")), "Balken „✓ Gelernt 2“");
 ok(await listenZeilen() === 4, "Liste zeigt alle 4 Vokabeln");
 await page.screenshot({ path: "fortschritt_alle.png" });
@@ -60,8 +61,7 @@ await page.evaluate(() => document.querySelector('[data-st-balken="gelernt"]')?.
 await sleep(300);
 t = await text();
 ok(await listenZeilen() === 2, `Gelernt ausgeblendet: Liste zeigt 2 Vokabeln (${await listenZeilen()})`);
-// 269: der Kopf zählt immer die ganze Auswahl
-ok(/0 \/ 2 gelernt/.test(t), "302: Lernfortschritt folgt den Filtern: 0 / 2 gelernt (Gelernt ausgeblendet)");
+ok(await page.evaluate(() => document.querySelector("[data-st-anzahl]")?.textContent) === "2", "302/449: die eingeblendete Anzahl folgt den Filtern: 2 (Gelernt ausgeblendet)");
 
 // ── Quiz-Runde: gelernte sind ausgeblendet → partir + sortir, beide gewusst ──
 await clickText(".tab", "Quiz"); await quizEinstellungen(page);
@@ -79,11 +79,11 @@ for (let k = 0; k < 2; k++) {
 await clickText("button", "Zur Statistik");
 await sleep(500);
 t = await text();
-console.log("     Runde:", (t.match(/Lernfortschritt[\s\S]{0,90}/) || [""])[0].replace(/\n/g, " | "));
+info = await infoStand(page);
+console.log("     Runde:", info.zahlen, "·", info.gelernt);
 // „Alle“ ist ein Quiz-Paket: danach Statistik des ganzen Quiz (4 Verben, aller + venir + jetzt partir gelernt)
-const kopfR = (t.match(/Lernfortschritt[\s\S]{0,60}/) || [""])[0];
-ok(/83 %/.test(kopfR) && !/Global/.test(kopfR), "Quiz-Statistik nach der Runde: 83 %, kein Global");
-ok(/3 \/ 4 gelernt/.test(t), "Quiz: „3 / 4 gelernt“");
+ok(/83 % gelernt/.test(info.zahlen) && !/Global/.test(info.text), "Quiz-Statistik nach der Runde: 83 %, kein Global");
+ok(/^4 Vokabeln/.test(info.zahlen) && info.gelernt === "3 gelernt", "Quiz: 4 Vokabeln, „3 gelernt“");
 await page.screenshot({ path: "fortschritt_runde.png" });
 
 await browser.close();

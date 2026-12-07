@@ -45,7 +45,7 @@ const t = await page.evaluate(() => document.body.innerText);
 ok(await art() === "Akzente", `Mitte zeigt „Akzente“ (${await art()})`);
 ok(/Für dieses Quiz sind keine Akzente vorhanden\./.test(t) && await page.$("[data-statistik-balken] [data-keine-akzente]"), "Hinweis im Statistik-Feld: keine Akzente in dieses Quiz");
 ok(!(await page.$("[data-st-balken]")) && !/Zur Übersetzungs-Statistik/.test(t), "keine Balken, kein Wechsel-Knopf");
-ok(/Lernfortschritt/.test(t) && /keine Akzente/.test(t), "Kopfzeile Lernfortschritt bleibt („keine Akzente“)");
+ok(await page.$("[data-slot-info]") && /keine Akzente/.test(t), "Info-Zeile bleibt oben („keine Akzente“ im Hinweis)");   // 449: statt der Kopfzeile „Lernfortschritt“
 console.log("     Mitte vorher/nachher:", lageVorher, await lage());
 ok(await lage() === lageVorher, "Kreis-Mitte an derselben Stelle wie bei Übersetzung");
 await page.screenshot({ path: "keineakzente.png" });

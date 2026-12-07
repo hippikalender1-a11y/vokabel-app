@@ -1,4 +1,5 @@
 import puppeteer from "puppeteer-core";
+import { infoStand } from "./hilfen.mjs";
 
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({
@@ -54,7 +55,8 @@ await sleep(500);
 
 let t = await text();
 // (100 + 100 + 67 + 0 + 0) / 5 = 53 %
-ok(/53 %/.test(t) && /2 \/ 5 gelernt/.test(t), "Lernfortschritt 53 %, 2 / 5 gelernt");
+let info = await infoStand(page);   // 449: Info-Zeile statt Kopfzeile „Lernfortschritt“
+ok(/^5 Vokabeln .*53 % gelernt/.test(info.zahlen) && info.gelernt === "2 gelernt", `Lernfortschritt 53 %, 5 Vokabeln, 2 gelernt (${info.zahlen} · ${info.gelernt})`);
 const boxen = await page.evaluate(() => [...[["negativ", "Negativ"], ["arbeit", "In Arbeit"], ["gelernt", "✓ Gelernt"]].map(([k, n]) => n + "=" + document.querySelector(`[data-st-balken="${k}"]`).closest(".st-spalte").querySelector(".st-zahl").textContent.split(" ·")[0]),
   "Nie abgefragt=" + document.querySelector('[data-st-balken="nie"]').closest(".st-spalte").querySelector(".st-zahl").textContent.split(" ·")[0]]);
 console.log("     Kreis:", boxen.join(" | "));
@@ -79,7 +81,7 @@ await page.screenshot({ path: "gruppen.png", fullPage: true });
 await box("✓ Gelernt");
 z = await zeilen(); t = await text();
 // ohne Gelernte: partir 67 %, sortir 0 %, voir 0 % → 22 %
-ok(z.length === 3 && !z.some(r => r.rechts.startsWith("✓")) && /0 \/ 3 gelernt/.test(t), "Gelernt ausgeblendet: 3 Zeilen; 302: Kopf folgt den Filtern (0 / 3 gelernt)");
+ok(z.length === 3 && !z.some(r => r.rechts.startsWith("✓")) && await page.evaluate(() => document.querySelector("[data-st-anzahl]")?.textContent) === "3", "Gelernt ausgeblendet: 3 Zeilen; 302/449: die eingeblendete Anzahl folgt den Filtern (3)");
 await box("Gesamt");
 z = await zeilen();
 ok(z.length === 5, "Gesamt: wieder alle 5");
@@ -93,7 +95,8 @@ await page.reload(); await sleep(400); await page.evaluate(() => { const u = doc
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent === "Statistik").click());
 await sleep(400);
 t = await text(); z = await zeilen();
-ok(/2 \/ 5 gelernt/.test(t), "157: Gelernt-Schwelle fest 3 – eine gespeicherte +5 wird nicht übernommen (weiter 2 / 5 gelernt)");
+info = await infoStand(page);
+ok(info.gelernt === "2 gelernt", "157: Gelernt-Schwelle fest 3 – eine gespeicherte +5 wird nicht übernommen (weiter 2 / 5 gelernt)");
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

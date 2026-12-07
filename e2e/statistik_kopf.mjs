@@ -1,6 +1,6 @@
 import puppeteer from "puppeteer-core";
 
-// Statistik-Kopf: Texte in der Kopfzeilen-Schrift, Fortschrittsbalken mit eigenen Rollen – unabhängig vom Kreisdiagramm
+// Statistik-Kopf: Info-Zeile statt Kopfzeile (449), Fortschrittsbalken im Vollbild mit eigenen Rollen
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({
   executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -30,22 +30,25 @@ await page.evaluate(() => {
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Statistik")).click()); await sleep(500);
 await page.evaluate(() => { const c = [...document.querySelectorAll(".quiz-setup-check, .karte-zeile")].find(e => e.textContent.includes("Englisch 6")); c?.click(); }); await sleep(400);
-console.log("     Kopf:", await farbe("[data-statistik-kopf-titel]"), await farbe("[data-statistik-kopf-zahl]"), await farbe("[data-statistik-kopf-prozent]"));
-ok(await farbe("[data-statistik-kopf-titel]") === "rgb(255, 255, 255)" && await farbe("[data-statistik-kopf-prozent]") === "rgb(255, 255, 255)", "„Lernfortschritt“ und Prozent in der Kopfzeilen-Schrift (weiß)");
-ok(await farbe("[data-statistik-kopf-zahl]") === "rgb(221, 238, 221)", "„x / y gelernt“ in der leisen Kopfzeilen-Schrift");
-const balken = await page.evaluate(() => [...document.querySelectorAll("[data-statistik-kopf-balken] > div")].map(d => getComputedStyle(d).backgroundColor));
-console.log("     Balken:", balken.join(", "));
-ok(balken.includes("rgb(255, 0, 170)"), "Fortschrittsbalken: eigene Farbe für Gelernt");
-ok(await variable("gelernt") === "#2d6a4f", "Kreisdiagramm-Farbe Gelernt bleibt unabhängig");
-const diagrammText = await page.evaluate(() => { const t = [...document.querySelectorAll("svg text, .sektion div, .sektion span")].find(e => /Nie abgefragt|In Arbeit|Gelernt/.test(e.textContent) && !e.closest("[data-statistik-kopf-balken]")); return t ? getComputedStyle(t).color : null; });
-ok(diagrammText && diagrammText !== "rgb(255, 255, 255)", `Texte am Kreisdiagramm nicht in der Kopf-Schrift (${diagrammText})`);
-
-// 354: im Fortschrittsbalken „nie abgefragt“ ganz rechts; 356: aktiver Tab hinterlegt statt unterstrichen
-const reihe = await page.evaluate(() => [...document.querySelectorAll("[data-statistik-kopf-balken] > div")].map(d => d.dataset.gruppe).join(","));
-ok(/nie$/.test(reihe) && !/nie,/.test(reihe), `354: Fortschrittsbalken – nie abgefragt ganz rechts (${reihe})`);
+// 449: die Kopfzeile „Lernfortschritt“ entfällt – oben steht die Info-Zeile der Auswahl
+ok(await page.evaluate(() => !!document.querySelector("[data-slot-info]") && !document.querySelector("[data-statistik-kopf-titel]")), "449: Info-Zeile statt Kopfzeile „Lernfortschritt“");
+const kreis = await page.evaluate(() => { const t = [...document.querySelectorAll(".sektion div, .sektion span")].find(e => /Vergessen|Gewusst|Gelernt/.test(e.textContent) && e.children.length === 0); return t ? getComputedStyle(t).color : null; });
+ok(kreis && kreis !== "rgb(255, 255, 255)", `Texte der Statistik nicht in der Kopf-Schrift (${kreis})`);
+ok(await variable("gelernt") === "#2d6a4f", "Balken-Farbe Gelernt bleibt unabhängig");
+// 354: im Balken der Info-Zeile „nie abgefragt“ ganz rechts; 356: aktiver Tab hinterlegt statt unterstrichen
+await page.evaluate(() => { const k = document.querySelector("[data-slot-info]"); if (k?.hasAttribute("data-slot-info-zu")) k.click(); return null; });
+await sleep(300);
+const reihe = await page.evaluate(() => [...document.querySelectorAll("[data-vorschau-balken] > span")].map(d => d.dataset.gruppe).join(","));
+ok(/nie$/.test(reihe) && !/nie,/.test(reihe), `354: Balken der Info-Zeile – nie abgefragt ganz rechts (${reihe})`);
 const tab = await page.evaluate(() => { const t = document.querySelector(".tab.aktiv"), u = [...document.querySelectorAll(".tab")].find(x => !x.classList.contains("aktiv")), cs = getComputedStyle(t);
   return { bg: cs.backgroundColor, rand: cs.borderBottomWidth, andere: getComputedStyle(u).backgroundColor }; });
 ok(tab.bg !== "rgba(0, 0, 0, 0)" && tab.bg !== tab.andere && tab.rand === "0px", `356: aktiver Tab hinterlegt, ohne Unterstrich (${JSON.stringify(tab)})`);
+// Vollbild: Kopf mit Fortschrittsbalken in den eigenen Rollen (fortschritt-…), nie abgefragt ganz rechts
+await page.click("[data-statistik-vollbild-knopf]"); await sleep(500);
+const vb = await page.evaluate(() => [...document.querySelectorAll("[data-vollbild-balken] > div")].map(d => [d.dataset.gruppe, getComputedStyle(d).backgroundColor]));
+console.log("     Vollbild-Balken:", JSON.stringify(vb));
+ok(vb.some(([g, c]) => g === "gelernt" && c === "rgb(255, 0, 170)"), "Fortschrittsbalken (Vollbild): eigene Farbe für Gelernt");
+ok(vb.length && vb[vb.length - 1][0] === "nie", "354: Fortschrittsbalken (Vollbild) – nie abgefragt ganz rechts");
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

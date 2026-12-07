@@ -509,13 +509,20 @@ export function quizListenUmschalter(app, alsInfo = false) {
     // 406: lang drücken – Fenster „Listenansicht“ (Ebene, Spalten, Anordnung) der angezeigten Ebene (Heute: wie die oberste Listen-Ebene)
     const [art, ordnerId] = u.art === "quiz" ? ["slot", slotOrdner || null] : ["liste", u.art === "heute" ? null : listenOrdnerOffen || null];
     const jetzt = minSpalten(art, ordnerId);
-    const wechsle = () => { setAuswahlStufe(s => (s + 1) % 3); setSlotVorschau(null); setMultiAuswahl(null); setListenWahl(null); setListenSortModus(false); setSlotSortModus(false); setBlaettern(false); };
+    const wechsle = (ziel = null) => { setAuswahlStufe(s => ziel ?? (s + 1) % 3); setSlotVorschau(null); setMultiAuswahl(null); setListenWahl(null); setListenSortModus(false); setSlotSortModus(false); setBlaettern(false); };
     const erklaerung = `${u.tipp}; lang drücken: ${art === "slot" ? "Quizansicht" : "Listenansicht"} – Spalten (jetzt ${jetzt}) und Anordnung`;
-    // 427: in der Kopfzeile der Info-Sektion – zeigt, was die Auswahl zeigt (Quiz · Listen · Heute), antippen wechselt
+    // 427: in der Kopfzeile der Info-Sektion – zeigt, was die Auswahl zeigt; 448: alle drei Wörter (Quiz · Listen · Heute),
+    // das aktuelle groß, die anderen klein und leise – antippen wechselt direkt dorthin (das aktuelle: weiter zum nächsten)
     if (alsInfo) return (
       <div className="info-umschalter" data-auswahl-umschalter={u.art} data-auswahl-durchlass onClick={e => { e.stopPropagation(); wechsle(); }}
         {...tt(erklaerung, null, { lang: () => anordnenEintrag(art, ordnerId).fn() })}>
-        {u.text}
+        {UMSCHALTER.map((x, i) => {
+          const aktuell = x.art === u.art;
+          return (
+            <span key={x.art} className={`info-umschalter-teil${aktuell ? " aktuell" : ""}`} data-auswahl-stufe={x.art} data-aktuell={aktuell ? "" : undefined}
+              onClick={aktuell ? undefined : e => { e.stopPropagation(); wechsle(i); }}>{x.text}</span>
+          );
+        })}
       </div>
     );
     return (

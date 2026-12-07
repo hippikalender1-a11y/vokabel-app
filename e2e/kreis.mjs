@@ -39,7 +39,7 @@ const balken = () => page.evaluate(() => Object.fromEntries([...document.querySe
   { teile: Object.fromEntries([...b.querySelectorAll("[data-st-teil]")].map(t => [t.dataset.stTeil, Math.round(parseFloat(t.style.height))])),
     unten: [...b.querySelectorAll("[data-st-teil]")].map(t => t.dataset.stTeil).join(","), zahl: __txt(b.closest(".st-spalte").querySelector(".st-zahl")).trim(),
     aus: b.closest(".st-spalte").style.opacity < 1 }])));
-const kopf = () => page.evaluate(() => document.querySelector("[data-statistik-kopf-zahl]")?.textContent);
+const kopf = () => page.evaluate(() => document.querySelector("[data-st-anzahl]")?.textContent);   // 449: statt der Kopfzeile die eingeblendete Anzahl
 const zeilen = () => page.evaluate(() => document.querySelectorAll("[data-statistik-vok]").length);
 
 // 10 Vokabeln: −5, −2 | 0, 1, 2, 2 | 3 (fällig), 4, 6 | nie
@@ -73,7 +73,7 @@ const kopfVorher = await kopf();
 await page.click("[data-nie-aus]"); await sleep(300);
 b = await balken();
 ok(b.gelernt.zahl === "3 · 33 %" && b.negativ.zahl === "2 · 22 %", `ohne nie abgefragte: Balken auf 9 bezogen (${b.gelernt.zahl}, ${b.negativ.zahl})`);
-ok(/3 \/ 9 gelernt/.test(await kopf()), `302: Kopf folgt dem Filter – ohne nie abgefragte (${await kopf()})`);
+ok(await kopf() === "9", `302/449: die eingeblendete Anzahl folgt dem Filter – ohne nie abgefragte (${await kopf()})`);   // 449: Kopfzeile entfällt
 ok(b.nie.aus && /9 abgefragt = 100 %/.test(await page.evaluate(() => document.querySelector(".st-klammer").textContent)) && await zeilen() === 9, "Nie-Balken angetippt: blass, Klammer „9 abgefragt = 100 %“, Liste ohne die nie abgefragte");
 await page.click("[data-nie-aus]"); await sleep(300);
 

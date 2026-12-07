@@ -175,7 +175,10 @@ export const CSS_BASIS = `
   .slot-kopf.gruen .slot-kopf-anzahl{border:1.5px solid rgba(255,255,255,0.45);}
   .kopf-pfeile{flex:0 0 26%;display:flex;gap:6px;min-width:0;}   /* 427: ‹ › rechts, so breit wie die Anzahl */
   .kopf-pfeile .kopf-pfeil{flex:1 1 0;min-width:0;}
-  .info-umschalter{font-weight:800;font-size:0.95rem;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 0;cursor:pointer;}   /* 427 */
+  .info-umschalter{display:flex;align-items:baseline;gap:4px;overflow:hidden;white-space:nowrap;padding:4px 0;cursor:pointer;}   /* 427 */
+  .info-umschalter-teil{font-weight:600;font-size:0.75rem;color:var(--text3);padding:0 4px;}   /* 448: die anderen Stufen – klein, leise */
+  .info-umschalter-teil.aktuell{font-weight:800;font-size:0.95rem;color:var(--text-stark);}
+  .info-umschalter-teil + .info-umschalter-teil::before{content:"·";color:var(--text3);font-weight:400;margin-right:8px;}
   .kopf-pfeil{flex:0 0 44px;padding:0 0 3px;font-size:2.1rem;font-weight:800;line-height:1;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;}   /* 358 */
   .slot-kopf.gruen .kopf-pfeil{border:1.5px solid rgba(255,255,255,0.45);}
   .start-fortschritt{flex:0 0 auto;min-width:86px;border-radius:12px;border:1.5px solid var(--haupt-zart);background:var(--haupt-flaeche);color:var(--haupt);font-family:inherit;font-weight:800;font-size:1rem;cursor:pointer;}

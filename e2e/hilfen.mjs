@@ -280,3 +280,13 @@ export async function bereichBestaetigen(page) {
   if (await page.evaluate(() => { const k = document.querySelector("[data-listen-wahl-kopf]"); k?.click(); return !!k; })) await s(1000);
   await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k?.dataset.slotKopf === "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await s(400);
 }
+
+// 449: Statistik ohne Kopfzeile „Lernfortschritt“ – die Info-Zeile oben aufklappen und lesen
+// (zahlen: „4 Vokabeln ✓ 67 % gelernt“, gelernt: „2 gelernt“, text: die ganze Info-Zeile)
+export async function infoStand(page) {
+  await page.evaluate(() => { const k = document.querySelector("[data-slot-info]"); if (k?.hasAttribute("data-slot-info-zu")) k.click(); });
+  await new Promise(r => setTimeout(r, 300));
+  return page.evaluate(() => ({ zahlen: (document.querySelector("[data-vorschau-zahlen]")?.innerText || "").replace(/\s+/g, " ").trim(),
+    gelernt: document.querySelector('[data-slot-info] [data-gruppe-text="gelernt"]')?.textContent.trim() || "",
+    text: (document.querySelector("[data-slot-info]")?.innerText || "").replace(/\s+/g, " ").trim() }));
+}
