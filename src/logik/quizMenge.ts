@@ -12,7 +12,8 @@ import type { FaelligStufe, Fortschritt, Grund, Vokabel, ZuLernenGruppe } from "
 // 3. Was in diesem Durchlauf schon abgefragt wurde, zählt nur noch als „abgefragt“ (wechselt nicht mehr die Kategorie).
 //    Gesamtzahl = abgefragt + alle offenen Kategorien.
 // 4. Fällige der Auswahl: ein Prozentsatz bezogen auf „Zu lernen“ (null = alle); ohne „Zu lernen“ kommen alle.
-//    Langzeitgedächtnis: Prozentsatz bezogen auf „Zu lernen“ + die eigenen Fälligen, die dazukommen.
+//    Langzeitgedächtnis: Prozentsatz bezogen auf alles, was die Filter oben einschalten (zu lernen, Fällige bzw.
+//    Gelernte, Heute) – 450. Beide Anteile ergeben mindestens 1, wenn überhaupt welche verfügbar sind.
 
 /** Kategorien der Aufschlüsselung (Start-Knopf) */
 export type Kategorie = "zuLernen" | "heute" | "gelernt" | "faellig" | "langzeit";
@@ -66,6 +67,8 @@ export interface QuizMenge<V extends Vokabel = Vokabel> {
 }
 
 const idVon = (v: Vokabel): string => String(v.id);
+/** 450: gerundeter Anteil, aber mindestens 1, sobald überhaupt etwas dazukommen soll (zeigt den Effekt auch bei kleinen Zahlen) */
+const mindestensEine = (wert: number): number => wert > 0 ? Math.max(1, Math.round(wert)) : 0;
 
 export function quizMenge<V extends Vokabel>({ voks, feld = "fortschritt", schwelle = 0, eigene = [], fremde = [], grund = true, lernFilter = LERN_GRUPPEN,
   stufe = "aus", eigeneAnteil = null, fremdeAn = false, fremdeAnteil = 0, heuteAn = false, heuteSperre = false,
@@ -101,20 +104,24 @@ export function quizMenge<V extends Vokabel>({ voks, feld = "fortschritt", schwe
   let eigeneZiel = 0;
   if (stufe === "faellig") {
     const verf = eigeneOffen.length + eigeneSchon;
-    eigeneZiel = eigeneAnteil == null || basis === 0 ? verf : Math.min(verf, Math.round(basis * eigeneAnteil / 100));
+    eigeneZiel = eigeneAnteil == null || basis === 0 ? verf : Math.min(verf, mindestensEine(basis * eigeneAnteil / 100));
     k.faellig = eigeneOffen.slice(0, Math.max(0, eigeneZiel - eigeneSchon));
   } else if (stufe === "gelernt") {   // alle gelernten – die fälligen darunter in ihrer eigenen Kategorie (Vorrang)
     k.faellig = eigeneOffen; eigeneZiel = eigeneOffen.length + eigeneSchon;
   }
-  // Langzeitgedächtnis (fällige außerhalb der Auswahl)
+  const heuteDabei = heuteAn ? k.heute : [];
+  const neue = [...k.zuLernen, ...heuteDabei, ...k.gelernt];   // reguläre Vokabeln des Quiz (Reihenfolge ordnet der Aufrufer)
+
+  // Langzeitgedächtnis (fällige außerhalb der Auswahl) – 450: Grundlage ist alles, was die Filter oben einschalten
+  // (zu lernen · fällig/gelernt · heute), samt dem in diesem Durchlauf schon Abgefragten der Auswahl
   const fremdeOffen = fremde.filter(v => !abg.has(idVon(v)));
   const fremdeSchon = [...fAbg].filter(id => !auswahlIds.has(id)).length;
-  const fremdeZiel = Math.min(fremdeOffen.length + fremdeSchon, Math.round((basis + eigeneZiel) * fremdeAnteil / 100));
+  const regulaerSchon = [...abg].filter(id => auswahlIds.has(id) && !fAbg.has(id)).length;
+  const langBasis = neue.length + regulaerSchon + eigeneZiel;
+  const fremdeZiel = Math.min(fremdeOffen.length + fremdeSchon, langBasis === 0 ? 0 : mindestensEine(langBasis * fremdeAnteil / 100));
   const fremdeWenn = Math.max(0, Math.min(fremdeOffen.length, fremdeZiel - fremdeSchon));
   if (fremdeAn) k.langzeit = fremdeOffen.slice(0, fremdeWenn);
 
-  const heuteDabei = heuteAn ? k.heute : [];
-  const neue = [...k.zuLernen, ...heuteDabei, ...k.gelernt];   // reguläre Vokabeln des Quiz (Reihenfolge ordnet der Aufrufer)
   const faelligQ = [...k.faellig, ...k.langzeit];
   const offen = neue.length + faelligQ.length;
   const teile: [Kategorie, number][] = [["zuLernen", k.zuLernen.length], ["faellig", k.faellig.length], ["heute", heuteDabei.length], ["gelernt", k.gelernt.length], ["langzeit", k.langzeit.length]];

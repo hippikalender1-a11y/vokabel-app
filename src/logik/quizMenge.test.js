@@ -94,6 +94,22 @@ describe("quizMenge – Regeln des Nutzers", () => {
     expect(m.k.langzeit.length).toBe(3);   // 25 % von (8 + 2) = 2,5 → 3
     expect(m.gesamt).toBe(13);
   });
+  it("450: Langzeit-Grundlage = alles Eingeschaltete, auch ohne „Zu lernen“ (Gelernte, Heute)", () => {
+    const voks = [...viele(8, "neu"), ...viele(6, "gelernt"), ...viele(2, "faellig"), ...viele(4, "hGewusst")], fremde = viele(20, "faellig");
+    const m = quizMenge({ voks, schwelle: SCHWELLE, heuteSperre: true, jetzt: JETZT, grund: false, stufe: "gelernt", heuteAn: true, eigene: fp(voks).eigene, fremde, fremdeAn: true, fremdeAnteil: 50 });
+    expect(m.k.zuLernen.length).toBe(0);
+    expect(m.k.langzeit.length).toBe(4);   // gelernt 6 + fällig 2 = 8 → 50 % = 4 (früher 0, weil nur „Zu lernen“ zählte)
+    const mitHeute = quizMenge({ voks, schwelle: SCHWELLE, heuteSperre: true, jetzt: JETZT, stufe: "faellig", heuteAn: true, eigene: fp(voks).eigene, fremde, fremdeAn: true, fremdeAnteil: 50 });
+    expect(mitHeute.k.langzeit.length).toBe(7);   // 8 zu lernen + 4 heute + 2 fällig = 14 → 7
+  });
+  it("450: kleiner Anteil ergibt mindestens 1 Fällige bzw. 1 Langzeit", () => {
+    const voks = [...viele(3, "neu"), ...viele(5, "faellig")], fremde = viele(5, "faellig");
+    const m = quizMenge({ voks, schwelle: SCHWELLE, heuteSperre: true, jetzt: JETZT, stufe: "faellig", eigeneAnteil: 10, eigene: fp(voks).eigene, fremde, fremdeAn: true, fremdeAnteil: 5 });
+    expect(m.k.faellig.length).toBe(1);    // 10 % von 3 = 0,3 → mindestens 1
+    expect(m.k.langzeit.length).toBe(1);   // 5 % von (3 + 1) = 0,2 → mindestens 1
+    const ohneFremde = quizMenge({ voks, schwelle: SCHWELLE, heuteSperre: true, jetzt: JETZT, stufe: "faellig", eigeneAnteil: 10, eigene: fp(voks).eigene, fremde: [], fremdeAn: true, fremdeAnteil: 5 });
+    expect(ohneFremde.k.langzeit.length).toBe(0);   // keine vorhanden → keine
+  });
 });
 
 describe("Durchlauf-Simulation: Gesamtzahl springt nie, nichts geht verloren", () => {
@@ -105,7 +121,12 @@ describe("Durchlauf-Simulation: Gesamtzahl springt nie, nichts geht verloren", (
       const arten = ["neu", "vergessen", "gewusst", "faellig", "gelernt", "hVergessen", "hGewusst", "hGelernt"];
       const voks = Array.from({ length: 5 + Math.floor(r() * 60) }, () => vok(arten[Math.floor(r() * arten.length)]));
       const opt = { lernFilter: [["nie", "negativ", "arbeit"], ["negativ", "arbeit"], ["nie"]][Math.floor(r() * 3)], stufe: ["faellig", "gelernt", "aus"][Math.floor(r() * 3)],
-        heuteAn: r() < 0.5, eigeneAnteil: r() < 0.5 ? null : 10 + Math.floor(r() * 90) };
+        heuteAn: r() < 0.5, eigeneAnteil: r() < 0.5 ? null : 10 + Math.floor(r() * 90), grund: r() < 0.8,
+        fremdeAn: r() < 0.6, fremdeAnteil: 5 + Math.floor(r() * 60) };
+      // 450: Langzeit – fällige anderer Listen; wie in der App nur die gerade noch fälligen übergeben
+      const fremdeAlle = viele(Math.floor(r() * 15), "faellig");
+      const fremdeJetzt = () => fremdeAlle.filter(v => istFaellig(v.fortschritt, JETZT));
+      opt.fremde = fremdeJetzt();
       const groesse = 1 + Math.floor(r() * 12);
       const slot = { abgefragt: [], faelligIds: [], zuLernenIds: [] };
       const start = menge(voks, opt);
@@ -123,7 +144,7 @@ describe("Durchlauf-Simulation: Gesamtzahl springt nie, nichts geht verloren", (
           v.fortschritt = { ...(v.fortschritt || {}), score: Math.min(6, (v.fortschritt?.score ?? 0) + 1), letzteAbfrage: new Date(JETZT).toISOString(), stufeSeit: new Date(JETZT).toISOString() };
         });
         pakete++;
-        m = menge(voks, { ...opt, abgefragt: slot.abgefragt, faelligAbgefragt: slot.faelligIds, zuLernenAbgefragt: slot.zuLernenIds });
+        m = menge(voks, { ...opt, fremde: fremdeJetzt(), abgefragt: slot.abgefragt, faelligAbgefragt: slot.faelligIds, zuLernenAbgefragt: slot.zuLernenIds });
         expect(m.gesamt).toBe(start.gesamt);   // Gesamtzahl bleibt über den ganzen Durchlauf gleich
         expect(paketEndeStand(slot, { quizGesamt: start.gesamt, abgebrochen: true }).rest).toBe(m.offen);
       }
