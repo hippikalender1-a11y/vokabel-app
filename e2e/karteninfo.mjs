@@ -72,13 +72,21 @@ await page.screenshot({ path: "karteninfo_offen.png" });
 await page.click("[data-karte-info]"); await sleep(200);
 ok((await kasten())?.zustand === "zu", "nochmal antippen: wieder eingeklappt");
 
-// Aufdecken: Kasten verschwindet, Bewertungs-Knöpfe stehen an seiner Stelle
+// Aufdecken: Bewertungs-Knöpfe stehen an der Stelle des Kastens; 453: der Kasten rückt eingeklappt darunter
 const vorher = await page.evaluate(() => document.querySelector("[data-karte-info]").getBoundingClientRect().top);
 await page.evaluate(() => document.querySelector(".sektion").click()); await sleep(300);
-const lage = await page.evaluate(() => ({ kasten: !!document.querySelector("[data-karte-info]"), knoepfe: document.querySelector(".karte-bewertung")?.getBoundingClientRect().top }));
-console.log("     Kasten oben vorher:", Math.round(vorher), "Knöpfe oben:", Math.round(lage.knoepfe));
-ok(!lage.kasten && Math.abs(lage.knoepfe - vorher) < 12, "aufgedeckt: Kasten weg, Gewusst/Nicht gewusst an seiner Stelle");
+const lage = await page.evaluate(() => { const k = document.querySelector("[data-karte-info]"); return { kasten: k?.dataset.karteInfo || null, unten: !!k?.closest("[data-karte-info-unten]"),
+  kastenOben: k?.getBoundingClientRect().top, knoepfe: document.querySelector(".karte-bewertung")?.getBoundingClientRect().top }; });
+console.log("     Kasten oben vorher:", Math.round(vorher), "Knöpfe oben:", Math.round(lage.knoepfe), "Kasten jetzt:", Math.round(lage.kastenOben));
+ok(Math.abs(lage.knoepfe - vorher) < 12, "aufgedeckt: Gewusst/Nicht gewusst an der Stelle des Kastens");
+ok(lage.kasten === "zu" && lage.unten && lage.kastenOben > lage.knoepfe, `453: Info-Kasten eingeklappt unter den Bewertungs-Knöpfen (${JSON.stringify(lage)})`);
+await page.click("[data-karte-info]"); await sleep(200);
+const offenNach = await page.evaluate(() => ({ k: document.querySelector("[data-karte-info]")?.dataset.karteInfo, text: document.querySelector("[data-karte-info]")?.innerText || "",
+  knoepfe: document.querySelector(".karte-bewertung")?.getBoundingClientRect().top, verdeckt: !!document.querySelector("[data-karte-verdeckt]") }));
+ok(offenNach.k === "offen" && /Paris|demain|voit/.test(offenNach.text) && Math.abs(offenNach.knoepfe - lage.knoepfe) < 2,
+  "453: nach dem Aufdecken antippen – Beispielsatz sichtbar, Knöpfe bleiben stehen");
 await page.screenshot({ path: "karteninfo_aufgedeckt.png" });
+await page.click("[data-karte-info]"); await sleep(200);
 await clickText(".karte-btn-ja", "Gewusst"); await sleep(1200);
 ok((await kasten())?.zustand === "zu", "nächste Karte: Kasten wieder eingeklappt");
 

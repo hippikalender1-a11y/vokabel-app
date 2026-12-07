@@ -336,6 +336,36 @@ export function AbfrageAnsicht(app) {
     const karteInfoAn = einstellungen.karteInfo !== false;
     const karteInfoPin = !!einstellungen.karteInfoPin;
     const karteInfoOffen = karteInfoPin || quiz.infoSichtbar;
+    // 453: Info-Kasten der Karte – vor dem Aufdecken über den Knöpfen, danach unter Gewusst/Nicht gewusst (die Knöpfe bleiben,
+    // wo der Kasten war; Beispielsätze verraten oft die Antwort und sollen erst nach dem Aufdecken angesehen werden können)
+    const karteInfoKasten = () => (
+        <div data-karte-info={karteInfoOffen ? "offen" : "zu"} onClick={e => { e.stopPropagation(); if (!karteInfoPin) setQuiz(prev => ({...prev, infoSichtbar: !prev.infoSichtbar})); }}
+          {...tt(karteInfoPin ? "Info-Text (angeheftet)" : karteInfoOffen ? "Info einklappen" : "Info aufklappen",
+            infoAktionen(karteInfoTypen), { langText: "Info: lang drücken zum Bearbeiten" })}
+          style={{background:"var(--gelb-flaeche)", border:"1px solid var(--gelb-zart)", borderRadius:12, padding: karteInfoOffen ? "10px 12px" : "7px 12px", marginBottom:14, cursor: karteInfoPin ? "default" : "pointer"}}>
+          <div style={{display:"flex", alignItems:"center", gap:8}}>
+            <span style={{flex:1, fontSize:"0.72rem", fontWeight:700, textTransform:"uppercase", letterSpacing:".05em", color:"var(--orange)"}}>Info</span>
+            {karteInfoOffen ? (
+              <button data-karte-info-pin={karteInfoPin ? "an" : "aus"}
+                onClick={e => { e.stopPropagation(); speichereEinst({...einstellungen, karteInfoPin: !karteInfoPin}); if (karteInfoPin) setQuiz(prev => ({...prev, infoSichtbar: true})); }}
+                {...tt(karteInfoPin ? "Lösen – der Info-Kasten kommt wieder eingeklappt" : "Anheften – der Info-Kasten bleibt dauerhaft aufgeklappt")}
+                style={{background: karteInfoPin ? "var(--gelb-zart)" : "none", border:"none", borderRadius:6, padding:"2px 6px", cursor:"pointer", fontSize:"0.95rem", lineHeight:1,
+                  opacity: karteInfoPin ? 1 : 0.45, transform: karteInfoPin ? "none" : "rotate(45deg)"}}>📌</button>
+            ) : (
+              <span style={{fontSize:"0.75rem", color:"var(--gelb)"}}>▼</span>
+            )}
+          </div>
+          {karteInfoOffen && karteInfoSpalten.length === 0 && (
+            <div style={{marginTop:6, fontSize:"0.85rem", color:"var(--text3)", fontStyle:"italic"}}>Keine Zusatzinfo vorhanden</div>
+          )}
+          {karteInfoOffen && karteInfoSpalten.map(typ => (
+            <div key={typ} style={{marginTop:6}}>
+              {karteInfoSpalten.length > 1 && <div style={{fontSize:"0.68rem", fontWeight:700, color:"var(--gelb)"}}>{quiz.liste.spalten[typ]?.name || typ}</div>}
+              <div style={{fontSize:"0.88rem", lineHeight:1.45, whiteSpace:"pre-wrap"}}>{aktVokRaw[typ].wert}</div>
+            </div>
+          ))}
+        </div>
+    );
     const akz = aktSpaltModus === "akzent" ? akzentStand(quiz) : null;
     const akzLang = vokLang(aktVok, aktAntwortTyp);
     const akzLoesung = !!akz && quiz.phase === "aufgedeckt" && !akz.geprueft && !quiz.flash;
@@ -812,35 +842,8 @@ export function AbfrageAnsicht(app) {
               );
             })()}
 
-            {/* Karten-Modus: Info-Kasten (eingeklappt eine Zeile „Info“) – nur vor dem Aufdecken, danach stehen hier die Bewertungs-Knöpfe */}
-            {karteMitInfo && karteInfoAn && !quiz.flash && quiz.phase === "eingabe" && (
-              <div data-karte-info={karteInfoOffen ? "offen" : "zu"} onClick={e => { e.stopPropagation(); if (!karteInfoPin) setQuiz(prev => ({...prev, infoSichtbar: !prev.infoSichtbar})); }}
-                {...tt(karteInfoPin ? "Info-Text (angeheftet)" : karteInfoOffen ? "Info einklappen" : "Info aufklappen",
-                  infoAktionen(karteInfoTypen), { langText: "Info: lang drücken zum Bearbeiten" })}
-                style={{background:"var(--gelb-flaeche)", border:"1px solid var(--gelb-zart)", borderRadius:12, padding: karteInfoOffen ? "10px 12px" : "7px 12px", marginBottom:14, cursor: karteInfoPin ? "default" : "pointer"}}>
-                <div style={{display:"flex", alignItems:"center", gap:8}}>
-                  <span style={{flex:1, fontSize:"0.72rem", fontWeight:700, textTransform:"uppercase", letterSpacing:".05em", color:"var(--orange)"}}>Info</span>
-                  {karteInfoOffen ? (
-                    <button data-karte-info-pin={karteInfoPin ? "an" : "aus"}
-                      onClick={e => { e.stopPropagation(); speichereEinst({...einstellungen, karteInfoPin: !karteInfoPin}); if (karteInfoPin) setQuiz(prev => ({...prev, infoSichtbar: true})); }}
-                      {...tt(karteInfoPin ? "Lösen – der Info-Kasten kommt wieder eingeklappt" : "Anheften – der Info-Kasten bleibt dauerhaft aufgeklappt")}
-                      style={{background: karteInfoPin ? "var(--gelb-zart)" : "none", border:"none", borderRadius:6, padding:"2px 6px", cursor:"pointer", fontSize:"0.95rem", lineHeight:1,
-                        opacity: karteInfoPin ? 1 : 0.45, transform: karteInfoPin ? "none" : "rotate(45deg)"}}>📌</button>
-                  ) : (
-                    <span style={{fontSize:"0.75rem", color:"var(--gelb)"}}>▼</span>
-                  )}
-                </div>
-                {karteInfoOffen && karteInfoSpalten.length === 0 && (
-                  <div style={{marginTop:6, fontSize:"0.85rem", color:"var(--text3)", fontStyle:"italic"}}>Keine Zusatzinfo vorhanden</div>
-                )}
-                {karteInfoOffen && karteInfoSpalten.map(typ => (
-                  <div key={typ} style={{marginTop:6}}>
-                    {karteInfoSpalten.length > 1 && <div style={{fontSize:"0.68rem", fontWeight:700, color:"var(--gelb)"}}>{quiz.liste.spalten[typ]?.name || typ}</div>}
-                    <div style={{fontSize:"0.88rem", lineHeight:1.45, whiteSpace:"pre-wrap"}}>{aktVokRaw[typ].wert}</div>
-                  </div>
-                ))}
-              </div>
-            )}
+            {/* Karten-Modus: Info-Kasten (eingeklappt eine Zeile „Info“) – vor dem Aufdecken hier; aufgedeckt unter den Bewertungs-Knöpfen (453) */}
+            {karteMitInfo && karteInfoAn && !quiz.flash && quiz.phase === "eingabe" && karteInfoKasten()}
             {/* Karten-Modus: Synonyme (eigener Kasten, nur wenn die Vokabel welche hat) */}
             {karteMitSyn && karteSynAn && synSpalten.length > 0 && !quiz.flash && quiz.phase === "eingabe" && (
               <div data-karte-syn={karteSynOffen ? "offen" : "zu"} onClick={e => { e.stopPropagation(); if (!karteSynPin) setQuiz(prev => ({...prev, synSichtbar: !prev.synSichtbar})); }}
@@ -932,6 +935,8 @@ export function AbfrageAnsicht(app) {
                   <button className="karte-btn karte-btn-ja" onClick={() => bewerteKarte(true)} {...tt("Antwort war richtig – Score steigt")}>✓ Gewusst</button>
                 </div>
               )}
+              {/* 453: Info auch nach dem Aufdecken – unter Gewusst/Nicht gewusst */}
+              {karteMitInfo && karteInfoAn && !quiz.flash && !quiz.karteNeinFlash && quiz.phase === "aufgedeckt" && <div style={{width:"100%", marginTop:14}} data-karte-info-unten>{karteInfoKasten()}</div>}
               {!quiz.flash && quiz.phase === "aufgedeckt" && !isKarteAufgedeckt && !karteUrteilOffen && (
                 <>
                   {quiz.antwortTypIndex > 0 && !richtigAufgedeckt && (
