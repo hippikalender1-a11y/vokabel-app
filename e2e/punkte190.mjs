@@ -63,7 +63,7 @@ await auswahlAuf();
 const GELB = "rgb(246, 196, 69)";
 const bg = sel => page.evaluate(s => { const el = document.querySelector(s); return el ? getComputedStyle(el).backgroundColor : null; }, sel);
 const farbe = await bg("[data-alle-sessions]");
-ok(farbe !== GELB, `197: oben „Alle Quiz“ ohne Gelb (${farbe})`);
+ok(farbe === GELB, `446: oben „Alle Quiz“ ebenfalls als gelber Knopf (${farbe})`);
 // ── 196: so viele Spalten wie belegt (hier eine) ──
 const spaltenAnz = () => page.evaluate(() => document.querySelector(".slot-raster")?.dataset.rasterSpaltenAnz);
 ok(await spaltenAnz() === "1", `196: Quiz nur in Spalte 1 → eine Spalte (${await spaltenAnz()})`);
@@ -154,7 +154,7 @@ await page.evaluate(id => document.querySelector(`[data-ordner-id="${id}"]`)?.cl
 const pfad = await page.evaluate(() => [...document.querySelectorAll("[data-ordner-pfad] > *")].map(e => e.textContent.trim()).join(" "));
 ok(pfad === "← Alle Quiz › 📁 A › 📁 B › 📁 C", `Pfad mit drei Ebenen (${pfad})`);
 const farben = { alle: await bg("[data-alle-sessions]"), a: await bg(`[data-ordner-pfad-teil="${oA.id}"]`), c: await bg("[data-ordner-name]") };
-ok(farben.alle === GELB && farben.a === GELB && farben.c !== GELB, `197: „← Alle Quiz“ und „A“ gelb, der geöffnete Ordner schlicht (${JSON.stringify(farben)})`);
+ok(farben.alle === GELB && farben.a === GELB && farben.c === GELB, `197/446: „← Alle Quiz“, „A“ und der geöffnete Ordner gelb (${JSON.stringify(farben)})`);
 // 198: bis 5 Ebenen
 for (const n of ["D", "E"]) { await kontext("[data-ordner-name]"); await aktion("📁 Neuer Ordner"); await ordnerAnlegen(n);
   const o = (await slots()).ordner.find(x => x.name === n); await page.evaluate(id => document.querySelector(`[data-ordner-id="${id}"]`)?.click(), o?.id); await sleep(400); }
@@ -193,7 +193,7 @@ ok(heuteA === "67", `200: Ordner „A“ zeigt den Tagesstand (2 von 3 Vokabeln:
 // ── 193: Listen-Ordner ──
 await zuListen(page);
 const lFarbe = await bg("[data-alle-listen]");
-ok(lFarbe !== GELB && !(await page.$("[data-liste-neu]")), `197/199: oben „Alle Listen“ schlicht, kein breiter „＋ Neue Liste“-Knopf (${lFarbe})`);
+ok(lFarbe === GELB && !(await page.$("[data-liste-neu]")), `446/199: oben „Alle Listen“ gelb, kein breiter „＋ Neue Liste“-Knopf (${lFarbe})`);
 await kontext("[data-alle-listen]");
 await aktion("📁 Neuer Ordner");
 await ordnerAnlegen("Englisch");

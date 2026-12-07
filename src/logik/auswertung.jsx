@@ -1,4 +1,4 @@
-import { durchlaufLesen } from "./durchlauf.js";
+import { durchlaufLesen } from "./durchlauf.ts";
 import { SK, lsGet } from "../speicher.js";
 import { hatAkzentWort } from "../quiz.jsx";
 import { CSS } from "../stil.js";

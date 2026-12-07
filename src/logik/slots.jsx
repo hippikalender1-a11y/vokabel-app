@@ -1,4 +1,4 @@
-import { durchlaufAusEintrag } from "./durchlauf.js";
+import { durchlaufAusEintrag } from "./durchlauf.ts";
 import { mitKuerzel, sprachKuerzelFuer } from "../sprache.js";
 import { BLITZ_MS, SK, SLOT_ZU_VERZOEGERUNG, defaultEinstellungen, defaultSlots, formatSlotDatum, lsDel, lsGet, lsSet, neuerSlotId, lsLesen } from "../speicher.js";
 import { LERN_GRUPPEN, STANDARD_ANTWORT_MODUS, STANDARD_PAKET_GROESSE, STANDARD_SESSION_MODUS, artBereinigt, artFelderAus, artVonKonfig, istFaellig, slotKonfigArt, slotSFAlle, standardArtEinstellungen , vokStand } from "../quiz.jsx";

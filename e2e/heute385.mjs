@@ -56,7 +56,7 @@ const st = await page.evaluate(() => { const u = document.querySelector("[data-a
     zieh: [...document.querySelectorAll("[data-liste-id]")].some(e => e.hasAttribute("data-kachel-zieh")), pfad: !!document.querySelector("[data-alle-listen]") }; });
 ok(st.art === "heute" && st.text === "Heute" && !st.titel && st.filterInZeile && !st.pfad, `2× antippen: „📅 Heute“, 414: statt „Heute abgefragt“ die Filter in der Zeile (${JSON.stringify(st)})`);
 ok(await kacheln() === "l_beta:1,l_alpha:3", `nur Listen mit heute abgefragten, zuletzt geübte vorne; Diktat zählt mit (${await kacheln()})`);
-ok(st.alle === "4" && /Alles von heute/.test(st.alleText) && /4 Vokabeln · 2 Listen/.test(st.alleText), `„Alles von heute“: 4 Vokabeln aus 2 Listen (${st.alleText})`);
+ok(st.alle === "4" && /Alles von heute/.test(st.alleText) && /Alles von heute 4$/.test(st.alleText.trim()), `447: „Alles von heute 4“ als Filter-Knopf (${st.alleText})`);
 ok(!st.zieh, "Heute: Kacheln lassen sich nicht verschieben");
 
 // ── antippen: nur die heute abgefragten der Liste laden, die Auswahl bleibt offen ──

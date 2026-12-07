@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { SK, TYPEN, lsGet, lsLesen, lsSet } from "./speicher.js";
 import { GelerntSterne } from "./komponenten.jsx";
+import { GELERNT_SCHWELLE, LERN_GRUPPEN, MAX_STUFE, NEGATIV_MIN, STANDARD_WIEDERHOL_TAGE, WIEDERHOL_TAGE_WAHL, berechneDiktatScore, berechneNeuenScore, gelerntScore, heuteAbgefragt, heuteAnteil, imFilter, istFaellig, langStufeVon, lernGruppe, lernProzent, negativRegel, schalterGruppe, stufeVon, stufenRegel, tagesSperre, vokStand, wiederholTage, zuLernenAnzahl } from "./logik/lernstand.ts";
+export { GELERNT_SCHWELLE, LERN_GRUPPEN, MAX_STUFE, NEGATIV_MIN, STANDARD_WIEDERHOL_TAGE, WIEDERHOL_TAGE_WAHL, berechneDiktatScore, berechneNeuenScore, gelerntScore, heuteAbgefragt, heuteAnteil, imFilter, istFaellig, langStufeVon, lernGruppe, lernProzent, negativRegel, schalterGruppe, stufeVon, stufenRegel, tagesSperre, vokStand, wiederholTage, zuLernenAnzahl };   // Stufe C: die Regeln des Lernstands stehen in logik/lernstand.ts
 
 
 // ── Quiz-Feedback ───────────────────────────────────────────────────────────
@@ -452,100 +454,15 @@ export const MC_FEHLKLICK_HINWEIS = "Nicht auf Anhieb gefunden – zählt als ni
 
 // ── Score-Clamp (Anzeige: −10 bis +10) ────────────────────────────────────
 export function clampScore(s) { return s ?? 0; }   // 179: Grenzen stecken in der Berechnung (−6 … +6)
-// Lernfortschritt in %: jede Vokabel anteilig bis zur Gelernt-Schwelle (negativ/nie = 0)
-export function lernProzent(scores, schwelle) {
-  if (!scores.length || schwelle <= 0) return 0;
-  return scores.reduce((s, sc) => s + Math.min(1, Math.max(0, (sc ?? 0) / schwelle)), 0) / scores.length * 100;
-}
-// Score für den Gelernt-Status: Diktat hat einen eigenen Fortschritt
-export function gelerntScore(v, diktat) { return (diktat ? v.diktatFortschritt?.score : v.fortschritt?.score) ?? -Infinity; }
 
-// ── Gelernt-Stufen (157) ───────────────────────────────────────────────────
-// Score 3 = gelernt (Stufe 1, Schwelle fest). Normales Üben hebt nicht darüber. Ist eine gelernte Vokabel nach dem Abstand ihrer Stufe
-// fällig und wird gewusst → +1 = nächste Stufe (bis Stufe 4 = Score 6). Nicht gewusst → −1 (ggf. Stufe zurück, unter 3 nicht mehr gelernt).
-// Gewusst, aber nicht fällig: Score bleibt, Zähler „zusätzlich gewusst“ (extraGewusst) +1.
-export const GELERNT_SCHWELLE = 3, MAX_STUFE = 4;
-export const STANDARD_WIEDERHOL_TAGE = [3, 10, 30, 60];   // Stufe 1→2, 2→3, 3→4, Stufe 4 prüfen
-export const WIEDERHOL_TAGE_WAHL = [1, 2, 3, 5, 7, 10, 14, 21, 30, 45, 60, 90];
-export function wiederholTage() { const a = lsGet(SK.einstellungen, {})?.wiederholTage; return Array.isArray(a) && a.length === 4 ? a : STANDARD_WIEDERHOL_TAGE; }
-export function stufeVon(score) { return (score ?? -Infinity) >= GELERNT_SCHWELLE ? Math.min(MAX_STUFE, score - GELERNT_SCHWELLE + 1) : 0; }
-export function istFaellig(f, jetzt = Date.now()) {
-  const st = stufeVon(f?.score);
-  if (!st) return false;
-  const seit = Date.parse(f.stufeSeit || f.letzteAbfrage || "");
-  if (!seit) return false;   // ohne Datum (z. B. importiert) nicht fällig
-  return jetzt - seit >= wiederholTage()[st - 1] * 86400000;
-}
-export function stufenRegel(alt, neu, ereignis) {
-  const vorher = alt?.score ?? 0, jetzt = new Date().toISOString();
-  if (ereignis === "richtig") {
-    if (vorher >= GELERNT_SCHWELLE) {
-      if (istFaellig(alt)) { neu.score = Math.min(GELERNT_SCHWELLE + MAX_STUFE - 1, vorher + 1); neu.stufeSeit = jetzt; }
-      else { neu.score = vorher; neu.extraGewusst = (alt?.extraGewusst || 0) + 1; }
-    } else if (neu.score >= GELERNT_SCHWELLE) { neu.score = GELERNT_SCHWELLE; neu.stufeSeit = jetzt; }
-  } else if (neu.score !== vorher) {
-    if (neu.score >= GELERNT_SCHWELLE) neu.stufeSeit = jetzt; else delete neu.stufeSeit;
-  }
-  return neu;
-}
 // Score als Symbole: 3 Kreise (bis gelernt, je richtiger Antwort) + 3 Rauten (Wiederholungs-Stufen 2–4); negativ: alle leer, erster Kreis rot umrandet
-// 180/181: heute (seit Mitternacht) im Quiz abgefragt – letzteAbfrage setzt nur eine Antwort (nicht das Ansehen im Lernen)
-export function heuteAbgefragt(f, jetzt = Date.now()) {   // 443: jetzt als Eingabe (testbar)
-  if (!f?.letzteAbfrage) return false;
-  const a = new Date(f.letzteAbfrage), h = new Date(jetzt);
-  return a.getFullYear() === h.getFullYear() && a.getMonth() === h.getMonth() && a.getDate() === h.getDate();
-}
-// 180: Tagessperre – nur die automatischen Tests (ältere Abläufe mit mehrfachen Runden) schalten sie über einen unsichtbaren Schlüssel ab
-// 189: Tagesstand – Anteil der heute abgefragten an dem, was heute ansteht: Gelernte (nicht fällig, heute nicht abgefragt) zählen nicht mit,
-// voll also, wenn alles außer den Gelernten heute dran war
-export function heuteAnteil(voks, feld, schwelle, genau = false, fertigVoll = false, jetzt = Date.now()) {   // genau: ungerundet (366)
-  // 446: aus dem Vokabel-Stand – ruhend = gelernt und nicht fällig
-  const st = voks.map(v => vokStand(v[feld], schwelle, jetzt));
-  const ansteh = st.filter(x => x.heute || !(x.gruppe === "gelernt" && !x.faellig));
-  if (fertigVoll && voks.length && !ansteh.length) return 100;   // 430: alles gelernt, nichts fällig → wie heute ganz abgefragt
-  const p = ansteh.length ? ansteh.filter(x => x.heute).length / ansteh.length * 100 : 0;
-  return genau ? p : Math.round(p);
-}
-// 442: EINE Einteilung je Vokabel (Score der Abfrageart) – Quiz, Schalter, Statistik, Kopfzeilen und Auswertung nutzen nur sie:
-// "nie" (noch kein Score = Neu) · "negativ" (Vergessen, unter 0) · "arbeit" (Gewusst, 0 bis unter der Gelernt-Schwelle) · "gelernt"
-export function lernGruppe(f, schwelle) {
-  const sc = f?.score;
-  if (sc == null) return "nie";
-  if (sc < 0) return "negativ";
-  return schwelle > 0 && sc >= schwelle ? "gelernt" : "arbeit";
-}
-// 443: vollständiger Stand einer Vokabel (Score der Abfrageart) zu einem Zeitpunkt – Gruppe, Gelernt-Stufe, fällig, heute abgefragt
-export function vokStand(f, schwelle, jetzt = Date.now()) {
-  const gruppe = lernGruppe(f, schwelle);
-  return { gruppe, stufe: stufeVon(f?.score), faellig: gruppe === "gelernt" && istFaellig(f, jetzt), heute: heuteAbgefragt(f, jetzt) };
-}
-// 274: Schalter-Gruppen ohne Doppelungen – fällig > heute > gelernt > negativ > grund (Neu bzw. Gewusst)
-export function schalterGruppe(f, schwelle, faellig = false, heuteSperre = false) {
-  if (faellig) return "faellig";
-  if (heuteSperre && heuteAbgefragt(f)) return "heute";
-  const g = lernGruppe(f, schwelle);
-  return g === "nie" || g === "arbeit" ? "grund" : g;
-}
 // 310: Filter-Stufen – Auswahl (grund): true = alle nicht gelernten | "abgefragt" = ohne die nie abgefragten | false = aus;
 // Gelernte (gelernt): an/aus. Negative gehören zur Auswahl (sie sind immer schon abgefragt)
 // 400: lf – eingeschaltete Teile von „Zu lernen“ (nie = Neu, negativ, arbeit = Auf einem guten Weg)
-export const LERN_GRUPPEN = ["nie", "negativ", "arbeit"];
 export const LERN_GRUPPEN_NAMEN = { nie: "Neu", negativ: "Vergessen", arbeit: "Gewusst" };   // 416: Vergessen (Score < 0), Gewusst (0 bis 2)
 export const GRUPPEN_NAMEN = { nie: "Neu", negativ: "Vergessen", arbeit: "Gewusst", gelernt: "Gelernt" };
 // 414: Filter-Knöpfe mit Symbolen statt Namen, überall in der Reihenfolge Negativ · Auf einem guten Weg · Gelernt (bzw. Neu)
 export const FILTER_REIHE = ["nie", "negativ", "arbeit"];   // 416: Zu lernen – Neu links (grau), dann Vergessen · Gewusst
-export function imFilter(f, schwelle, grund, gelernt, lf = LERN_GRUPPEN) {
-  const g = schalterGruppe(f, schwelle);
-  if (g === "gelernt") return gelernt;
-  if (grund === false) return false;
-  if (g === "negativ") return lf.includes("negativ");
-  return lernGruppe(f, schwelle) === "arbeit" ? lf.includes("arbeit") : grund === true && lf.includes("nie");   // 442
-}
-// 400: Anzahl „Zu lernen“ aus den Gruppen-Zahlen (nie · abgefragt = auf einem guten Weg · negativ) für die eingeschalteten Teile
-export const zuLernenAnzahl = (anz, lf = LERN_GRUPPEN) => (lf.includes("nie") ? anz.nie : 0) + (lf.includes("arbeit") ? anz.abgefragt : 0) + (lf.includes("negativ") ? anz.negativ : 0);
-// 310: Stufe des Fällige-Knopfs: "faellig" (die fälligen der Auswahl ganz) → "gelernt" (alle gelernten) → "aus"
-export const langStufeVon = (gelernt, faelligAn) => gelernt ? "gelernt" : faelligAn ? "faellig" : "aus";
-export function tagesSperre() { try { return !localStorage.getItem("vokabel_test_ohne_tagessperre"); } catch { return true; } }
 // 172: fällige Vokabeln zwischen die übrigen einstreuen – je Karte mit faelligAnteil() % eine fällige (Reihenfolge je Teil bleibt)
 export const STANDARD_FAELLIG_ANTEIL = 25;   // 267
 export const FAELLIG_ANTEIL_WAHL = [10, 20, 25, 30, 50, 70, 100];   // 267: aus = Schalter im Quiz
@@ -657,24 +574,6 @@ export function stufenUmstellen() {
 
 // ── Scoring ────────────────────────────────────────────────────────────────
 // falschAbzug (Regel je Stufe): falsche Antwort −1, sonst bleibt der Score gleich
-// 178: Nichtwissen in zwei Stufen – −1…−3 rote Umrisse, −4…−6 rot gefüllt; tiefer nicht. Richtig bei negativem Score:
-// eine ganze Stufe hoch (−4…−6 → −3, −1…−3 → 0). 179: kein Streak-Sprung, kein −100 mehr
-export const NEGATIV_MIN = -6;
-export function negativRegel(alt, neu, ereignis) {
-  const vorher = alt?.score ?? 0;
-  if (ereignis === "richtig" && vorher < 0) neu.score = vorher <= -4 ? -3 : 0;
-  neu.score = Math.max(NEGATIV_MIN, neu.score);
-  delete neu.streak; delete neu.aufgedecktStreak;
-  return neu;
-}
-export function berechneNeuenScore(fortschritt, ereignis, modus, falschAbzug = true) {
-  const f = fortschritt || { score:0, letzteAbfrage:null };
-  const neu = { ...f, letzteAbfrage: new Date().toISOString() };
-  if (ereignis === "richtig") neu.score += 1;
-  else if (ereignis === "falsch") { if (falschAbzug) neu.score -= 1; }
-  else if (ereignis === "aufgedeckt") { if (modus === "schwer") neu.score -= 1; }
-  return stufenRegel(fortschritt, negativRegel(fortschritt, neu, ereignis), ereignis);
-}
 export function speichereScore(liste, vokId, neuFortschritt) {
   const vok = liste.vokabeln.find(v => v.id === vokId);
   const listeId = vok?._listeId || liste.id;
@@ -690,13 +589,6 @@ export function speichereScore(liste, vokId, neuFortschritt) {
 export function diktatHint(wort, aufgedeckt) {
   if (!aufgedeckt) return null;
   return wort.split('').map((ch, i) => i < aufgedeckt ? ch : '·').join(' ');
-}
-export function berechneDiktatScore(fortschritt, ereignis, falschAbzug = true) {
-  const f = fortschritt || { score:0, letzteAbfrage:null };
-  const neu = { ...f, letzteAbfrage: new Date().toISOString() };
-  if (ereignis === "richtig") neu.score += 1;
-  else if (ereignis === "aufgedeckt" && falschAbzug) neu.score -= 1;
-  return stufenRegel(fortschritt, negativRegel(fortschritt, neu, ereignis), ereignis);
 }
 export function speichereDiktatScore(liste, vokId, neuFortschritt) {
   const vok = liste.vokabeln.find(v => v.id === vokId);

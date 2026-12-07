@@ -61,18 +61,16 @@ export function listenAuswahlPfad(app) {
   const { listenOrdner, listenOrdnerOffen, setListenOrdnerOffen, tt } = app;
     if (!listenOrdner.length) return null;
     const pfad = ordnerPfad(listenOrdner, listenOrdnerOffen);
-    // 197: nur die aktuelle Ebene schlicht, darüber gelbe Knöpfe
-    const schlicht = {fontSize:"0.72rem", color:"var(--text2)", fontWeight:600, textTransform:"uppercase", letterSpacing:"0.04em", cursor:"default",
-      overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", minWidth:0, background:"none", border:"none", padding:"4px 0", fontFamily:"inherit"};
+    // 197: Pfad-Teile als gelbe Knöpfe; 446: auch die aktuelle Ebene (antippen tut dort nichts)
     const knopf = {fontSize:"0.75rem", padding:"4px 10px", ...ORDNER_KNOPF, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", minWidth:0};
     return (
       <div data-listen-auswahl-pfad style={{display:"flex", alignItems:"center", gap:6, flexWrap:"wrap", marginBottom:8}}>
-        <button className={pfad.length ? "typ-btn" : undefined} data-alle-listen-auswahl style={pfad.length ? knopf : schlicht}
+        <button className="typ-btn" data-alle-listen-auswahl style={knopf}
           onClick={() => setListenOrdnerOffen(null)} {...tt("Alle Listen (oberste Ebene)")}>{pfad.length ? "← Alle Listen" : "Alle Listen"}</button>
         {pfad.map((o, i) => (<Fragment key={o.id}>
           <span aria-hidden="true" style={{fontSize:"0.72rem", color:"var(--text3)"}}>›</span>
-          <button className={i === pfad.length - 1 ? undefined : "typ-btn"} data-listen-auswahl-ordner={o.id} onClick={() => setListenOrdnerOffen(o.id)}
-            style={i === pfad.length - 1 ? schlicht : { ...knopf, maxWidth: "45%" }} {...tt(`Ordner „${o.name}“`)}>📁 {o.name}</button>
+          <button className="typ-btn" data-listen-auswahl-ordner={o.id} onClick={() => setListenOrdnerOffen(o.id)}
+            style={{ ...knopf, maxWidth: i === pfad.length - 1 ? "100%" : "45%" }} {...tt(`Ordner „${o.name}“`)}>📁 {o.name}</button>
         </Fragment>))}
       </div>
     );
@@ -393,36 +391,32 @@ export function renderListenRaster(app) {
       const alleIds = heuteListen.map(l => l.id), alleN = alleIds.reduce((m, id) => m + heuteN.get(id), 0);
       const alleGewaehlt = alleIds.length > 1 && listenWahl?.length === alleIds.length && alleIds.every(id => listenWahl.includes(id));
       const heuteSumme = HEUTE_GRUPPEN.reduce((m, g) => m + heuteGruppen[g], 0);   // 414: die Filter stehen in der Zeile mit dem Knopf (heuteFilterKnoepfe)
-      zellen.push(
-        <div key="_heute_alle" className={`karte-zeile${alleGewaehlt ? " kachel-gewaehlt" : ""}${blitzt("lw:_heute_alle")}`} data-heute-alle={alleN} data-auswahl-durchlass
-          style={{cursor: alleN ? "pointer" : "default", opacity: alleN ? 1 : 0.55, position:"relative"}}
+      // 447: „Alles von heute“ und „🚩 Markiert“ als runde Filter-Knöpfe in einer eigenen Zeile über den Listen (Anzahl im Knopf)
+      const heuteKnopf = (
+        <button key="_heute_alle" className={`filter-teil klein${alleGewaehlt ? " an" : ""}${blitzt("lw:_heute_alle")}`} data-heute-alle={alleN} data-auswahl-durchlass
+          style={{cursor: alleN ? "pointer" : "default", opacity: alleN ? 1 : 0.55}}
           onClick={() => { if (!alleN) return;
             if (vokabelgruppeGeaendert) { auswahlTafelRef.current = "liste"; setSlotVorschau(null); setListenWahl(alleIds); }
             else { ladeHeute(alleIds); auswahlTafelRef.current = "liste"; setListenWahl(alleIds); clearTimeout(slotZuTimerRef.current); setTimeout(() => clearTimeout(slotZuTimerRef.current), 0); }
             leuchte("lw:_heute_alle", BLITZ_MS / 2); }}
           {...tt(alleN ? `Alles von heute: ${alleN} Vokabel${alleN !== 1 ? "n" : ""} aus ${alleIds.length} Liste${alleIds.length !== 1 ? "n" : ""} – antippen lädt sie` : heuteSumme ? "Keine heute abgefragte Vokabel in den eingeschalteten Gruppen" : "Heute wurde noch nichts abgefragt")}>
-          <div className="karte-zeile-info">
-            <div className="karte-zeile-name">📅 Alles von heute</div>
-            <div className="karte-zeile-sub">{alleN ? <><b data-heute-zahl>{alleN}</b> Vokabel{alleN !== 1 ? "n" : ""} · {alleIds.length} Liste{alleIds.length !== 1 ? "n" : ""}</> : heuteSumme ? "Nichts im Filter" : "Heute noch nichts abgefragt"}</div>
-          </div>
-        </div>);
+          📅 Alles von heute <b data-heute-zahl>{alleN}</b>
+        </button>);
       // 403: „🚩 Markiert“ – alle im Quiz markierten Vokabeln (aller sichtbaren Listen, unabhängig von heute und vom Filter)
       const markN = new Map(sichtbareListen.map(l => [l.id, markiertKeys(l.id).length]).filter(([, n]) => n));
       const markIds = [...markN.keys()], markSumme = [...markN.values()].reduce((m, n) => m + n, 0);
-      zellen.push(
-        <div key="_markiert" className={`karte-zeile${blitzt("lw:_markiert")}`} data-markiert-kachel={markSumme} data-auswahl-durchlass
-          style={{cursor: markSumme ? "pointer" : "default", opacity: markSumme ? 1 : 0.55, position:"relative"}}
+      const markKnopf = (
+        <button key="_markiert" className={`filter-teil klein${blitzt("lw:_markiert")}`} data-markiert-kachel={markSumme} data-auswahl-durchlass
+          style={{cursor: markSumme ? "pointer" : "default", opacity: markSumme ? 1 : 0.55}}
           onClick={() => { if (!markSumme) return;
             ladeMarkiert(markIds); clearTimeout(slotZuTimerRef.current); setTimeout(() => clearTimeout(slotZuTimerRef.current), 0);
             leuchte("lw:_markiert", BLITZ_MS / 2); }}
           {...tt(markSumme ? `Markiert: ${markSumme} Vokabel${markSumme !== 1 ? "n" : ""} aus ${markIds.length} Liste${markIds.length !== 1 ? "n" : ""} – antippen lädt sie (alle, auch gelernte und heute schon abgefragte). Markieren: im Quiz das Fähnchen 🚩 auf der Karte antippen, noch einmal antippen hebt es auf`
               : "Markiert: noch keine Vokabel markiert – im Quiz das Fähnchen 🚩 auf der Karte antippen",
             markSumme ? [{ label: "🚩 Alle Markierungen aufheben", gefahr: true, fn: () => entferneMarkierungen(markIds) }] : null)}>
-          <div className="karte-zeile-info">
-            <div className="karte-zeile-name">🚩 Markiert</div>
-            <div className="karte-zeile-sub">{markSumme ? <><b data-markiert-zahl>{markSumme}</b> Vokabel{markSumme !== 1 ? "n" : ""} · {markIds.length} Liste{markIds.length !== 1 ? "n" : ""}</> : "Noch nichts markiert"}</div>
-          </div>
-        </div>);
+          🚩 Markiert <b data-markiert-zahl>{markSumme}</b>
+        </button>);
+      zellen.push(<div key="_heute_knoepfe" data-heute-knoepfe style={{gridColumn:"1 / -1", display:"flex", gap:8, flexWrap:"wrap"}}>{heuteKnopf}{markKnopf}</div>);
       heuteListen.forEach(l => zellen.push(zelle(l, l.id)));
     } else if (gefiltert) {
       [...ebene].sort((a, b) => (a.platz?.z ?? 0) - (b.platz?.z ?? 0) || (a.platz?.s ?? 0) - (b.platz?.s ?? 0)).filter(sichtbarE)
@@ -469,24 +463,23 @@ export function pfadTeile(app, { alleText, alleAttr, pfad, geheZu, alleTt, alleA
     // 266: während einer Mehrfach-Auswahl: Antippen beendet die Auswahl (und öffnet ggf. den Ordner); lang drücken: Menü wie sonst
     const wahlEnde = () => { if (multiAuswahl) setMultiAuswahl(null); if (listenWahl) setListenWahl(null); };
     const zielStil = an => an && slotDragId ? {outline:"3px dashed var(--bestaetigen)", outlineOffset:-3} : {};
-    // 197: nur das letzte Element (die Ebene, in der man ist) schlicht; alles darüber gelbe Knöpfe
-    const schlicht = {fontSize:"0.72rem", color:"var(--text2)", fontWeight:600, textTransform:"uppercase", letterSpacing:"0.04em",
-      overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", minWidth:0, cursor:"pointer", background:"none", border:"none", padding:"4px 0", fontFamily:"inherit"};
+    // 197: Pfad-Teile als gelbe Knöpfe; 446: auch das letzte Element (die Ebene, in der man ist) und oben „Alle …“ –
+    // antippen des aktuellen tut nichts (beendet nur eine Mehrfach-Auswahl), lang drücken: Menü wie sonst
     const knopf = {fontSize:"0.75rem", padding:"4px 10px", ...ORDNER_KNOPF, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", minWidth:0};
     const trenner = <span aria-hidden="true" style={{fontSize:"0.72rem", color:"var(--text3)", flexShrink:0}}>›</span>;
     return (
       <span data-ordner-pfad style={{display:"flex", alignItems:"center", gap:6, minWidth:0, flex:1, flexWrap:"wrap", rowGap:4}}>
-        <button className={offen ? "typ-btn" : undefined} {...{ [alleAttr]: true }} {...(offen ? { "data-ordner-zurueck": true } : { "data-pfad-hier": true })} data-raus-ziel={slotDragZiel === "raus" ? "" : undefined}
-          style={{flexShrink:0, ...(offen ? knopf : schlicht), ...zielStil(slotDragZiel === "raus")}}
+        <button className="typ-btn" {...{ [alleAttr]: true }} {...(offen ? { "data-ordner-zurueck": true } : { "data-pfad-hier": true })} data-raus-ziel={slotDragZiel === "raus" ? "" : undefined}
+          style={{flexShrink:0, ...knopf, ...zielStil(slotDragZiel === "raus")}}
           data-auswahl-durchlass onClick={() => { wahlEnde(); if (offen) geheZu(null); }}
           {...tt(alleTt, alleAktionen)}>{offen ? `← ${alleText}` : alleText}</button>
         {pfad.map((o, i) => {
           const letzter = i === pfad.length - 1;
           return (<Fragment key={o.id}>
             {trenner}
-            <button className={letzter ? undefined : "typ-btn"} {...(letzter ? { "data-ordner-name": true, "data-pfad-hier": true } : { "data-ordner-ziel": o.id, "data-ordner-pfad-teil": o.id })}
+            <button className="typ-btn" {...(letzter ? { "data-ordner-name": true, "data-pfad-hier": true } : { "data-ordner-ziel": o.id, "data-ordner-pfad-teil": o.id })}
               data-raus-ziel={slotDragZiel === `raus:${o.id}` ? "" : undefined}
-              style={{...(letzter ? schlicht : knopf), maxWidth: letzter ? "100%" : "45%", ...zielStil(slotDragZiel === `raus:${o.id}`)}}
+              style={{...knopf, maxWidth: letzter ? "100%" : "45%", ...zielStil(slotDragZiel === `raus:${o.id}`)}}
               data-auswahl-durchlass onClick={() => { wahlEnde(); if (!letzter) geheZu(o.id); }}
               {...tt(`Ordner „${o.name}“ – ${letzter ? "" : `antippen öffnet ihn, ${einheit} hierher ziehen legt sie hinein; `}lang drücken: Menü des Ordners`, ordnerAktionen(o))}>📁 {o.name}</button>
           </Fragment>);

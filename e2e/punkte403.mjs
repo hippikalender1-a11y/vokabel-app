@@ -65,7 +65,7 @@ for (let i = 0; i < 3 && await page.evaluate(() => document.querySelector("[data
   await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]")?.click()); await sleep(300); }
 const kachel = () => page.evaluate(() => { const k = document.querySelector("[data-markiert-kachel]"); return k && { n: k.dataset.markiertKachel, text: k.textContent }; });
 let k = await kachel();
-ok(k && k.n === "3" && /🚩 Markiert/.test(k.text) && /3 Vokabeln · 2 Listen/.test(k.text), `Heute: „🚩 Markiert“ 3 Vokabeln aus 2 Listen (${JSON.stringify(k)})`);
+ok(k && k.n === "3" && /🚩 Markiert/.test(k.text) && /Markiert 3$/.test(k.text.trim()), `Heute: „🚩 Markiert 3“ (447: Filter-Knopf) (${JSON.stringify(k)})`);
 await page.evaluate(() => document.querySelector("[data-markiert-kachel]").click()); await sleep(900);
 await kopfZu();
 const titel = await page.evaluate(() => __txt(document.querySelector("[data-start-titel]")));
@@ -92,7 +92,7 @@ await page.evaluate(() => { const b = document.querySelector("[data-markiert-kac
 const aufheben = await page.evaluate(() => { const b = [...document.querySelectorAll("[data-info-panel] button")].find(x => /Alle Markierungen aufheben/.test(x.textContent)); b?.click(); return !!b; });
 await sleep(400);
 k = await kachel();
-ok(aufheben && k.n === "0" && /Noch nichts markiert/.test(k.text), `lang drücken › „Alle Markierungen aufheben“ (${JSON.stringify(k)})`);
+ok(aufheben && k.n === "0" && /Markiert 0$/.test(k.text.trim()), `lang drücken › „Alle Markierungen aufheben“ (${JSON.stringify(k)})`);
 ok(await page.evaluate(() => ["l_a", "l_b"].every(id => !JSON.parse(localStorage.getItem("vokabel_liste_" + id)).vokabeln.some(v => v.markiert))), "aus allen Listen entfernt");
 
 await browser.close();

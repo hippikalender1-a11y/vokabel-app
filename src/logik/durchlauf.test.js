@@ -1,6 +1,6 @@
 // 444: Übergänge des Durchlaufs (npm test) – rein rechnend, ohne Browser
 import { describe, expect, it } from "vitest";
-import { durchlaufAnpassen, durchlaufAusEintrag, durchlaufEnde, durchlaufFuerEintrag, durchlaufNachPaket, durchlaufPaketStart, durchlaufPauseZurueck, neuerDurchlauf } from "./durchlauf.js";
+import { durchlaufAnpassen, durchlaufAusEintrag, durchlaufEnde, durchlaufFuerEintrag, durchlaufNachPaket, durchlaufPaketStart, durchlaufPauseZurueck, neuerDurchlauf } from "./durchlauf.ts";
 
 const JETZT = 1_800_000_000_000;
 const v = (id, score = null) => ({ id, ...(score != null ? { fortschritt: { score } } : {}) });

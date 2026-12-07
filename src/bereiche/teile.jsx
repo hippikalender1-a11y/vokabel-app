@@ -1,4 +1,4 @@
-import { durchlaufLesen } from "../logik/durchlauf.js";
+import { durchlaufLesen } from "../logik/durchlauf.ts";
 import { BLITZ_MS, SK, TYPEN, lsGet } from "../speicher.js";
 import { fv } from "../farben.js";
 import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, ARTIKEL_KAT, ART_KURZ, artikelInfo, vokSprache, GRUPPE_BALKEN, MODI_REIHENFOLGE, QUIZ_ARTEN, STANDARD_ANTWORT_MODUS, hatAkzentWort, istRunde, LERNSTAND_TEILE, lernProzent, mitHinweis, modiVon, modusErlaubt, scoreSymbole, umbruch , lernGruppe } from "../quiz.jsx";

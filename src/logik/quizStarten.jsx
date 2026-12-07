@@ -1,6 +1,6 @@
 import { BLITZ_SEKUNDEN, PAKET_ALLE, STANDARD_ANTWORT_MODUS, antwortSpaltenFuer, generiereButtons, istMC, istRunde, loeseSpaltenModusAuf, modiVon, ordneVokabeln, zuordnungEinst } from "../quiz.jsx";
 import { TYPEN } from "../speicher.js";
-import { durchlaufLesen } from "./durchlauf.js";
+import { durchlaufLesen } from "./durchlauf.ts";
 
 // 445: Quiz und Diktat starten (aus App.jsx, Aufteilung Schritt 3). Welche Vokabeln dazugehören, zählt die zentrale Berechnung
 // (quizMengeFuer → logik/quizMenge.js); der Durchlauf läuft über durchlaufZumPaket (logik/durchlauf.js). app = die Namen der Komponente.

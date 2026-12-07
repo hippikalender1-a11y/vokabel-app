@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
-    "test": "vitest run"
+    "typen": "tsc -p .",
+    "test": "tsc -p . && vitest run"
   },
   "dependencies": {
     "react": "^19.2.7",
@@ -23,6 +24,7 @@
     "@vitejs/plugin-react": "^6.0.2",
     "gh-pages": "^6.3.0",
     "oxlint": "^1.69.0",
+    "typescript": "^5.9.3",
     "vite": "^8.1.0",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.0"

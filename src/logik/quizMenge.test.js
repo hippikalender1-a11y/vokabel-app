@@ -1,6 +1,6 @@
 // 443: schnelle Tests der zentralen Zählung (npm test) – ohne Browser, mit fester Uhrzeit
 import { describe, expect, it } from "vitest";
-import { quizMenge } from "./quizMenge.js";
+import { quizMenge } from "./quizMenge.ts";
 import { paketEndeStand } from "./lernenSessions.jsx";
 import { heuteAbgefragt, istFaellig, lernGruppe, vokStand } from "../quiz.jsx";
 

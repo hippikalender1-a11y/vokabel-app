@@ -1,4 +1,4 @@
-import { durchlaufLesen } from "../logik/durchlauf.js";
+import { durchlaufLesen } from "../logik/durchlauf.ts";
 import { CSS } from "../stil.js";
 import { SymWdh } from "../symbole.jsx";
 import { IcoDown, IcoSpkOn, IcoUp } from "../komponenten.jsx";

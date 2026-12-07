@@ -1,4 +1,5 @@
-import { AKZENTE_FUER_LISTE, LERNSTAND_TEILE, STATISTIK_ARTEN, istFaellig, statistikSicht , lernGruppe , vokStand } from "../quiz.jsx";
+import { AKZENTE_FUER_LISTE, LERNSTAND_TEILE, STATISTIK_ARTEN, statistikSicht , lernGruppe } from "../quiz.jsx";
+import { statistikZahlen } from "../logik/statistik.ts";
 import { IcoDown, IcoExpand, IcoUp } from "../komponenten.jsx";
 import { SK, TYPEN, formatDatum, lsSet } from "../speicher.js";
 import { FAELLIG_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
@@ -18,8 +19,6 @@ export function StatistikTab(app) {
           const naechsteArt = () => setStatistikArt(a => artenVerfuegbar[(artenVerfuegbar.indexOf(a) + 1) % artenVerfuegbar.length]);
           // Drei Bewertungsgruppen + nie abgefragt; Score 0 zählt als "in Arbeit"
           const gruppeVon = v => lernGruppe(v.fortschritt, schwelleS);   // 442: eine Einteilung für alles
-          const gruppenAnzahl = { negativ: 0, nie: 0, arbeit: 0, gelernt: 0 };
-          alleVoks.forEach(v => { gruppenAnzahl[gruppeVon(v)]++; });
 
           // Akzente-Sicht ohne Wörter mit Akzent: gleiches Layout (Kopfzeile, Kreis-Mitte an derselben Stelle), Hinweis statt Segmenten
           const keineAkzente = alleVoks.length === 0 && statistikArt === "akzente" && statistikGefilterteVoks.length > 0;
@@ -42,15 +41,10 @@ export function StatistikTab(app) {
             </div>
           );
 
-          // 302: Filter – Gruppen (negativ/nie/arbeit/gelernt) und Langzeit-Stufen der gelernten („ohne3“…„ohne6“ = ausgeblendet)
-          const langzeitS = statistikArt === "uebersetzung" && schwelleS > 0;
-          const stufeVon = v => Math.min(6, Math.max(3, v.fortschritt?.score ?? 0));
-          const filterVok = v => { const g = gruppeVon(v); return statistikFilter.has(g) && !(g === "gelernt" && langzeitS && statistikFilter.has(`ohne${stufeVon(v)}`)); };
-          const alleFilterAktiv = ['negativ', 'nie', 'arbeit', 'gelernt'].every(g => statistikFilter.has(g)) && ![3, 4, 5, 6].some(x => statistikFilter.has(`ohne${x}`));
-          // „Lernstand · n Vokabeln“ zählen die eingeblendeten Vokabeln (302)
-          const kopfVoks = alleFilterAktiv ? alleVoks : alleVoks.filter(filterVok);
-          const kopfAnzahl = { negativ: 0, nie: 0, arbeit: 0, gelernt: 0 };
-          kopfVoks.forEach(v => { kopfAnzahl[gruppeVon(v)]++; });
+          // 302: Filter (Gruppen und Langzeit-Stufen) und alle Zahlen des Tabs aus EINEM Baustein (logik/statistik.ts)
+          const z = statistikZahlen(alleVoks, schwelleS, statistikFilter, statistikArt);
+          const { alleFilterAktiv, eingeblendet: filterVok } = z;
+          const kopfVoks = z.eingeblendeteVoks;   // „Lernstand · n Vokabeln“ zählt die eingeblendeten Vokabeln
 
           // Filter-Logik (Graph + Vokabelliste): siehe oben (302)
           const anzeigeVoks = alleVoks;
@@ -75,11 +69,8 @@ export function StatistikTab(app) {
               {(() => {
                 const NAME = { gelernt:"Gelernt", arbeit:"Gewusst", nie:"Neu", negativ:"Vergessen" };   // 416
                 const TEXTFARBE = { gelernt:"var(--haupt)", arbeit:"var(--gelb-dunkel)", nie:"var(--text2)", negativ:"var(--falsch)" };
-                const nieAus = !statistikFilter.has("nie");
-                const basis = nieAus ? alleVoks.filter(v => v.fortschritt) : alleVoks;   // 100 % der Balken
-                const n = basis.length;
-                const sc = v => v.fortschritt?.score ?? 0;
-                const zaehle = f => basis.filter(f).length;
+                const nieAus = z.nieAus;
+                const n = z.basis;   // 100 % der Balken
                 const umschalten = g => setStatistikFilter(prev => { const s = new Set(prev); s.has(g) ? s.delete(g) : s.add(g); return s; });
                 const quizMenue = g => {
                   const gv = alleVoks.filter(v => gruppeVon(v) === g);
@@ -99,16 +90,16 @@ export function StatistikTab(app) {
                     <div className="st-zahl">{unter}</div>
                   </div>
                 );
-                // 284: Teile und Farben wie in der Quiz-Auswertung (unten → oben)
-                const teileVon = g => LERNSTAND_TEILE[g].map(([k, f, farbe]) => ({ k, n: zaehle(v => v.fortschritt && f(sc(v))), farbe }));
-                const tNeg = teileVon("negativ"), tArb = teileVon("arbeit");
+                // 284: Teile und Farben wie in der Quiz-Auswertung (unten → oben); die Zahlen aus logik/statistik.ts
+                const tNeg = LERNSTAND_TEILE.negativ.map(([k, , farbe], i) => ({ k, n: z.negativ[i], farbe }));
+                const tArb = LERNSTAND_TEILE.arbeit.map(([k, , farbe], i) => ({ k, n: z.arbeit[i], farbe }));
                 const neg2 = tNeg[0].n, neg1 = tNeg[1].n;
                 const k = tArb.map(t => t.n);
-                const gel = zaehle(v => v.fortschritt && sc(v) >= 3);
-                const langzeit = langzeitS;
-                const gelernte = alleVoks.filter(v => v.fortschritt && sc(v) >= 3);
-                const faelligAnz = gelernte.filter(v => vokStand(v.fortschritt, schwelleS).faellig).length;   // 446   // = Summe der hohlen Teile
-                const nieAnz = alleVoks.filter(v => gruppeVon(v) === "nie").length, abgefragt = alleVoks.length - nieAnz;
+                const gel = z.gelernt;
+                const langzeit = z.langzeitAn;
+                const gelernte = z.gelernte;
+                const faelligAnz = z.faellig;   // = Summe der hohlen Teile
+                const nieAnz = z.nie, abgefragt = z.abgefragt;
                 return (
                   <div data-statistik-balken style={{marginBottom:16, borderRadius:12, border:"1px solid var(--rahmen)", background:"var(--flaeche-hell)", padding:"8px 10px 12px", position:"relative"}}>
                     <div style={{display:"flex", alignItems:"center", gap:8, marginBottom:8}}>
@@ -152,17 +143,16 @@ export function StatistikTab(app) {
                       <div className="st-titel" style={{marginTop:14}}>Langzeitgedächtnis <span style={{fontWeight:500, color:"var(--text3)"}}>· <span data-st-kachel="gelernt"><b>{gelernte.length}</b> gelernte</span> · <span data-st-kachel="faellig">{FAELLIG_ZEICHEN} <b>{faelligAnz}</b> fällig</span></span></div>
                       <div className="st-reihe" data-st-langzeit>
                         {[[3, "◇◇◇"], [4, "◆◇◇"], [5, "◆◆◇"], [6, "◆◆◆"]].map(([s, sym]) => {
-                          const hier = gelernte.filter(v => (s === 6 ? sc(v) >= 6 : sc(v) === s));
-                          const f = hier.filter(v => vokStand(v.fortschritt, schwelleS).faellig).length;   // 446
-                          const lzAus = !statistikFilter.has("gelernt") || statistikFilter.has(`ohne${s}`);   // 302: Filter wie die Lernstand-Balken
+                          const lz = z.langzeit.find(x => x.stufe === s);   // Anzahl dieser Stufe (lz.n) und davon fällig
+                          const f = lz.faellig, lzAus = lz.aus;   // 302: Filter wie die Lernstand-Balken
                           const lzUmschalten = () => setStatistikFilter(prev => { const x = new Set(prev);
                             if (!x.has("gelernt")) { x.add("gelernt"); [3, 4, 5, 6].forEach(t => { if (t !== s) x.add(`ohne${t}`); }); x.delete(`ohne${s}`); }
                             else x.has(`ohne${s}`) ? x.delete(`ohne${s}`) : x.add(`ohne${s}`);
                             return x; });
                           return balken({ key:`l${s}`, von: gelernte.length, aus: lzAus, attrs: { "data-st-raute": s, "data-st-raute-aus": lzAus ? "an" : "aus" }, onClick: lzUmschalten,
-                            tipp: `${sym}: ${hier.length} gelernte${f ? `, davon ${f} jetzt zur Prüfung fällig (hohl)` : ""} – 100 % = alle gelernten; antippen blendet sie in der Liste aus bzw. ein`,
-                            teile: [{ k:"f", n:f, farbe:"var(--faellig-hell)", hohl:true, name:"fällig" }, { k:"r", n:hier.length - f, farbe:"var(--gelernt)", name:sym }],   // 285: fällige hohl
-                            titel: { text: sym, farbe: "var(--haupt)" }, unter: <>{hier.length}{f ? <span data-st-faellig={f}> · {FAELLIG_ZEICHEN} {f}</span> : null}</> });
+                            tipp: `${sym}: ${lz.n} gelernte${f ? `, davon ${f} jetzt zur Prüfung fällig (hohl)` : ""} – 100 % = alle gelernten; antippen blendet sie in der Liste aus bzw. ein`,
+                            teile: [{ k:"f", n:f, farbe:"var(--faellig-hell)", hohl:true, name:"fällig" }, { k:"r", n:lz.n - f, farbe:"var(--gelernt)", name:sym }],   // 285: fällige hohl
+                            titel: { text: sym, farbe: "var(--haupt)" }, unter: <>{lz.n}{f ? <span data-st-faellig={f}> · {FAELLIG_ZEICHEN} {f}</span> : null}</> });
                         })}
                       </div>
                     </>)}

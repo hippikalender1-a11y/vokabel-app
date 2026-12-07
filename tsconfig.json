@@ -1,0 +1,23 @@
+{
+  // Stufe C: TypeScript prüft die Rechenlogik (src/**/*.ts); die übrigen Dateien bleiben vorerst JavaScript.
+  // Vite übersetzt .ts selbst – tsc prüft nur (noEmit). Aufruf: npm test (tsc, dann vitest).
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "checkJs": false,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": []
+  },
+  "include": ["src/**/*.ts"]
+}

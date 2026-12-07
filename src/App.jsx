@@ -4,16 +4,16 @@ import { GRUPPE, gruppe, zeigeInfo, schliesseInfo, schalteInfoModus, setzeFarbeI
 import { F, FARB_BASIS, FARB_ROLLEN, FLAECHEN, STUFE_VON, TEXT_FLAECHEN, flaecheVon, flaechenRegeln, kontrast, kontrastText, FARB_VORLAGEN, TEIL_EIGENSCHAFT, elementCSS, elementName, elementSchluessel, farbVariablen, farbeZuHex, farbenAus, fv, hervorgehoben, mische, mitFestenSchriften, schemaVon, setzeSystemLeiste, teilName, zufallsFarben, setzeF } from "./farben.js";
 import { SPALTEN_TAG, dateiVorschau, findeJsonListen, generiereExportText, generierePrompt, istBinaer, parseKolumne, parseKopfZeile, parseZeile } from "./importexport.js";
 import { FarbRad, GelerntSterne, IcoBack, IcoCollapse, IcoDown, IcoExpand, IcoPencil, IcoSpk, IcoSpkOn, IcoUp, IcoX, MiniKreis } from "./komponenten.jsx";
-import { durchlaufLesen, durchlaufFuerEintrag, neuerDurchlauf, durchlaufPaketStart } from "./logik/durchlauf.js";
+import { durchlaufLesen, durchlaufFuerEintrag, neuerDurchlauf, durchlaufPaketStart } from "./logik/durchlauf.ts";
 import { useImportZustand, useExportZustand, useStatistikZustand, useDialogZustand, useBearbeitenZustand, useAbfrageZielZustand, useFarbZustand, useEinstellungenAnsichtZustand } from "./zustand/bereiche.js";
 import { useStatistikAuswahl, statistikVokabeln } from "./zustand/statistik.js";
-import { quizFeldJetzt as quizFeldJetztTeil, quizMengeFuer as quizMengeFuerTeil, faelligePool as faelligePoolTeil, schalterZaehlung as schalterZaehlungTeil, faelligJeSprache as faelligJeSpracheTeil } from "./logik/quizZaehlung.js";
+import { quizFeldJetzt as quizFeldJetztTeil, quizMengeFuer as quizMengeFuerTeil, faelligePool as faelligePoolTeil, schalterZaehlung as schalterZaehlungTeil, faelligJeSprache as faelligJeSpracheTeil } from "./logik/quizZaehlung.ts";
 import { starteQuiz as starteQuizTeil, starteDiktat as starteDiktatTeil } from "./logik/quizStarten.jsx";
 import { useKachelGesten } from "./zustand/kachelGesten.js";
 import { useRasterZiehen } from "./zustand/rasterZiehen.js";
 import { useLernenAblauf } from "./zustand/lernenAblauf.js";
 import { useSpaltenAnListen } from "./zustand/spaltenAnListen.js";
-import { quizMenge } from "./logik/quizMenge.js";
+import { quizMenge } from "./logik/quizMenge.ts";
 import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, AKZENT_HINWEIS, AKZENT_OHNE_ANTEILE, ANTWORT_MODUS_NAMEN, ART_KURZ, BLITZ_SEKUNDEN, FAELLIG_ANTEIL_WAHL, FESTES_ZEICHEN, FORTSCHRITT_BALKEN, GELERNT_SCHWELLE, GRUPPE_BALKEN, LERNEN_STANDARD, LERNEN_TIPPEN, LIGATUR_TEILE, MAX_STUFE, MC_FEHLKLICK_HINWEIS, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, REKORDE_KEY, SATZ_ARTEN, SATZ_CACHE, SCORE_FELD, STANDARD_ABFRAGE_ZIEL, STANDARD_ANTWORT_GEWICHTE, STANDARD_ANTWORT_MODUS, STANDARD_MAX_SCORE, STANDARD_PAKET_GROESSE, STANDARD_REIHENFOLGE, STANDARD_SESSION_MODUS, STANDARD_UNBEANTWORTET_ZUERST, START_TEXT, STATISTIK_ARTEN, STUFEN_REGELN, WIEDERHOL_TAGE_WAHL, ZUORDNUNG_FARBEN, ZUORDNUNG_SEKUNDEN, ZUORDNUNG_ZEITEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, akzentOhneAnteil, akzentVarianten, alternativen, antwortSpaltenFuer, antwortStatus, artBereinigt, artFelderAus, artVonKonfig, artikelInfo, berechneDiktatScore, berechneNeuenScore, clampScore, diktatHint, ersteAlt, faelligAnteil, gelerntScore, generiereButtons, getQuizFeedback, gewichtetWaehlen, hatAkzentWort, hatAkzente, heuteAbgefragt, heuteAnteil, hinweiseAus, istFaellig, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, jubelText, lernLesezeit, lernProzent, loeseSpaltenModusAuf, lueckenPositionen, mischeFaellige, mitHinweis, modiVon, modusErlaubt, negativUmstellen, nrText, ohneAkzent, ohneHinweis, ordneVokabeln, puzzleKacheln, satzFuer, schalterGruppe, scoreSymbole, slotKonfigArt, slotSFAlle, speichereAkzentScore, speichereDiktatScore, speichereScore, standardArtEinstellungen, statistikSicht, stufenRegeln, stufenUmstellen, tagesSperre, umbruch, vokSprache, wiederholTage, zufallMitSeed, zuordnungEinst, setzeAKZENTE_FUER_LISTE, setzeANTWORT_GEWICHTE, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon, nurArtikel } from "./quiz.jsx";
 import { ansichtVon, anzeigeReihe, ebeneNachReihe, reiheEinsetzen, FREI_ANGEBOTEN, RASTER_MAX_SPALTEN, AUFTEILEN_GROESSEN, GRUPPE_VERWEILEN_MS, haltenHaptik, KACHEL_WAEHLEN_MS, KACHEL_ZIEHEN_MS, KACHEL_LASSO_FREI, MISCH_ARTEN, ORDNER_KNOPF, ORDNER_TIEFE_MAX, RASTER_FREI_ZEILEN, SUCHE_LEER, SUCH_SPALTEN, aufteilenGruppen, ebeneVon, ebenenSpalten, eintraegeImOrdner, gruppenName, nachPlatz, legeInOrdner, loeseOrdnerDaten, nachOrdnerBaum, nameVergleich, neuerOrdnerIn, ordneEbeneAn, ordneRaster, ordnerBereinigen, ordnerPasst, ordnerPfad, ordnerUnter, platziereGruppe, belegteZeilen, rasterGroesse, setzeEbene, sucheVokabeln, zahlDe, zielUnter } from "./raster.js";
 import { SATZ_ANZAHLEN, SATZ_BEGLEITSATZ, SATZ_PORTION, istSynonymSpalte, listenInhalt, saetzeAusAntwort, saetzeLaden, saetzeSpeichern, satzPrompt, satzStandAlle, synPrompt, synonymeAus, synonymeAusAntwort } from "./saetze.js";
@@ -147,7 +147,7 @@ export default function VokabelApp() {
   // 203: Mindest-Spalten je Ebene – oberste Ebene in den Einstellungen (ebenenSpalten.slot / .liste), Ordner am Ordner (spalten)
   const minSpalten = (art, ordnerId) => ansichtVon(einstellungen, art === "liste" ? listenOrdner : slots.ordner, art, ordnerId).spalten;   // 359: Standard 2
   const ebenenAnsicht = (art, ordnerId) => ansichtVon(einstellungen, art === "liste" ? listenOrdner : slots.ordner, art, ordnerId);
-  function setzeMinSpalten(...args) { return setzeMinSpaltenTeil({ einstellungen, getSlotsData, listenOrdnerDaten, setSlotsData, speichereEinst, speichereListenOrdnerDaten }, ...args); }
+  function setzeMinSpalten(...args) { return setzeMinSpaltenTeil(app, ...args); }
   const [spaltenWahl, setSpaltenWahl] = useState(null);
   const [anordnen, setAnordnen] = useState(null);
   const [listenPaket, setListenPaket] = useState(null);           // 230: Listen-Ids eines aus der Mehrfach-Auswahl übernommenen Quiz (festes Paket)
@@ -174,7 +174,7 @@ export default function VokabelApp() {
   const slotInfoRefCb = useMemo(() => hoeheBeobachten(setSlotInfoH), []);   // eslint-disable-line react-hooks/exhaustive-deps
   const listenKopfRefCb = useMemo(() => hoeheBeobachten(setListenKopfH), []);   // eslint-disable-line react-hooks/exhaustive-deps       // 217: Quiz-Auswahl zeigt die Listen (Umschalter „Quiz | Listen“)   // 208: { art, ordner } – Fenster „Anordnen“
   // 208: anordnen nach name | datum | lernstand | luecken (Spalten = gewählte bzw. belegte)
-  function ordneAn(...args) { return ordneAnTeil({ einstellungen, getSlotsData, lernstandJeArt, listenOrdnerDaten, rasterEinordnen, setAnordnen, setSlotsData, speichereEinst, speichereListenOrdnerDaten }, ...args); }   // 203: { art, ordner } – Fenster „Spalten“ (Quiz)
+  function ordneAn(...args) { return ordneAnTeil(app, ...args); }   // 203: { art, ordner } – Fenster „Spalten“ (Quiz)
   const [satzStand, setSatzStand] = useState({});   // 202: { listeId: { vokId: Anzahl Sätze } }
   const ladeSatzStand = () => satzStandAlle().then(setSatzStand);
   useEffect(() => { ladeSatzStand(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -991,9 +991,9 @@ export default function VokabelApp() {
     return id;
   }
   function gruppiereListen(...args) { return gruppiereListenTeil({ legeListenOrdnerAn, listenOrdnerDaten, listenOrdnerOffenRef, setzeListenPlaetze, verschiebeListenInOrdner }, ...args); }
-  function loescheListenOrdnerKomplett(...args) { return loescheListenOrdnerKomplettTeil({ listenOrdnerDaten, listenOrdnerOffenRef, setListenOrdnerOffen, speichereListenOrdnerDaten }, ...args); }   // 429
-  function loeseListenOrdnerAuf(...args) { return loeseListenOrdnerAufTeil({ listenOrdnerDaten, listenOrdnerOffenRef, setListenOrdnerOffen, speichereListenOrdnerDaten }, ...args); }
-  function benenneListenOrdnerUm(...args) { return benenneListenOrdnerUmTeil({ listenOrdnerDaten, setOrdnerUmbenennen, speichereListenOrdnerDaten }, ...args); }
+  function loescheListenOrdnerKomplett(...args) { return loescheListenOrdnerKomplettTeil(app, ...args); }   // 429
+  function loeseListenOrdnerAuf(...args) { return loeseListenOrdnerAufTeil(app, ...args); }
+  function benenneListenOrdnerUm(...args) { return benenneListenOrdnerUmTeil(app, ...args); }
   // Gezogener Eintrag: ist er markiert, wandert die ganze markierte Gruppe mit.
   // Ziel „raus“ / „raus:<id>“: auf einen Ordner im Pfad (oberste Ebene bzw. dieser Ordner); lange genug über einer
   // Kachel gehalten: Ordner bilden bzw. hinein
@@ -1013,7 +1013,7 @@ export default function VokabelApp() {
   // Auswahl-Tafel zeigen bzw. aktualisieren (Inhalt aus dem letzten Render)
   function zeigeAuswahlTafel(...args) { return zeigeAuswahlTafelTeil({ auswahlTafel, auswahlTafelDaten, auswahlTafelRef, auswahlTafelStelle }, ...args); }
   function auswahlTafel(...args) { return auswahlTafelTeil({ auswahlTafelRef, auswahlTafelZeigenRef, auswahlTafelStelle, setListenWahl, setMultiAuswahl }, ...args); }
-  function listenKopieName(...args) { return listenKopieNameTeil({ listenIndex }, ...args); }
+  function listenKopieName(...args) { return listenKopieNameTeil(app, ...args); }
   function speichereEinst(...args) { return speichereEinstTeil({ setEinstellungen }, ...args); }
 
   // 386: Kopf-Vermerk – das Geladene stammt aus „Heute“ (gleiche Listen, gleiche Auswahl): „heute“ bzw. das Datum von damals
@@ -1108,9 +1108,9 @@ export default function VokabelApp() {
     return () => clearTimeout(t);
   }, [hoerFrage]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  function wechsleSprache(...args) { return wechsleSpracheTeil({ durchlaufAbwaehlen, aktiveListeId, ansicht, einstellungen, quizTabListen, setAktiveListe, setAktiveListeId, setAktiverSlot, setAnsicht, setGespeicherteVokabelgruppe, setListenWahl, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizPaketGroesse, setQuizSessionModus, setQuizTabListen, setSessionSlotAktiv, setSprachMenuOffen, speichereEinst, spracheVonListe, statistikAktiverSlot, statistikListenIds, zurUebersetzung }, ...args); }
+  function wechsleSprache(...args) { return wechsleSpracheTeil(app, ...args); }
 
-  function setzeListenSprache(...args) { return setzeListenSpracheTeil({ aktiveListe, aktiveListeId, einstellungen, listenIndex, setAktiveListe, speichereEinst, speichereIndex, sprachFilter }, ...args); }
+  function setzeListenSprache(...args) { return setzeListenSpracheTeil(app, ...args); }
   const vokabelAnzahl = id => { const l = lsLesen(SK.liste(id)); return l ? l.vokabeln.length : 0; };
 
   // ── Listen-Aktionen ───────────────────────────────────────────────────────
@@ -1120,33 +1120,33 @@ export default function VokabelApp() {
     const np = neuListePlatzRef.current; neuListePlatzRef.current = null;   // 199: auf den lang gedrückten freien Platz
     return { ...(ordner ? { ordner } : {}), ...(np && (np.ordner || null) === ordner ? { platz: np.platz } : {}) };
   };
-  function importZielOrdner(...args) { return importZielOrdnerTeil({ importNeuerOrdner, listenOrdnerOffenRef }, ...args); }
-  function importOrdnerWahl(...args) { return importOrdnerWahlTeil({ importDateiname, importNeuerOrdner, listenOrdner, listenOrdnerOffen, setImportNeuerOrdner, tt, ttFeld }, ...args); }
-  function erstelleListe(...args) { return erstelleListeTeil({ imListenOrdner, listenIndex, modalInput, setModal, setModalFehler, setModalInput, speichereIndex, sprachFilter }, ...args); }
+  function importZielOrdner(...args) { return importZielOrdnerTeil(app, ...args); }
+  function importOrdnerWahl(...args) { return importOrdnerWahlTeil(app, ...args); }
+  function erstelleListe(...args) { return erstelleListeTeil(app, ...args); }
 
   // Umbenennen/Löschen gelten der Liste aus dem Lang-Druck-Menü, sonst der geöffneten Liste
-  function umbenennen(...args) { return umbenennenTeil({ aktiveListeId, listeMenueId, listenIndex, modalInput, setAktiveListe, setListeMenueId, setModal, setModalFehler, setModalInput, speichereIndex }, ...args); }
+  function umbenennen(...args) { return umbenennenTeil(app, ...args); }
 
-  function loeschen(...args) { return loeschenTeil({ aktiveListeId, listeMenueId, listenIndex, setAktiveListe, setAktiveListeId, setAnsicht, setListeMenueId, setModal, speichereIndex }, ...args); }
+  function loeschen(...args) { return loeschenTeil(app, ...args); }
 
   // Lernstand einer Liste zurücksetzen (gewählte Arten): Vokabeln gelten danach als nie abgefragt
-  function setzeListeZurueck(...args) { return setzeListeZurueckTeil({ aktiveListeId, listeMenueId, listenIndex, setAktiveListe, setListeMenueId, setModal, speichereIndex, zuruecksetzenArten }, ...args); }
+  function setzeListeZurueck(...args) { return setzeListeZurueckTeil(app, ...args); }
 
   // Kopie mit allen Vokabeln und Spalten unter neuem Namen (erster freier Platz im Raster);
   // Lernstände starten neu – die Kopie ist eine eigene Liste mit eigenen Vokabeln
-  function dupliziereListe(...args) { return dupliziereListeTeil({ listeMenueId, listenIndex, modalInput, setListeMenueId, setModal, setModalFehler, setModalInput, speichereIndex }, ...args); }
+  function dupliziereListe(...args) { return dupliziereListeTeil(app, ...args); }
 
-  function speichereSpaltenname(...args) { return speichereSpaltennameTeil({ aktiveListe, aktiveListeId, editSpalteTyp, listenIndex, modalInput, setAktiveListe, setEditSpalteTyp, setModal, setModalInput, speichereIndex }, ...args); }
+  function speichereSpaltenname(...args) { return speichereSpaltennameTeil(app, ...args); }
 
   // Info-Spalte als „Info“ oder „Synonyme“
-  function setzeSpaltenArt(...args) { return setzeSpaltenArtTeil({ aktiveListe, aktiveListeId, listenIndex, setAktiveListe, speichereIndex }, ...args); }
+  function setzeSpaltenArt(...args) { return setzeSpaltenArtTeil(app, ...args); }
   // Ziel der Synonyme: vorhandene Synonym-Spalte, sonst eine leere Info-Spalte (wird beim Übernehmen „Synonyme“)
-  function synZiel(...args) { return synZielTeil({  }, ...args); }
-  function synPortion(...args) { return synPortionTeil({ einstellungen, synZiel }, ...args); }
-  function oeffneSynFenster(...args) { return oeffneSynFensterTeil({ setModal, setSynFenster }, ...args); }
-  function uebernehmeSynonyme(...args) { return uebernehmeSynonymeTeil({ aktiveListeId, listenIndex, setAktiveListe, setSynFenster, speichereIndex, synFenster, synZiel }, ...args); }
+  function synZiel(...args) { return synZielTeil(app, ...args); }
+  function synPortion(...args) { return synPortionTeil(app, ...args); }
+  function oeffneSynFenster(...args) { return oeffneSynFensterTeil(app, ...args); }
+  function uebernehmeSynonyme(...args) { return uebernehmeSynonymeTeil(app, ...args); }
 
-  function oeffneModal(...args) { return oeffneModalTeil({ aktiveListe, setEditSpalteTyp, setListeMenueId, setModal, setModalFehler, setModalInput, slotNamenVorschlag }, ...args); }
+  function oeffneModal(...args) { return oeffneModalTeil(app, ...args); }
 
   // ── Vokabel-Verwaltung ────────────────────────────────────────────────────
   // Vokabel bearbeiten (vok = null: neue Vokabel) in beliebiger Liste – aus Listen, Statistik oder Abfrage.
@@ -1179,15 +1179,15 @@ export default function VokabelApp() {
   // im Quiz: aktuelle Vokabel herausnehmen – sie fällt aus der Runde, weiter mit der nächsten (ohne Wertung)
   function setzeMarkiert(...args) { return setzeMarkiertTeil({ aktiveListeId, setAktiveListe, setFaelligTick }, ...args); }   // 403
   function markiereVokabel(...args) { return markiereVokabelTeil({ quiz, setQuiz, setzeMarkiert }, ...args); }
-  function entferneMarkierungen(...args) { return entferneMarkierungenTeil({ aktiveListeId, setAktiveListe, setFaelligTick }, ...args); }
+  function entferneMarkierungen(...args) { return entferneMarkierungenTeil(app, ...args); }
   function nimmVokabelHeraus(...args) { return nimmVokabelHerausTeil({ flashTimerRef, flashWeiterRef, naechsteVokabelState, quiz, setQuiz, setzeHerausgenommen }, ...args); }
-  function loescheVokabel(...args) { return loescheVokabelTeil({ aktiveListe, aktiveListeId, setAktiveListe, setBearbeiteVokabel, setModal }, ...args); }
+  function loescheVokabel(...args) { return loescheVokabelTeil(app, ...args); }
 
-  function fuehreListenZusammen(...args) { return fuehreListenZusammenTeil({ aktiveListe, aktiveListeId, mergeQuelleId, setAktiveListe, setMergeQuelleId, setModal }, ...args); }
+  function fuehreListenZusammen(...args) { return fuehreListenZusammenTeil(app, ...args); }
 
   // ── Export-Aktionen ───────────────────────────────────────────────────────
-  function generiereKombiniertenExport(...args) { return generiereKombiniertenExportTeil({  }, ...args); }
-  function kopiereListen(...args) { return kopiereListenTeil({ generiereKombiniertenExport, setExportKopiert }, ...args); }
+  function generiereKombiniertenExport(...args) { return generiereKombiniertenExportTeil(app, ...args); }
+  function kopiereListen(...args) { return kopiereListenTeil(app, ...args); }
 
   // Exportieren: ein Fenster mit Art-Wahl JSON | TXT | Kopieren (zuletzt gewählte Art ist vorausgewählt)
   function oeffneExport(ids, art = einstellungen.exportArt || "json") {
@@ -1200,17 +1200,17 @@ export default function VokabelApp() {
   }
   const exportWas = ids => ids.length === 1 ? (listenIndex.find(l => l.id === ids[0])?.name || "1 Liste")
     : `${ids.length} Listen: ${ids.map(id => listenIndex.find(l => l.id === id)?.name).filter(Boolean).join(", ")}`;
-  function renderExportArtWahl(...args) { return renderExportArtWahlTeil({ exportWas, oeffneExport, tt }, ...args); }
+  function renderExportArtWahl(...args) { return renderExportArtWahlTeil(app, ...args); }
 
   // Export-Dateien: Endung immer .txt (nimmt jedes Ziel an), Inhalt steht im Namen: "Name - JSON.txt" / "Name - TXT.txt"
-  function exportStandardName(...args) { return exportStandardNameTeil({ listenIndex }, ...args); }
+  function exportStandardName(...args) { return exportStandardNameTeil(app, ...args); }
   // eingegebener Name → Dateiname: Zeichen, die Dateisysteme nicht erlauben, raus; leer → Vorschlag
   const dateiName = (name, standard) => (name.replace(/[\\/:*?"<>|]+/g, "-").replace(/\.(txt|json)$/i, "").trim() || standard) + ".txt";
   const sicherungStandardName = () => `Vokabel-App Sicherung ${new Date().toISOString().slice(0, 10)}`;
-  function teileAlsDatei(...args) { return teileAlsDateiTeil({  }, ...args); }
+  function teileAlsDatei(...args) { return teileAlsDateiTeil(app, ...args); }
   // TXT-Export und Gesamtsicherung: erst Fenster mit Dateinamen, dann teileAlsDatei
   function oeffneDateiExport(...args) { return oeffneDateiExportTeil({ setDateiExport, setExportName, setModal }, ...args); }
-  function bestaetigeDateiExport(...args) { return bestaetigeDateiExportTeil({ dateiExport, dateiName, exportName, exportStandardName, generiereKombiniertenExport, setDateiExport, setModal, sicherungStandardName, speichereSicherung, teileAlsDatei }, ...args); }
+  function bestaetigeDateiExport(...args) { return bestaetigeDateiExportTeil(app, ...args); }
 
 
 
@@ -1269,8 +1269,8 @@ export default function VokabelApp() {
   // ohne Quiz-Pakete, gespeicherte Konfiguration gelöst); Spalten/Abfrage-Modus bleiben wie im Quiz-Tab.
   // Passt die Gruppe zur Quiz-Auswahl (gleiche Abfrageart, Listen enthalten), läuft eine einmalige Runde,
   // die Auswahl, Konfiguration und Quiz unberührt lässt – sonst wird der Quiz-Tab umgestellt.
-  function gruppenQuizPasst(...args) { return gruppenQuizPasstTeil({ aktiveListeId, quizAbfrageArt, quizTabListen }, ...args); }
-  function starteGruppenQuiz(...args) { return starteGruppenQuizTeil({ durchlaufAbwaehlen, setQuizFaellig, getKombinierteListe, gruppenQuizPasst, gruppenQuizStartRef, setAktiverSlot, setGespeicherteVokabelgruppe, setGruppenAenderungsDialog, setGruppenQuiz, setGruppenQuizTick, setQuiz, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizGelerntEinschliessen, setQuizReihenfolge, setQuizSchlechtesteMaxScore, setQuizSessionModus, setQuizTabListen, setSessionSlotAktiv, setSessionUeberschreibenModal, setSlotSektionAufgeklappt, setStatistikVollbild, setTab, starteQuiz, wechsleQuizArt }, ...args); }
+  function gruppenQuizPasst(...args) { return gruppenQuizPasstTeil(app, ...args); }
+  function starteGruppenQuiz(...args) { return starteGruppenQuizTeil(app, ...args); }
   const [gruppenQuizTick, setGruppenQuizTick] = useState(0);
   useEffect(() => {
     if (gruppenQuizStartRef.current === 0 || tab !== "quiz") return;
@@ -1281,15 +1281,15 @@ export default function VokabelApp() {
 
 
   // ── Import-Aktionen ───────────────────────────────────────────────────────
-  function resetImport(...args) { return resetImportTeil({ neuListePlatzRef, setImportBestehendId, setImportDateiname, setImportFehler, setImportJsonData, setImportMapping, setImportMehrfachListen, setImportNeuName, setImportNeuerOrdner, setImportParsed, setImportText, setImportZielTyp }, ...args); }
+  function resetImport(...args) { return resetImportTeil(app, ...args); }
 
-  function autoMappeKolumnen(...args) { return autoMappeKolumnenTeil({  }, ...args); }
+  function autoMappeKolumnen(...args) { return autoMappeKolumnenTeil(app, ...args); }
 
-  function analysiereImport(...args) { return analysiereImportTeil({ autoMappeKolumnen, importNeuName, importText, setImportFehler, setImportJsonData, setImportMapping, setImportMehrfachListen, setImportNeuName, setImportParsed, setImportSprache, setImportText, sprachFilter }, ...args); }
+  function analysiereImport(...args) { return analysiereImportTeil(app, ...args); }
 
-  function importiereAlleListen(...args) { return importiereAlleListenTeil({ importMehrfachListen, importSprache, importZielOrdner, listenIndex, resetImport, setAnsicht, setListenOrdnerOffen, speichereIndex }, ...args); }
+  function importiereAlleListen(...args) { return importiereAlleListenTeil(app, ...args); }
 
-  function importiereAusJsonDaten(...args) { return importiereAusJsonDatenTeil({ importJsonData, importZielOrdner, listenIndex, resetImport, setAnsicht, setListenOrdnerOffen, speichereIndex }, ...args); }
+  function importiereAusJsonDaten(...args) { return importiereAusJsonDatenTeil(app, ...args); }
 
   // Einstellungen: Bereiche mit Kopfzeile, immer nur einer offen; der geöffnete rückt unter die Kopfleiste, falls er oben verschwunden ist
   function schalteEinstBereich(...args) { return schalteEinstBereichTeil({ einstBereich, headerH, setEinstBereich, setEinstUnter, setInfoModus }, ...args); }
@@ -1334,9 +1334,9 @@ export default function VokabelApp() {
 
   // Gesamtsicherung als Datei (Vorschlag „Vokabel-App Sicherung JJJJ-MM-TT“, Name änderbar)
   function sichereAlles(...args) { return sichereAllesTeil({ oeffneDateiExport, sicherungStandardName }, ...args); }
-  function speichereSicherung(...args) { return speichereSicherungTeil({ setLetzteSicherung, teileAlsDatei }, ...args); }
-  function ladeSicherungsDatei(...args) { return ladeSicherungsDateiTeil({ setSicherungFehler, setSicherungLaden }, ...args); }
-  function bestaetigeWiederherstellen(...args) { return bestaetigeWiederherstellenTeil({  }, ...args); }
+  function speichereSicherung(...args) { return speichereSicherungTeil(app, ...args); }
+  function ladeSicherungsDatei(...args) { return ladeSicherungsDateiTeil(app, ...args); }
+  function bestaetigeWiederherstellen(...args) { return bestaetigeWiederherstellenTeil(app, ...args); }
   const sicherungTage = einstellungen.sicherungErinnerung ?? 7;
   const sicherungAlt = (() => {
     if (!sicherungTage || !listenIndex.length || Date.now() - sicherungSpaeter < SICHERUNG_TAG_MS) return null;
@@ -1345,28 +1345,28 @@ export default function VokabelApp() {
     return { tage: Math.floor((Date.now() - seit) / SICHERUNG_TAG_MS), nie: !letzteSicherung };
   })();
 
-  function exportiereAlsJson(...args) { return exportiereAlsJsonTeil({ exportStandardName, setExportName, setJsonExportIds, setModal }, ...args); }
+  function exportiereAlsJson(...args) { return exportiereAlsJsonTeil(app, ...args); }
 
-  function exportiereAlsJsonBestaetigt(...args) { return exportiereAlsJsonBestaetigtTeil({ dateiName, exportName, exportStandardName, jsonExportIds, jsonExportOptionen, setJsonExportIds, setModal, teileAlsDatei }, ...args); }
+  function exportiereAlsJsonBestaetigt(...args) { return exportiereAlsJsonBestaetigtTeil(app, ...args); }
 
-  function setzeMapping(...args) { return setzeMappingTeil({ setImportMapping }, ...args); }
+  function setzeMapping(...args) { return setzeMappingTeil(app, ...args); }
 
-  function getBestehendeListe(...args) { return getBestehendeListeTeil({ importBestehendId }, ...args); }
+  function getBestehendeListe(...args) { return getBestehendeListeTeil(app, ...args); }
 
   // Gibt die Ziel-Optionen für bestehende Liste zurück:
   // aktive Spalten (by name) + freie Slots (als "Neu: typ")
-  function getBestehendZielOptionen(...args) { return getBestehendZielOptionenTeil({  }, ...args); }
+  function getBestehendZielOptionen(...args) { return getBestehendZielOptionenTeil(app, ...args); }
 
-  function fuehreImportDurch(...args) { return fuehreImportDurchTeil({ getBestehendeListe, imListenOrdner, importBestehendId, importMapping, importNeuName, importParsed, importSprache, importZielTyp, listenIndex, resetImport, setAnsicht, setImportFehler, speichereIndex }, ...args); }
+  function fuehreImportDurch(...args) { return fuehreImportDurchTeil(app, ...args); }
 
   // ── Quiz-Aktionen ─────────────────────────────────────────────────────────
-  function toggleQuizSpalte(...args) { return toggleQuizSpalteTeil({ quizFrageTyp, setQuizAntwortTypenGeordnet, setQuizAusgewaehlt, setQuizFrageTyp, setQuizInfoTypenSession, setQuizSpalteModus }, ...args); }
+  function toggleQuizSpalte(...args) { return toggleQuizSpalteTeil(app, ...args); }
 
-  function toggleSpalteRolle(...args) { return toggleSpalteRolleTeil({ leuchte, quizAntwortTypenGeordnet, quizArt, quizFrageTyp, quizInfoTypenSession, setQuizAntwortTypenGeordnet, setQuizFrageTyp, setQuizInfoTypenSession, setQuizSpalteModus }, ...args); }
+  function toggleSpalteRolle(...args) { return toggleSpalteRolleTeil(app, ...args); }
 
-  function toggleInfoSpalte(...args) { return toggleInfoSpalteTeil({ setQuizZeigeInfo }, ...args); }
+  function toggleInfoSpalte(...args) { return toggleInfoSpalteTeil(app, ...args); }
 
-  function toggleVokCheckbox(...args) { return toggleVokCheckboxTeil({ setQuizCheckboxAuswahl }, ...args); }
+  function toggleVokCheckbox(...args) { return toggleVokCheckboxTeil(app, ...args); }
 
   // ── Slot-Hilfsfunktionen ──────────────────────────────────────────────────
 
@@ -1390,9 +1390,9 @@ export default function VokabelApp() {
   // Gezogene Quiz auf ein Quiz (neuer Ordner aus allen, an deren Platz) bzw. in einen Ordner
   function gruppiere(...args) { return gruppiereTeil({ getSlotsData, legeOrdnerAn, rasterEinordnen, setzeSlotPlaetze, slotOrdnerRef, verschiebeInOrdner }, ...args); }
   // Ordner auflösen: Inhalt eine Ebene hinauf (der erste auf den Platz des Ordners)
-  function loeseOrdnerAuf(...args) { return loeseOrdnerAufTeil({ getSlotsData, rasterEinordnen, setSlotOrdner, setSlotsData, slotOrdner }, ...args); }
-  function loescheOrdnerKomplett(...args) { return loescheOrdnerKomplettTeil({ getSlotsData, loescheSlotEintrag, rasterEinordnen, setSlotOrdner, setSlotsData, slotOrdner }, ...args); }   // 423
-  function benenneOrdnerUm(...args) { return benenneOrdnerUmTeil({ getSlotsData, setOrdnerUmbenennen, setSlotsData }, ...args); }
+  function loeseOrdnerAuf(...args) { return loeseOrdnerAufTeil(app, ...args); }
+  function loescheOrdnerKomplett(...args) { return loescheOrdnerKomplettTeil(app, ...args); }   // 423
+  function benenneOrdnerUm(...args) { return benenneOrdnerUmTeil(app, ...args); }
 
   // 217: typ "listen" = eine Liste als Quiz (slots.listen[] je Liste: konfiguration, sessionFortschritte, lernStaende);
   // Name kommt aus dem Listen-Index, konfiguration erst nach dem ersten Start (vorher Standard-Einstellungen)
@@ -1424,7 +1424,7 @@ export default function VokabelApp() {
   // fällige Vokabeln über alle sichtbaren Listen (für „🔁 Fällige wiederholen“) – beim Öffnen der Auswahl neu berechnet
   const faelligAlle = useMemo(() => slotSektionAufgeklappt && (tab === "quiz" || tab === "statistik") ? faelligeSchluessel([{ listenIds: sichtbareListen.map(l => l.id) }]) : [],
     [slotSektionAufgeklappt, tab, listenIndex, sprachFilter, quizArt, faelligTick]);   // eslint-disable-line react-hooks/exhaustive-deps
-  function ladeFaellige(...args) { return ladeFaelligeTeil({ setQuizGelerntEinschliessen, aktuelleKonfiguration, applyKonfiguration, ausListeRef, auswahlTafelRef, leuchte, setAktiverSlot, setAnsicht, setGespeicherteVokabelgruppe, setListenWahl, setMultiAuswahl, setSlotSektionAufgeklappt, setSlotVorschau, setTab }, ...args); }
+  function ladeFaellige(...args) { return ladeFaelligeTeil(app, ...args); }
   function applyKonfiguration(...args) { return applyKonfigurationTeil({ setQuizGrund, setQuizNegativ, faelligStandard, setQuizFaellig, getKombinierteListe, listenIndex, setQuizArt, setQuizArtStash, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizHeuteEinschliessen, setQuizTabListen, setStartLeerHinweis, wendeArtEinstellungenAn }, ...args); }
 
   // Nach dem Antippen einer Kachel bleibt die Auswahl einen Moment offen, damit man die neu markierte Kachel sieht
@@ -1434,7 +1434,7 @@ export default function VokabelApp() {
   // 217: Liste zum ersten Mal als Quiz – Standard-Einstellungen (wie früher „Quiz starten“), Kopf zeigt die Liste
   function listeAlsQuizVorbereiten(...args) { return listeAlsQuizVorbereitenTeil({ durchlaufAbwaehlen, aktiviereSlotFortschritt, getSlotEintrag, initQuizDefaults, schliesseSlotsVerzoegert, setAktiverSlot, setGespeicherteVokabelgruppe, setGruppenAenderungsDialog, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizHeuteEinschliessen, setQuizListeAufgeklappt, setQuizPaketGroesse, setQuizSessionModus, setQuizTabListen, setSessionSlotAktiv, setSessionUeberschreibenModal, setStartLeerHinweis }, ...args); }
   // 217: „Quiz erstellen“ – Quiz-Tab mit dieser Liste (Listenauswahl ausgeblendet), Bereich + Einstellungen wählen;
-  function erstelleQuiz(...args) { return erstelleQuizTeil({ erstellenFenster, neuImOrdnerRef, setErstellenFenster, setSlotOrdner, speichereAlsGespeichert }, ...args); }
+  function erstelleQuiz(...args) { return erstelleQuizTeil(app, ...args); }
   // 217: Einstellungen der Liste merken (beim Start einer Runde)
   function speichereListenKonfig(...args) { return speichereListenKonfigTeil({ aendereListenEintrag, aktuelleKonfiguration }, ...args); }
 
@@ -1502,11 +1502,11 @@ export default function VokabelApp() {
   function setzeLernEinst(...args) { return setzeLernEinstTeil({ einstellungen, lernEinstellungen, speichereEinst }, ...args); }
   // Lernstand je gespeicherter Konfiguration / Verlaufseintrag und Abfrageart (lernStaende), getrennt vom Abfrage-Fortschritt:
   // { ids (ganze Lern-Reihenfolge), groesse, start, index, fertig, quizGemacht, zeit }
-  function lernStandVon(...args) { return lernStandVonTeil({ slots }, ...args); }
+  function lernStandVon(...args) { return lernStandVonTeil(app, ...args); }
   function setzeLernStand(...args) { return setzeLernStandTeil({ aendereListenEintrag, getSlotsData, setSlotsData }, ...args); }
   // alle: ganze Quiz in Abfrage-Reihenfolge; groesse: Paketgröße (null = alle auf einmal);
   // stand: gespeicherter Lernstand → Reihenfolge und Stelle von damals (fehlende Vokabeln fallen weg)
-  function starteLernen(...args) { return starteLernenTeil({ aktiverSlot, erstelleVerlaufEintrag, lernEinstellungen, quizAbfrageArt, quizKombiListe, setLernResetFrage, setLernen }, ...args); }
+  function starteLernen(...args) { return starteLernenTeil(app, ...args); }
   // Zusatzinfo dieser Vokabel zeigen? (Schalter auf dem Lernbildschirm, nur wenn es Info-Text gibt)
   function lernInfoZeigen(...args) { return lernInfoZeigenTeil({ lernEinstellungen }, ...args); }
   function lernenWeiter(...args) { return lernenWeiterTeil({ lernInfoZeigen, setLernen }, ...args); }
@@ -1541,11 +1541,11 @@ export default function VokabelApp() {
   const starteMultiquiz = ids => stelleMultiquizEin(ids, true);
   const multiVonSlot = slot => (slot ? getSlotEintrag(slot.typ, slot.id)?.multi : null) || null;
 
-  function speichereAlsGespeichert(...args) { return speichereAlsGespeichertTeil({ aktiverSlot, aktuelleKonfiguration, getSlotsData, multiVonSlot, neuImOrdnerRef, neuPlatzRef, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, rasterEinordnen, setAktiverSlot, setGespeicherteVokabelgruppe, setSlotsData }, ...args); }
+  function speichereAlsGespeichert(...args) { return speichereAlsGespeichertTeil(app, ...args); }
 
   // Geänderte Vokabelauswahl in die geladene gespeichertes Quiz übernehmen. Ihr Quiz-Fortschritt (je Abfrageart)
   // passt sich an: „abgefragt“ behält nur Vokabeln im neuen Bereich, neue zählen als noch nicht abgefragt
-  function ueberspeichereSession(...args) { return ueberspeichereSessionTeil({ durchlaufSpeichern, aktiverSlot, getKombinierteListe, getSlotEintrag, getSlotsData, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, setSessionSlotAktiv, setSlotsData, speichereAlsGespeichert }, ...args); }
+  function ueberspeichereSession(...args) { return ueberspeichereSessionTeil(app, ...args); }
 
   // ── Liste in mehrere Quiz aufteilen: Quiz-Tab mit dieser Liste, alle Einstellungen wie gewohnt,
   // dann je Gruppe eine gespeicherte Konfiguration „Name (21 - 40)“ ──
@@ -1686,7 +1686,7 @@ export default function VokabelApp() {
     if (quizTabListen.length === 1) { setAktiverSlot({ typ: "listen", id: quizTabListen[0] }); lsSet(SK.letzterSlot, `listen:${quizTabListen[0]}`); }
     else setListenPaket([...quizTabListen]);
   }, [aktiverSlot, quizTabListen, listenPaketAktiv, istPaketQuiz, aufteilen, bereichWahl, quizListeAufgeklappt, quiz, slotSektionAufgeklappt]);   // eslint-disable-line react-hooks/exhaustive-deps
-  function starteAufteilen(...args) { return starteAufteilenTeil({ setAktiverSlot, setAufteilen, setGespeicherteVokabelgruppe, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizListeAufgeklappt, setQuizTabListen, setQuizVonBisErster, setQuizVonBisModus, setSlotSektionAufgeklappt, setTab, zurUebersetzung }, ...args); }
+  function starteAufteilen(...args) { return starteAufteilenTeil(app, ...args); }
   function aufteilenStand(a = aufteilen) {
     const liste = a && lsGet(SK.liste(a.listeId));
     if (!liste) return null;
@@ -1699,20 +1699,20 @@ export default function VokabelApp() {
       return { von: v, bis: b, name, vorhanden: vorhanden.has(name) };
     }) };
   }
-  function legeAufteilenAn(...args) { return legeAufteilenAnTeil({ aktuelleKonfiguration, aufteilen, aufteilenStand, getSlotsData, neuImOrdnerRef, rasterEinordnen, setAufteilen, setSlotOrdner, setSlotSektionAufgeklappt, setSlotsData }, ...args); }
+  function legeAufteilenAn(...args) { return legeAufteilenAnTeil(app, ...args); }
 
   // Kopie einer gespeicherten Konfiguration unter neuem Namen: gleiche Einstellungen,
   // eigener (leerer) Quiz-Fortschritt, erster freier Platz im Raster
-  function dupliziereSlot(...args) { return dupliziereSlotTeil({ getSlotsData, rasterEinordnen, setSlotsData }, ...args); }
+  function dupliziereSlot(...args) { return dupliziereSlotTeil(app, ...args); }
   // freier Name "Name (Kopie)", "Name (Kopie 2)" …
-  function kopieName(...args) { return kopieNameTeil({ slots }, ...args); }
+  function kopieName(...args) { return kopieNameTeil(app, ...args); }
 
-  function benenneSlotUm(...args) { return benenneSlotUmTeil({ getSlotsData, setSlotsData }, ...args); }
+  function benenneSlotUm(...args) { return benenneSlotUmTeil(app, ...args); }
 
   // Auswahl löschen (nach Rückfrage): Konfigurationen bzw. Listen mit Vokabeln
-  function loescheAuswahl(...args) { return loescheAuswahlTeil({ loescheListenOrdnerKomplett, loeseListenOrdnerAuf, loeseOrdnerAuf, loescheOrdnerKomplett, aktiveListeId, auswahlLoeschen, listenIndex, loescheSlotEintrag, setAktiveListe, setAktiveListeId, setAnsicht, setAuswahlLoeschen, setListenWahl, setMultiAuswahl, speichereIndex }, ...args); }
+  function loescheAuswahl(...args) { return loescheAuswahlTeil(app, ...args); }
 
-  function loescheSlotEintrag(...args) { return loescheSlotEintragTeil({ durchlaufAbwaehlen, aktiverSlot, getSlotsData, setAktiverSlot, setLoescheSlotNr, setSessionSlotAktiv, setSlotsData, zurUebersetzung }, ...args); }
+  function loescheSlotEintrag(...args) { return loescheSlotEintragTeil(app, ...args); }
 
   // Quiz-Fortschritt je Abfrageart (Übersetzung / Diktat / Akzente) getrennt im Slot-Eintrag
   function updateSlotSF(...args) { return updateSlotSFTeil({ aendereListenEintrag, getSlotsData, setSlotsData }, ...args); }
@@ -1752,7 +1752,7 @@ export default function VokabelApp() {
   function updateSessionSlotFortschritt(...args) { return updateSessionSlotFortschrittTeil({ erstAusQuiz, quiz, durchlaufSpeichern }, ...args); }
 
   // Löscht nur den Fortschritt der aktuellen Abfrageart; die anderen Arten bleiben im Slot erhalten
-  function loescheSessionSlot(...args) { return loescheSessionSlotTeil({ durchlaufAbwaehlen, setSessionSlotAktiv, updateSlotSF }, ...args); }
+  function loescheSessionSlot(...args) { return loescheSessionSlotTeil(app, ...args); }
 
   // "Neu": komplett neu beginnen – Quiz, Listen-/Vokabelauswahl und alle Abfrage-Einstellungen
 
@@ -1763,23 +1763,23 @@ export default function VokabelApp() {
 
   function getKombinierteListe(...args) { return getKombinierteListeTeil({  }, ...args); }
 
-  function toggleQuizTabListe(...args) { return toggleQuizTabListeTeil({ leuchte, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizTabListen }, ...args); }
+  function toggleQuizTabListe(...args) { return toggleQuizTabListeTeil(app, ...args); }
 
   // Quiz-Tab: immer nur ein Bereich offen – wer einen öffnet, schließt alle anderen
   // aufgeklappter Zeilen-Knopf: oben der Wert (kurz), darunter „Bestätigen“ (antippen klappt zu)
   const offenText = (offen, kurz) => offen ? <span data-bestaetigen>Bestätigen</span> : kurz;
   function schliesseQuizBereiche(...args) { return schliesseQuizBereicheTeil({ setQuizLernTeileAufgeklappt, setMultiAuswahl, setQuizAbfrageModusAufgeklappt, setQuizEinstellungenAufgeklappt, setQuizListeAufgeklappt, setQuizReihenfolgeAufgeklappt, setQuizSessionAufgeklappt, setQuizStufeAufgeklappt, setSlotSektionAufgeklappt }, ...args); }
-  function toggleSessionBereich(...args) { return toggleSessionBereichTeil({ quizSessionAufgeklappt, schliesseQuizBereiche, setQuizSessionAufgeklappt }, ...args); }
+  function toggleSessionBereich(...args) { return toggleSessionBereichTeil(app, ...args); }
 
 
-  function toggleReihenfolge(...args) { return toggleReihenfolgeTeil({ abfrageModusH, alleBereichH, dropdownImmuneRef, headerH, listenauswahlHeaderH, quizReihenfolgeAufgeklappt, reihenfolgeContainerRef, schliesseQuizBereiche, setQuizReihenfolgeAufgeklappt, slotH }, ...args); }
+  function toggleReihenfolge(...args) { return toggleReihenfolgeTeil(app, ...args); }
 
-  function toggleEinstellungen(...args) { return toggleEinstellungenTeil({ abfrageModusH, alleBereichH, dropdownImmuneRef, einstellungenContainerRef, einstellungenH, headerH, listenauswahlHeaderH, quizEinstellungenAufgeklappt, reihenfolgeH, schliesseQuizBereiche, setQuizEinstellungenAufgeklappt, slotH }, ...args); }
+  function toggleEinstellungen(...args) { return toggleEinstellungenTeil(app, ...args); }
 
   useEffect(() => { if (!quizAbfrageModusAufgeklappt) { setArtenMehrfach(null); setAntwortMehrfach(false); } }, [quizAbfrageModusAufgeklappt]);
-  function toggleAbfrageModus(...args) { return toggleAbfrageModusTeil({ abfrageModusContainerRef, abfrageModusH, alleBereichH, dropdownImmuneRef, headerH, listenauswahlHeaderH, quizAbfrageModusAufgeklappt, schliesseQuizBereiche, setQuizAbfrageModusAufgeklappt, slotH }, ...args); }
+  function toggleAbfrageModus(...args) { return toggleAbfrageModusTeil(app, ...args); }
 
-  function toggleEinzelauswahl(...args) { return toggleEinzelauswahlTeil({ alleBereichH, dropdownImmuneRef, einzelauswahlRef, headerH, listenauswahlHeaderH, quizListeAufgeklappt, schliesseQuizBereiche, setQuizListeAufgeklappt, slotH }, ...args); }
+  function toggleEinzelauswahl(...args) { return toggleEinzelauswahlTeil(app, ...args); }
 
   function toggleSlotSektion(...args) { return toggleSlotSektionTeil({ nichtsGeladen, statistikAktiverSlot, kommtAusListen, aktiverSlot, dropdownImmuneRef, headerH, leuchte, schliesseQuizBereiche, setAuswahlListen, setMultiAuswahl, setSlotAuswahl, setSlotSektionAufgeklappt, setSlotSortModus, slotContainerRef, slotH, slotSektionAufgeklappt, slotZuTimerRef, tab }, ...args); }
 
@@ -1791,7 +1791,7 @@ export default function VokabelApp() {
   function klappeUebersichtEin(...args) { return klappeUebersichtEinTeil({ schliesseQuizBereiche, setQuizModusInfoAufgeklappt, setSlotSektionAufgeklappt }, ...args); }
 
   // Statistik-Vollbild: Kopfzeile zeigt den Lernfortschritt der EINGEBLENDETEN Gruppen
-  function renderVollbildKopf(...args) { return renderVollbildKopfTeil({ einstellungen, statistikArt, statistikFilter, statistikGefilterteVoks, tt }, ...args); }
+  function renderVollbildKopf(...args) { return renderVollbildKopfTeil(app, ...args); }
 
   // Rundenergebnis im Kasten: Kreisdiagramm richtig/falsch, Zahlen daneben, Lern-Bilanz darunter
   function renderRundenErgebnis(...args) { return renderRundenErgebnisTeil({ renderLernBilanz, tt }, ...args); }
@@ -1870,25 +1870,25 @@ export default function VokabelApp() {
 
   // Namensvorschlag für gespeicherte Konfigurationen: Sprache(n) + Datum, eindeutig
   // 216: ungespeichertes Quiz aus genau einer Liste – deren Name (Teil der Liste: „· Nr. 1–10“ bzw. „· Auswahl“)
-  function einListenName(...args) { return einListenNameTeil({ listenIndex, quizBereichTyp, quizCheckboxAuswahl, quizTabListen }, ...args); }
-  function slotNamenVorschlag(...args) { return slotNamenVorschlagTeil({ aktiverSlot, einListenName, multiVonSlot, quizTabListen, slots, spracheVonListe }, ...args); }
+  function einListenName(...args) { return einListenNameTeil(app, ...args); }
+  function slotNamenVorschlag(...args) { return slotNamenVorschlagTeil(app, ...args); }
 
   // Suchleiste über einer Vokabelliste (Einzelauswahl Quiz/Statistik, Listenansicht): Treffer anspringen (‹ ›, Enter)
   // oder mit „nur Treffer“ filtern. Zeilen tragen data-such-ziel={art} data-such-id={vok.id}.
   // Vokabel-Auswahl: zum Anfang des nächsten zusammenhängenden gewählten Stücks springen (zyklisch)
   const sprungRef = useRef({});
-  function auswahlStuecke(...args) { return auswahlStueckeTeil({  }, ...args); }
-  function sprungKnopf(...args) { return sprungKnopfTeil({ auswahlStuecke, setSprungTick, sprungRef, tt }, ...args); }
-  function suchInfo(...args) { return suchInfoTeil({  }, ...args); }
+  function auswahlStuecke(...args) { return auswahlStueckeTeil(app, ...args); }
+  function sprungKnopf(...args) { return sprungKnopfTeil(app, ...args); }
+  function suchInfo(...args) { return suchInfoTeil(app, ...args); }
   // Hervorhebung einer Zeile: aktueller Treffer kräftig, weitere Treffer zart (linker Rand)
-  function suchMarke(...args) { return suchMarkeTeil({  }, ...args); }
-  function springeZuTreffer(...args) { return springeZuTrefferTeil({  }, ...args); }
+  function suchMarke(...args) { return suchMarkeTeil(app, ...args); }
+  function springeZuTreffer(...args) { return springeZuTrefferTeil(app, ...args); }
   // Nach einer Aktion in der Vokabelliste (Häkchen, Von–Bis): Tastatur der Suche schließen und die Zeile im Blick halten –
   // verschoben wird nur, wenn sie danach verdeckt oder außerhalb liegt (Tastatur zu, Tafel unten, Liste länger), dann in die Mitte
-  function sichtbarHalten(...args) { return sichtbarHaltenTeil({  }, ...args); }
-  function zeileImBlick(...args) { return zeileImBlickTeil({ sichtbarHalten }, ...args); }
+  function sichtbarHalten(...args) { return sichtbarHaltenTeil(app, ...args); }
+  function zeileImBlick(...args) { return zeileImBlickTeil(app, ...args); }
   // Lang-Druck auf eine Vokabelzeile: Von–Bis mit dieser Vokabel als Anfang
-  function vonBisLangDruck(...args) { return vonBisLangDruckTeil({ quizVonBisErster, quizVonBisModus, setQuizVonBisErster, setQuizVonBisModus, tt, vonBisAbschliessen, vonBisTafelRef, zeileImBlick }, ...args); }
+  function vonBisLangDruck(...args) { return vonBisLangDruckTeil(app, ...args); }
   // 361: Von–Bis abschließen – jede Vokabel im Bereich (samt Anfang und Ende) einzeln umschalten
   function vonBisAbschliessen(bisId) {
     const ids = quizBasisVoks.map(v => v.id), a = ids.indexOf(quizVonBisErster), b = ids.indexOf(bisId);
@@ -1898,10 +1898,10 @@ export default function VokabelApp() {
     }
     setQuizVonBisModus(false); setQuizVonBisErster(null);
   }
-  function renderSuchleiste(...args) { return renderSuchleisteTeil({ springeZuTreffer, suchInfo, tt, ttFeld }, ...args); }
+  function renderSuchleiste(...args) { return renderSuchleisteTeil(app, ...args); }
 
   // Kasten „In mehrere Quiz aufteilen“ im Quiz-Tab: Name, Gruppengröße, Bereich, Rest, Vorschau
-  function renderAufteilenKasten(...args) { return renderAufteilenKastenTeil({ aufteilen, aufteilenStand, aufteilenSuche, setAufteilen, setAufteilenSuche, tt, ttFeld }, ...args); }
+  function renderAufteilenKasten(...args) { return renderAufteilenKastenTeil(app, ...args); }
 
   // ── Farbschemata: 6 Vorlagen (nur duplizierbar) + eigene (bearbeiten, umbenennen, löschen) ──
   const eigeneSchemata = einstellungen.eigeneSchemata || [];
@@ -1911,17 +1911,17 @@ export default function VokabelApp() {
     while (namen.has(n.toLowerCase())) n = `${name} (Kopie ${i++})`;
     return n;
   };
-  function dupliziereSchema(...args) { return dupliziereSchemaTeil({ eigeneSchemata, einstellungen, schemaName, setSchemaBearbeiten, speichereEinst }, ...args); }
+  function dupliziereSchema(...args) { return dupliziereSchemaTeil(app, ...args); }
   // 🎲 Zufällige Farben: ersetzt das Schema „Zufall“ (umbenannte oder duplizierte bleiben erhalten)
-  function zufallsSchema(...args) { return zufallsSchemaTeil({ eigeneSchemata, einstellungen, schemaBearbeiten, setSchemaBearbeiten, speichereEinst }, ...args); }
+  function zufallsSchema(...args) { return zufallsSchemaTeil(app, ...args); }
   function aendereEigenesSchema(...args) { return aendereEigenesSchemaTeil({ eigeneSchemata, einstellungen, speichereEinst }, ...args); }
-  function loescheSchema(...args) { return loescheSchemaTeil({ eigeneSchemata, einstellungen, schemaBearbeiten, setModal, setSchemaBearbeiten, setSchemaMenueId, speichereEinst }, ...args); }
+  function loescheSchema(...args) { return loescheSchemaTeil(app, ...args); }
   const vollHex = h => /^#[0-9a-f]{3}$/i.test(h) ? "#" + h.slice(1).split("").map(c => c + c).join("") : h;
-  function renderFarbschemata(...args) { return renderFarbschemataTeil({ aendereEigenesSchema, beendeFarbModus, dupliziereSchema, eigeneSchemata, einstZeile, einstellungen, farbModus, farbTab, oeffneFarbRad, schemaBearbeiten, setFarbTab, setModal, setModalFehler, setModalInput, setSchemaBearbeiten, setSchemaMenueId, speichereEinst, starteFarbModus, tt, ttFeld, vorhandeneSprachen, zufallsSchema }, ...args); }
+  function renderFarbschemata(...args) { return renderFarbschemataTeil(app, ...args); }
 
   // ── Aufräum-Werkzeug: Klammerhinweise der Wort-Spalten in eine Info-Spalte verschieben ──
-  function klammerAenderungen(...args) { return klammerAenderungenTeil({  }, ...args); }
-  function verschiebeKlammern(...args) { return verschiebeKlammernTeil({ aktiveListe, klammerAenderungen, klammerZiel, listenIndex, setAktiveListe, setModal, speichereIndex }, ...args); }
+  function klammerAenderungen(...args) { return klammerAenderungenTeil(app, ...args); }
+  function verschiebeKlammern(...args) { return verschiebeKlammernTeil(app, ...args); }
 
   // ── Farbwähler (Farbkreis): live über CSS-Variablen, ohne die App neu aufzubauen ──
   function oeffneFarbRad(...args) { return oeffneFarbRadTeil({ arbeitRef, setFarbRad, vollHex }, ...args); }
@@ -1991,7 +1991,7 @@ export default function VokabelApp() {
     </>, document.body) : null;
 
   // ── Farbmodus ──
-  function starteFarbModus(...args) { return starteFarbModusTeil({ einstellungen, setElementVorschau, setFarbModus, setFarbVorschau, setSchemaBearbeiten }, ...args); }
+  function starteFarbModus(...args) { return starteFarbModusTeil(app, ...args); }
   function beendeFarbModus(...args) { return beendeFarbModusTeil({ setElementVorschau, setFarbFeld, setFarbMarke, setFarbModus, setFarbName, setFarbVorschau }, ...args); }
   // eigene Farbe einer Element-Art entfernen → wieder die Rolle
   function entferneElementFarbe(...args) { return entferneElementFarbeTeil({ setElementVorschau }, ...args); }
@@ -2180,15 +2180,15 @@ export default function VokabelApp() {
   // Plätze des Listen-Rasters für die Listenauswahl in Quiz und Statistik: gleiche Spalten und Plätze
   // wie im Listen-Tab (leere Plätze bleiben frei); mit Sprachfilter zusammengerückt
   // 193: die geöffnete Ebene (Listen-Ordner) – Ordner kommen als { istOrdner } mit
-  function listenRasterPlaetze(...args) { return listenRasterPlaetzeTeil({ listenIndex, listenOrdner, listenOrdnerOffen, minSpalten, sichtbareListen, sprachFilter }, ...args); }
+  function listenRasterPlaetze(...args) { return listenRasterPlaetzeTeil(app, ...args); }
   // 193: Listenauswahl (Quiz/Statistik) – Pfad über dem Raster (nur, wenn es Listen-Ordner gibt) und Ordner-Kacheln
-  function listenAuswahlPfad(...args) { return listenAuswahlPfadTeil({ listenOrdner, listenOrdnerOffen, setListenOrdnerOffen, tt }, ...args); }
-  function auswahlOrdnerZelle(...args) { return auswahlOrdnerZelleTeil({ listenIndex, listenOrdner, setListenOrdnerOffen, tt, vokabelAnzahl }, ...args); }
+  function listenAuswahlPfad(...args) { return listenAuswahlPfadTeil(app, ...args); }
+  function auswahlOrdnerZelle(...args) { return auswahlOrdnerZelleTeil(app, ...args); }
 
   // ── Beispielsätze ergänzen: Prompt für die nächste Portion, KI-Antwort einfügen, übernehmen ──
-  function oeffneSatzFenster(...args) { return oeffneSatzFensterTeil({ setListenSaetze, setModal, setSatzFenster }, ...args); }
-  function satzPortion(...args) { return satzPortionTeil({ einstellungen }, ...args); }
-  function uebernehmeSaetze(...args) { return uebernehmeSaetzeTeil({ ladeSatzStand, listenSaetze, satzFenster, setListenSaetze, setSatzFenster }, ...args); }
+  function oeffneSatzFenster(...args) { return oeffneSatzFensterTeil(app, ...args); }
+  function satzPortion(...args) { return satzPortionTeil(app, ...args); }
+  function uebernehmeSaetze(...args) { return uebernehmeSaetzeTeil(app, ...args); }
   // Sätze der Listen im Quiz-Tab für die Satz-Antwortarten bereithalten
   useEffect(() => {
     const ids = [...new Set([...quizTabListen, ...(aktiveListeId ? [aktiveListeId] : [])])];
@@ -2202,18 +2202,18 @@ export default function VokabelApp() {
 
   // Menü einer Liste (lang drücken auf die Kachel bzw. auf den Namen im Listenkopf); imKopf: ohne Verschieben/Auswählen
   function oeffneListeDetail(...args) { return oeffneListeDetailTeil({ setAktiveListeId, setAnsicht, setListeNurAus, setListenBereich, setTab, vorigerListenBereich }, ...args); }
-  function listenMenue(...args) { return listenMenueTeil({ waehleListenBereich, faelligVonListen, listenKopieName, listenOrdner, oeffneExport, oeffneListeDetail, oeffneSatzFenster, oeffneSynFenster, resetImport, setAnsicht, setImportBestehendId, setImportZielTyp, setInGruppe, setKlammerZiel, setListeMenueId, setListeNurAus, setListenAuswahl, setListenBereich, setListenSortModus, setListenWahl, setMergeQuelleId, setModal, setModalFehler, setModalInput, setTab, setZuruecksetzenArten, sichtbareListen, sprachFilter, starteAufteilen, verschiebeListenInOrdner }, ...args); }
+  function listenMenue(...args) { return listenMenueTeil(app, ...args); }
 
   // Listen-Übersicht als Raster wie bei den gespeicherten Konfigurationen: Lang-Druck → Menü
   // (Umbenennen, Duplizieren, Verschieben, Löschen), Lang-Druck und ziehen → verschieben; belegter Platz: tauschen.
   // Mit Sprachfilter rücken die sichtbaren Listen zusammen (Verschieben dann nur unter „Alle“).
   // Aktionen für eine Listen-Auswahl (Lang-Druck auf eine Kachel der Auswahl oder auf den Auswahl-Kopf)
-  function listenWahlMenue(...args) { return listenWahlMenueTeil({ faelligVonListen, listenOrdner, listenOrdnerOffen, loeseListenOrdnerAuf, oeffneExport, setAuswahlLoeschen, setInGruppe, setListenAuswahl, setListenSortModus, setListenWahl, setVonBis, sprachFilter, verschiebeListenInOrdner, wahlListenIds }, ...args); }
+  function listenWahlMenue(...args) { return listenWahlMenueTeil(app, ...args); }
   // Listen-Auswahl: die Knopfzeile oben wird zum grünen Bestätigen-Knopf („☑ n ausgewählt / ✓ Bestätigen“) – antippen beendet die Auswahl
-  function listenWahlKopf(...args) { return listenWahlKopfTeil({ blitzt, exportKopiert, headerH, listenWahl, listenWahlMenue, setListenWahl, tt }, ...args); }
+  function listenWahlKopf(...args) { return listenWahlKopfTeil(app, ...args); }
   // Einstellungen › Listen: angetippte Liste – Knopfzeile wird grün „‹Name› öffnen“, darunter die Info (wie bei den Quiz)
-  function listeOeffnenKopf(...args) { return listeOeffnenKopfTeil({ blitzt, headerH, listenMenue, oeffneListeDetail, setListeVorschau, tt }, ...args); }
-  function renderListeInfo(...args) { return renderListeInfoTeil({ quizListenUmschalter, auswahlHeute, tafelBereich, gleicheListen, einstellungen, gruppenKurz, infoKlapp, infoZu, lernstandJeArt, renderMiniKreise, satzStand, tt }, ...args); }
+  function listeOeffnenKopf(...args) { return listeOeffnenKopfTeil(app, ...args); }
+  function renderListeInfo(...args) { return renderListeInfoTeil(app, ...args); }
   // 193: Pfad über den Listen – „Alle Listen › 📁 A › 📁 B“ (gelb), lang drücken: neue Liste / neuer Ordner hier
   // 247/248: Menü einer Ebene (Pfad-Element bzw. freier Platz). voll = die sichtbare Ebene (Neu, Fällige, Neuer Ordner,
   // Spalten, Anordnen, Gelernte); Ordner darüber im Pfad: nur Fällige + Gelernte (Quiz) bzw. kein Menü (Listen).
@@ -2255,8 +2255,8 @@ export default function VokabelApp() {
         fn: () => speichereEinst({ ...einstellungen, gelernteAusblenden: !einstellungen.gelernteAusblenden }) },
     ];
   }
-  function listenNavi(...args) { return listenNaviTeil({ heuteFilter, setHeuteFilter, HEUTE_GRUPPEN, heuteStand, sichtbareListen, auswahlHeute, tt, slotEbenenMenue, listenEbenenMenue, headerH, listenKopfH, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, minSpalten, pfadTeile, quizListenUmschalter, resetImport, setAnordnen, setAnsicht, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setSpaltenWahl, setTab, slotH, slotInfoH }, ...args); }
-  function renderListenRaster(...args) { return renderListenRasterTeil({ FORTSCHRITT_FELD, quizArt, statistikArt, markiertKeys, ladeMarkiert, entferneMarkierungen, heuteFilter, setHeuteFilter, HEUTE_GRUPPEN, auswahlHeute, heuteStand, ladeHeute, vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, waehleListenBereich, alsQuizSpeichern, setListenWahl, ladeSlotStatistik, statistikAktiverSlot, wahlListenIds, schalterZaehlung, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, quizGelerntEinschliessen, setQuizGelerntEinschliessen, quizHeuteEinschliessen, setQuizHeuteEinschliessen, quizFaellig, setQuizFaellig, zeigeAuswahlTafel, slots, tab, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, einstellungen, gruppenZiel, lasso, lernstandJeArt, leuchte, listeVorschau, listenAuswahl, listenFlagge, listenIndex, listenMenue, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, listenWahlMenue, loeseListenOrdnerAuf, setAuswahlLoeschen, minSpalten, neuListePlatzRef, oeffneListeDetail, plaetzeRef, renderMiniKreise, resetImport, satzStand, setAnsicht, setBlaettern, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setOrdnerUmbenennen, setSlotVorschau, setTab, setVonBis, setzeListenPlaetze, sichtbareListen, slotDragId, slotDragZiel, slotGezogenRef, slotVorschau, slotZiehenRef, sprachFilter, tt, uebernimmListe, verschiebeListenInOrdner, verweilGeht, vokabelAnzahl, wahlUmschaltenRef }, ...args); }
+  function listenNavi(...args) { return listenNaviTeil(app, ...args); }
+  function renderListenRaster(...args) { return renderListenRasterTeil(app, ...args); }
 
   // Chips "Gespeichert" (sortierbar) und "Verlauf" (automatisch, letzte 5) – Quiz- und Statistik-Tab
   // Kopfzeile Verlauf & Gespeichert (Quiz- und Statistik-Tab): zu und auf gleich aufgebaut – Name + Ü/D/A;
@@ -2293,19 +2293,19 @@ export default function VokabelApp() {
   }
   function beendeMultiAuswahl(ids, ...rest) { return beendeMultiAuswahlTeil({ setMultiAuswahl, stelleMultiquizEin }, wahlQuizIds(ids), ...rest); }
   // Speichern-Menü des Quiz (lang drücken auf den Quiz-Namen bzw. den Start-Knopf)
-  function sessionSpeicherAktionen(...args) { return sessionSpeicherAktionenTeil({ aktiverSlot, getSlotEintrag, ladeSlot, oeffneModal, quizKombiListe, setModal, setModalInput, slotNamenVorschlag, ueberspeichereSession, vokabelgruppeGeaendert }, ...args); }
-  function schalterRaster(...args) { return schalterRasterTeil({ schalterZaehlung, quizGrund, setQuizGrund, quizGelerntEinschliessen, setQuizGelerntEinschliessen, quizHeuteEinschliessen, setQuizHeuteEinschliessen, quizFaellig, setQuizFaellig, zeigeAuswahlTafel, slots }, ...args); }   // 305
-  function renderSlotKopf(...args) { return renderSlotKopfTeil({ markiertMarke, heuteMarke, auswahlHeute, statistikBlaettern, statistikBlaetterElemente, alsQuizSpeichern, schalterRaster, tab, setStatistikFilter, waehleBereichGeladen, waehleListenBereich, aendereQuizVokabeln, bereichWahl, tafelBereich, nichtsGeladen, zeigeListenStatistik, wahlListenIds, schalterZaehlung, schalterStand, setzeSchalter, quizFaellig, getSlotsData, kommtAusListen, wahlQuizIds, listenOrdner, aktiverSlot, auswahlListen, auswahlTafelDaten, beendeMultiAuswahl, blitzt, einListenName, getSlotEintrag, headerH, kopieName, ladeSlot, ladeSlotStatistik, lernstandJeArt, leuchte, listenFlagge, listenIndex, listenWahl, listenWahlMenue, multiAuswahl, multiVonSlot, multiZusammenstellung, oeffneListeDetail, quizArt, quizBereichTyp, quizCheckboxAuswahl, quizKombiListe, quizTabListen, quizVokMax, renderMiniKreise, sessionSpeicherAktionen, setErstellenFenster, setLoescheSlotNr, setQuizListeAufgeklappt, setSlotSektionAufgeklappt, setSlotUmbenennen, setSlotVorschau, setSlotVorschauListe, setStatistikArt, sichtbareListen, slotOrdner, slotSektionAufgeklappt, slotSektionRef, slotVorschau, statistikAktiverSlot, statistikArt, statistikBasisVoks, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, toggleSlotSektion, tt, uebernimmListenWahl, vokabelgruppeGeaendert, vonBis, wechsleQuizArt }, ...args); }
+  function sessionSpeicherAktionen(...args) { return sessionSpeicherAktionenTeil(app, ...args); }
+  function schalterRaster(...args) { return schalterRasterTeil(app, ...args); }   // 305
+  function renderSlotKopf(...args) { return renderSlotKopfTeil(app, ...args); }
 
   // Lernfortschritt je Art (Mini-Kreise) für eine Vokabelmenge; aus = keine passenden Vokabeln
-  function lernstandJeArt(...args) { return lernstandJeArtTeil({ einstellungen }, ...args); }
+  function lernstandJeArt(...args) { return lernstandJeArtTeil(app, ...args); }
   // Antwortarten einer Spalte: antippen wechselt sofort (die angetippte Art ersetzt die bisherigen); lang drücken › „☑ Mehrere wählen“:
   // dann schaltet antippen dazu/weg, mehrere → je Frage eine nach der Gewichtung; „Bestätigen“ im Zeilen-Knopf beendet die Mehrfach-Auswahl.
   // Akzente: Zusatz, der dazu- bzw. weggeschaltet wird; nur bei Fremdsprachen-Spalten und eingeschalteten Akzenten; mindestens eine Art außer Akzente bleibt an
-  function renderModusKnoepfe(...args) { return renderModusKnoepfeTeil({ quizKombiListe, spracheVonListe, artenMehrfach, blitzt, einstellungen, leuchte, quizAntwortTypenGeordnet, quizAusgewaehlt, quizModus, quizSpalteModus, quizTabListen, setAntwortMehrfach, setArtenMehrfach, setQuizDiktatSpalte, setQuizSpalteModus, speichereEinst, tt, wechsleQuizArt }, ...args); }
+  function renderModusKnoepfe(...args) { return renderModusKnoepfeTeil(app, ...args); }
 
   // Mini-Kreise Ü D A (zum Anzeigen; mit beiKlick zum Umschalten)
-  function renderMiniKreise(...args) { return renderMiniKreiseTeil({ ttFeld }, ...args); }
+  function renderMiniKreise(...args) { return renderMiniKreiseTeil(app, ...args); }
 
   // Mehrfach-Auswahl bzw. Verschieben: Knöpfe an der Stelle von „＋ Neues Quiz“ / „Alle Listen“ / „＋ Neue Liste“ (gleiche Höhe – die Kacheln bleiben, wo sie sind)
   // geöffnete Gruppe: „← Alle Quiz › 📁 Name“ über dem „Neu“-Knopf
@@ -2313,25 +2313,25 @@ export default function VokabelApp() {
   // rechts in der Mehrfach-Auswahl „Alle | Keine“, beim Verschieben „Fertig“ – die Zeile bleibt gleich hoch, nichts verrutscht
   // 193: Pfad „← Alle … › 📁 A › 📁 B“ (Quiz und Listen): antippen geht in die Ebene, lang drücken zeigt ihr Menü;
   // Kacheln auf einen Pfad-Teil ziehen legt sie dorthin (zielUnter: data-ordner-zurueck = oben, data-ordner-ziel = Ordner)
-  function pfadTeile(...args) { return pfadTeileTeil({ listenWahl, multiAuswahl, setListenWahl, setMultiAuswahl, slotDragId, slotDragZiel, tt }, ...args); }
+  function pfadTeile(...args) { return pfadTeileTeil(app, ...args); }
   // 217/222: EIN Umschalt-Knopf in der Pfad-Zeile – zeigt, was im Raster steht („Listen“ bzw. „Quiz“), antippen wechselt;
   // so hoch wie der Pfad (zweizeiliger Pfad → zweizeilig hoher Knopf)
-  function quizListenUmschalter(...args) { return quizListenUmschalterTeil({ anordnenEintrag, minSpalten, setzeMinSpalten, slotOrdner, listenOrdnerOffen, auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt }, ...args); }
+  function quizListenUmschalter(...args) { return quizListenUmschalterTeil(app, ...args); }
   // 217: Pfad über den Listen in der Quiz-Auswahl
   // 217: Listen als Quiz-Kacheln – antippen fragt die Liste ab, kurz halten wählt nur (Blätter-Modus), Ordner antippen öffnet
   function uebernimmListe(...args) { return uebernimmListeTeil({ setQuizBereichTyp, setQuizCheckboxAuswahl, ladeSlot, leuchte, setBlaettern, setSlotVorschau, setSlotVorschauListe }, ...args); }
-  function ordnerNavi(...args) { return ordnerNaviTeil({ setStatistikGesamt, slotEbenenMenue, listenEbenenMenue, einstellungen, faelligAlle, faelligVonSlots, headerH, minSpalten, multiAuswahl, neuImOrdnerRef, pfadTeile, quizListenUmschalter, setAnordnen, setInGruppe, setModal, setMultiAuswahl, setNeueSessionSchritt, setSlotAuswahl, setSlotDragId, setSlotDragZiel, setSlotOrdner, setSlotSektionAufgeklappt, setSlotSortModus, setSpaltenWahl, setStatistikFilter, slotAuswahl, slotH, slotInfoH, slotOrdner, slotSichtbarRef, slotSortModus, slots, speichereEinst, tt }, ...args); }
-  function wahlLeiste(...args) { return wahlLeisteTeil({ listenAuswahl, listenSortModus, listenWahl, multiAuswahl, setListenAuswahl, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotAuswahl, setSlotDragId, setSlotDragZiel, setSlotSortModus, sichtbareListen, slotAuswahl, slotSichtbarRef, slotSortModus, tt }, ...args); }
-  function renderSlotBereiche(...args) { return renderSlotBereicheTeil({ aendereQuizVokabeln, vokabelgruppeGeaendert, slotZuTimerRef, faelligStandard, schalterZaehlung, schalterStand, setzeSchalter, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, quizGelerntEinschliessen, setQuizGelerntEinschliessen, quizHeuteEinschliessen, setQuizHeuteEinschliessen, quizFaellig, setQuizFaellig, zeigeAuswahlTafel, slotEbenenMenue, listenEbenenMenue, vonBis, merkeVerschieben, zugRand, FORTSCHRITT_FELD, aktiverSlot, angehoben, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, blaettern, blitzt, chipStil, einstellungen, faelligVonSlots, gruppenZiel, kopieName, lasso, lernstandJeArt, leuchte, loeseOrdnerAuf, minSpalten, multiAuswahl, multiVonSlot, neuImOrdnerRef, neuPlatzRef, plaetzeRef, quizAbfrageArt, quizArt, renderSlotChip, setAuswahlLoeschen, setBlaettern, setInGruppe, setLoescheSlotNr, setModal, setMultiAuswahl, setNeueSessionSchritt, setOrdnerUmbenennen, setSlotAuswahl, setSlotOrdner, setSlotSektionAufgeklappt, setSlotSortModus, setSlotUmbenennen, setSlotVorschau, setSlotVorschauListe, setVerlaufOffen, setVonBis, setzeSlotPlaetze, slotAuswahl, slotChipLabel, slotDragId, slotDragZiel, slotGezogenRef, slotOrdner, slotSichtbar, slotSichtbarRef, slotSortModus, slotVorschau, slotZiehenRef, slots, sprachFilter, starteMultiquiz, statistikArt, stelleMultiquizEin, tab, tt, ttFeld, uebernimmSlots, verlaufOffen, verschiebeInOrdner, verweilGeht, wahlUmschaltenRef }, ...args); }
+  function ordnerNavi(...args) { return ordnerNaviTeil(app, ...args); }
+  function wahlLeiste(...args) { return wahlLeisteTeil(app, ...args); }
+  function renderSlotBereiche(...args) { return renderSlotBereicheTeil(app, ...args); }
 
   // Info-Fläche unter dem Quiz-Kopf: immer das Quiz, die oben steht (angetippt, sonst die geladene bzw. die aktuelle Auswahl)
-  function infoEintrag(...args) { return infoEintragTeil({ getSlotsData, wahlQuizIds, aktiverSlot, getSlotEintrag, multiAuswahl, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, sichtbareListen, slotVorschau, statistikAktiverSlot, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds }, ...args); }
+  function infoEintrag(...args) { return infoEintragTeil(app, ...args); }
   // feststehend unter dem Kopf (Quiz und Vokabel-Liste scrollen darunter hindurch), mit dem Pfeil auf eine Zeile einklappbar (gespeichert);
   // „📋 Vokabeln ansehen“ hängt die enthaltenen Vokabeln mit Listen-Nr. darunter an (Lücken als Trennzeile)
   // Gruppen kurz und einzeilig: „● 112 ✓ · ● 98 in Arbeit · ● 2850 nie · ● 11 ✗“ – der Punkt in der Farbe des Balken-Abschnitts (185)
-  function gruppenKurz(...args) { return gruppenKurzTeil({  }, ...args); }
+  function gruppenKurz(...args) { return gruppenKurzTeil(app, ...args); }
   const infoKlapp = () => { if (!infoZu) setSlotVorschauListe(false); setInfoZu(!infoZu); };   // 219: zuklappen schließt auch die Vokabel-Liste
-  function renderSlotInfo(...args) { return renderSlotInfoTeil({ quizListenUmschalter, FORTSCHRITT_FELD, einstellungen, getSlotEintrag, gruppenKurz, headerH, infoEintrag, infoKlapp, infoZu, lernstandJeArt, listenIndex, quizArt, renderMiniKreise, setSlotVorschauListe, slotH, slotInfoRefCb, slotVorschauListe, slots, statistikArt, tt }, ...args); }
+  function renderSlotInfo(...args) { return renderSlotInfoTeil(app, ...args); }
 
   // Nach dem Quiz direkt zur Statistik: mit Quiz → deren Eintrag (ganze Vokabelgruppe),
   // sonst genau die Vokabeln dieser Runde
@@ -2382,9 +2382,9 @@ export default function VokabelApp() {
   const schalterStand = () => ({ grund: quizGrund, negativ: quizNegativ, gelernt: quizGelerntEinschliessen, heute: quizHeuteEinschliessen, faellig: quizFaellig });
   const setzeSchalter = s => { setQuizGrund(s.grund); setQuizNegativ(s.negativ); setQuizGelerntEinschliessen(s.gelernt); setQuizHeuteEinschliessen(s.heute); setQuizFaellig(s.faellig); };
   // 274: Zählung der Auswahl (Quiz-IDs) je Gruppe ohne Doppelungen + Fällige (wie viele dazukämen) + Summe der eingeschalteten
-  function schalterZaehlung(...args) { return schalterZaehlungTeil({ einstellungen, gleicheListen, tafelBereich, getSlotEintrag, quizFaellig, listenIndex, quizGelerntEinschliessen, quizMengeFuer, quizGrund, quizLernFilter }, ...args); }
+  function schalterZaehlung(...args) { return schalterZaehlungTeil(app, ...args); }
   // 272: fällige Vokabeln (Übersetzung) je Sprache über alle Listen – nur beim langen Drücken berechnet
-  function faelligJeSprache(...args) { return faelligJeSpracheTeil({ einstellungen, vorhandeneSprachen, listenIndex }, ...args); }
+  function faelligJeSprache(...args) { return faelligJeSpracheTeil(app, ...args); }
   function starteQuiz(...args) { return starteQuizTeil({ abfrageZielAnzahl, abfrageZielModus, abfrageZielScore, abfrageZielScoreTyp, abfrageZielWiederholung, aktiveListe, aktiverSlot, durchlaufZumPaket, einstellungen, faelligePool, flashTimerRef, getKombinierteListe, merkeRundeImVerlauf, mitZuordnungMix, nochmalRef, nurFaelligRef, paketVerlaufId, quizAntwortTypenGeordnet, quizAusgewaehlt, quizBereichTyp, quizCheckboxAuswahl, quizFaellig, quizFrageTyp, quizInfoTypenSession, quizMengeFuer, quizModus, quizPaketGroesse, quizRegeln, quizReihenfolge, quizSessionModus, quizSpalteModus, quizStufeRef, quizTabListen, quizUnbeantwortetZuerst, quizZeigeInfo, sessionSlotAktiv, sessionSlotKonflikt, setAnsicht, setGruppenAenderungsDialog, setQuiz, setSessionUeberschreibenModal, speichereListenKonfig, starteDiktat, verteileOhneAkzent, vokabelgruppeGeaendert, zuordnungRunde }, ...args); }
 
   // ── Zuordnung: nächste Runde aus der Warteschlange (nicht beantwortete kommen vorne wieder hinein) ──
@@ -2472,7 +2472,7 @@ export default function VokabelApp() {
 
   function ueberspringeWeitere(...args) { return ueberspringeWeitereTeil({ mitFlash, quiz, setQuiz, weiterNachSpalte }, ...args); }
 
-  function wechsleZuMC(...args) { return wechsleZuMCTeil({ quiz, setQuiz }, ...args); }
+  function wechsleZuMC(...args) { return wechsleZuMCTeil(app, ...args); }
 
   // 175: Bewertung einer früheren Karte der Runde ändern (nur richtig ↔ falsch). Score: Stand vor der Antwort wiederherstellen
   // und alle späteren Wertungen derselben Vokabel neu rechnen; Rundenzählung, Wiederholungs-Zähler und Diktat-Ergebnis mitziehen
@@ -2544,13 +2544,19 @@ export default function VokabelApp() {
   // Verlauf-Chip: Lang-Druck → Erklärung + "Löschen"
   const renderSlotChip = (id, label, onClick, extraStil = {}, typ = "gespeichert") => (
     <button key={id} className={`slot-chip ${typ === "verlauf" ? "verlauf" : "belegt"}${blitzt(`${typ}:${id}`)}`} data-verlauf-id={typ === "verlauf" ? id : undefined}
-      style={{...(typ === "verlauf" ? { width: "100%", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "center" } : {}), ...extraStil}}
+      style={{...(typ === "verlauf" ? { width: "100%", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", display: "flex", justifyContent: "center", gap: 4 } : {}), ...extraStil}}
       onClick={onClick}
       {...tt(`${label} – antippen: auswählen und Infos zeigen; laden mit dem grünen Knopf oben`,
         [{ label: "🗑 Löschen", gefahr: true, fn: () => setLoescheSlotNr({ typ, id }) }], { langText: label })}>
-      {label}
+      {typ === "verlauf" ? verlaufChipText(label) : label}
     </button>
   );
+  // Verlauf-Knopf: am Handy wird nur der Name gekürzt – der Stand „6/8“ bleibt immer sichtbar
+  const verlaufChipText = label => {
+    const m = /^(.*) · (\d+\/\d+)$/.exec(label);
+    const name = <span style={{overflow: "hidden", textOverflow: "ellipsis", minWidth: 0}}>{m ? m[1] : label}</span>;
+    return m ? <>{name}<span data-chip-stand={m[2]} style={{flexShrink: 0}}> · {m[2]}</span></> : name;
+  };
   const chipStil = (typ, id, slotRef = aktiverSlot) => {
     // das geladene Quiz wird nicht eigens markiert (was oben im Kopf steht, ist ausgewählt); getönt = dort läuft eine angefangene Runde
     const sf = Object.keys(slotSFAlle(getSlotEintrag(typ, id))).length > 0;
@@ -2604,7 +2610,7 @@ export default function VokabelApp() {
 
   // ── Render: Haupt (Tabs immer sichtbar) ──────────────────────────────────
   // Phase 2: alles, was die ausgelagerten Bereiche (src/bereiche/) brauchen
-  const app = { quizMengeFuer, quizMengeJetzt, quizAkzentVoks, quizFeldJetzt, listenMenue, quizLernFilter, setQuizLernFilter, quizLernTeileAufgeklappt, setQuizLernTeileAufgeklappt, zeigeLernFilter, vonBisAbschliessen, vokWahlGeaendert, vokAuswahlZurueck, vokAuswahlAbbrechen, listeWerkzeuge, setListeWerkzeuge, umfangAuf, setUmfangAuf, waehleBereichGeladen, bereichWahl, oeffneListenTafel, alsQuizSpeichern, aendereQuizVokabeln, setStatistikGesamt, vokAuswahlZurTafel, tafelBereich, waehleListenBereich, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, faelligJeSprache, faelligePool, quizFaellig, setQuizFaellig, starteNurFaellige, istPaketQuiz, abfrageModusContainerRef, abfrageModusRef, abfrageZielAnzahl, abfrageZielModus, abfrageZielScore, abfrageZielScoreTyp, abfrageZielWiederholung, aendereStimmen, aktiveListe, aktiveListeId, aktiverSlot, akzenteAn, alleBereichH, alleBereichRef, ansichtSpaltenAn, antwortMehrfach, artenMehrfach, aufteilen, aufteilenStand, ausListeRef, auswahlListen, auswahlOrdnerZelle, begrenzeOhneAkzent, benenneSlotUm, bestaetigeWiederherstellen, blitzt, dateiName, dupliziereSlot, einstBereich, einstKopf, einstUnter, einstWahl, einstZeile, einstellungen, einzelauswahlRef, erstelleQuiz, erstelleVerlaufEintrag, erstellenFenster, exportiereAlsJsonBestaetigt, fileInputRef, fokusZeigt, fuehreImportDurch, fuehreListenZusammen, getBestehendZielOptionen, getBestehendeListe, getSlotEintrag, handleTabWechsel, headerH, importBestehendId, importDateiname, importFehler, importJsonData, importMapping, importMehrfachListen, importNeuName, importOrdnerWahl, importParsed, importSprache, importText, importZielTyp, importiereAlleListen, importiereAusJsonDaten, inGruppe, infoHeaderRef, infoKontextContainerRef, infoModus, jsonExportIds, jsonExportOptionen, klammerAenderungen, klammerZiel, ladeSicherungsDatei, ladeSlot, legeAufteilenAn, legeListenOrdnerAn, legeOrdnerAn, lernEinstellungen, lernResetFrage, lernStandVon, lernstandJeArt, letzteSicherung, leuchte, leuchtet, listeDetailKopfH, listeMenueId, listeNurAus, listeOeffnenKopf, listeVorschau, listenAuswahlPfad, listenBereich, listenContainerRef, listenFlagge, listenGelerntAusblenden, listenIndex, listenKopfRefCb, listenNavi, listenOrdner, listenOrdnerOffen, listenRasterPlaetze, listenSaetze, listenSortModus, listenWahl, listenWahlKopf, listenZeileH, listenZeileRef, listenauswahlHeaderH, listenauswahlHeaderRef, loescheSessionSlot, maxFenster, maxSpalte, mergeQuelleId, minSpalten, modalInput, neueSessionSchritt, oeffneModal, oeffneSatzFenster, oeffneSynFenster, oeffneVokabelBearbeiten, offenText, ordnerNavi, promptAnzahl, promptBeispiele, promptFalsch, promptModus, promptSprache, promptSynonyme, promptThema, quizAbfrageArt, quizAbfrageModusAufgeklappt, quizAntwortTypenGeordnet, quizArt, quizAusgewaehlt, quizBasisVoks, quizBereichTyp, quizCheckboxAuswahl, quizDiktatSpalte, quizDiktatUebersetzung, quizFokus, quizFrageTyp, quizGefilterteVoks, quizGelerntEinschliessen, quizHeuteEinschliessen, quizInfoTypenSession, quizKombiListe, quizListeAufgeklappt, quizModus, quizModusInfoAufgeklappt, quizPaketGroesse, quizReihenfolge, quizReihenfolgeAufgeklappt, quizSchlechtesteMaxScore, quizSessionAufgeklappt, quizSessionModus, quizSpalteModus, quizStufeAufgeklappt, quizTabListen, quizUnbeantwortetZuerst, quizVokMax, quizVonBisErster, quizVonBisModus, quizZeigeInfo, reihenfolgeContainerRef, renderAufteilenKasten, renderExportArtWahl, renderExportNamensFeld, renderFarbschemata, renderListeInfo, renderListenRaster, renderModusKnoepfe, renderSlotBereiche, renderSlotInfo, renderSlotKopf, renderSprachAuswahl, renderSuchleiste, resetImport, satzFenster, satzPortion, schalteEinstBereich, schliesseQuizBereiche, sessionContainerRef, sessionRef, sessionResetFrage, sessionSlotAktiv, sessionSlotKonflikt, sessionSpeicherAktionen, setAbfrageZielAnzahl, setAbfrageZielModus, setAbfrageZielScore, setAbfrageZielScoreTyp, setAbfrageZielWiederholung, setAnsicht, setAnsichtSpaltenAn, setAufteilen, setBearbeiteVokabel, setErstellenFenster, setFaelligTick, setGruppenAenderungsDialog, setGruppenQuiz, setImportBestehendId, setImportDateiname, setImportFehler, setImportJsonData, setImportMapping, setImportMehrfachListen, setImportNeuName, setImportParsed, setImportSprache, setImportText, setImportZielTyp, setInGruppe, setInfoModus, setJsonExportIds, setJsonExportOptionen, setKlammerZiel, setLernResetFrage, setListeNurAus, setListenBereich, setListenGelerntAusblenden, setMergeQuelleId, setModal, setModalInput, setNeueSessionSchritt, setPromptAnzahl, setPromptBeispiele, setPromptFalsch, setPromptModus, setPromptSprache, setPromptSynonyme, setPromptThema, setQuiz, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizDiktatSpalte, setQuizDiktatUebersetzung, setQuizGelerntEinschliessen, setQuizHeuteEinschliessen, setQuizListeAufgeklappt, setQuizModus, setQuizModusInfoAufgeklappt, setQuizPaketGroesse, setQuizReihenfolge, setQuizReihenfolgeAufgeklappt, setQuizSchlechtesteMaxScore, setQuizSessionAufgeklappt, setQuizSessionModus, setQuizStufeAufgeklappt, setQuizTabListen, setQuizUnbeantwortetZuerst, setQuizVonBisErster, setQuizVonBisModus, setSatzFenster, setSessionResetFrage, setSicherungLaden, setSlotSektionAufgeklappt, setSlotUmbenennen, setSpeicherDauerhaft, setStartLeerHinweis, setStatistikArt, setStatistikFilter, setStatistikListeZu, setStatistikSort, setStatistikVollbild, setSucheListe, setSucheQuiz, setSucheStatistik, setSynFenster, setTab, setUpdateStatus, setZuruecksetzenArten, setzeHerausgenommen, setzeLernEinst, setzeLernStand, setzeListeZurueck, setzeListenSprache, setzeMapping, setzeMinSpalten, setzeSpaltenArt, sichereAlles, sicherungErinnerungUI, sicherungFehler, sicherungInputRef, sicherungLaden, sicherungTage, sichtbareListen, slotContainerRef, slotH, slotNamenVorschlag, slotOrdner, slotSektionAufgeklappt, slotUmbenennen, slotVorschau, slots, speicherDauerhaft, speichereAlsGespeichert, speichereEinst, spracheVonListe, sprungKnopf, startLeerHinweis, starteAufteilen, starteLernen, starteQuiz, statistikAktiverSlot, statistikAlleListenObjekte, statistikArt, statistikBasisVoks, statistikBereichTyp, statistikCheckboxAuswahl, statistikFilter, statistikGefilterteVoks, statistikGewaehlteListenObjekte, statistikListeZu, statistikListenIds, statistikSort, statistikVollbild, stimmenWahl, suchInfo, suchMarke, sucheListe, sucheQuiz, sucheStatistik, synFenster, synPortion, teileAlsDatei, toggleAbfrageModus, toggleEinzelauswahl, toggleInfoSpalte, toggleQuizSpalte, toggleQuizTabListe, toggleReihenfolge, toggleSessionBereich, toggleSpalteRolle, toggleVokCheckbox, tt, ttFeld, uebernehmeSaetze, uebernehmeSynonyme, ueberspeichereSession, updateStatus, verschiebeInOrdner, verschiebeKlammern, verschiebeListenInOrdner, vokabelAufgeklappt, vonBisLangDruck, vorhandeneSprachen, wahlLeiste, wechsleQuizArt, zeileImBlick, zuruecksetzenArten };
+  const app = { quizMengeFuer, quizMengeJetzt, quizAkzentVoks, quizFeldJetzt, listenMenue, quizLernFilter, setQuizLernFilter, quizLernTeileAufgeklappt, setQuizLernTeileAufgeklappt, zeigeLernFilter, vonBisAbschliessen, vokWahlGeaendert, vokAuswahlZurueck, vokAuswahlAbbrechen, listeWerkzeuge, setListeWerkzeuge, umfangAuf, setUmfangAuf, waehleBereichGeladen, bereichWahl, oeffneListenTafel, alsQuizSpeichern, aendereQuizVokabeln, setStatistikGesamt, vokAuswahlZurTafel, tafelBereich, waehleListenBereich, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, faelligJeSprache, faelligePool, quizFaellig, setQuizFaellig, starteNurFaellige, istPaketQuiz, abfrageModusContainerRef, abfrageModusRef, abfrageZielAnzahl, abfrageZielModus, abfrageZielScore, abfrageZielScoreTyp, abfrageZielWiederholung, aendereStimmen, aktiveListe, aktiveListeId, aktiverSlot, akzenteAn, alleBereichH, alleBereichRef, ansichtSpaltenAn, antwortMehrfach, artenMehrfach, aufteilen, aufteilenStand, ausListeRef, auswahlListen, auswahlOrdnerZelle, begrenzeOhneAkzent, benenneSlotUm, bestaetigeWiederherstellen, blitzt, dateiName, dupliziereSlot, einstBereich, einstKopf, einstUnter, einstWahl, einstZeile, einstellungen, einzelauswahlRef, erstelleQuiz, erstelleVerlaufEintrag, erstellenFenster, exportiereAlsJsonBestaetigt, fileInputRef, fokusZeigt, fuehreImportDurch, fuehreListenZusammen, getBestehendZielOptionen, getBestehendeListe, getSlotEintrag, handleTabWechsel, headerH, importBestehendId, importDateiname, importFehler, importJsonData, importMapping, importMehrfachListen, importNeuName, importOrdnerWahl, importParsed, importSprache, importText, importZielTyp, importiereAlleListen, importiereAusJsonDaten, inGruppe, infoHeaderRef, infoKontextContainerRef, infoModus, jsonExportIds, jsonExportOptionen, klammerAenderungen, klammerZiel, ladeSicherungsDatei, ladeSlot, legeAufteilenAn, legeListenOrdnerAn, legeOrdnerAn, lernEinstellungen, lernResetFrage, lernStandVon, lernstandJeArt, letzteSicherung, leuchte, leuchtet, listeDetailKopfH, listeMenueId, listeNurAus, listeOeffnenKopf, listeVorschau, listenAuswahlPfad, listenBereich, listenContainerRef, listenFlagge, listenGelerntAusblenden, listenIndex, listenKopfRefCb, listenNavi, listenOrdner, listenOrdnerOffen, listenRasterPlaetze, listenSaetze, listenSortModus, listenWahl, listenWahlKopf, listenZeileH, listenZeileRef, listenauswahlHeaderH, listenauswahlHeaderRef, loescheSessionSlot, maxFenster, maxSpalte, mergeQuelleId, minSpalten, modalInput, neueSessionSchritt, oeffneModal, oeffneSatzFenster, oeffneSynFenster, oeffneVokabelBearbeiten, offenText, ordnerNavi, promptAnzahl, promptBeispiele, promptFalsch, promptModus, promptSprache, promptSynonyme, promptThema, quizAbfrageArt, quizAbfrageModusAufgeklappt, quizAntwortTypenGeordnet, quizArt, quizAusgewaehlt, quizBasisVoks, quizBereichTyp, quizCheckboxAuswahl, quizDiktatSpalte, quizDiktatUebersetzung, quizFokus, quizFrageTyp, quizGefilterteVoks, quizGelerntEinschliessen, quizHeuteEinschliessen, quizInfoTypenSession, quizKombiListe, quizListeAufgeklappt, quizModus, quizModusInfoAufgeklappt, quizPaketGroesse, quizReihenfolge, quizReihenfolgeAufgeklappt, quizSchlechtesteMaxScore, quizSessionAufgeklappt, quizSessionModus, quizSpalteModus, quizStufeAufgeklappt, quizTabListen, quizUnbeantwortetZuerst, quizVokMax, quizVonBisErster, quizVonBisModus, quizZeigeInfo, reihenfolgeContainerRef, renderAufteilenKasten, renderExportArtWahl, renderExportNamensFeld, renderFarbschemata, renderListeInfo, renderListenRaster, renderModusKnoepfe, renderSlotBereiche, renderSlotInfo, renderSlotKopf, renderSprachAuswahl, renderSuchleiste, resetImport, satzFenster, satzPortion, schalteEinstBereich, schliesseQuizBereiche, sessionContainerRef, sessionRef, sessionResetFrage, sessionSlotAktiv, sessionSlotKonflikt, sessionSpeicherAktionen, setAbfrageZielAnzahl, setAbfrageZielModus, setAbfrageZielScore, setAbfrageZielScoreTyp, setAbfrageZielWiederholung, setAnsicht, setAnsichtSpaltenAn, setAufteilen, setBearbeiteVokabel, setErstellenFenster, setFaelligTick, setGruppenAenderungsDialog, setGruppenQuiz, setImportBestehendId, setImportDateiname, setImportFehler, setImportJsonData, setImportMapping, setImportMehrfachListen, setImportNeuName, setImportParsed, setImportSprache, setImportText, setImportZielTyp, setInGruppe, setInfoModus, setJsonExportIds, setJsonExportOptionen, setKlammerZiel, setLernResetFrage, setListeNurAus, setListenBereich, setListenGelerntAusblenden, setMergeQuelleId, setModal, setModalInput, setNeueSessionSchritt, setPromptAnzahl, setPromptBeispiele, setPromptFalsch, setPromptModus, setPromptSprache, setPromptSynonyme, setPromptThema, setQuiz, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizDiktatSpalte, setQuizDiktatUebersetzung, setQuizGelerntEinschliessen, setQuizHeuteEinschliessen, setQuizListeAufgeklappt, setQuizModus, setQuizModusInfoAufgeklappt, setQuizPaketGroesse, setQuizReihenfolge, setQuizReihenfolgeAufgeklappt, setQuizSchlechtesteMaxScore, setQuizSessionAufgeklappt, setQuizSessionModus, setQuizStufeAufgeklappt, setQuizTabListen, setQuizUnbeantwortetZuerst, setQuizVonBisErster, setQuizVonBisModus, setSatzFenster, setSessionResetFrage, setSicherungLaden, setSlotSektionAufgeklappt, setSlotUmbenennen, setSpeicherDauerhaft, setStartLeerHinweis, setStatistikArt, setStatistikFilter, setStatistikListeZu, setStatistikSort, setStatistikVollbild, setSucheListe, setSucheQuiz, setSucheStatistik, setSynFenster, setTab, setUpdateStatus, setZuruecksetzenArten, setzeHerausgenommen, setzeLernEinst, setzeLernStand, setzeListeZurueck, setzeListenSprache, setzeMapping, setzeMinSpalten, setzeSpaltenArt, sichereAlles, sicherungErinnerungUI, sicherungFehler, sicherungInputRef, sicherungLaden, sicherungTage, sichtbareListen, slotContainerRef, slotH, slotNamenVorschlag, slotOrdner, slotSektionAufgeklappt, slotUmbenennen, slotVorschau, slots, speicherDauerhaft, speichereAlsGespeichert, speichereEinst, spracheVonListe, sprungKnopf, startLeerHinweis, starteAufteilen, starteLernen, starteQuiz, statistikAktiverSlot, statistikAlleListenObjekte, statistikArt, statistikBasisVoks, statistikBereichTyp, statistikCheckboxAuswahl, statistikFilter, statistikGefilterteVoks, statistikGewaehlteListenObjekte, statistikListeZu, statistikListenIds, statistikSort, statistikVollbild, stimmenWahl, suchInfo, suchMarke, sucheListe, sucheQuiz, sucheStatistik, synFenster, synPortion, teileAlsDatei, toggleAbfrageModus, toggleEinzelauswahl, toggleInfoSpalte, toggleQuizSpalte, toggleQuizTabListe, toggleReihenfolge, toggleSessionBereich, toggleSpalteRolle, toggleVokCheckbox, tt, ttFeld, uebernehmeSaetze, uebernehmeSynonyme, ueberspeichereSession, updateStatus, verschiebeInOrdner, verschiebeKlammern, verschiebeListenInOrdner, vokabelAufgeklappt, vonBisLangDruck, vorhandeneSprachen, wahlLeiste, wechsleQuizArt, zeileImBlick, zuruecksetzenArten , FORTSCHRITT_FELD, HEUTE_GRUPPEN, abfrageModusH, aendereEigenesSchema, aktuelleKonfiguration, angehoben, anordnenEintrag, ansicht, applyKonfiguration, aufteilenSuche, auswahlHeute, auswahlLoeschen, auswahlStuecke, auswahlStufe, auswahlTafel, auswahlTafelDaten, auswahlTafelRef, autoMappeKolumnen, beendeFarbModus, beendeMultiAuswahl, blaettern, chipStil, dateiExport, dropdownImmuneRef, dupliziereSchema, durchlaufAbwaehlen, durchlaufSpeichern, editSpalteTyp, eigeneSchemata, einListenName, einstellungenContainerRef, einstellungenH, entferneMarkierungen, exportKopiert, exportName, exportStandardName, exportWas, faelligAlle, faelligStandard, faelligVonListen, faelligVonSlots, farbModus, farbTab, generiereKombiniertenExport, getKombinierteListe, getSlotsData, gleicheListen, gruppenKurz, gruppenQuizPasst, gruppenQuizStartRef, gruppenZiel, heuteFilter, heuteMarke, heuteStand, imListenOrdner, importNeuerOrdner, importZielOrdner, infoEintrag, infoKlapp, infoZu, kommtAusListen, kopieName, ladeHeute, ladeMarkiert, ladeSatzStand, ladeSlotStatistik, lasso, listenAuswahl, listenEbenenMenue, listenKopfH, listenKopieName, listenOrdnerDaten, listenOrdnerOffenRef, listenWahlMenue, loescheListenOrdnerKomplett, loescheOrdnerKomplett, loescheSlotEintrag, loeseListenOrdnerAuf, loeseOrdnerAuf, markiertKeys, markiertMarke, merkeVerschieben, multiAuswahl, multiVonSlot, multiZusammenstellung, neuImOrdnerRef, neuListePlatzRef, neuPlatzRef, nichtsGeladen, oeffneExport, oeffneFarbRad, oeffneListeDetail, pfadTeile, plaetzeRef, quiz, quizEinstellungenAufgeklappt, quizListenUmschalter, rasterEinordnen, reihenfolgeH, renderMiniKreise, renderSlotChip, satzStand, schalterRaster, schalterStand, schalterZaehlung, schemaBearbeiten, schemaName, setAktiveListe, setAktiveListeId, setAktiverSlot, setAnordnen, setAntwortMehrfach, setArtenMehrfach, setAufteilenSuche, setAuswahlLoeschen, setAuswahlStufe, setBlaettern, setDateiExport, setEditSpalteTyp, setElementVorschau, setExportKopiert, setExportName, setFarbModus, setFarbTab, setFarbVorschau, setGespeicherteVokabelgruppe, setGruppenQuizTick, setHeuteFilter, setImportNeuerOrdner, setLernen, setLetzteSicherung, setListeMenueId, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSaetze, setListenSortModus, setListenWahl, setLoescheSlotNr, setModalFehler, setMultiAuswahl, setOrdnerUmbenennen, setQuizAbfrageModusAufgeklappt, setQuizAntwortTypenGeordnet, setQuizAusgewaehlt, setQuizEinstellungenAufgeklappt, setQuizFrageTyp, setQuizInfoTypenSession, setQuizSpalteModus, setQuizZeigeInfo, setSchemaBearbeiten, setSchemaMenueId, setSessionSlotAktiv, setSessionUeberschreibenModal, setSicherungFehler, setSlotAuswahl, setSlotDragId, setSlotDragZiel, setSlotOrdner, setSlotSortModus, setSlotVorschau, setSlotVorschauListe, setSlotsData, setSpaltenWahl, setSprachMenuOffen, setSprungTick, setVerlaufOffen, setVonBis, setzeListenPlaetze, setzeSchalter, setzeSlotPlaetze, sicherungStandardName, sichtbarHalten, slotAuswahl, slotChipLabel, slotDragId, slotDragZiel, slotEbenenMenue, slotGezogenRef, slotInfoH, slotInfoRefCb, slotSektionRef, slotSichtbar, slotSichtbarRef, slotSortModus, slotVorschauListe, slotZiehenRef, slotZuTimerRef, speichereIndex, speichereListenOrdnerDaten, speichereSicherung, sprachFilter, springeZuTreffer, sprungRef, starteFarbModus, starteMultiquiz, statistikBlaetterElemente, statistikBlaettern, stelleMultiquizEin, synZiel, tab, toggleSlotSektion, uebernimmListe, uebernimmListenWahl, uebernimmSlots, updateSlotSF, verlaufOffen, verweilGeht, vokabelAnzahl, vokabelgruppeGeaendert, vonBis, vonBisTafelRef, wahlListenIds, wahlQuizIds, wahlUmschaltenRef, zeigeAuswahlTafel, zeigeListenStatistik, zufallsSchema, zugRand, zurUebersetzung };
   return (
     <>
       <style>{CSS}</style>{farbModusUI}{farbRadUI}

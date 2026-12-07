@@ -1,4 +1,4 @@
-import { durchlaufLesen, durchlaufNachPaket, durchlaufEnde, durchlaufAnpassen } from "./durchlauf.js";
+import { durchlaufLesen, durchlaufNachPaket, durchlaufEnde, durchlaufAnpassen } from "./durchlauf.ts";
 import { LERNEN_STANDARD, STANDARD_ABFRAGE_ZIEL, STANDARD_MAX_SCORE, STANDARD_PAKET_GROESSE, STANDARD_REIHENFOLGE, STANDARD_SESSION_MODUS, STANDARD_UNBEANTWORTET_ZUERST, slotSFAlle } from "../quiz.jsx";
 import { SK, TYPEN, lsDel, lsGet, lsSet, neuerSlotId, lsLesen } from "../speicher.js";
 import { ORDNER_TIEFE_MAX, ordnerPfad } from "../raster.js";

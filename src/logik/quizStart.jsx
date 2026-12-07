@@ -1,4 +1,4 @@
-import { durchlaufLesen, durchlaufPauseZurueck } from "./durchlauf.js";
+import { durchlaufLesen, durchlaufPauseZurueck } from "./durchlauf.ts";
 import { SATZ_PORTION, saetzeAusAntwort, saetzeLaden, saetzeSpeichern, satzPrompt } from "../saetze.js";
 import { SK, TYPEN, lsGet, lsLesen, lsSet } from "../speicher.js";
 import { GRUPPE, gruppe } from "../infoEreignisse.js";
