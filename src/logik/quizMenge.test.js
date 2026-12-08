@@ -168,10 +168,10 @@ describe("Durchlauf-Simulation: Gesamtzahl springt nie, nichts geht verloren", (
 });
 
 describe("paketEndeStand", () => {
-  it("Ende erst, wenn nichts offen und nichts nur für heute gesperrt ist", () => {
+  it("Ende, sobald nichts mehr offen ist – auch wenn heute schon abgefragte ausgelassen wurden (460)", () => {
     const slot = { abgefragt: ["a", "b"] };
     expect(paketEndeStand(slot, { quizGesamt: 5, sessionVokIds: ["c", "d", "e"] })).toMatchObject({ abgefragt: 5, rest: 0, letzte: true });
-    expect(paketEndeStand(slot, { quizGesamt: 5, sessionVokIds: ["c", "d", "e"], heuteGesperrt: 2 })).toMatchObject({ letzte: false, heuteFertig: true });
+    expect(paketEndeStand(slot, { quizGesamt: 5, sessionVokIds: ["c", "d", "e"], heuteGesperrt: 2 })).toMatchObject({ letzte: true, heute: 2 });
     expect(paketEndeStand(slot, { quizGesamt: 9, sessionVokIds: ["c"] })).toMatchObject({ abgefragt: 3, rest: 6, letzte: false });
   });
   it("Pause: der Slot enthält schon die beantworteten – das laufende Paket zählt nicht ganz", () => {

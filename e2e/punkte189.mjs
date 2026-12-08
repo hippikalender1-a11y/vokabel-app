@@ -1,7 +1,7 @@
 import puppeteer from "puppeteer-core";
 
 // 189: Tagesstand auf der Kachel ohne ruhende Gelernte (voll, wenn alles außer den Gelernten heute dran war);
-// Paket-Ende: heute schon abgefragte zählen nicht als Rest → „Für heute geschafft“ statt eines toten „Letzte N Vokabeln“
+// Paket-Ende: heute schon abgefragte zählen nicht als Rest; 460: der Durchlauf ist damit abgeschlossen → „Weiter →“ zur Auswertung
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -53,10 +53,14 @@ for (let i = 0; i < 6; i++) {
   await page.evaluate(() => document.querySelector(".sektion").click()); await sleep(250);
   await page.evaluate(() => [...document.querySelectorAll(".karte-btn-ja")].find(b => b.textContent.includes("Gewusst"))?.click()); await sleep(1200);
 }
-const ende = await page.evaluate(() => ({ titel: document.querySelector(".topbar-title")?.textContent.trim(), fertig: document.querySelector("[data-heute-fertig]")?.textContent.trim(),
+const ende = await page.evaluate(() => ({ titel: document.querySelector(".topbar-title")?.textContent.trim(), fertig: document.querySelector("[data-heute-fertig]")?.textContent.trim(), auswertung: !!document.querySelector("[data-zur-auswertung]"),
   weiter: !!document.querySelector("[data-naechstes-paket]"), pause: !!document.querySelector("[data-pause]"), stand: document.querySelector(".quiz-fortschritt")?.textContent.trim() }));
-ok(ende.titel === "Für heute fertig" && /Für heute geschafft · 1 morgen/.test(ende.fertig || "") && !ende.weiter && ende.pause && ende.stand === "2/2",
-  `Paket-Ende: „Für heute fertig“, kein „Letzte 1 Vokabel“, Pause bleibt, Stand 2/2 – 440: heute gesperrte zählen bei „Heute“ aus nicht mit (${JSON.stringify(ende)})`);
+ok(ende.titel === "Durchlauf abgeschlossen" && !ende.fertig && !ende.weiter && ende.auswertung && ende.stand === "2/2",
+  `460: Paket-Ende „Durchlauf abgeschlossen“ mit „Weiter →“ zur Auswertung, kein „Letzte 1 Vokabel“, Stand 2/2 – heute gesperrte zählen bei „Heute“ aus nicht mit (${JSON.stringify(ende)})`);
+await page.click("[data-zur-auswertung]"); await sleep(600);
+ok(await page.evaluate(() => !!document.querySelector("[data-zur-uebersicht]")), "460: Auswertung (Statistik mit Balken) erscheint");
+await page.click("[data-zur-uebersicht]"); await sleep(600);
+ok(await page.evaluate(() => !/^Weiter/.test(document.querySelector("[data-start-knopf] b")?.textContent.trim() || "")), "460: danach kein offener Durchlauf mehr (Start-Knopf ohne „Weiter“)");
 
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");
 await browser.close();

@@ -594,7 +594,9 @@ export function paketEndeStand(slot, q) {
   const abgefragt = q.abgebrochen ? abgSlot.size : new Set([...abgSlot, ...(q.sessionVokIds || [])]).size;   // Pause: der Slot enthält schon die beantworteten
   const gesamt = Math.max(q.quizGesamt || 0, abgefragt);
   const rest = Math.max(0, gesamt - abgefragt), heute = q.heuteGesperrt || 0;
-  return { abgefragt, gesamt, rest, heute, letzte: rest === 0 && heute === 0, heuteFertig: rest === 0 && heute > 0,
+  // 460 (Nutzer): abgeschlossen, sobald alles abgefragt ist, was beim Start dabei war – heute schon abgefragte (Heute aus)
+  // halten den Durchlauf nicht mehr bis morgen offen; danach kommt die Auswertung. Pause beendet nichts.
+  return { abgefragt, gesamt, rest, heute, letzte: rest === 0, heuteFertig: false,
     pct: gesamt ? Math.round(abgefragt / gesamt * 100) : 0 };
 }
 
