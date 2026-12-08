@@ -1,4 +1,5 @@
-import { FORTSCHRITT_BALKEN, GRUPPE_BALKEN, clampScore, heuteAbgefragt, heuteAnteil, istFaellig, lernProzent, nrText, ohneHinweis, scoreSymbole, statistikSicht , lernGruppe , vokStand } from "../quiz.jsx";
+import { statistikFilterRegel } from "../logik/statistik.ts";
+import { FORTSCHRITT_BALKEN, GRUPPE_BALKEN, clampScore, hatAkzentWort, heuteAbgefragt, heuteAnteil, istFaellig, lernProzent, nrText, ohneHinweis, scoreSymbole, statistikSicht , lernGruppe , vokStand } from "../quiz.jsx";
 import { SK, TYPEN, formatDatum, lsGet, lsLesen } from "../speicher.js";
 import { listeSprache, mitKuerzel, sprachInfo, sprachKuerzelFuer } from "../sprache.js";
 import { listenInhalt } from "../saetze.js";
@@ -333,7 +334,7 @@ function nurUmschalter(app, ref, stil) {
 }
 
 export function renderSlotInfo(app, statistik) {
-  const { FORTSCHRITT_FELD, einstellungen, getSlotEintrag, gruppenKurz, headerH, infoEintrag, infoKlapp, infoZu, lernstandJeArt, listenIndex, quizArt, quizListenUmschalter, renderMiniKreise, setSlotVorschauListe, slotH, slotInfoRefCb, slotVorschauListe, slots, statistikArt, tt } = app;
+  const { FORTSCHRITT_FELD, einstellungen, getSlotEintrag, gruppenKurz, headerH, infoEintrag, infoKlapp, infoZu, lernstandJeArt, listenIndex, quizArt, quizListenUmschalter, renderMiniKreise, setSlotVorschauListe, slotH, slotInfoRefCb, slotVorschauListe, slots, statistikArt, statistikFilter, tt } = app;
     const eintrag = infoEintrag(statistik);
     if (!eintrag) return nurUmschalter(app, slotInfoRefCb, {top: headerH + slotH, ...(statistik ? {} : {marginLeft:-16, marginRight:-16})});
     const multi = eintrag.multi;
@@ -341,22 +342,29 @@ export function renderSlotInfo(app, statistik) {
     const ks = multi ? multi.map(m => getSlotEintrag("gespeichert", m.id)?.konfiguration).filter(Boolean) : [k];
     const listenIds = [...new Set(ks.flatMap(x => x.listenIds || []))];
     const auswahl = new Set(ks.flatMap(x => x.bereichTyp === "bereich" && (x.vokabelAuswahl || []).length ? x.vokabelAuswahl : (x.listenIds || []).map(id => `${id}__*`)));
+    const schwelle = einstellungen.gelerntSchwelle ?? 0;
+    // 461: in der Statistik zählt die Info wie die Statistik darunter – Abfrageart (Diktat/Akzente) und Balken-Filter (ausgeblendete Gruppen)
+    const feldS = statistik ? FORTSCHRITT_FELD[statistikArt] || "fortschritt" : "fortschritt";
+    const regel = statistik ? statistikFilterRegel(schwelle, statistikFilter, statistikArt) : null;
+    const inArt = v => !statistik || statistikArt !== "akzente" || hatAkzentWort(v);
+    const eingeblendet = v => !regel || regel({ ...v, fortschritt: v[feldS] });
+    let gesamtN = 0;
     const teile = listenIds.map(id => {
       const liste = lsLesen(SK.liste(id));
       if (!liste) return null;
       const voks = [];
-      liste.vokabeln.forEach((v, i) => { if (!v.herausgenommen && (auswahl.has(`${id}__*`) || auswahl.has(`${id}__${v.id}`))) voks.push({ ...v, _nr: i + 1, _listeId: id }); });
+      liste.vokabeln.forEach((v, i) => { if (!v.herausgenommen && (auswahl.has(`${id}__*`) || auswahl.has(`${id}__${v.id}`))) { const x = { ...v, _nr: i + 1, _listeId: id }; if (inArt(x)) { gesamtN++; if (eingeblendet(x)) voks.push(x); } } });
       return { id, liste, idx: listenIndex.find(l => l.id === id) || liste, voks, ganz: voks.length === liste.vokabeln.filter(v => !v.herausgenommen).length };
     }).filter(Boolean);
     const alle = teile.flatMap(x => x.voks);
-    const schwelle = einstellungen.gelerntSchwelle ?? 0;
-    const gruppe = v => lernGruppe(v.fortschritt, schwelle);   // 442
+    const gefiltert = alle.length < gesamtN;   // 461: „4 von 6 Vokabeln“
+    const gruppe = v => lernGruppe(v[feldS], schwelle);   // 442
     const anz = { gelernt: 0, arbeit: 0, nie: 0, negativ: 0 };
     alle.forEach(v => { anz[gruppe(v)]++; });
     const zuletzt = alle.flatMap(v => [v.fortschritt, v.diktatFortschritt, v.akzentFortschritt].map(f => f?.letzteAbfrage).filter(Boolean)).sort().pop() || null;
     const ls = lernstandJeArt(alle);
-    const pct = Math.round(lernProzent(alle.map(v => v.fortschritt?.score), schwelle));
-    const faelligN = alle.filter(v => vokStand(v[FORTSCHRITT_FELD[quizArt] || "fortschritt"], schwelle).faellig).length;   // 446
+    const pct = Math.round(lernProzent(alle.map(v => v[feldS]?.score), schwelle));
+    const faelligN = alle.filter(v => vokStand(v[statistik ? feldS : FORTSCHRITT_FELD[quizArt] || "fortschritt"], schwelle).faellig).length;   // 446
     const gruppenText = gruppenKurz(anz, faelligN ? <span key="f" data-faellig-text={faelligN}>{FAELLIG_ZEICHEN} {faelligN} fällig</span> : null);
     // 184: Anteil der heute (in der gewählten Abfrageart) abgefragten – wie die Füllung der Kachel
     const heuteFeld = FORTSCHRITT_FELD[statistik ? statistikArt : quizArt] || "fortschritt";
@@ -380,7 +388,7 @@ export function renderSlotInfo(app, statistik) {
         </div>
         {!zu && (<>
           <div data-vorschau-zahlen={alle.length} style={{display:"flex", justifyContent:"space-between", alignItems:"baseline", gap:8, marginTop:8, fontSize:"0.85rem"}}>
-            <span style={{minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}><b>{alle.length} Vokabel{alle.length !== 1 ? "n" : ""}</b></span>   {/* 349: ohne „▶ x/n abgefragt“ */}
+            <span style={{minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}} data-vorschau-gesamt={gesamtN}><b>{gefiltert ? `${alle.length} von ${gesamtN}` : alle.length} Vokabel{(gefiltert ? gesamtN : alle.length) !== 1 ? "n" : ""}</b></span>   {/* 349: ohne „▶ x/n abgefragt“ */}
             <span style={{flexShrink:0}}>{schwelle > 0 && alle.length > 0 ? <><span data-gelernt-haken style={{color:"var(--gelernt)", fontWeight:800}}>{GELERNT_ZEICHEN}</span> {pct} % gelernt</> : ""}</span>
           </div>
           <div className="vorschau-balken" data-vorschau-balken style={{display:"flex", height:8, borderRadius:4, overflow:"hidden", margin:"6px 0 4px", background:"var(--rahmen)"}}>
@@ -406,16 +414,16 @@ export function renderSlotInfo(app, statistik) {
             const fremd = TYPEN.find(y => y.startsWith("E") && x.liste.spalten[y]?.aktiv), deutsch = TYPEN.find(y => y.startsWith("D") && x.liste.spalten[y]?.aktiv);
             const zeilen = [];
             let vorher = 0;
-            const luecke = (a, b) => zeilen.push(<div key={`l${a}`} className="vorschau-luecke" data-vorschau-luecke={`${a}-${b}`}>⋯ Nr. {a === b ? a : `${a}–${b}`} nicht enthalten ⋯</div>);
+            const luecke = (a, b) => zeilen.push(<div key={`l${a}`} className="vorschau-luecke" data-vorschau-luecke={`${a}-${b}`}>⋯ Nr. {a === b ? a : `${a}–${b}`} {gefiltert ? "nicht angezeigt" : "nicht enthalten"} ⋯</div>);
             x.voks.forEach(v => {
               if (v._nr > vorher + 1) luecke(vorher + 1, v._nr - 1);
-              const sc = v.fortschritt ? clampScore(v.fortschritt.score) : null;
+              const sc = v[feldS] ? clampScore(v[feldS].score) : null;   // 461: Score der Abfrageart der Statistik
               zeilen.push(
                 <div key={v.id} className="vorschau-zeile" data-vorschau-nr={v._nr}>
                   <span className="vorschau-nr">{v._nr}</span>
                   <span className="vorschau-wort">{ohneHinweis(v[fremd]?.wert || "")}</span>
                   <span className="vorschau-de">{ohneHinweis(v[deutsch]?.wert || "")}</span>
-                  {scoreSymbole(v.fortschritt?.score, true)}
+                  {scoreSymbole(v[feldS]?.score, true)}
                   {sc !== null && <span className={`score-badge ${sc > 0 ? "score-pos" : sc < 0 ? "score-neg" : "score-null"}`}>{sc > 0 ? "+" : ""}{sc}</span>}
                 </div>);
               vorher = v._nr;

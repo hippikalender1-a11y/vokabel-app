@@ -499,23 +499,28 @@ const UMSCHALTER = [
   { art: "heute", text: "Heute", tipp: "Hier stehen die Listen mit heute abgefragten Vokabeln – antippen lädt nur diese; der Knopf zeigt danach die gespeicherten Quiz" },
 ];
 export function quizListenUmschalter(app, alsInfo = false) {
-  const { anordnenEintrag, minSpalten, slotOrdner, listenOrdnerOffen, auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt } = app;
-    const u = UMSCHALTER[auswahlStufe] || UMSCHALTER[0];
+  const { anordnenEintrag, minSpalten, slotOrdner, listenOrdnerOffen, auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt, tab, slotSektionAufgeklappt, toggleSlotSektion, heuteMarke, statistikAktiverSlot } = app;
+    // 461: Statistik bei geschlossener Auswahl – hervorgehoben ist, woher das Gezeigte stammt; antippen öffnet die Auswahl dort
+    const statistikZu = alsInfo && tab === "statistik" && !slotSektionAufgeklappt;
+    const herkunft = heuteMarke ? 2 : statistikAktiverSlot?.typ === "listen" ? 1 : 0;
+    const u = UMSCHALTER[statistikZu ? herkunft : auswahlStufe] || UMSCHALTER[0];
     // 406: lang drücken – Fenster „Listenansicht“ (Ebene, Spalten, Anordnung) der angezeigten Ebene (Heute: wie die oberste Listen-Ebene)
     const [art, ordnerId] = u.art === "quiz" ? ["slot", slotOrdner || null] : ["liste", u.art === "heute" ? null : listenOrdnerOffen || null];
     const jetzt = minSpalten(art, ordnerId);
     const wechsle = (ziel = null) => { setAuswahlStufe(s => ziel ?? (s + 1) % 3); setSlotVorschau(null); setMultiAuswahl(null); setListenWahl(null); setListenSortModus(false); setSlotSortModus(false); setBlaettern(false); };
-    const erklaerung = `${u.tipp}; lang drücken: ${art === "slot" ? "Quizansicht" : "Listenansicht"} – Spalten (jetzt ${jetzt}) und Anordnung`;
+    const oeffne = (ziel = null) => { toggleSlotSektion(); wechsle(ziel ?? herkunft); };   // 461: erst öffnen (stellt die Herkunft ein), dann die getippte Stufe
+    const lang = `lang drücken: ${art === "slot" ? "Quizansicht" : "Listenansicht"} – Spalten (jetzt ${jetzt}) und Anordnung`;
+    const erklaerung = statistikZu ? `Die Statistik zeigt ${["ein Quiz bzw. die geladene Auswahl", "eine Liste", "heute abgefragte Vokabeln"][herkunft]} – antippen öffnet die Auswahl bei Quiz, Listen oder Heute; ${lang}` : `${u.tipp}; ${lang}`;
     // 427: in der Kopfzeile der Info-Sektion – zeigt, was die Auswahl zeigt; 448: alle drei Wörter (Quiz · Listen · Heute),
     // das aktuelle groß, die anderen klein und leise – antippen wechselt direkt dorthin (das aktuelle: weiter zum nächsten)
     if (alsInfo) return (
-      <div className="info-umschalter" data-auswahl-umschalter={u.art} data-auswahl-durchlass onClick={e => { e.stopPropagation(); wechsle(); }}
+      <div className="info-umschalter" data-auswahl-umschalter={u.art} data-auswahl-durchlass onClick={e => { e.stopPropagation(); statistikZu ? oeffne() : wechsle(); }}
         {...tt(erklaerung, null, { lang: () => anordnenEintrag(art, ordnerId).fn() })}>
         {UMSCHALTER.map((x, i) => {
           const aktuell = x.art === u.art;
           return (
             <span key={x.art} className={`info-umschalter-teil${aktuell ? " aktuell" : ""}`} data-auswahl-stufe={x.art} data-aktuell={aktuell ? "" : undefined}
-              onClick={aktuell ? undefined : e => { e.stopPropagation(); wechsle(i); }}>{x.text}</span>
+              onClick={aktuell ? undefined : e => { e.stopPropagation(); statistikZu ? oeffne(i) : wechsle(i); }}>{x.text}</span>
           );
         })}
       </div>

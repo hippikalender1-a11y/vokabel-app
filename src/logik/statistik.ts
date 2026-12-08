@@ -38,6 +38,14 @@ export interface StatistikZahlen<V extends Vokabel = Vokabel> {
 const score = (v: Vokabel): number => v.fortschritt?.score ?? 0;
 const stufeVonScore = (v: Vokabel): number => Math.min(6, Math.max(3, score(v)));
 
+// 461: dieselbe Filter-Regel für die Info-Zeile über der Statistik – null, wenn alles eingeblendet ist
+export function statistikFilterRegel<V extends Vokabel>(schwelle: number, filter: ReadonlySet<string>, art: string): ((v: V) => boolean) | null {
+  const langzeitAn = art === "uebersetzung" && schwelle > 0;
+  const alleAn = (["negativ", "nie", "arbeit", "gelernt"] as const).every(g => filter.has(g)) && !LANGZEIT_STUFEN.some(x => filter.has(`ohne${x}`));
+  if (alleAn) return null;
+  return (v: V) => { const g = lernGruppe(v.fortschritt, schwelle); return filter.has(g) && !(g === "gelernt" && langzeitAn && filter.has(`ohne${stufeVonScore(v)}`)); };
+}
+
 export function statistikZahlen<V extends Vokabel>(voks: V[], schwelle: number, filter: ReadonlySet<string>, art: string, jetzt: number = Date.now()): StatistikZahlen<V> {
   const gruppeVon = (v: V) => lernGruppe(v.fortschritt, schwelle);   // 442: eine Einteilung für alles
   const gruppen: Record<LernGruppe, number> = { negativ: 0, nie: 0, arbeit: 0, gelernt: 0 };
@@ -45,8 +53,9 @@ export function statistikZahlen<V extends Vokabel>(voks: V[], schwelle: number, 
 
   // 302: Filter – Gruppen und Langzeit-Stufen der gelernten
   const langzeitAn = art === "uebersetzung" && schwelle > 0;
-  const eingeblendet = (v: V) => { const g = gruppeVon(v); return filter.has(g) && !(g === "gelernt" && langzeitAn && filter.has(`ohne${stufeVonScore(v)}`)); };
-  const alleFilterAktiv = (["negativ", "nie", "arbeit", "gelernt"] as const).every(g => filter.has(g)) && !LANGZEIT_STUFEN.some(x => filter.has(`ohne${x}`));
+  const regel = statistikFilterRegel<V>(schwelle, filter, art);   // 461
+  const eingeblendet = regel ?? ((v: V) => filter.has(gruppeVon(v)));
+  const alleFilterAktiv = regel === null;
   const eingeblendeteVoks = alleFilterAktiv ? voks : voks.filter(eingeblendet);
 
   // 269/284: Lernstand-Balken
