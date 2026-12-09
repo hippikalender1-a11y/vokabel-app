@@ -173,14 +173,10 @@ export const CSS_BASIS = `
   .kopf-filter{position:static;margin:10px -16px -10px;padding:8px 16px 10px;border-top:1px solid var(--rahmen);border-bottom:none;}   /* 305/306: Filter unter dem Kopf, ganze Breite */
   .slot-kopf-anzahl.toggle-opt.aktiv{background:var(--start);color:var(--auf-start);}
   .slot-kopf.gruen .slot-kopf-anzahl{border:1.5px solid rgba(255,255,255,0.45);}
-  .kopf-pfeile{flex:0 0 26%;display:flex;gap:6px;min-width:0;}   /* 427: ‹ › rechts, so breit wie die Anzahl */
-  .kopf-pfeile .kopf-pfeil{flex:1 1 0;min-width:0;}
   .info-umschalter{display:flex;align-items:baseline;gap:4px;overflow:hidden;white-space:nowrap;padding:4px 0;cursor:pointer;}   /* 427 */
   .info-umschalter-teil{font-weight:600;font-size:0.75rem;color:var(--text3);padding:0 4px;}   /* 448: die anderen Stufen – klein, leise */
   .info-umschalter-teil.aktuell{font-weight:800;font-size:0.95rem;color:var(--text-stark);}
   .info-umschalter-teil + .info-umschalter-teil::before{content:"·";color:var(--text3);font-weight:400;margin-right:8px;}
-  .kopf-pfeil{flex:0 0 44px;padding:0 0 3px;font-size:2.1rem;font-weight:800;line-height:1;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;}   /* 358 */
-  .slot-kopf.gruen .kopf-pfeil{border:1.5px solid rgba(255,255,255,0.45);}
   .start-fortschritt{flex:0 0 auto;min-width:86px;border-radius:12px;border:1.5px solid var(--haupt-zart);background:var(--haupt-flaeche);color:var(--haupt);font-family:inherit;font-weight:800;font-size:1rem;cursor:pointer;}
   .start-fortschritt:disabled{cursor:default;opacity:0.7;}
   .start-fortschritt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.15;}   /* 271: Fällige in eigener Zeile */
@@ -500,17 +496,6 @@ export const CSS_BASIS = `
   .slot-kopf-name .kopf-balken{position:static;order:2;display:block;flex:0 0 auto;width:auto;height:5px;margin:3px 2px 4px;border-radius:3px;}
   .slot-kopf-anzahl{gap:3px;padding:6px 10px;line-height:1;}
   /* 368: Position beim Blättern – ein Punkt je Element der Ebene, das geladene größer; viele → kleiner und enger */
-  .kopf-punkte{display:flex;justify-content:center;align-items:center;gap:6px;height:12px;margin-top:6px;overflow:hidden;}
-  .kopf-punkte > span{flex:0 1 7px;min-width:2px;height:7px;border-radius:50%;background:var(--kopf-schrift-leise);opacity:0.55;}
-  .kopf-punkte > span.aktiv{flex:0 0 11px;height:11px;opacity:1;background:var(--kopf-schrift);}
-  .slot-kopf.gruen .kopf-punkte > span{background:var(--auf-haupt);}
-  .kopf-punkte[data-eng="1"]{gap:4px;}
-  .kopf-punkte[data-eng="1"] > span{flex-basis:6px;height:6px;}
-  .kopf-punkte[data-eng="2"]{gap:3px;}
-  .kopf-punkte[data-eng="2"] > span{flex-basis:5px;height:5px;}
-  .kopf-punkte[data-eng="2"] > span.aktiv,.kopf-punkte[data-eng="3"] > span.aktiv{flex-basis:9px;height:9px;}
-  .kopf-punkte[data-eng="3"]{gap:2px;}
-  .kopf-punkte[data-eng="3"] > span{flex-basis:4px;height:4px;}
   .slot-kopf-anzahl b{display:block;font-size:0.95rem;line-height:18px;}
   .slot-kopf-anzahl span{display:block;font-size:0.7rem;line-height:12px;font-weight:600;opacity:0.9;}
   .slot-kopf-anzahl.toggle-opt.aktiv.mit-auswahl{background:var(--bestaetigen);color:var(--auf-bestaetigen);border-color:var(--bestaetigen);}   /* 336: Bereich gewählt = grün */

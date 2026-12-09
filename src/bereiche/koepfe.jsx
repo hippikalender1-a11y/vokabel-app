@@ -125,7 +125,7 @@ export function renderListeInfo(app, l, mehrere = null) {
   }
 
 export function renderSlotKopf(app, statistik) {
-  const { markiertMarke, heuteMarke, auswahlHeute, statistikBlaettern, statistikBlaetterElemente, alsQuizSpeichern, schalterRaster, tab, setStatistikFilter, waehleBereichGeladen, waehleListenBereich, aendereQuizVokabeln, bereichWahl, tafelBereich, nichtsGeladen, zeigeListenStatistik, wahlListenIds, schalterZaehlung, schalterStand, setzeSchalter, quizFaellig, getSlotsData, kommtAusListen, wahlQuizIds, listenOrdner, aktiverSlot, auswahlListen, auswahlTafelDaten, beendeMultiAuswahl, blitzt, einListenName, getSlotEintrag, headerH, kopieName, ladeSlot, ladeSlotStatistik, lernstandJeArt, leuchte, listenFlagge, listenIndex, listenWahl, listenWahlMenue, multiAuswahl, multiVonSlot, multiZusammenstellung, oeffneListeDetail, quizArt, quizBereichTyp, quizCheckboxAuswahl, quizKombiListe, quizTabListen, quizVokMax, renderMiniKreise, sessionSpeicherAktionen, setErstellenFenster, setLoescheSlotNr, setQuizListeAufgeklappt, setSlotSektionAufgeklappt, setSlotUmbenennen, setSlotVorschau, setSlotVorschauListe, setStatistikArt, sichtbareListen, slotOrdner, slotSektionAufgeklappt, slotSektionRef, slotVorschau, statistikAktiverSlot, statistikArt, statistikBasisVoks, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, toggleSlotSektion, tt, uebernimmListenWahl, vokabelgruppeGeaendert, vonBis, wechsleQuizArt } = app;
+  const { markiertMarke, heuteMarke, auswahlHeute, alsQuizSpeichern, schalterRaster, tab, setStatistikFilter, waehleBereichGeladen, waehleListenBereich, aendereQuizVokabeln, bereichWahl, tafelBereich, nichtsGeladen, zeigeListenStatistik, wahlListenIds, schalterZaehlung, schalterStand, setzeSchalter, quizFaellig, getSlotsData, kommtAusListen, wahlQuizIds, listenOrdner, aktiverSlot, auswahlListen, auswahlTafelDaten, beendeMultiAuswahl, blitzt, einListenName, getSlotEintrag, headerH, kopieName, ladeSlot, ladeSlotStatistik, lernstandJeArt, leuchte, listenFlagge, listenIndex, listenWahl, listenWahlMenue, multiAuswahl, multiVonSlot, multiZusammenstellung, oeffneListeDetail, quizArt, quizBereichTyp, quizCheckboxAuswahl, quizKombiListe, quizTabListen, quizVokMax, renderMiniKreise, sessionSpeicherAktionen, setErstellenFenster, setLoescheSlotNr, setQuizListeAufgeklappt, setSlotSektionAufgeklappt, setSlotUmbenennen, setSlotVorschau, setSlotVorschauListe, setStatistikArt, sichtbareListen, slotOrdner, slotSektionAufgeklappt, slotSektionRef, slotVorschau, statistikAktiverSlot, statistikArt, statistikBasisVoks, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, toggleSlotSektion, tt, uebernimmListenWahl, vokabelgruppeGeaendert, vonBis, wechsleQuizArt } = app;
     const zu = !slotSektionAufgeklappt;
     const slot = statistik ? statistikAktiverSlot : aktiverSlot;
     // 386: Vermerk hinter dem Namen – nur die heute (bzw. am Datum) abgefragten Vokabeln
@@ -258,15 +258,7 @@ export function renderSlotKopf(app, statistik) {
         tipp: () => setStatistikFilter(new Set(["negativ", "nie", "arbeit", "gelernt"])),
         erklaerung: `${text === "Auswahl" ? "Bereich" : "Alle Vokabeln"}: ${voks.length} – antippen: alle Gruppen einblenden` };
     })();
-    // 358: Statistik – ‹ › blättern durch die aktuelle Ebene der Auswahl (im Kreis)
-    const blaetter = statistik && zu && !wahl && !lwahl && !vorschauE && !aendern && !bw ? statistikBlaetterElemente() : null;
-    const pfeile = !!blaetter && blaetter.elemente.length > 1;
-    // 368: Punkte – ein Punkt je Element der Ebene, das geladene größer; viele Elemente → kleiner und enger, immer eine Linie
-    const punkteN = pfeile ? blaetter.elemente.length : 0;
-    const punkteEng = punkteN > 40 ? 3 : punkteN > 24 ? 2 : punkteN > 12 ? 1 : 0;
-    const pfeil = r => (
-      <button className={`toggle-opt aktiv kopf-pfeil${eckigKopf ? " eckig" : ""}`} data-kopf-pfeil={r < 0 ? "zurueck" : "weiter"} onClick={() => statistikBlaettern(r)}
-        {...tt(r < 0 ? "Vorherige Liste bzw. vorheriges Quiz dieser Ebene (wie in der Auswahl)" : "Nächste Liste bzw. nächstes Quiz dieser Ebene (wie in der Auswahl)")}>{r < 0 ? "‹" : "›"}</button>);
+    // 462 (Nutzer): Statistik-Kopf ohne ‹ › und Punkte (358/368 entfernt)
     return (
       <div ref={slotSektionRef} data-slot-kopf={zu ? (gruen ? "gruen" : "zu") : "offen"} className={`slot-kopf${gruen ? " gruen" : ""}`}
         style={{top:headerH, ...(statistik ? {} : {marginLeft:"-16px", marginRight:"-16px"}), ...(!statistik && quizVokMax ? {display:"none"} : {})}}>
@@ -293,7 +285,6 @@ export function renderSlotKopf(app, statistik) {
               : erstellen && zu ? <span data-bestaetigen>＋ Quiz erstellen</span>
               : <>{alsListe && listeE && <span aria-hidden="true" data-kopf-liste>{listenFlagge(listeE)} </span>}{multiOffen ? mitSymbolen(name) : name}{heuteMarke && !bw && heuteVermerk(heuteMarke)}{markiertMarke && !bw && heuteVermerk("markiert", "🚩")}{ungespeichert && !heuteMarke && !markiertMarke && <span data-nicht-gespeichert style={{fontSize:"0.72em", fontWeight:500, opacity:0.8, marginLeft:8}}>nicht gespeichert</span>}</>}</span>
           </button>
-          {pfeile && <span className="kopf-pfeile" data-kopf-pfeile>{pfeil(-1)}{pfeil(1)}</span>}   {/* 427: beide rechts, wo sonst die Anzahl steht */}
           {anzahlSeg && (
             <button className={`toggle-opt aktiv slot-kopf-anzahl${eckigKopf ? " eckig" : ""}${anzahlSeg.text === "Auswahl" ? " mit-auswahl" : ""}`} data-auswahl-durchlass data-kopf-anzahl={anzahlSeg.n} data-kopf-bereich={anzahlSeg.text} onClick={anzahlSeg.tipp || undefined}
               {...tt(anzahlSeg.erklaerung, anzahlSeg.aktionen || null, anzahlSeg.lang ? { lang: anzahlSeg.lang } : {})}>
@@ -302,12 +293,6 @@ export function renderSlotKopf(app, statistik) {
           )}
           {/* 370: keine Kreise Ü / D / A im Statistik-Kopf – die Art wählt der Knopf „Übersetzung ⇄“ in der Statistik */}
         </div>
-        {pfeile && (
-          <div className="kopf-punkte" data-kopf-punkte={punkteN} data-kopf-punkt-aktiv={blaetter.index} data-eng={punkteEng || undefined}
-            {...tt(blaetter.index >= 0 ? `${blaetter.index + 1} von ${punkteN} dieser Ebene` : `${punkteN} auf dieser Ebene`)}>
-            {blaetter.elemente.map((x, i) => <span key={x.id} className={i === blaetter.index ? "aktiv" : undefined}/>)}
-          </div>
-        )}
       </div>
     );
   }

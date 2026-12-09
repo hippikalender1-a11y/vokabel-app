@@ -136,17 +136,16 @@ await page.click("[data-wahl-fertig]"); await sleep(900);
 const multi = await page.evaluate(() => ({ name: __txt(document.querySelector("[data-slot-kopf-name]")), anzahl: !!document.querySelector("[data-kopf-anzahl]") }));
 ok(/🧩|Multiquiz|^\d+ ausgewählt · /.test(multi.name) && !multi.anzahl, `360: Multi-Quiz ohne „n V / Alle“-Knopf (${JSON.stringify(multi)})`);
 
-// ── 358: Statistik – ‹ › blättert durch die Quiz der Ebene (im Kreis), kein „n V“-Knopf ──
+// ── 358: Statistik-Kopf ohne „n V“-Knopf; 462: auch ohne ‹ › und Punkte ──
 await tab("Statistik");
-const st0 = await page.evaluate(() => ({ pfeile: document.querySelectorAll("[data-kopf-pfeil]").length, anzahl: !!document.querySelector("[data-kopf-anzahl]") }));
-if (process.env.BILD) await page.screenshot({ path: `${process.env.BILD}/b358.png`, clip: { x: 0, y: 0, width: 390, height: 300 } });
-ok(st0.pfeile === 2 && !st0.anzahl, `358: Statistik-Kopf mit ‹ › statt „n V“ (${JSON.stringify(st0)})`);
-const weiter = async r => { await page.click(`[data-kopf-pfeil="${r > 0 ? "weiter" : "zurueck"}"]`); await sleep(700); return kopfName(); };
-const folge = [await weiter(1), await weiter(1), await weiter(1), await weiter(-1)];
-console.log("     Blättern:", JSON.stringify(folge));
-ok(folge[0] === "Teil A" && folge[1] === "Teil B" && folge[2] === "Teil A" && folge[3] === "Teil B", `358: Teil A → Teil B → (von vorn) Teil A, zurück Teil B (${folge.join(" › ")})`);
+const st0 = await page.evaluate(() => ({ pfeile: document.querySelectorAll("[data-kopf-pfeil]").length, punkte: !!document.querySelector("[data-kopf-punkte]"), anzahl: !!document.querySelector("[data-kopf-anzahl]") }));
+ok(st0.pfeile === 0 && !st0.punkte && !st0.anzahl, `358/462: Statistik-Kopf ohne ‹ ›, Punkte und „n V“ (${JSON.stringify(st0)})`);
 await tab("Quiz");
-ok(await kopfName() === "Teil B", `358: der Quiz-Tab wechselt mit (${await kopfName()})`);
+// Teil B laden (vorher über ‹ › im Statistik-Kopf)
+await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(600);
+await page.evaluate(() => document.querySelector('[data-slot-id="sB"]').click()); await sleep(900);
+ok(await kopfName() === "Teil B", `Teil B geladen (${await kopfName()})`);
+await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf === "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(900);
 
 // ── 357: Rückblick – Frage per langem Druck bearbeiten ──
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf === "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(300);

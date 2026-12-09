@@ -131,17 +131,9 @@ const kach = await page.evaluate(() => { const st = e => e && { bg: getComputedS
 await bild("b367", 500);
 ok(kach.a?.gew && !kach.c?.gew && kach.a.bg === kach.c.bg && kach.a.rand === kach.c.rand, `367: gewählte Kachel innen wie die anderen, nur der Rahmen außen (${JSON.stringify(kach)})`);
 
-// ── 368: Punkte im Statistik-Kopf ──
+// ── 368 → 462: keine Punkte und Pfeile mehr im Statistik-Kopf ──
 await tab("Statistik");
-const punkte = () => page.evaluate(() => { const p = document.querySelector("[data-kopf-punkte]"); return p ? { n: p.dataset.kopfPunkte, aktiv: p.dataset.kopfPunktAktiv,
-  gross: [...p.children].map(s => Math.round(s.getBoundingClientRect().width)).join(",") } : null; });
-let p0 = await punkte();
-ok(p0?.n === "4" && p0.aktiv === "0", `368: vier Punkte, der erste (Teil A) aktiv (${JSON.stringify(p0)})`);
-await page.click('[data-kopf-pfeil="weiter"]'); await sleep(700);
-let p1 = await punkte();
-const breiten = (p1?.gross || "").split(",").map(Number);
-await bild("b368", 260);
-ok(p1?.aktiv === "1" && breiten[1] > breiten[0], `368: › rückt den großen Punkt weiter (${JSON.stringify(p1)})`);
+ok(!(await page.$("[data-kopf-punkte]")) && !(await page.$("[data-kopf-pfeil]")), "462: Statistik-Kopf ohne Punkte und ‹ ›");
 
 // ── 370: keine Kreise Ü / D / A im Statistik-Kopf ──
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(600);
