@@ -1,5 +1,5 @@
 import { durchlaufLesen } from "../logik/durchlauf.ts";
-import { BLITZ_SEKUNDEN, FESTES_ZEICHEN, SATZ_ARTEN, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, akzentVarianten, alternativen, antwortStatus, artikelInfo, clampScore, ersteAlt, getQuizFeedback, istMC, istRichtigeAntwort, istRichtigeEinzeln, jubelText, lueckenPositionen, mitHinweis, ohneHinweis, puzzleKacheln, satzFindenWoerter, satzFuer, scoreSymbole, ScoreSymbolePuls, umbruch, vokSprache, zufallMitSeed } from "../quiz.jsx";
+import { BLITZ_SEKUNDEN, FESTES_ZEICHEN, SATZ_ARTEN, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, akzentVarianten, alternativen, antwortStatus, artikelInfo, ersteAlt, getQuizFeedback, istMC, istRichtigeAntwort, istRichtigeEinzeln, jubelText, lueckenPositionen, mitHinweis, ohneHinweis, puzzleKacheln, satzFindenWoerter, satzFuer, scoreSymbole, ScoreSymbolePuls, umbruch, vokSprache, zufallMitSeed } from "../quiz.jsx";
 import { CSS } from "../stil.js";
 import { SymWdh } from "../symbole.jsx";
 import { Fragment } from "react";
@@ -369,7 +369,6 @@ export function AbfrageAnsicht(app) {
     const akz = aktSpaltModus === "akzent" ? akzentStand(quiz) : null;
     const akzLang = vokLang(aktVok, aktAntwortTyp);
     const akzLoesung = !!akz && quiz.phase === "aufgedeckt" && !akz.geprueft && !quiz.flash;
-    const score = clampScore(akz ? aktVok?.akzentFortschritt?.score : aktVok?.fortschritt?.score);
     const isWeitere = quiz.phase === "weitere";
     const frageWert = aktVokRaw[quiz.frageTyp]?.wert || "";
     const karteLetzte = quiz.antwortTypIndex >= quiz.antwortTypen.length - 1;
@@ -411,11 +410,11 @@ export function AbfrageAnsicht(app) {
     };
     // Rechte Seite der Kopfzeile: (Score) · Vorlesen, die Stimme schwebend darunter (345: erscheint erst mit der Antwort –
     // so verschiebt sie weder die Score-Symbole noch die Höhe der Kopfzeile)
-    // 403: Fähnchen – Vokabel markieren (gesammelt in „Heute“ › „🚩 Markiert“), noch einmal antippen hebt es auf
+    // 403: Fähnchen – Vokabel markieren (gesammelt in „Sammlungen“ › „🚩 Markiert“), noch einmal antippen hebt es auf
     const markierKnopf = () => { const an = !!quiz.vokabeln[quiz.index]?.markiert;
       return <button className={`karten-knopf markier${an ? " an" : ""}`} data-markieren={an ? "an" : "aus"}
         onClick={e => { e.stopPropagation(); markiereVokabel(); }}
-        {...tt(an ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Heute)")}>🚩</button>; };
+        {...tt(an ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Sammlungen)")}>🚩</button>; };
     const kartenKnoepfe = (typ, text, wo, stimme = true, vorne = null) => (
       <span className="karten-knoepfe" onClick={e => e.stopPropagation()}>{vorne}<span className="karten-laut-spalte">{lautKnopf(typ)}{stimme && stimmeKnopf(text, typ, wo)}</span></span>);
     // Antwort-Text: Teile mit „/“, Alternativen („;“) als „auch: …“ (die getippte zuerst)
@@ -497,7 +496,7 @@ export function AbfrageAnsicht(app) {
                 : <span data-kopf-zaehler style={{whiteSpace:"nowrap"}}>{quiz.index + 1} / {quiz.vokabeln.length}</span>}   {/* 381: „15 / 15“ nie umbrechen */}
               {quiz.spielZaehler == null && renderKopfFortschritt(quiz)}
             </span>
-            <span className="quiz-fortschritt" {...tt(akz ? "Eigener Akzent-Score dieser Vokabel" : "Score dieser Vokabel")}>{akz ? "Akzente" : "Score"}: {score > 0 ? "+" : ""}{score}</span>
+            {/* 465 (Nutzer): kein „Score: +3“ mehr oben – den Stand zeigen Punkte und Rauten auf der Karte */}
           </div>
           {quiz.spielZaehler == null && renderPaketLeiste(quiz)}
           {quiz.abfrageZiel?.modus === "blitz" && quiz.abfrageZiel.ende && (

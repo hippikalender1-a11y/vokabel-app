@@ -1,13 +1,14 @@
 import { IcoPencil, IcoSpk } from "../komponenten.jsx";
 import { SK, TYPEN, lsSet } from "../speicher.js";
 import { aeusserung, listeSprache, spalteLang, sprachInfo } from "../sprache.js";
-import { clampScore, ohneHinweis, scoreSymbole } from "../quiz.jsx";
+import { VOK_NEU_BG, clampScore, ohneHinweis, scoreSymbole, vokNeu } from "../quiz.jsx";
 import { istSynonymSpalte } from "../saetze.js";
 import { GRUPPE } from "../infoEreignisse.js";
 
 // Phase 2 (Aufteilung): Bereich aus dem Haupt-return von App.jsx (tab === "listen" && ansicht === "liste-detail" && aktiveListe)
 // app = Zustände, Setter und Funktionen der Komponente (siehe „const app“ in App.jsx)
 export function ListeDetail(app) {
+  const { quizArt } = app;   // 466: „neu“ je Abfrageart
   const { listenMenue, listenIndex, listeWerkzeuge, setListeWerkzeuge, aktiveListe, aktiveListeId, ansichtSpaltenAn, blitzt, einstellungen, headerH, listeDetailKopfH, listeNurAus, listenBereich, listenGelerntAusblenden, listenSaetze, listenZeileH, listenZeileRef, oeffneModal, oeffneSatzFenster, oeffneSynFenster, oeffneVokabelBearbeiten, renderSprachAuswahl, renderSuchleiste, resetImport, setAnsicht, setAnsichtSpaltenAn, setBearbeiteVokabel, setImportBestehendId, setImportZielTyp, setListeNurAus, setListenBereich, setListenGelerntAusblenden, setModal, setSucheListe, setzeHerausgenommen, setzeListenSprache, setzeSpaltenArt, suchInfo, suchMarke, sucheListe, tt, vokabelAufgeklappt } = app;
   return (
 (() => {
@@ -193,8 +194,8 @@ export function ListeDetail(app) {
                       return anzeigeVoks.map(vok => {
                       if (listenSuche.filter && !listenSuche.ids.has(vok.id)) return null;   // „nur Treffer“
                       return (
-                        <div key={vok.id} className="liste-zeile" data-such-ziel="liste" data-such-id={vok.id} data-herausgenommen={vok.herausgenommen ? "" : undefined}
-                          style={{...(vok.herausgenommen ? { opacity: 0.5 } : {}), ...suchMarke(listenSuche, vok.id)}}
+                        <div key={vok.id} className="liste-zeile" data-such-ziel="liste" data-such-id={vok.id} data-herausgenommen={vok.herausgenommen ? "" : undefined} data-vok-neu={vokNeu(vok, quizArt) ? "" : undefined}
+                          style={{...(vok.herausgenommen ? { opacity: 0.5 } : {}), ...(vokNeu(vok, quizArt) ? { background: VOK_NEU_BG } : {}), ...suchMarke(listenSuche, vok.id)}}
                           {...tt(vok.herausgenommen ? "Herausgenommen – wird nicht abgefragt" : "Lang drücken: Vokabel herausnehmen (nicht mehr abfragen)",
                             [vok.herausgenommen ? { label: "↩ Wieder abfragen", fn: () => setzeHerausgenommen(aktiveListeId, vok.id, false) }
                               : { label: "🚫 Nicht mehr abfragen", fn: () => setzeHerausgenommen(aktiveListeId, vok.id, true) }])}>

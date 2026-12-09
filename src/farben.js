@@ -36,6 +36,7 @@ export const FARB_ROLLEN = [
   ["dialog-schrift", "Schrift in Dialogen", "Titel und Text der Fenster"],
   ["abfrage-schrift", "Schrift auf Abfrage-Karten", "Frage und Antwort"], ["abfrage-schrift-leise", "Schrift auf Abfrage-Karten leise", "Spaltenname über Frage und Antwort"],
   ["flaeche", "Fläche grau", "leichte Hinterlegungen"],
+  ["vok-neu", "Neue Vokabeln", "Hinterlegung nie abgefragter Vokabeln in den Vokabellisten (Standard: wie Fläche grau)"],   // 466
   ["text-stark", "Text kräftig", "Überschriften, Eingaben"], ["text", "Text", "normaler Text"], ["text2", "Text leise", "Untertitel, Hinweise"], ["text3", "Text sehr leise", "Zahlen in Klammern"],
   ["rahmen", "Rahmen", "Linien und Ränder"],
   ["richtig", "Richtig", "gewusst / richtig beantwortet"], ["falsch", "Falsch", "nicht gewusst, Löschen"],
@@ -328,7 +329,7 @@ export function farbenAus(f) {
     "knopf": f.knopf || f.hintergrund, "info-kasten": f["info-kasten"] || mische(f["haupt-hell"], k, 0.9),
     "haupt-zart": mische(f["haupt-hell"], k, 0.5), "haupt-flaeche": f["haupt-flaeche"] || mische(f["haupt-hell"], k, 0.88), "kopf-offen": f["kopf-offen"] || f["haupt-flaeche"] || mische(f["haupt-hell"], k, 0.88),
     "richtig-dunkel": mische(f.richtig, f["text-stark"], 0.35), "richtig-flaeche": mische(f.richtig, k, 0.9),
-    "text4": mische(f.text3, k, 0.35), "flaeche-hell": mische(f.flaeche, k, 0.7),
+    "text4": mische(f.text3, k, 0.35), "flaeche-hell": mische(f.flaeche, k, 0.7), "vok-neu": f["vok-neu"] || f.flaeche,
     "falsch-dunkel": mische(f.falsch, f["text-stark"], 0.2), "falsch-zart": mische(f.falsch, k, 0.55), "falsch-flaeche": mische(f.falsch, k, 0.92),
     "gelb-dunkel": mische(f.gelb, f["text-stark"], 0.45), "gelb-zart": mische(f.gelb, k, 0.5), "gelb-flaeche": mische(f.gelb, k, 0.9),
     "info-flaeche": mische(f.info, k, 0.9),
@@ -410,7 +411,7 @@ export function kontrast(a, b) {
 // auf ihrem Hintergrund: Ändert man eine Rolle, werden die davon abhängigen vorher mit ihrem bisherigen Wert festgeschrieben
 export const FESTE_ROLLEN = ["auf-start", "auf-bestaetigen", "auf-ordner", "auf-falsch", "auf-gelb", "auf-haupt-hell", "auf-gelernt", "app-kopf-schrift", "app-kopf-schrift-leise",
   "kopf-schrift", "kopf-schrift-leise", "kopf-offen", "kopf-offen-schrift", "dialog-schrift", "abfrage-schrift", "abfrage-schrift-leise",
-  "fortschritt-balken", "fortschritt-gelernt", "fortschritt-arbeit", "fortschritt-nie", "fortschritt-negativ"];
+  "fortschritt-balken", "fortschritt-gelernt", "fortschritt-arbeit", "fortschritt-nie", "fortschritt-negativ", "vok-neu"];
 export function mitFestenSchriften(basis, rolle, hex) {
   const alt = farbenAus(basis), danach = farbenAus({ ...basis, [rolle]: hex }), neu = { ...basis };
   FESTE_ROLLEN.forEach(r => { if (r !== rolle && !basis[r] && alt[r] !== danach[r]) neu[r] = alt[r]; });

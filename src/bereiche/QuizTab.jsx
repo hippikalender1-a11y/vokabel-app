@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { FILTER_REIHE, ANTWORT_MODUS_NAMEN, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, START_TEXT, antwortSpaltenFuer, gelerntScore, hatAkzente, heuteAbgefragt, istFaellig, modiVon, ordneVokabeln, stufenRegeln, tagesSperre, nurArtikel, schalterGruppe, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon } from "../quiz.jsx";
+import { VOK_NEU_BG, vokNeu, FILTER_REIHE, ANTWORT_MODUS_NAMEN, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, START_TEXT, antwortSpaltenFuer, gelerntScore, hatAkzente, heuteAbgefragt, istFaellig, modiVon, ordneVokabeln, stufenRegeln, tagesSperre, nurArtikel, schalterGruppe, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon } from "../quiz.jsx";
 import { IcoDown, IcoUp, IcoX } from "../komponenten.jsx";
 import { FAELLIG_ZEICHEN, LANGZEIT_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
 import { SK, TYPEN, WAHL_ZU_MS, blinke, lsGet } from "../speicher.js";
@@ -253,8 +253,8 @@ export function QuizTab(app) {
                         const sp1 = abfragbar[0]; const sp2 = abfragbar[1];
                         return (
                           <div {...vonBisLangDruck("quiz", vok, idx + 1, sp1 && vok[sp1]?.wert, sp2 && vok[sp2]?.wert)} key={vok.id} className="vok-zeile"
-                            data-such-ziel="quiz" data-such-id={vok.id} data-auswahl-durchlass
-                            style={{background: isVon ? "var(--gelb-flaeche)" : inChk ? "var(--haupt-flaeche)" : "transparent", ...suchMarke(such, vok.id)}}
+                            data-such-ziel="quiz" data-such-id={vok.id} data-auswahl-durchlass data-vok-neu={vokNeu(vok, quizArt) ? "" : undefined}
+                            style={{background: isVon ? "var(--gelb-flaeche)" : vokNeu(vok, quizArt) ? VOK_NEU_BG : inChk ? "var(--haupt-flaeche)" : "transparent", ...suchMarke(such, vok.id)}}
                             onClick={() => {
                               zeileImBlick("quiz", vok.id);
                               if (!quizVonBisModus) { toggleVokCheckbox(vok.id); return; }

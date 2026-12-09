@@ -1,5 +1,5 @@
 import { statistikFilterRegel } from "../logik/statistik.ts";
-import { FORTSCHRITT_BALKEN, GRUPPE_BALKEN, clampScore, hatAkzentWort, heuteAbgefragt, heuteAnteil, istFaellig, lernProzent, nrText, ohneHinweis, scoreSymbole, statistikSicht , lernGruppe , vokStand } from "../quiz.jsx";
+import { VOK_NEU_BG, FORTSCHRITT_BALKEN, GRUPPE_BALKEN, clampScore, hatAkzentWort, heuteAbgefragt, heuteAnteil, istFaellig, lernProzent, nrText, ohneHinweis, scoreSymbole, statistikSicht , lernGruppe , vokStand } from "../quiz.jsx";
 import { SK, TYPEN, formatDatum, lsGet, lsLesen } from "../speicher.js";
 import { listeSprache, mitKuerzel, sprachInfo, sprachKuerzelFuer } from "../sprache.js";
 import { listenInhalt } from "../saetze.js";
@@ -404,7 +404,8 @@ export function renderSlotInfo(app, statistik) {
               if (v._nr > vorher + 1) luecke(vorher + 1, v._nr - 1);
               const sc = v[feldS] ? clampScore(v[feldS].score) : null;   // 461: Score der Abfrageart der Statistik
               zeilen.push(
-                <div key={v.id} className="vorschau-zeile" data-vorschau-nr={v._nr}>
+                <div key={v.id} className="vorschau-zeile" data-vorschau-nr={v._nr} data-vok-neu={v[heuteFeld]?.score == null ? "" : undefined}
+                  style={v[heuteFeld]?.score == null ? { background: VOK_NEU_BG } : undefined}>   {/* 466: neue grau, je Abfrageart */}
                   <span className="vorschau-nr">{v._nr}</span>
                   <span className="vorschau-wort">{ohneHinweis(v[fremd]?.wert || "")}</span>
                   <span className="vorschau-de">{ohneHinweis(v[deutsch]?.wert || "")}</span>

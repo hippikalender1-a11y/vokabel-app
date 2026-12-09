@@ -108,7 +108,6 @@ export function DiktatAnsicht(app) {
     const diktatWort = aktVok[quiz.diktatSpalte]?.wert || "";
     const uebersetzung = quiz.diktatUeberspalte ? aktVok[quiz.diktatUeberspalte]?.wert : null;
     const hint = diktatHint(ohneHinweis(diktatWort), quiz.diktatAufgedeckt);
-    const diktatScore = aktVok.diktatFortschritt?.score ?? 0;
 
     const diktatWeiter = quiz.phase === "richtig" || quiz.phase === "aufgedeckt";
     let antwortBoxKlasse = "quiz-antwort-box";
@@ -124,7 +123,7 @@ export function DiktatAnsicht(app) {
           <div className="topbar">
             <button {...tt("Diktat pausieren – bisherige Ergebnisse sind gespeichert und werden ausgewertet")} className="topbar-back" data-quiz-pause onClick={() => { beendeQuiz("pause"); }}>Pausieren</button>
             <span className="topbar-title"><span data-kopf-zaehler style={{whiteSpace:"nowrap"}}>{quiz.index + 1} / {quiz.vokabeln.length}</span>{renderKopfFortschritt(quiz)}</span>
-            <span className="quiz-fortschritt">Score: {diktatScore > 0 ? "+" : ""}{diktatScore}</span>
+            {/* 465: kein „Score:“ mehr oben */}
           </div>
           {renderPaketLeiste(quiz)}
           <div className="sektion" style={{display:"flex", flexDirection:"column", paddingBottom:0}}>
@@ -137,7 +136,7 @@ export function DiktatAnsicht(app) {
               <div className="karten-kopf"><div className="quiz-label">{quiz.liste.spalten[quiz.diktatSpalte]?.name || quiz.diktatSpalte} — hör genau hin!</div>
                 <span className="karten-knoepfe" onClick={e => e.stopPropagation()}>
                   <button className={`karten-knopf markier${aktVok.markiert ? " an" : ""}`} data-markieren={aktVok.markiert ? "an" : "aus"} onClick={() => markiereVokabel()}
-                    {...tt(aktVok.markiert ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Heute)")}>🚩</button>   {/* 403 */}
+                    {...tt(aktVok.markiert ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Sammlungen)")}>🚩</button>   {/* 403 */}
                   <ScoreSymbolePuls score={quiz.liste.vokabeln.find(v => v.id === aktVok.id)?.diktatFortschritt?.score ?? aktVok.diktatFortschritt?.score} id={`${aktVok.id}|d`}/></span></div>   {/* 258 */}
               {quiz.diktatSpalte.startsWith('E') && (
                 <button {...tt("Wort vorlesen")} className="diktat-play-btn"

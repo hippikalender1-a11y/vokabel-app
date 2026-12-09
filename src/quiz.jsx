@@ -680,6 +680,9 @@ export const SCORE_FELD = { uebersetzung: "fortschritt", diktat: "diktatFortschr
 export let AKZENTE_FUER_LISTE = () => true;
 export function setzeAKZENTE_FUER_LISTE(wert) { AKZENTE_FUER_LISTE = wert; }   // die Komponente setzt den Wert neu
 export const hatAkzentWort = (v, listeId = null) => AKZENTE_FUER_LISTE(v?._listeId ?? listeId) && TYPEN.some(t => t.startsWith('E') && hatAkzente(v?.[t]?.wert));
+// 466 (Nutzer): neue (nie abgefragte) Vokabeln in allen Vokabellisten leicht grau hinterlegt – je Abfrageart (Übersetzung/Diktat/Akzente)
+export const vokNeu = (v, art) => v?.[SCORE_FELD[art] || "fortschritt"]?.score == null;
+export const VOK_NEU_BG = "var(--vok-neu)";
 export function statistikSicht(voks, art, listeId = null) {
   if (art === "diktat") return voks.map(v => ({ ...v, fortschritt: v.diktatFortschritt }));
   if (art === "akzente") return voks.filter(v => hatAkzentWort(v, listeId)).map(v => ({ ...v, fortschritt: v.akzentFortschritt }));

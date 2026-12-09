@@ -418,7 +418,7 @@ export function renderListenRaster(app) {
             markSumme ? [{ label: "🚩 Alle Markierungen aufheben", gefahr: true, fn: () => entferneMarkierungen(markIds) }] : null)}>
           🚩 Markiert <b data-markiert-zahl>{markSumme}</b>
         </button>);
-      zellen.push(<div key="_heute_knoepfe" data-heute-knoepfe style={{gridColumn:"1 / -1", display:"flex", gap:8, flexWrap:"wrap"}}>{heuteKnopf}{markKnopf}</div>);
+      zellen.push(<div key="_heute_knoepfe" data-heute-knoepfe style={{gridColumn:"1 / -1", display:"flex", gap:8, flexWrap:"wrap", marginBottom:14}}>{heuteKnopf}{markKnopf}</div>);
       heuteListen.forEach(l => zellen.push(zelle(l, l.id)));
     } else if (gefiltert) {
       [...ebene].sort((a, b) => (a.platz?.z ?? 0) - (b.platz?.z ?? 0) || (a.platz?.s ?? 0) - (b.platz?.s ?? 0)).filter(sichtbarE)
@@ -495,8 +495,8 @@ export function pfadTeile(app, { alleText, alleAttr, pfad, geheZu, alleTt, alleA
 // 385: drei Stufen im Kreis – Quiz → Listen → Heute (je Liste nur die heute abgefragten Vokabeln) → Quiz
 const UMSCHALTER = [
   { art: "quiz", text: "Quiz", tipp: "Hier stehen die gespeicherten Quiz – antippen zeigt die Listen" },
-  { art: "listen", text: "Listen", tipp: "Hier stehen die Listen – antippen zeigt, was heute abgefragt wurde" },
-  { art: "heute", text: "Heute", tipp: "Hier stehen die Listen mit heute abgefragten Vokabeln – antippen lädt nur diese; der Knopf zeigt danach die gespeicherten Quiz" },
+  { art: "listen", text: "Listen", tipp: "Hier stehen die Listen – antippen zeigt die Sammlungen (Alles von heute, 🚩 Markiert)" },
+  { art: "heute", text: "Sammlungen", tipp: "Sammlungen: „📅 Alles von heute“, „🚩 Markiert“ und die Listen mit heute abgefragten Vokabeln – antippen lädt nur diese; der Knopf zeigt danach die gespeicherten Quiz" },   // 463: „Heute“ → „Sammlungen“
 ];
 export function quizListenUmschalter(app, alsInfo = false) {
   const { anordnenEintrag, minSpalten, slotOrdner, listenOrdnerOffen, auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt, tab, slotSektionAufgeklappt, toggleSlotSektion, heuteMarke, statistikAktiverSlot } = app;
@@ -510,7 +510,7 @@ export function quizListenUmschalter(app, alsInfo = false) {
     const wechsle = (ziel = null) => { setAuswahlStufe(s => ziel ?? (s + 1) % 3); setSlotVorschau(null); setMultiAuswahl(null); setListenWahl(null); setListenSortModus(false); setSlotSortModus(false); setBlaettern(false); };
     const oeffne = (ziel = null) => { toggleSlotSektion(); wechsle(ziel ?? herkunft); };   // 461: erst öffnen (stellt die Herkunft ein), dann die getippte Stufe
     const lang = `lang drücken: ${art === "slot" ? "Quizansicht" : "Listenansicht"} – Spalten (jetzt ${jetzt}) und Anordnung`;
-    const erklaerung = statistikZu ? `Die Statistik zeigt ${["ein Quiz bzw. die geladene Auswahl", "eine Liste", "heute abgefragte Vokabeln"][herkunft]} – antippen öffnet die Auswahl bei Quiz, Listen oder Heute; ${lang}` : `${u.tipp}; ${lang}`;
+    const erklaerung = statistikZu ? `Die Statistik zeigt ${["ein Quiz bzw. die geladene Auswahl", "eine Liste", "heute abgefragte Vokabeln"][herkunft]} – antippen öffnet die Auswahl bei Quiz, Listen oder Sammlungen; ${lang}` : `${u.tipp}; ${lang}`;
     // 427: in der Kopfzeile der Info-Sektion – zeigt, was die Auswahl zeigt; 448: alle drei Wörter (Quiz · Listen · Heute),
     // das aktuelle groß, die anderen klein und leise – antippen wechselt direkt dorthin (das aktuelle: weiter zum nächsten)
     if (alsInfo) return (

@@ -60,7 +60,7 @@ export function StatistikTab(app) {
 
           // Filter-Boxen (Multi-Select: alle standardmäßig aktiv)
           // Farben der Gruppen (Zeilen, Gruppen-Balken)
-          const GRUPPE_BG = { negativ:"var(--falsch-flaeche)", gelernt:"var(--haupt-flaeche)" };
+          const GRUPPE_BG = { negativ:"var(--falsch-flaeche)", gelernt:"var(--haupt-flaeche)", nie:"var(--vok-neu)" };   // 466: neue grau
 
           return (<>
             {/* 449: die Kopfzeile „Lernfortschritt“ entfällt – oben steht die Info-Zeile der Auswahl (App.jsx, renderSlotInfo) */}
@@ -219,7 +219,7 @@ export function StatistikTab(app) {
                   const balkenAus = !!einstellungen.statistikBalkenAus;
                   const balkenUmschalten = () => speichereEinst({ ...einstellungen, statistikBalkenAus: !balkenAus });
                   return (
-                    <div key={`${vok._listeName}_${vok.id}_${idx}`} data-statistik-vok={vok.id}
+                    <div key={`${vok._listeName}_${vok.id}_${idx}`} data-statistik-vok={vok.id} data-vok-neu={gruppe === "nie" ? "" : undefined}
                       {...tt(`${displayText || "Vokabel"} – ${balkenAus ? "Text antippen blendet die Score-Balken wieder ein" : "Balken antippen blendet die Score-Balken aus (mehr Platz für den Text)"}; lang drücken: bearbeiten oder neue Vokabel`, [
                         { label: "✎ Bearbeiten", fn: () => oeffneVokabelBearbeiten(vok, vok._listeId) },
                         { label: `➕ Neue Vokabel in „${vok._listeName}“`, fn: () => oeffneVokabelBearbeiten(null, vok._listeId) },
