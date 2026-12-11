@@ -48,6 +48,10 @@ export const FARB_ROLLEN = [
   ["gelernt", "Statistik: Gelernt", ""], ["arbeit", "Statistik: Gewusst", ""], ["nie", "Statistik: Neu", ""], ["negativ", "Statistik: Vergessen", ""],
   // 467: Rollen, die nur die Oberfläche Nebula nutzt (4. Eintrag) – in Klassisch nicht in der Rollen-Liste
   ["verlauf-1", "Verlauf 1", "Leuchtfleck oben links im Hintergrund", "nebula"], ["verlauf-2", "Verlauf 2", "Leuchtfleck unten rechts im Hintergrund", "nebula"],
+  // 468: Entscheidungen aus dem Elementkatalog (Punkte eigene Rolle, eine Beschriftung, ein Balken) – zunächst nur Nebula
+  ["punkte", "Punkte", "Kreise und Rauten des Lernstands auf der Abfrage-Karte", "nebula"],
+  ["beschriftung", "Beschriftung", "Spaltennamen über Frage und Antwort, kleine Beschriftungen", "nebula"],
+  ["balken-leer", "Balken: leer", "leerer Teil der Fortschrittsbalken", "nebula"], ["balken-voll", "Balken: gefüllt", "gefüllter Teil der Fortschrittsbalken", "nebula"],
 ];
 export const FARB_VORLAGEN = [
   { id: "natur", name: "Natur", farben: { "haupt": "#2d6a4f", "haupt-hell": "#52b788", "auf-haupt": "#fff", "hintergrund": "#f7f5f0", "karte": "#fff", "flaeche": "#f0ede8",
@@ -289,7 +293,7 @@ export const FARB_VORLAGEN = [
     "bestaetigen": "#00e6d6", "auf-bestaetigen": "#04212a", "start": "#8a4bff", "auf-start": "#ffffff", "auf-falsch": "#2a0710", "auf-gelb": "#2a1800",
     "text-stark": "#ffffff", "text": "#e3e9ff", "text2": "#a9b8e0", "text3": "#7f8fbf", "richtig": "#2ee6a6", "falsch": "#ff5b6e",
     "gelb": "#ffb74d", "gelernt-effekt": "#9ff3ff", "orange": "#ffa057", "info": "#b48ef0", "gelernt": "#00e6d6", "arbeit": "#ffcf5a", "nie": "#2c3d70", "negativ": "#ff6b81",
-    "verlauf-1": "#8a4bff", "verlauf-2": "#00b4ff" } },
+    "verlauf-1": "#8a4bff", "verlauf-2": "#00b4ff", "punkte": "#00e6d6", "beschriftung": "#8fa3d9", "balken-leer": "#1e3066", "balken-voll": "#00e6d6" } },
 ];
 export function hexZuRgb(h) {
   h = (h || "#000").replace("#", "");
@@ -344,6 +348,8 @@ export function farbenAus(f) {
     "gelb-dunkel": mische(f.gelb, f["text-stark"], 0.45), "gelb-zart": mische(f.gelb, k, 0.5), "gelb-flaeche": mische(f.gelb, k, 0.9),
     "info-flaeche": mische(f.info, k, 0.9),
     "verlauf-1": f["verlauf-1"] || f.haupt, "verlauf-2": f["verlauf-2"] || f["haupt-hell"],   // 467: nur Nebula
+    "punkte": f.punkte || bestaetigen, "beschriftung": f.beschriftung || f["abfrage-schrift-leise"] || f.text2,   // 468: nur Nebula
+    "balken-leer": f["balken-leer"] || f.flaeche, "balken-voll": f["balken-voll"] || f["haupt-hell"],
   };
   // 265: Schriften je Fläche – ohne eigenen Wert wie die allgemeine Schrift (sieht aus wie bisher)
   TEXT_FLAECHEN.forEach(fl => {

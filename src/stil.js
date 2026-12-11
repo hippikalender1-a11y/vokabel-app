@@ -640,4 +640,48 @@ export const CSS_NEBULA = `
   svg.nsym .v{fill:currentColor;stroke:none;}
   svg.nsym .a{stroke:var(--sym-auf,var(--auf-haupt));}
   svg.nsym[data-nsym="klappe"].offen{transform:rotate(180deg);}
+  /* 468: Abfrage – Karten mit einheitlicher Rundung, leicht durchscheinend; Antwort leuchtet bei richtig/falsch */
+  .ober-nebula .quiz-frage-box,.ober-nebula .quiz-antwort-box,.ober-nebula .quiz-vorig{border-radius:var(--ecke);}
+  .ober-nebula .quiz-frage-box,.ober-nebula .quiz-antwort-box:not(.richtig):not(.falsch):not(.aufgedeckt):not(.weitere):not(.spalte-ok){background:color-mix(in srgb,var(--abfrage-karte) 82%,transparent);}
+  .ober-nebula .quiz-antwort-box.richtig,.ober-nebula .quiz-antwort-box.spalte-ok{box-shadow:0 0 18px color-mix(in srgb,var(--haupt) 40%,transparent);}
+  .ober-nebula .quiz-antwort-box.aufgedeckt{background:color-mix(in srgb,var(--gelb) 7%,var(--abfrage-karte));box-shadow:0 0 16px color-mix(in srgb,var(--gelb) 28%,transparent);}
+  .ober-nebula .quiz-antwort-box.falsch{box-shadow:0 0 18px color-mix(in srgb,var(--falsch) 40%,transparent);}
+  .ober-nebula .quiz-label,.ober-nebula .quiz-vorig.offen .quiz-vorig-label{color:var(--beschriftung);font-size:var(--schrift-klein);}
+  .ober-nebula .quiz-vorig-label{font-size:var(--schrift-klein);}
+  .ober-nebula .quiz-frage-text{font-size:var(--schrift-wort);font-weight:800;}
+  .ober-nebula .klammer-hinweis{color:var(--beschriftung);}
+  /* Rundknopf (kreisrund, 40 px, zwei Zustände): Markieren, Vorlesen, Info – aus = Rahmen, an = Hauptfarbe mit Leuchten */
+  .ober-nebula .karten-knopf,.ober-nebula .rundknopf{width:40px;min-width:40px;height:40px;padding:0;border-radius:var(--ecke-rund);border:1.5px solid var(--rahmen);
+    background:color-mix(in srgb,var(--karte) 70%,transparent);color:var(--text2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;flex-shrink:0;transition:color .15s,border-color .15s,box-shadow .15s;}
+  .ober-nebula .karten-knopf.laut.an,.ober-nebula .rundknopf.an{color:var(--haupt);border-color:var(--haupt);box-shadow:var(--leuchten);}
+  .ober-nebula .karten-knopf.markier:not(.an){filter:none;opacity:1;}
+  .ober-nebula .karten-knopf.markier.an{color:var(--gelb);border-color:var(--gelb);background:color-mix(in srgb,var(--karte) 70%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--gelb) 45%,transparent);}
+  .ober-nebula .karten-knopf svg.nsym,.ober-nebula .rundknopf svg.nsym{width:22px;height:22px;}
+  /* Symbolknopf (abgerundet): Stimme 1/3 */
+  .ober-nebula .karten-laut-spalte > .karten-knopf.stimme{width:auto;min-width:40px;height:32px;padding:0 8px;border-radius:var(--ecke);font-size:var(--schrift-klein);font-weight:800;}
+  .ober-nebula .topbar-back svg.nsym{width:18px;height:18px;margin-right:6px;}
+  /* Punkte des Lernstands: eigene Rolle */
+  .ober-nebula .score-symbole .sym{border-color:var(--punkte);}
+  .ober-nebula .score-symbole .sym.voll{background:var(--punkte);box-shadow:0 0 6px color-mix(in srgb,var(--punkte) 60%,transparent);}
+  /* Ergebnis = runde Plakette (Symbol richtig/falsch), Aufgedeckt = Auge */
+  .ober-nebula .antwort-status{width:auto;height:auto;background:none !important;font-size:1.35rem;margin-right:8px;}
+  .ober-nebula .antwort-status.richtig{color:var(--richtig);--sym-auf:var(--abfrage-karte);}
+  .ober-nebula .antwort-status.falsch{color:var(--falsch);--sym-auf:var(--abfrage-karte);}
+  .ober-nebula .antwort-status.aufgedeckt{color:var(--beschriftung);}
+  /* Aktion = eckige Kachel mit Haken/Kreuz */
+  .ober-nebula .karte-btn{border-radius:var(--ecke);font-size:var(--schrift-knopf);display:flex;align-items:center;justify-content:center;gap:8px;}
+  .ober-nebula .karte-btn svg.nsym{width:22px;height:22px;}
+  .ober-nebula .karte-btn-ja{box-shadow:0 0 16px color-mix(in srgb,var(--haupt) 40%,transparent);}
+  .ober-nebula .karte-btn-nein{box-shadow:0 0 16px color-mix(in srgb,var(--falsch) 35%,transparent);}
+  .ober-nebula [data-mc-knopf]{border-radius:var(--ecke) !important;}
+  .ober-nebula .hoer-symbol svg.nsym{width:44px;height:44px;color:var(--haupt);}
+  /* Ein Balken für alle Fortschritte: Rolle leer / gefüllt, kreisrunde Enden */
+  .ober-nebula .paket-leiste{background:color-mix(in srgb,var(--app-kopf) 70%,transparent);}
+  .ober-nebula .paket-teil,.ober-nebula .paket-leiste[data-eng] .paket-teil{height:8px;border:none;border-radius:var(--ecke-rund);background:var(--balken-leer);}
+  .ober-nebula .paket-teil.voll,.ober-nebula .paket-teil.aktuell.voll,.ober-nebula .paket-teil > span{background:var(--balken-voll);box-shadow:0 0 8px color-mix(in srgb,var(--balken-voll) 55%,transparent);}
+  .ober-nebula .paket-teil.aktuell{height:12px;}
+  .ober-nebula .paket-teil > span{border-radius:var(--ecke-rund);}
+  .ober-nebula .paket-gesamt{color:var(--beschriftung);font-size:var(--schrift-klein);font-weight:700;}
+  .ober-nebula .kopf-balken{height:8px;background:var(--balken-leer);border-radius:var(--ecke-rund);}
+  .ober-nebula .kopf-balken > span{background:var(--balken-voll);border-radius:var(--ecke-rund);box-shadow:0 0 8px color-mix(in srgb,var(--balken-voll) 55%,transparent);}
 `;

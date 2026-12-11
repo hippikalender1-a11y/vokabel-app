@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { SK, TYPEN, lsGet, lsLesen, lsSet } from "./speicher.js";
 import { GelerntSterne } from "./komponenten.jsx";
+import { NSym } from "./symbole.jsx";
 import { GELERNT_SCHWELLE, LERN_GRUPPEN, MAX_STUFE, NEGATIV_MIN, STANDARD_WIEDERHOL_TAGE, WIEDERHOL_TAGE_WAHL, berechneDiktatScore, berechneNeuenScore, gelerntScore, heuteAbgefragt, heuteAnteil, imFilter, istFaellig, langStufeVon, lernGruppe, lernProzent, negativRegel, schalterGruppe, stufeVon, stufenRegel, tagesSperre, vokStand, wiederholTage, zuLernenAnzahl } from "./logik/lernstand.ts";
 export { GELERNT_SCHWELLE, LERN_GRUPPEN, MAX_STUFE, NEGATIV_MIN, STANDARD_WIEDERHOL_TAGE, WIEDERHOL_TAGE_WAHL, berechneDiktatScore, berechneNeuenScore, gelerntScore, heuteAbgefragt, heuteAnteil, imFilter, istFaellig, langStufeVon, lernGruppe, lernProzent, negativRegel, schalterGruppe, stufeVon, stufenRegel, tagesSperre, vokStand, wiederholTage, zuLernenAnzahl };   // Stufe C: die Regeln des Lernstands stehen in logik/lernstand.ts
 
@@ -267,9 +268,10 @@ export function loeseSpaltenModusAuf(basis, vok, frageTyp) {
   return r;
 }
 
-export function antwortStatus(klasse) {
+export function antwortStatus(klasse, neb = false) {
   const st = /gelernt-blitz| richtig/.test(klasse) ? "richtig" : / falsch/.test(klasse) ? "falsch" : / aufgedeckt/.test(klasse) ? "aufgedeckt" : null;
-  return st ? <span className={`antwort-status ${st}`} data-antwort-status={st} aria-label={st}>{st === "richtig" ? "✓" : st === "falsch" ? "✗" : "👁"}</span> : null;
+  return st ? <span className={`antwort-status ${st}`} data-antwort-status={st} aria-label={st}>{neb ? <NSym name={st === "aufgedeckt" ? "aufdecken" : st}/>   // 468: Nebula – Plakette bzw. Auge
+    : st === "richtig" ? "✓" : st === "falsch" ? "✗" : "👁"}</span> : null;
 }
 
 // ── Antwort-Varianten ──────────────────────────────────────────────────────

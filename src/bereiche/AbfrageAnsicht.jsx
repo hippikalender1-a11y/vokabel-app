@@ -1,7 +1,8 @@
 import { durchlaufLesen } from "../logik/durchlauf.ts";
 import { BLITZ_SEKUNDEN, FESTES_ZEICHEN, SATZ_ARTEN, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, akzentVarianten, alternativen, antwortStatus, artikelInfo, ersteAlt, getQuizFeedback, istMC, istRichtigeAntwort, istRichtigeEinzeln, jubelText, lueckenPositionen, mitHinweis, ohneHinweis, puzzleKacheln, satzFindenWoerter, satzFuer, scoreSymbole, ScoreSymbolePuls, umbruch, vokSprache, zufallMitSeed } from "../quiz.jsx";
 import { CSS } from "../stil.js";
-import { SymWdh } from "../symbole.jsx";
+import { NSym, SymWdh } from "../symbole.jsx";
+import { istNebula } from "../farben.js";
 import { Fragment } from "react";
 import { IcoSpk, IcoSpkOn } from "../komponenten.jsx";
 import { SK, lsGet, splitInSeiten } from "../speicher.js";
@@ -13,6 +14,7 @@ import { istSynonymSpalte, synonymeAus } from "../saetze.js";
 // app = die Zustände, Setter und Funktionen der Komponente, die diese Ansicht braucht
 export function AbfrageAnsicht(app) {
   const { starteNochmal, markiereVokabel, setzeQuizFort, aendereStimmen, akzentStand, beendeQuiz, beendeVerzoegerung, bewerteKarte, blitzKey, brecheQuizAb, brecheWiederholungAb, deckeKarteAuf, eingabeRef, einstellungen, farbModusUI, farbRadUI, geheZurueck, getAktVok, kachelMitAkzent, karteWeiter, klickeButton, memoryTippe, naechsteVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeAkzente, pruefeAntwort, quiz, quizRegeln, renderKopfFortschritt, renderPaketLeiste, renderRundenErgebnis, renderVokabelEditor, sessionAuswertungSeite, setQuiz, setQuizPaketGroesse, setzeAkzentVariante, speichereEinst, starteQuiz, starteWiederholung, tt, ttFeld, ueberspringeWeitere, updateSessionSlotFortschritt, verlasseRunde, vokLang, waehleAkzentKachel, wechsleStimme, weiterZurAuswertung, zeigeLosung, zuordnungMixWeiter, zuordnungRunde, zuordnungTippe, zurRundenStatistik, zurueckZumLernen, zurueckZurStatistik } = app;
+  const neb = istNebula(einstellungen);   // 468: Oberfläche Nebula – eigene Symbole und Rundknöpfe
 
     if (quiz.phase === "fertig") {
       if (quiz.istSessionModus) {
@@ -216,7 +218,7 @@ export function AbfrageAnsicht(app) {
           <style>{CSS}</style>{farbModusUI}{farbRadUI}
           <div className="app">
             <div className="topbar">
-              <button {...tt("Abfrage pausieren – Beantwortetes ist gespeichert, beim nächsten Start geht es weiter")} className="topbar-back" data-quiz-pause onClick={brecheQuizAb}>Pausieren</button>
+              <button {...tt("Abfrage pausieren – Beantwortetes ist gespeichert, beim nächsten Start geht es weiter")} className="topbar-back" data-quiz-pause onClick={brecheQuizAb}>{neb && <NSym name="pausieren"/>}Pausieren</button>
               <span className="topbar-title">{z.art === "memory" ? "Memory" : "Zuordnung"}</span>
               <span className="quiz-fortschritt" data-zuo-fortschritt>{fertigAnz} / {gesamt}</span>
             </div>
@@ -406,7 +408,7 @@ export function AbfrageAnsicht(app) {
         <button className={`karten-knopf laut${an ? " an" : ""}${haupt ? "" : " gedimmt"}`} data-spalte-vorlesen={typ} data-an={an ? "ja" : "nein"}
           onClick={e => { e.stopPropagation(); speichereEinst({...einstellungen, vorlesen: an ? vorleseSpalten.filter(x => x !== typ) : [...vorleseSpalten, typ]}); }}
           {...tt(`${spaltenName(typ)} automatisch vorlesen: ${an ? "an" : "aus"} – antippen schaltet um (gilt für alle weiteren Karten)${haupt ? "" : ". Das automatische Vorlesen ist oben gerade ausgeschaltet."}`)}>
-          {an ? <IcoSpkOn s={20}/> : <IcoSpk s={16}/>}</button>);
+          {neb ? <NSym name={an ? "lautsprecher" : "stumm"}/> : an ? <IcoSpkOn s={20}/> : <IcoSpk s={16}/>}</button>);
     };
     // Rechte Seite der Kopfzeile: (Score) · Vorlesen, die Stimme schwebend darunter (345: erscheint erst mit der Antwort –
     // so verschiebt sie weder die Score-Symbole noch die Höhe der Kopfzeile)
@@ -414,7 +416,7 @@ export function AbfrageAnsicht(app) {
     const markierKnopf = () => { const an = !!quiz.vokabeln[quiz.index]?.markiert;
       return <button className={`karten-knopf markier${an ? " an" : ""}`} data-markieren={an ? "an" : "aus"}
         onClick={e => { e.stopPropagation(); markiereVokabel(); }}
-        {...tt(an ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Sammlungen)")}>🚩</button>; };
+        {...tt(an ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Sammlungen)")}>{neb ? <NSym name="markieren"/> : "🚩"}</button>; };
     const kartenKnoepfe = (typ, text, wo, stimme = true, vorne = null) => (
       <span className="karten-knoepfe" onClick={e => e.stopPropagation()}>{vorne}<span className="karten-laut-spalte">{lautKnopf(typ)}{stimme && stimmeKnopf(text, typ, wo)}</span></span>);
     // Antwort-Text: Teile mit „/“, Alternativen („;“) als „auch: …“ (die getippte zuerst)
@@ -455,18 +457,18 @@ export function AbfrageAnsicht(app) {
             {quiz.wiederholungDurchgang ? (
               <button {...tt("Wiederholung abbrechen und zur Auswertung")} className="topbar-back" onClick={brecheWiederholungAb}>Beenden</button>
             ) : (
-              <button {...tt("Quiz pausieren – Beantwortetes ist gespeichert und wird ausgewertet, beim nächsten Start geht es weiter")} className="topbar-back" data-quiz-pause onClick={() => { brecheQuizAb(); }}>Pausieren</button>
+              <button {...tt("Quiz pausieren – Beantwortetes ist gespeichert und wird ausgewertet, beim nächsten Start geht es weiter")} className="topbar-back" data-quiz-pause onClick={() => { brecheQuizAb(); }}>{neb && <NSym name="pausieren"/>}Pausieren</button>
             )}
             {karteMitInfo && (
-              <button data-karte-info-schalter={karteInfoAn ? "an" : "aus"} className="topbar-back"
-                style={{width:36, height:36, padding:0, borderRadius:"50%", fontWeight:800, fontFamily:"Georgia, serif", fontSize:"1.05rem",
+              <button data-karte-info-schalter={karteInfoAn ? "an" : "aus"} className={neb ? `rundknopf${karteInfoAn ? " an" : ""}` : "topbar-back"}
+                style={neb ? undefined : {width:36, height:36, padding:0, borderRadius:"50%", fontWeight:800, fontFamily:"Georgia, serif", fontSize:"1.05rem",
                   ...(karteInfoAn ? {} : {background:"var(--karte)", color:"var(--haupt)", border:"1.5px solid var(--haupt)"})}}
                 onClick={() => speichereEinst({...einstellungen, karteInfo: !karteInfoAn})}
-                {...tt(karteInfoAn ? "Info-Kasten ausblenden (gilt dauerhaft)" : "Info-Kasten einblenden (gilt dauerhaft)")}>i</button>
+                {...tt(karteInfoAn ? "Info-Kasten ausblenden (gilt dauerhaft)" : "Info-Kasten einblenden (gilt dauerhaft)")}>{neb ? <NSym name="info"/> : "i"}</button>
             )}
             {karteMitSyn && (
-              <button data-karte-syn-schalter={karteSynAn ? "an" : "aus"} className="topbar-back"
-                style={{width:36, height:36, padding:0, borderRadius:"50%", fontWeight:800, fontSize:"1.1rem",
+              <button data-karte-syn-schalter={karteSynAn ? "an" : "aus"} className={neb ? `rundknopf${karteSynAn ? " an" : ""}` : "topbar-back"}
+                style={neb ? {fontWeight:800, fontSize:"1.2rem"} : {width:36, height:36, padding:0, borderRadius:"50%", fontWeight:800, fontSize:"1.1rem",
                   ...(karteSynAn ? {} : {background:"var(--karte)", color:"var(--haupt)", border:"1.5px solid var(--haupt)"})}}
                 onClick={() => speichereEinst({...einstellungen, karteSyn: !karteSynAn})}
                 {...tt(karteSynAn ? "Synonyme ausblenden (gilt dauerhaft)" : "Synonyme einblenden (gilt dauerhaft)")}>≈</button>
@@ -477,8 +479,8 @@ export function AbfrageAnsicht(app) {
               const spalten = [...new Set([quiz.frageTyp, ...quiz.antwortTypen])].filter(Boolean);
               const keineDabei = an && !spalten.some(t => vorlesen.includes(t));
               return (
-                <button data-autoplay-schalter={an ? "an" : "aus"} className="topbar-back"
-                  style={{width:36, height:36, padding:0, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center",
+                <button data-autoplay-schalter={an ? "an" : "aus"} className={neb ? `rundknopf${an ? " an" : ""}` : "topbar-back"}
+                  style={neb ? undefined : {width:36, height:36, padding:0, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center",
                     ...(an ? {} : {background:"var(--karte)", color:"var(--haupt)", border:"1.5px solid var(--haupt)", opacity:.75})}}
                   onClick={() => { if (an) window.speechSynthesis?.cancel(); speichereEinst({...einstellungen, autoplay: !an}); }}
                   {...tt(an ? (keineDabei ? "Automatisches Vorlesen ist an, aber keine Spalte dieser Abfrage ist zum Vorlesen gewählt – lang drücken" : "Automatisches Vorlesen ausschalten")
@@ -486,7 +488,7 @@ export function AbfrageAnsicht(app) {
                     ...spalten.map(t => ({ label: `${vorlesen.includes(t) ? "✓ " : "○ "}${quiz.liste.spalten[t]?.name || t} vorlesen`,
                       fn: () => speichereEinst({...einstellungen, vorlesen: vorlesen.includes(t) ? vorlesen.filter(x => x !== t) : [...vorlesen, t]}) })),
                   ], { langText: "Lang drücken: wählen, welche Spalten automatisch vorgelesen werden" })}>
-                  {an ? <IcoSpkOn s={20}/> : <IcoSpk s={16}/>}
+                  {neb ? <NSym name={an ? "lautsprecher" : "stumm"}/> : an ? <IcoSpkOn s={20}/> : <IcoSpk s={16}/>}
                 </button>
               );
             })()}
@@ -536,7 +538,7 @@ export function AbfrageAnsicht(app) {
                       <div style={{display:"flex", alignItems:"baseline", gap:8, justifyContent:"center"}}>
                         <div className="quiz-frage-text" style={{textAlign:"center"}}>
                           {aktSpaltModus === "hoeren" && quiz.phase === "eingabe" && !quiz.flash
-                            ? <span className="hoer-symbol" data-hoer-verdeckt>🔊</span> : mitHinweis(umbruch(frageWert))}
+                            ? <span className="hoer-symbol" data-hoer-verdeckt>{neb ? <NSym name="lautsprecher"/> : "🔊"}</span> : mitHinweis(umbruch(frageWert))}
                         </div>
                       </div>
                     </div>
@@ -556,7 +558,7 @@ export function AbfrageAnsicht(app) {
                       {...(antwortSichtbar ? { onClick: e => { e.stopPropagation(); sprich(antwortGanz, vokLang(aktVok, aktAntwortTyp)); } } : {})}>
                       
                       <div className="karten-kopf">
-                        <span className="quiz-label" style={{display:"inline-flex", alignItems:"center"}}>{antwortStatus(antwortBoxKlasse)}{antwortLabel}{isWeitere && <span style={{color:"var(--info)", marginLeft:8}}>— weitere Antwort</span>}</span>
+                        <span className="quiz-label" style={{display:"inline-flex", alignItems:"center"}}>{antwortStatus(antwortBoxKlasse, neb)}{antwortLabel}{isWeitere && <span style={{color:"var(--info)", marginLeft:8}}>— weitere Antwort</span>}</span>
                         {kartenKnoepfe(aktAntwortTyp, antwortGanz, "antwort", antwortSichtbar, <ScoreSymbolePuls score={akz ? aktVok?.akzentFortschritt?.score : aktVok?.fortschritt?.score} id={`${aktVok?.id}${akz ? "|a" : ""}`}/>)}   {/* 252 */}
                       </div>
                       {/* Karte-Modus: Platzhalter in Höhe der Antwort (ohne Text), damit beim Aufdecken nichts springt */}
@@ -782,7 +784,7 @@ export function AbfrageAnsicht(app) {
                           {akzLoesung && (
                             <div style={{display:"flex", justifyContent:"center", marginTop:6}}>
                               <button {...tt("Antwort vorlesen")} className="btn-icon" style={{fontSize:"1rem", padding:"2px 4px"}}
-                                onClick={() => sprich(antwortGanz, akzLang)}><IcoSpk s={16}/></button>
+                                onClick={() => sprich(antwortGanz, akzLang)}>{neb ? <NSym name="lautsprecher"/> : <IcoSpk s={16}/>}</button>
                             </div>
                           )}
                         </div>
@@ -930,8 +932,8 @@ export function AbfrageAnsicht(app) {
               {/* Karte: Gewusst / Nicht gewusst (letzte Spalte bzw. nach der letzten Spalte für die Karten-Spalten) */}
               {!quiz.flash && ((isKarteAufgedeckt && karteLetzte) || karteUrteilOffen) && (
                 <div className="karte-bewertung" style={{width:"100%"}}>
-                  <button className="karte-btn karte-btn-nein" onClick={() => bewerteKarte(false)} {...tt("Antwort war falsch – Score sinkt")}>✗ Nicht gewusst</button>
-                  <button className="karte-btn karte-btn-ja" onClick={() => bewerteKarte(true)} {...tt("Antwort war richtig – Score steigt")}>✓ Gewusst</button>
+                  <button className="karte-btn karte-btn-nein" onClick={() => bewerteKarte(false)} {...tt("Antwort war falsch – Score sinkt")}>{neb ? <><NSym name="abbrechen"/>Nicht gewusst</> : "✗ Nicht gewusst"}</button>
+                  <button className="karte-btn karte-btn-ja" onClick={() => bewerteKarte(true)} {...tt("Antwort war richtig – Score steigt")}>{neb ? <><NSym name="bestaetigen"/>Gewusst</> : "✓ Gewusst"}</button>
                 </div>
               )}
               {/* 453: Info auch nach dem Aufdecken – unter Gewusst/Nicht gewusst */}
