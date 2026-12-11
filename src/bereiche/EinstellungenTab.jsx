@@ -1,5 +1,5 @@
 import { istNebula } from "../farben.js";
-import { Schalter } from "../symbole.jsx";
+import { NSym, Schalter } from "../symbole.jsx";
 import { APP_VERSION, SICHERUNG_TAGE, SK, SPEICHER_GRENZE, formatTag, listenAusSicherung, lsGet, speicherBelegt, speicherMB } from "../speicher.js";
 import { FAELLIG_ANTEIL_WAHL, MAX_STUFE, STANDARD_ANTWORT_GEWICHTE, WIEDERHOL_TAGE_WAHL, faelligAnteil, wiederholTage } from "../quiz.jsx";
 import { IcoX } from "../komponenten.jsx";
@@ -10,15 +10,16 @@ import { SPRACHEN, STIMMEN_PROBE, aeusserung, gewaehlteStimme, listeSprache, nor
 // app = Zustände, Setter und Funktionen der Komponente (siehe „const app“ in App.jsx)
 export function EinstellungenTab(app) {
   const { aendereStimmen, akzenteAn, bestaetigeWiederherstellen, einstBereich, einstKopf, einstUnter, einstWahl, einstZeile, einstellungen, headerH, infoHeaderRef, infoKontextContainerRef, infoModus, ladeSicherungsDatei, letzteSicherung, listeOeffnenKopf, listeVorschau, listenIndex, listenKopfRefCb, listenNavi, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, listenWahlKopf, minSpalten, renderFarbschemata, renderListeInfo, renderListenRaster, schalteEinstBereich, setFaelligTick, setInfoModus, setModal, setSicherungLaden, setSpeicherDauerhaft, setUpdateStatus, setzeMinSpalten, sichereAlles, sicherungFehler, sicherungInputRef, sicherungLaden, sicherungTage, sichtbareListen, speicherDauerhaft, speichereEinst, stimmenWahl, tt, ttFeld, updateStatus, vorhandeneSprachen, wahlLeiste } = app;
+  const neb = istNebula(einstellungen);   // 475: Info-Seite in Nebula mit Symbolen
   return (
 <>
           {einstBereich === "info" && (<>
           {/* Info sticky Header */}
-          <div ref={infoHeaderRef} style={{position:"sticky", top:headerH, zIndex:9, background:"var(--kopfzeile)", borderBottom:"1px solid var(--rahmen)", padding:"10px 16px", display:"flex", justifyContent:"space-between", alignItems:"center"}}>
-            <button className="einst-titel-knopf" data-einst-kopf="info" data-offen="ja" onClick={() => schalteEinstBereich("app")} {...tt("Info schließen – zurück zu App")}>‹ Info</button>
+          <div ref={infoHeaderRef} className="info-kopf" style={{position:"sticky", top:headerH, zIndex:9, background:"var(--kopfzeile)", borderBottom:"1px solid var(--rahmen)", padding:"10px 16px", display:"flex", justifyContent:"space-between", alignItems:"center"}}>
+            <button className="einst-titel-knopf" data-einst-kopf="info" data-offen="ja" onClick={() => schalteEinstBereich("app")} {...tt("Info schließen – zurück zu App")}>{neb ? <><NSym name="klappe" className="info-zurueck"/><NSym name="info"/> Info</> : "‹ Info"}</button>
             <div style={{display:"flex", gap:6, alignItems:"center"}}>
               {infoModus !== "uebersicht" && (
-                <button className="btn-icon" style={{marginRight:2}} onClick={() => setInfoModus("uebersicht")} {...tt("Zurück zur Übersicht")}><IcoX s={14}/></button>
+                <button className="btn-icon" style={{marginRight:2}} onClick={() => setInfoModus("uebersicht")} {...tt("Zurück zur Übersicht")}>{neb ? <NSym name="abbrechen"/> : <IcoX s={14}/>}</button>
               )}
               <button className={`typ-btn${infoModus==="uebersicht"?" aktiv":""}`}
                 onClick={() => setInfoModus("uebersicht")} {...tt("App-Übersicht anzeigen")}>Übersicht</button>
@@ -31,16 +32,16 @@ export function EinstellungenTab(app) {
 
           {infoModus === "uebersicht" && (
             <div className="sektion">
-              <div style={{background:"var(--info-kasten)", borderRadius:12, padding:"14px 16px", fontSize:"0.85rem", lineHeight:1.65, color:"var(--text)"}}>
+              <div className="info-kasten" style={{background:"var(--info-kasten)", borderRadius:12, padding:"14px 16px", fontSize:"0.85rem", lineHeight:1.65, color:"var(--text)"}}>
                 <div style={{fontWeight:700, marginBottom:6, fontSize:"0.95rem"}}>Vokabel-Trainer</div>
                 <p style={{margin:0}}>
                   Lerne Vokabeln aus eigenen Listen – flexibel, ohne Anmeldung, direkt im Browser.
                   Alle Daten bleiben auf diesem Gerät.
                 </p>
                 <div style={{marginTop:10, display:"flex", flexDirection:"column", gap:4}}>
-                                    <div><span style={{fontWeight:600}}>Quiz</span> – Abfragen mit Karte, Tippen oder Diktat</div>
-                  <div><span style={{fontWeight:600}}>Statistik</span> – Lernfortschritt auf einen Blick</div>
-                  <div><span style={{fontWeight:600}}>Einstellungen</span> – Listen verwalten, importieren und sichern; Lernen, Raster, Farben, Info</div>
+                                    <div>{neb && <NSym name="quiz"/>}<span style={{fontWeight:600}}>Quiz</span> – Abfragen mit Karte, Tippen oder Diktat</div>
+                  <div>{neb && <NSym name="statistik"/>}<span style={{fontWeight:600}}>Statistik</span> – Lernfortschritt auf einen Blick</div>
+                  <div>{neb && <NSym name="einstellungen"/>}<span style={{fontWeight:600}}>Einstellungen</span> – Listen verwalten, importieren und sichern; Lernen, Raster, Farben, Info</div>
                 </div>
               </div>
             </div>
@@ -48,7 +49,7 @@ export function EinstellungenTab(app) {
 
           {/* Aufklappbarer Kontext: Konzept / Anleitung */}
           {infoModus !== "uebersicht" && (
-            <div ref={infoKontextContainerRef}>
+            <div ref={infoKontextContainerRef} className="info-kontext">
               {infoModus === "konzept" ? (
                 <div className="sektion" style={{fontSize:"0.85rem", lineHeight:1.75, color:"var(--text)"}}>
                   {[
@@ -65,7 +66,7 @@ export function EinstellungenTab(app) {
               ].map(abschnitt => (
                 <div key={abschnitt.titel} style={{marginBottom:20}}>
                   <div className="sektion-label" style={{marginBottom:6}}>{abschnitt.titel}</div>
-                  <div style={{background:"var(--info-kasten)", borderRadius:10, padding:"12px 14px", whiteSpace:"pre-line"}}>
+                  <div className="info-kasten" style={{background:"var(--info-kasten)", borderRadius:10, padding:"12px 14px", whiteSpace:"pre-line"}}>
                     {abschnitt.text}
                   </div>
                 </div>
@@ -73,8 +74,8 @@ export function EinstellungenTab(app) {
             </div>
           ) : (
             <div className="sektion" style={{fontSize:"0.85rem", lineHeight:1.7, color:"var(--text)"}}>
-              <div style={{background:"var(--haupt-flaeche)", borderRadius:10, padding:"10px 14px", marginBottom:16, fontSize:"0.8rem", color:"var(--haupt)", lineHeight:1.55}}>
-                💡 <strong>Tipp:</strong> Tippe oben links auf ⓘ: Im Info-Modus sind erklärbare Elemente gestrichelt markiert – antippen zeigt die Erklärung, statt die Aktion auszuführen. Alternativ einen Knopf gedrückt halten. Die Erklärung bleibt stehen, bis du irgendwo hintippst. Am PC erscheint sie auch beim Darüberfahren.
+              <div className="info-tipp" style={{background:"var(--haupt-flaeche)", borderRadius:10, padding:"10px 14px", marginBottom:16, fontSize:"0.8rem", color:"var(--haupt)", lineHeight:1.55}}>
+                {neb ? <NSym name="info"/> : "💡"} <strong>Tipp:</strong> Tippe oben links auf ⓘ: Im Info-Modus sind erklärbare Elemente gestrichelt markiert – antippen zeigt die Erklärung, statt die Aktion auszuführen. Alternativ einen Knopf gedrückt halten. Die Erklärung bleibt stehen, bis du irgendwo hintippst. Am PC erscheint sie auch beim Darüberfahren.
               </div>
               {[
                 {titel:"Listen (Einstellungen › Listen)", inhalt:[

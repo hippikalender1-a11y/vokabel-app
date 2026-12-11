@@ -736,6 +736,27 @@ export const CSS_NEBULA = `
   .ober-nebula .wiederholung-text{color:var(--beschriftung) !important;}
   .ober-nebula .wiederholung-karte ~ .btn{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--ecke-rund);}
   .ober-nebula .wiederholung-karte ~ .btn svg.nsym{width:20px;height:20px;}
+  /* 475: Info-Seite – Zurück-Pfeil und Info-Symbol im Kopf, Kästen mit Kachel-Rundung und Rand, Symbole in Übersicht und Tipp, Überschriften in Beschriftung */
+  .ober-nebula .info-kopf .einst-titel-knopf{display:inline-flex;align-items:center;gap:5px;}
+  .ober-nebula .info-kopf .einst-titel-knopf svg.nsym{width:18px;height:18px;}
+  .ober-nebula .info-kopf svg.nsym.info-zurueck{transform:rotate(90deg);width:16px;height:16px;margin-right:-2px;}
+  .ober-nebula .info-kopf .typ-btn{border-radius:var(--ecke-rund);}
+  .ober-nebula .info-kopf .btn-icon{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--rahmen);display:inline-flex;align-items:center;justify-content:center;padding:0;}
+  .ober-nebula .info-kopf .btn-icon svg.nsym{width:16px;height:16px;}
+  .ober-nebula .info-kasten,.ober-nebula .info-tipp{border-radius:var(--ecke) !important;border:1px solid var(--rahmen);}
+  .ober-nebula .info-tipp{border-color:color-mix(in srgb,var(--haupt) 45%,transparent);}
+  .ober-nebula .info-tipp svg.nsym{width:17px;height:17px;vertical-align:-0.25em;margin-right:2px;}
+  .ober-nebula .info-kasten svg.nsym{width:17px;height:17px;vertical-align:-0.22em;margin-right:7px;color:var(--haupt);}
+  .ober-nebula .info-kontext .sektion-label{color:var(--beschriftung);}
+  /* 476: Import – Kopf mit Zurück-Pfeil, Titel-Symbol und kurzen Knöpfen, Knöpfe einzeilig mit Symbol, Kästen gerundet */
+  .ober-nebula .liste-detail-header .btn-sm{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border-radius:var(--ecke-rund);}
+  .ober-nebula .liste-detail-header .btn-sm svg.nsym{width:15px;height:15px;}
+  .ober-nebula .liste-detail-header svg.nsym.import-zurueck{transform:rotate(90deg);width:20px;height:20px;display:block;}
+  .ober-nebula .import-ansicht .meldung-info{border-radius:var(--ecke);}
+  .ober-nebula .import-ansicht .btn-sm{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border-radius:var(--ecke-rund);}
+  .ober-nebula .import-ansicht .btn-sm svg.nsym{width:16px;height:16px;}
+  .ober-nebula .import-ansicht .btn-icon svg.nsym{width:17px;height:17px;display:block;}
+  .ober-nebula .import-ansicht .btn svg.nsym{width:18px;height:18px;margin-right:7px;vertical-align:-0.22em;}
   .ober-nebula .wiederholung-marke svg.nsym{width:1.05em;height:1.05em;vertical-align:-0.18em;}
   /* 469: Quiz-Tab – Tabs als Pillen mit Symbolen */
   .ober-nebula .tabs{padding:6px 8px;gap:5px;}

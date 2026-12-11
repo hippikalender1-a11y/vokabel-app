@@ -1,11 +1,14 @@
 import { TYPEN, formatTag, leseDateiAlsText } from "../speicher.js";
 import { dateiVorschau, findeJsonListen, istBinaer } from "../importexport.js";
 import { listeSprache, sprachInfo } from "../sprache.js";
+import { istNebula } from "../farben.js";
+import { NSym } from "../symbole.jsx";
 
 // Phase 2 (Aufteilung): Bereich aus dem Haupt-return von App.jsx (tab === "listen" && ansicht === "import")
 // app = Zustände, Setter und Funktionen der Komponente (siehe „const app“ in App.jsx)
 export function ImportAnsicht(app) {
   const { bestaetigeWiederherstellen, fileInputRef, fuehreImportDurch, getBestehendZielOptionen, getBestehendeListe, importBestehendId, importDateiname, importFehler, importJsonData, importMapping, importMehrfachListen, importNeuName, importOrdnerWahl, importParsed, importSprache, importText, importZielTyp, importiereAlleListen, importiereAusJsonDaten, renderSprachAuswahl, setImportBestehendId, setImportDateiname, setImportFehler, setImportJsonData, setImportMapping, setImportMehrfachListen, setImportNeuName, setImportParsed, setImportSprache, setImportText, setImportZielTyp, setzeMapping, sichtbareListen, tt, ttFeld } = app;
+  const neb = istNebula(app.einstellungen);   // 476: Import in Nebula mit Symbolen
   return (
 (() => {
           const bl = getBestehendeListe();
@@ -13,7 +16,7 @@ export function ImportAnsicht(app) {
           const anzahlZugewiesen = Object.values(importMapping).filter(t => t !== null).length;
           const anzahlGesamt = importParsed ? importParsed.header.length : 0;
           return (
-            <div className="sektion">
+            <div className="sektion import-ansicht">
               {importJsonData ? (
                 <>
                   <div className="meldung-info" style={{background:"var(--haupt-flaeche)", borderColor:"var(--haupt-zart)"}}>
@@ -112,17 +115,17 @@ export function ImportAnsicht(app) {
                       <label className="inp-label" style={{marginBottom:0}}>Vokabeln einfügen</label>
                       {importText && (
                         <button {...tt("Eingefügten Text löschen")} className="btn-icon" style={{color:"var(--falsch)", fontSize:"0.82rem", fontWeight:700}}
-                          onClick={() => { setImportText(""); setImportDateiname(""); setImportFehler(""); }}>✕</button>
+                          onClick={() => { setImportText(""); setImportDateiname(""); setImportFehler(""); }}>{neb ? <NSym name="loeschen"/> : "✕"}</button>
                       )}
                     </div>
                     <div style={{display:"flex", gap:6}}>
-                      <button {...tt("Datei (.txt oder .json) vom Gerät laden")} className="btn btn-ghost btn-sm" onClick={() => fileInputRef.current?.click()}>📄 Datei</button>
+                      <button {...tt("Datei (.txt oder .json) vom Gerät laden")} className="btn btn-ghost btn-sm" onClick={() => fileInputRef.current?.click()}>{neb ? <><NSym name="ordner"/>Datei</> : "📄 Datei"}</button>
                       <button {...tt("Kopierten Text aus der Zwischenablage einfügen")} className="btn btn-ghost btn-sm" onClick={() =>
                         navigator.clipboard.readText().then(t => {
                           if (!t || !t.trim()) { setImportFehler("Die Zwischenablage enthält keinen Text (evtl. eine Datei). Dateien bitte über „📄 Datei“ laden."); return; }
                           setImportText(t); setImportDateiname(""); setImportFehler("");
                         }).catch(() => setImportFehler("Kein Zugriff auf die Zwischenablage – Text bitte ins Feld einfügen (lange tippen → Einfügen)."))
-                      }>Aus Zwischenablage</button>
+                      }>{neb ? <><NSym name="importieren"/>Zwischenablage</> : "Aus Zwischenablage"}</button>
                     </div>
                   </div>
                   {importDateiname && !importText && (
@@ -130,7 +133,7 @@ export function ImportAnsicht(app) {
                   )}
                   {importDateiname && importText && (
                     <div style={{fontSize:"0.82rem", color:"var(--haupt)", marginBottom:6, display:"flex", alignItems:"center", gap:6}}>
-                      <span>✓</span>
+                      <span>{neb ? <NSym name="bestaetigen"/> : "✓"}</span>
                       <span style={{fontWeight:600}}>{importDateiname}</span>
                       <span style={{color:"var(--text3)"}}>— {importText.split('\n').filter(z => z.trim()).length} Zeilen erkannt</span>
                     </div>
@@ -197,7 +200,7 @@ export function ImportAnsicht(app) {
                               <span className="spalten-badge aktiv" style={{padding:"3px 8px", fontSize:"0.78rem"}}>{label}</span>
                               <span style={{fontSize:"0.85rem", color:"var(--text2)"}}>← {h.wert || `Spalte ${i+1}`}</span>
                               <button {...tt("Zuordnung dieser Spalte aufheben")} className="btn-icon" style={{marginLeft:"auto", color:"var(--falsch)", fontSize:"0.75rem"}}
-                                onClick={() => setImportMapping(prev => ({...prev, [i]: null}))}>✕</button>
+                                onClick={() => setImportMapping(prev => ({...prev, [i]: null}))}>{neb ? <NSym name="abbrechen"/> : "✕"}</button>
                             </div>
                           </div>
                         );
@@ -267,7 +270,7 @@ export function ImportAnsicht(app) {
                   <div style={{display:"flex", gap:10, marginBottom:24}}>
                     <button {...tt("Zurück zur Eingabe")} className="btn btn-ghost" onClick={() => setImportParsed(null)}>Zurück</button>
                     <button {...tt("Vokabeln mit dieser Zuordnung importieren")} className="btn btn-primary" onClick={fuehreImportDurch}>
-                      Importieren ({importParsed.daten.length})
+                      {neb && <NSym name="importieren"/>}Importieren ({importParsed.daten.length})
                     </button>
                   </div>
                 </>

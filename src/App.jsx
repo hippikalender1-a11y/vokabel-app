@@ -2675,10 +2675,10 @@ export default function VokabelApp() {
           <div className="liste-detail-header"
             style={ansicht === "ki-prompt" ? {cursor:"pointer", top: headerH} : {top: headerH}}
             onClick={ansicht === "ki-prompt" ? () => setAnsicht("import") : undefined}>
-            {ansicht === "import" && <button className="btn-icon" data-zurueck-listen onClick={e => { e.stopPropagation(); zuEinstListen(); }} {...tt("Zurück zu Einstellungen › Listen")} style={{padding:"4px 6px", marginRight:2, color:"var(--haupt)"}}><IcoBack s={18}/></button>}
+            {ansicht === "import" && <button className="btn-icon" data-zurueck-listen onClick={e => { e.stopPropagation(); zuEinstListen(); }} {...tt("Zurück zu Einstellungen › Listen")} style={{padding:"4px 6px", marginRight:2, color:"var(--haupt)"}}>{nebula ? <NSym name="klappe" className="import-zurueck"/> : <IcoBack s={18}/>}</button>}
             <span className="liste-detail-header-name">Importieren</span>
             {ansicht === "import" && !importParsed && !importMehrfachListen && !importJsonData && (
-              <button {...tt("Eingefügten Text auswerten und Spalten zuordnen")} className="btn btn-primary btn-sm" onClick={e => { e.stopPropagation(); analysiereImport(); }}>Analysieren</button>
+              <button {...tt("Eingefügten Text auswerten und Spalten zuordnen")} className="btn btn-primary btn-sm" onClick={e => { e.stopPropagation(); analysiereImport(); }}>{nebula && <NSym name="suchen"/>}Analysieren</button>
             )}
             {ansicht === "import" && letzterPrompt && (
               <button {...tt("Zuletzt erzeugten KI-Prompt erneut kopieren")} className="btn btn-ghost btn-sm" onClick={e => {
@@ -2687,7 +2687,7 @@ export default function VokabelApp() {
                   .then(() => { setPromptKopiert(true); setTimeout(() => setPromptKopiert(false), 2000); });
               }}>{promptKopiert ? "✓" : "📋 Prompt"}</button>
             )}
-            <button {...tt("KI-Prompt erstellen, um von einer KI eine Vokabelliste erzeugen zu lassen")} className="btn btn-ghost btn-sm" onClick={e => { e.stopPropagation(); setPromptSprache(sprachFilter === "alle" ? "en" : sprachFilter); setAnsicht("ki-prompt"); }}>Prompt generieren</button>
+            <button {...tt("KI-Prompt erstellen, um von einer KI eine Vokabelliste erzeugen zu lassen")} className="btn btn-ghost btn-sm" onClick={e => { e.stopPropagation(); setPromptSprache(sprachFilter === "alle" ? "en" : sprachFilter); setAnsicht("ki-prompt"); }}>{nebula ? "KI-Prompt" : "Prompt generieren"}</button>
           </div>
         )}
 
