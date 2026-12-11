@@ -1,3 +1,5 @@
+import { istNebula } from "../farben.js";
+import { Schalter } from "../symbole.jsx";
 import { APP_VERSION, SICHERUNG_TAGE, SK, SPEICHER_GRENZE, formatTag, listenAusSicherung, lsGet, speicherBelegt, speicherMB } from "../speicher.js";
 import { FAELLIG_ANTEIL_WAHL, MAX_STUFE, STANDARD_ANTWORT_GEWICHTE, WIEDERHOL_TAGE_WAHL, faelligAnteil, wiederholTage } from "../quiz.jsx";
 import { IcoX } from "../komponenten.jsx";
@@ -322,6 +324,9 @@ export function EinstellungenTab(app) {
               {(vorhandeneSprachen.length ? vorhandeneSprachen : SPRACHEN.filter(x => x.code === "fr")).map((sp, i) => (
                 <div key={sp.code} className="toggle-row" style={i ? {borderTop:"1px solid var(--rahmen)"} : undefined}>
                   <div className="toggle-label">{sp.flagge} {sp.name}</div>
+                  {istNebula(einstellungen) ? <Schalter an={akzenteAn(sp.code)} data-akzent-schalter={sp.code}
+                    onClick={() => speichereEinst({ ...einstellungen, akzenteSprachen: { ...(einstellungen.akzenteSprachen || {}), [sp.code]: !akzenteAn(sp.code) } })}
+                    {...tt(`Akzente für ${sp.name}: ${akzenteAn(sp.code) ? "an – antippen schaltet aus (keine Abfrageart „A“, fehlende Akzente gelten als richtig)" : "aus – antippen schaltet ein (Abfrageart „A“, Akzent-Statistik, Akzente müssen stimmen)"}`)}/> :
                   <div className="toggle-btn">
                     <button className={`toggle-opt${akzenteAn(sp.code) ? " aktiv" : ""}`} data-akzent-sprache={`${sp.code}:an`}
                       onClick={() => speichereEinst({ ...einstellungen, akzenteSprachen: { ...(einstellungen.akzenteSprachen || {}), [sp.code]: true } })}
@@ -329,7 +334,7 @@ export function EinstellungenTab(app) {
                     <button className={`toggle-opt${!akzenteAn(sp.code) ? " aktiv" : ""}`} data-akzent-sprache={`${sp.code}:aus`}
                       onClick={() => speichereEinst({ ...einstellungen, akzenteSprachen: { ...(einstellungen.akzenteSprachen || {}), [sp.code]: false } })}
                       {...tt(`Akzente für ${sp.name} ausschalten: keine Abfrageart „A“, fehlende Akzente beim Tippen gelten als richtig`)}>Aus</button>
-                  </div>
+                  </div>}
                 </div>
               ))}
             </div>)}

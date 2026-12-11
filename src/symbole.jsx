@@ -37,13 +37,19 @@ export function mitSymbolen(text) {
   return text.split(ERSATZ_RE).map((t, i) => ERSATZ[t] ? <Sym key={i} name={ERSATZ[t]}/> : <Fragment key={i}>{t}</Fragment>);
 }
 
+// 470: Elementart „Schalter“ (Entscheidung Symbole 4: Ein/Aus ohne Symbol) – an = Hauptfarbe, aus = Rahmen; nur in Nebula eingesetzt
+export function Schalter({ an, onClick, ...rest }) {
+  return <button type="button" role="switch" aria-checked={!!an} className={`schalter${an ? " an" : ""}`} data-schalter-an={an ? "an" : "aus"}
+    onClick={e => { e.stopPropagation(); onClick?.(e); }} {...rest}><span className="schalter-knopf"/></button>;
+}
+
 // 467: Symbol aus dem Nebula-Satz (symboleNebula.js) – Größe 1em, Farbe der Schrift daneben.
 // „klappe“ mit offen={true} dreht sich um 180° (sanft, per CSS-Übergang).
-export function NSym({ name, groesse = "1em", offen, style, ...rest }) {
+export function NSym({ name, groesse = "1em", offen, style, className, ...rest }) {
   const s = NEB_SYMBOLE[name];
   if (!s) return null;
   return (
-    <svg className={`nsym${offen ? " offen" : ""}`} data-nsym={name} role="img" aria-label={s[0]} width={groesse} height={groesse} viewBox="0 0 24 24"
+    <svg className={`nsym${offen ? " offen" : ""}${className ? ` ${className}` : ""}`} data-nsym={name} role="img" aria-label={s[0]} width={groesse} height={groesse} viewBox="0 0 24 24"
       fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style} {...rest}
       dangerouslySetInnerHTML={{ __html: s[1] }}/>
   );

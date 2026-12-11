@@ -1,3 +1,6 @@
+import { istNebula } from "../farben.js";
+import { Schalter } from "../symbole.jsx";
+import { SK, lsGet } from "../speicher.js";
 import { CSS } from "../stil.js";
 import { LERNEN_TIPPEN, mitHinweis } from "../quiz.jsx";
 import { aktiveStimmen, gewaehlteStimme, normLang, stimmeFuer } from "../sprache.js";
@@ -116,12 +119,14 @@ export function LernenAnsicht(app) {
                 {lernen.info.length > 0 && (
                   <div className="lernen-regler-zeile">
                     <span>Zusatzinfo</span>
+                    {istNebula(lsGet(SK.einstellungen, {})) ? <Schalter an={!!le.info} data-lernen-info-schalter={le.info ? "an" : "aus"} onClick={() => setzeLernEinst({ info: !le.info })}
+                      {...tt(le.info ? "Zusatzinfo an – antippen: nur Wort und Übersetzung" : "Zusatzinfo aus – antippen: Info-Spalten nach der Übersetzung einblenden")}/> :
                     <div className="toggle-btn">
                       <button className={`toggle-opt${le.info ? " aktiv" : ""}`} data-lernen-info-schalter="an" onClick={() => setzeLernEinst({ info: true })}
                         {...tt("Zusatzinfo (Info-Spalten) nach der Übersetzung einblenden")}>An</button>
                       <button className={`toggle-opt${!le.info ? " aktiv" : ""}`} data-lernen-info-schalter="aus" onClick={() => setzeLernEinst({ info: false })}
                         {...tt("Ohne Zusatzinfo – nur Wort und Übersetzung")}>Aus</button>
-                    </div>
+                    </div>}
                   </div>
                 )}
                 {[["pauseWort", "Pause Wort", "nach dem Wort"], ["pauseUeb", "Pause Übers.", "nach der Übersetzung"],

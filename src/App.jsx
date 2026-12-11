@@ -1307,7 +1307,7 @@ export default function VokabelApp() {
             style={z.schmal ? {paddingLeft:14, paddingRight:14} : undefined}
             onClick={z.aktion || (() => { if (offen) leuchte(`eu:${z.k}`); setze(offen ? null : z.k); })}
             {...tt(offen ? (z.wahl ? `Bestätigen – ${z.label} zuklappen` : `${z.label} zuklappen`) : z.hilfe)}>
-            {offen ? (z.wahl ? <span data-bestaetigen>Bestätigen</span> : <>{z.text}<span aria-hidden="true" style={{marginLeft:6, fontSize:"0.7em"}}>▲</span></>) : z.text}</button>
+            {offen ? (z.wahl ? <span data-bestaetigen>Bestätigen</span> : <>{z.text}{nebula ? <NSym name="klappe" offen className="klappe-klein"/> : <span aria-hidden="true" style={{marginLeft:6, fontSize:"0.7em"}}>▲</span>}</>) : z.text}</button>
         </div>); })}
     </div>
   );
@@ -1317,7 +1317,7 @@ export default function VokabelApp() {
     <button className={`einst-kopf${einstBereich === key ? " offen" : ""}`} data-einst-kopf={key} data-offen={einstBereich === key ? "ja" : "nein"}
       onClick={() => schalteEinstBereich(key)} {...tt(einstBereich === key ? `${titel} zuklappen` : `${titel} aufklappen`)}>
       <span className="einst-kopf-text">{titel}{sub && <span className="einst-kopf-sub">{sub}</span>}</span>
-      <span className="einst-kopf-pfeil">{einstBereich === key ? "▾" : "▸"}</span>
+      <span className="einst-kopf-pfeil">{nebula ? <NSym name="klappe" offen={einstBereich === key}/> : einstBereich === key ? "▾" : "▸"}</span>
     </button>
   );
 

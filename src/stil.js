@@ -687,6 +687,28 @@ export const CSS_NEBULA = `
   .ober-nebula .start-balken,.ober-nebula .kachel-balken{height:8px;background:var(--balken-leer);border-radius:var(--ecke-rund);}
   .ober-nebula .start-balken-fuellung,.ober-nebula .kachel-balken > span{background:var(--balken-voll);border-radius:var(--ecke-rund);box-shadow:0 0 8px color-mix(in srgb,var(--balken-voll) 55%,transparent);}
   .ober-nebula .kachel-balken.voll > span{background:var(--gelernt);}
+  /* 470: Schalter (Ein/Aus) und Klapp-Pfeil */
+  .schalter{position:relative;width:52px;height:30px;flex-shrink:0;padding:0;border-radius:var(--ecke-rund);border:1.5px solid var(--rahmen);
+    background:color-mix(in srgb,var(--rahmen) 35%,var(--karte));cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s;}
+  .schalter-knopf{position:absolute;top:50%;left:3px;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:var(--text2);transition:transform .2s,background .2s;}
+  .schalter.an{background:var(--haupt);border-color:var(--haupt);box-shadow:var(--leuchten);}
+  .schalter.an .schalter-knopf{transform:translateX(21px);background:var(--auf-haupt);}
+  .ober-nebula .einst-kopf-pfeil svg.nsym{width:20px;height:20px;}
+  .ober-nebula .einst-kopf{border-color:var(--rahmen);}
+  .ober-nebula .einst-kopf.offen{box-shadow:var(--leuchten);}
+  .ober-nebula .quiz-zeile-knopf svg.nsym.klappe-klein{width:.9em;height:.9em;}
+  .ober-nebula .toggle-btn{border-radius:var(--ecke);}
+  .ober-nebula .regel-schalter-zelle{display:flex;justify-content:center;}
+  /* 470: Statistik – Säulen mit der Kachel-Rundung; Langzeit-Stufen dunkel (Langzeit), fällige hohl hell (Fällig) */
+  .ober-nebula .st-balken{border-radius:var(--ecke);background:color-mix(in srgb,var(--karte) 70%,transparent);}
+  .ober-nebula [data-st-langzeit] .st-teil[data-st-teil="r"]{background:var(--langzeit) !important;}
+  .ober-nebula [data-st-langzeit] .st-hohl{border-color:var(--faellig);background:color-mix(in srgb,var(--faellig) 18%,transparent) !important;}
+  .ober-nebula [data-st-faellig]{color:var(--faellig);}
+  .ober-nebula .st-zahl{color:var(--beschriftung);}
+  .ober-nebula .st-titel{font-size:var(--schrift-normal);}
+  .ober-nebula .typ-btn{border-radius:var(--ecke);}
+  .ober-nebula .btn-toggle[data-klappe]{background:none;color:var(--haupt);padding:0;}
+  .ober-nebula .btn-toggle[data-klappe] svg.nsym{width:20px;height:20px;}
   /* 469: Quiz-Tab – Tabs als Pillen mit Symbolen */
   .ober-nebula .tabs{padding:6px 8px;gap:5px;}
   .ober-nebula .tab{flex:1 1 auto;border-radius:var(--ecke-rund);display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 2px;font-size:0.84rem;font-weight:800;min-width:0;white-space:nowrap;}

@@ -2,7 +2,8 @@ import { AKZENTE_FUER_LISTE, LERNSTAND_TEILE, STATISTIK_ARTEN, statistikSicht , 
 import { statistikZahlen } from "../logik/statistik.ts";
 import { IcoDown, IcoExpand, IcoUp } from "../komponenten.jsx";
 import { SK, TYPEN, formatDatum, lsSet } from "../speicher.js";
-import { FAELLIG_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
+import { FAELLIG_ZEICHEN, GELERNT_ZEICHEN, NSym } from "../symbole.jsx";
+import { istNebula } from "../farben.js";
 
 // Phase 2 (Aufteilung): Bereich aus dem Haupt-return von App.jsx (tab === "statistik")
 // app = Zustände, Setter und Funktionen der Komponente (siehe „const app“ in App.jsx)
@@ -190,9 +191,10 @@ export function StatistikTab(app) {
                 style={{display:"flex", alignItems:"center", gap:8, cursor:"pointer", marginBottom:8}}
                 onClick={() => { const zu = !statistikListeZu; setStatistikListeZu(zu); lsSet(SK.statistikListeZu, zu ? 1 : false); }}>
                 <div className="sektion-label" style={{marginBottom:0}}>{voks.length} Vokabel{voks.length!==1?"n":""}</div>
+                {istNebula(einstellungen) ? <span className="btn-toggle" data-klappe><NSym name="klappe" offen={!statistikListeZu}/></span> :   /* 470: ein Pfeil, dreht sich */
                 <span className="btn-toggle" style={{padding:"3px 6px"}}>
                   {statistikListeZu ? <IcoUp s={10}/> : <IcoDown s={10}/>}
-                </span>
+                </span>}
               </div>
               {!statistikListeZu && (
               <div className="karte">
