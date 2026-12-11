@@ -709,6 +709,18 @@ export const CSS_NEBULA = `
   .ober-nebula .typ-btn{border-radius:var(--ecke);}
   .ober-nebula .btn-toggle[data-klappe]{background:none;color:var(--haupt);padding:0;}
   .ober-nebula .btn-toggle[data-klappe] svg.nsym{width:20px;height:20px;}
+  /* 471: Listen-Kopf = aktuelle Liste (wie der Quiz-Kopf), Lernen, Fenster */
+  .ober-nebula .liste-kopf-gross{background:var(--start) !important;color:var(--auf-start) !important;border:1.5px solid var(--haupt) !important;box-shadow:var(--leuchten);}
+  .ober-nebula .liste-kopf-gross::before{content:none;}
+  .ober-nebula .lernen-label{color:var(--beschriftung);font-size:var(--schrift-klein);}
+  .ober-nebula .lernen-wort{font-size:var(--schrift-wort);}
+  .ober-nebula .lernen-steuerung .btn svg.nsym{width:20px;height:20px;}
+  .ober-nebula .lernen-einst-knopf{display:flex;align-items:center;gap:6px;}
+  .ober-nebula .lernen-einst-knopf svg.nsym{width:18px;height:18px;}
+  .ober-nebula .lernen-pausiert svg.nsym{width:20px;height:20px;}
+  .ober-nebula .lernen-nochmal{border-radius:var(--ecke);}
+  .ober-nebula .modal{border-radius:calc(var(--ecke) + 4px);border:1px solid var(--rahmen);box-shadow:0 10px 40px rgba(0,0,0,.45),0 0 24px color-mix(in srgb,var(--haupt) 14%,transparent);}
+  .ober-nebula .inp{border-radius:var(--ecke);}
   /* 469: Quiz-Tab – Tabs als Pillen mit Symbolen */
   .ober-nebula .tabs{padding:6px 8px;gap:5px;}
   .ober-nebula .tab{flex:1 1 auto;border-radius:var(--ecke-rund);display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 2px;font-size:0.84rem;font-weight:800;min-width:0;white-space:nowrap;}
