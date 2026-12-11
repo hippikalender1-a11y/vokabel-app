@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect, useRef, useMemo, Fragment } from "react";
 import { createPortal } from "react-dom";
 import { GRUPPE, gruppe, zeigeInfo, schliesseInfo, schalteInfoModus, setzeFarbeImMenue } from "./infoEreignisse.js";
-import { F, FARB_BASIS, FARB_ROLLEN, FLAECHEN, STUFE_VON, TEXT_FLAECHEN, flaecheVon, flaechenRegeln, kontrast, kontrastText, FARB_VORLAGEN, TEIL_EIGENSCHAFT, elementCSS, elementName, elementSchluessel, farbVariablen, farbeZuHex, farbenAus, fv, hervorgehoben, mische, mitFestenSchriften, schemaVon, setzeSystemLeiste, teilName, zufallsFarben, setzeF } from "./farben.js";
+import { F, FARB_BASIS, FARB_ROLLEN, FLAECHEN, STUFE_VON, TEXT_FLAECHEN, flaecheVon, flaechenRegeln, kontrast, kontrastText, FARB_VORLAGEN, TEIL_EIGENSCHAFT, elementCSS, elementName, elementSchluessel, farbVariablen, farbeZuHex, farbenAus, fv, hervorgehoben, istNebula, mische, mitFestenSchriften, schemaVon, setzeSystemLeiste, teilName, zufallsFarben, setzeF } from "./farben.js";
 import { SPALTEN_TAG, dateiVorschau, findeJsonListen, generiereExportText, generierePrompt, istBinaer, parseKolumne, parseKopfZeile, parseZeile } from "./importexport.js";
 import { FarbRad, GelerntSterne, IcoBack, IcoCollapse, IcoDown, IcoExpand, IcoPencil, IcoSpk, IcoSpkOn, IcoUp, IcoX, MiniKreis } from "./komponenten.jsx";
 import { durchlaufLesen, durchlaufFuerEintrag, neuerDurchlauf, durchlaufPaketStart } from "./logik/durchlauf.ts";
@@ -19,7 +19,7 @@ import { ansichtVon, anzeigeReihe, ebeneNachReihe, reiheEinsetzen, FREI_ANGEBOTE
 import { SATZ_ANZAHLEN, SATZ_BEGLEITSATZ, SATZ_PORTION, istSynonymSpalte, listenInhalt, saetzeAusAntwort, saetzeLaden, saetzeSpeichern, satzPrompt, satzStandAlle, synPrompt, synonymeAus, synonymeAusAntwort } from "./saetze.js";
 import { APP_VERSION, BLITZ_MS, SICHERUNG_TAGE, SICHERUNG_TAG_MS, SK, SLOT_ZU_VERZOEGERUNG, TYPEN, WAHL_ZU_MS, defaultEinstellungen, defaultSlots, ergaenzeSpalten, erstelleSicherung, formatDatum, formatSlotDatum, formatTag, istSicherung, leseDateiAlsText, listenAusSicherung, lsDel, lsGet, lsSet, neueListeObjekt, neuerSlotId, splitInSeiten, stelleSicherungWiederHer, lsLesen } from "./speicher.js";
 import { SPRACHEN, SPRACH_KUERZEL, mitKuerzel, sprachKuerzelFuer, STIMMEN_PROBE, STIMMEN_WAHL, aeusserung, aktiveStimmen, erkenneSprache, gewaehlteStimme, listeSprache, naechsteStimme, normLang, setzeStimmenWahl, spalteLang, sprachInfo, sprich, sprichAuto, stimmeFuer, stimmeGeschlecht, stimmenFuerSprache, stimmenVarianten, varianteText, vorleseTeile } from "./sprache.js";
-import { CSS, CSS_BASIS, setzeCSS } from "./stil.js";
+import { CSS, CSS_BASIS, CSS_NEBULA, setzeCSS } from "./stil.js";
 import { ImportAnsicht } from "./bereiche/ImportAnsicht.jsx";
 import { QuizTab } from "./bereiche/QuizTab.jsx";
 import { ListeDetail } from "./bereiche/ListeDetail.jsx";
@@ -72,7 +72,7 @@ export default function VokabelApp() {
   const arbeitRef = useRef(null);   // 265: Flächen-Editor – { werte, stapel (Rückgängig), zeit }
   farbModusRef.current = farbModus;
   // Farbschema: Farben je Rolle (CSS-Variablen + F für SVG); vor dem Laden der Einstellungen aus dem Speicher
-  const farbSchema = schemaVon(einstellungen.farbschema || einstellungen.eigeneSchemata ? einstellungen : lsGet(SK.einstellungen, {}));
+  const farbSchema = schemaVon(einstellungen.farbschema || einstellungen.eigeneSchemata || einstellungen.oberflaeche ? einstellungen : lsGet(SK.einstellungen, {}));
   setzeF(farbenAus(farbModus && farbVorschau ? farbVorschau : farbSchema.farben));
   setzeCSS(farbVariablen(F, farbSchema.dunkel) + CSS_BASIS + flaechenRegeln(CSS_BASIS) + elementCSS(farbModus && elementVorschau ? elementVorschau : farbSchema.elemente));
   setzeFarbeImMenue(einstellungen.farbeImMenue !== false && !farbModus);
@@ -1085,6 +1085,10 @@ export default function VokabelApp() {
     setzeF(farbenAus(wechselFarben));
     setzeCSS(farbVariablen(F, false) + CSS_BASIS + flaechenRegeln(CSS_BASIS));
   }
+  // 467: Oberfläche Nebula – eigene Formen/Schriften/Hintergrund obendrauf (Klassisch bekommt nichts davon)
+  const nebula = istNebula(einstellungen.oberflaeche ? einstellungen : lsGet(SK.einstellungen, {}));
+  if (nebula) setzeCSS(CSS + CSS_NEBULA);
+  useEffect(() => { document.body.classList.toggle("ober-nebula", nebula); }, [nebula]);
   const sichtbareIds = new Set(sichtbareListen.map(l => l.id));
   // Slot ist sichtbar, wenn alle seine (noch vorhandenen) Listen zur gewählten Sprache gehören
   const slotSichtbar = s => {

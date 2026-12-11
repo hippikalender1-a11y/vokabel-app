@@ -46,6 +46,8 @@ export const FARB_ROLLEN = [
   ["fortschritt-gelernt", "Fortschrittsbalken: Gelernt", "Balken im Statistik-Kopf"], ["fortschritt-arbeit", "Fortschrittsbalken: Gewusst", "Balken im Statistik-Kopf"],
   ["fortschritt-nie", "Fortschrittsbalken: Neu", "Balken im Statistik-Kopf"], ["fortschritt-negativ", "Fortschrittsbalken: Vergessen", "Balken im Statistik-Kopf"],
   ["gelernt", "Statistik: Gelernt", ""], ["arbeit", "Statistik: Gewusst", ""], ["nie", "Statistik: Neu", ""], ["negativ", "Statistik: Vergessen", ""],
+  // 467: Rollen, die nur die Oberfläche Nebula nutzt (4. Eintrag) – in Klassisch nicht in der Rollen-Liste
+  ["verlauf-1", "Verlauf 1", "Leuchtfleck oben links im Hintergrund", "nebula"], ["verlauf-2", "Verlauf 2", "Leuchtfleck unten rechts im Hintergrund", "nebula"],
 ];
 export const FARB_VORLAGEN = [
   { id: "natur", name: "Natur", farben: { "haupt": "#2d6a4f", "haupt-hell": "#52b788", "auf-haupt": "#fff", "hintergrund": "#f7f5f0", "karte": "#fff", "flaeche": "#f0ede8",
@@ -280,6 +282,14 @@ export const FARB_VORLAGEN = [
     "app-kopf": "#ffffff", "app-kopf-schrift": "#dc143c", "app-kopf-schrift-leise": "#c98894", "kopfzeile": "#f9e8ec", "haupt-flaeche": "#fbe1e7", "start": "#dc143c", "auf-start": "#fff",
     "text-stark": "#1b1d24", "text": "#33363f", "text2": "#626673", "text3": "#9599a6", "richtig": "#2e8b57", "falsch": "#c0392b",
     "gelb": "#f2b134", "gelernt-effekt": "#fff176", "orange": "#e67e22", "info": "#6a4c93", "gelernt": "#2e8b57", "arbeit": "#efc35a", "nie": "#efd3d9", "negativ": "#e06c6c" } },
+  // 467: Vorlage der Oberfläche Nebula (dunkel, leuchtend) – nur in Nebula in der Vorlagen-Liste
+  { id: "nebula", name: "Nebula", nebula: true, dunkel: true, farben: { "leiste": "#0b1230", "haupt": "#00e6d6", "haupt-hell": "#00b4ff", "auf-haupt": "#04212a",
+    "hintergrund": "#0b1230", "app-kopf": "#0b1230", "karte": "#14244b", "abfrage-karte": "#14244b", "dialog": "#14244b", "knopf": "#18295a", "kopfzeile": "#111d40",
+    "info-kasten": "#13254f", "haupt-flaeche": "#123a52", "kopf-offen": "#123a52", "kopf-offen-schrift": "#00e6d6", "flaeche": "#1a2b58", "rahmen": "#2c4080",
+    "bestaetigen": "#00e6d6", "auf-bestaetigen": "#04212a", "start": "#8a4bff", "auf-start": "#ffffff", "auf-falsch": "#2a0710", "auf-gelb": "#2a1800",
+    "text-stark": "#ffffff", "text": "#e3e9ff", "text2": "#a9b8e0", "text3": "#7f8fbf", "richtig": "#2ee6a6", "falsch": "#ff5b6e",
+    "gelb": "#ffb74d", "gelernt-effekt": "#9ff3ff", "orange": "#ffa057", "info": "#b48ef0", "gelernt": "#00e6d6", "arbeit": "#ffcf5a", "nie": "#2c3d70", "negativ": "#ff6b81",
+    "verlauf-1": "#8a4bff", "verlauf-2": "#00b4ff" } },
 ];
 export function hexZuRgb(h) {
   h = (h || "#000").replace("#", "");
@@ -333,6 +343,7 @@ export function farbenAus(f) {
     "falsch-dunkel": mische(f.falsch, f["text-stark"], 0.2), "falsch-zart": mische(f.falsch, k, 0.55), "falsch-flaeche": mische(f.falsch, k, 0.92),
     "gelb-dunkel": mische(f.gelb, f["text-stark"], 0.45), "gelb-zart": mische(f.gelb, k, 0.5), "gelb-flaeche": mische(f.gelb, k, 0.9),
     "info-flaeche": mische(f.info, k, 0.9),
+    "verlauf-1": f["verlauf-1"] || f.haupt, "verlauf-2": f["verlauf-2"] || f["haupt-hell"],   // 467: nur Nebula
   };
   // 265: Schriften je Fläche – ohne eigenen Wert wie die allgemeine Schrift (sieht aus wie bisher)
   TEXT_FLAECHEN.forEach(fl => {
@@ -507,9 +518,15 @@ export function elementSchluessel(el, tiefe = 0) {
 }
 export const farbVariablen = (f, dunkel) => `:root{${Object.entries(f).map(([k, v]) => `--${k}:${v};`).join("")}color-scheme:${dunkel ? "dark" : "light"};}`;
 // gewähltes Schema: Vorlage oder eigenes (einstellungen.eigeneSchemata)
+// 467: Oberfläche Klassisch (Standard) oder Nebula – jede merkt sich ihr eigenes Farbschema
+export const istNebula = einst => einst?.oberflaeche === "nebula";
+export const schemaFeld = einst => istNebula(einst) ? "farbschemaNebula" : "farbschema";
+export const mitSchema = (einst, id) => ({ ...einst, [schemaFeld(einst)]: id });
+export const vorlagenFuer = einst => istNebula(einst) ? [...FARB_VORLAGEN.filter(x => x.nebula), ...FARB_VORLAGEN.filter(x => !x.nebula)] : FARB_VORLAGEN.filter(x => !x.nebula);
 export function schemaVon(einst) {
-  const id = einst?.farbschema || "natur";
-  return (einst?.eigeneSchemata || []).find(x => x.id === id) || FARB_VORLAGEN.find(x => x.id === id) || FARB_VORLAGEN[0];
+  const standard = istNebula(einst) ? "nebula" : "natur";
+  const id = einst?.[schemaFeld(einst)] || standard;
+  return (einst?.eigeneSchemata || []).find(x => x.id === id) || FARB_VORLAGEN.find(x => x.id === id) || FARB_VORLAGEN.find(x => x.id === standard);
 }
 // ── Farbwähler: großer Farbkreis (außen kräftig, zur Mitte weniger gesättigt), Helligkeitsregler,
 // Vorher/Neu, Hex-Eingabe, Verlauf der letzten Farben; beiLive(hex) beim Ziehen, Anwenden/Abbrechen ──

@@ -1,4 +1,4 @@
-import { AKZENT_SCHRIFTEN, F, FARB_VORLAGEN, LESBAR_SOLL, kontrast, FLAECHEN, STUFE_VON, TEXT_FLAECHEN, flaecheVon, elementName, elementSchluessel, farbeZuHex, farbenAus, mitFestenSchriften, schemaVon, zufallsFarben } from "../farben.js";
+import { AKZENT_SCHRIFTEN, F, FARB_VORLAGEN, LESBAR_SOLL, kontrast, FLAECHEN, STUFE_VON, TEXT_FLAECHEN, flaecheVon, elementName, elementSchluessel, farbeZuHex, farbenAus, mitFestenSchriften, mitSchema, schemaVon, zufallsFarben } from "../farben.js";
 import { SK, TYPEN, lsSet } from "../speicher.js";
 import { hinweiseAus, ohneHinweis } from "../quiz.jsx";
 
@@ -8,7 +8,7 @@ import { hinweiseAus, ohneHinweis } from "../quiz.jsx";
 export function dupliziereSchema(app, sch) {
   const { eigeneSchemata, einstellungen, schemaName, setSchemaBearbeiten, speichereEinst } = app;
     const neu = { id: "eigen_" + Date.now(), name: schemaName(sch.name), basis: sch.basis || sch.id, dunkel: !!sch.dunkel, farben: { ...sch.farben }, elemente: { ...(sch.elemente || {}) } };
-    speichereEinst({ ...einstellungen, eigeneSchemata: [...eigeneSchemata, neu], farbschema: neu.id });
+    speichereEinst({ ...mitSchema(einstellungen, neu.id), eigeneSchemata: [...eigeneSchemata, neu] });
     setSchemaBearbeiten(neu.id);
   }
 
@@ -18,7 +18,7 @@ export function zufallsSchema(app) {
     const farben = zufallsFarben();
     const alt = eigeneSchemata.find(x => x.zufall && x.name === "Zufall");
     const sch = alt ? { ...alt, farben, elemente: {} } : { id: "zufall_" + Date.now(), name: "Zufall", basis: "natur", dunkel: false, zufall: true, farben, elemente: {} };
-    speichereEinst({ ...einstellungen, farbschema: sch.id,
+    speichereEinst({ ...mitSchema(einstellungen, sch.id),
       eigeneSchemata: alt ? eigeneSchemata.map(x => x.id === alt.id ? sch : x) : [...eigeneSchemata, sch] });
     if (schemaBearbeiten && schemaBearbeiten !== sch.id) setSchemaBearbeiten(null);
   }
@@ -30,7 +30,10 @@ export function aendereEigenesSchema(app, id, aenderung) {
 
 export function loescheSchema(app, id) {
   const { eigeneSchemata, einstellungen, schemaBearbeiten, setModal, setSchemaBearbeiten, setSchemaMenueId, speichereEinst } = app;
-    speichereEinst({ ...einstellungen, eigeneSchemata: eigeneSchemata.filter(x => x.id !== id), farbschema: einstellungen.farbschema === id ? "natur" : einstellungen.farbschema });
+    // 467: beide Oberflächen merken sich ein Schema – zeigt eines davon auf das gelöschte, gilt dort wieder die Standard-Vorlage
+    speichereEinst({ ...einstellungen, eigeneSchemata: eigeneSchemata.filter(x => x.id !== id),
+      farbschema: einstellungen.farbschema === id ? "natur" : einstellungen.farbschema,
+      ...(einstellungen.farbschemaNebula === id ? { farbschemaNebula: "nebula" } : {}) });
     if (schemaBearbeiten === id) setSchemaBearbeiten(null);
     setModal(null); setSchemaMenueId(null);
   }
@@ -144,7 +147,7 @@ export function uebernehmeFarben(app, name = null) {
     if (FARB_VORLAGEN.includes(sch)) {
       if (name === null) { setFarbName(schemaName(sch.name)); setFarbFeld(null); return; }   // Vorlage: erst Namen für die Kopie
       const neu = { id: "eigen_" + Date.now(), name: name.trim() || schemaName(sch.name), basis: sch.id, dunkel: !!sch.dunkel, farben: { ...farbVorschau }, elemente: { ...(elementVorschau || {}) } };
-      speichereEinst({ ...einstellungen, eigeneSchemata: [...eigeneSchemata, neu], farbschema: neu.id });
+      speichereEinst({ ...mitSchema(einstellungen, neu.id), eigeneSchemata: [...eigeneSchemata, neu] });
     } else {
       aendereEigenesSchema(sch.id, () => ({ farben: { ...farbVorschau }, elemente: { ...(elementVorschau || {}) } }));
     }

@@ -611,3 +611,33 @@ export const CSS_BASIS = `
     .slot-info{box-shadow:0 0 0 100vmax color-mix(in srgb, var(--bestaetigen) 11%, var(--karte));}
   }
 `;
+
+// ── 467: Oberfläche Nebula ─────────────────────────────────────────────────
+// Wird NUR bei Oberfläche „Nebula“ an CSS_BASIS angehängt – Klassisch bleibt Zeichen für Zeichen gleich.
+// Feste Stufen (Entscheidungen im Konzept): drei Rundungen (Listen eckig · Knöpfe/Kacheln · kreisrund),
+// fünf Schriftgrößen (klein · normal · Knopf · Titel · Abfrage-Wort). Farben nur über Rollen.
+export const CSS_NEBULA = `
+  :root{--liste-ecke:0px;--ecke:14px;--ecke-rund:999px;
+    --schrift-klein:0.75rem;--schrift-normal:0.92rem;--schrift-knopf:1rem;--schrift-titel:1.2rem;--schrift-wort:1.6rem;
+    --leuchten:0 0 14px color-mix(in srgb,var(--haupt) 45%,transparent);}
+  body.ober-nebula{font-family:"Nunito","Segoe UI Rounded","SF Pro Rounded",system-ui,sans-serif;min-height:100vh;
+    background:radial-gradient(120% 70% at 0% 0%,color-mix(in srgb,var(--verlauf-1) 26%,transparent),transparent 60%),
+      radial-gradient(110% 70% at 100% 100%,color-mix(in srgb,var(--verlauf-2) 20%,transparent),transparent 60%),var(--hintergrund);
+    background-attachment:fixed;}
+  .ober-nebula .topbar,.ober-nebula .tabs{background:color-mix(in srgb,var(--app-kopf) 70%,transparent);}
+  .ober-nebula .topbar-title{font-size:var(--schrift-titel);font-weight:900;}
+  .ober-nebula .karte,.ober-nebula .einst-kopf{border-radius:var(--ecke);background:color-mix(in srgb,var(--karte) 80%,transparent);}
+  .ober-nebula .quiz-zeile-knopf,.ober-nebula .btn,.ober-nebula .topbar-back,.ober-nebula .toggle-btn{border-radius:var(--ecke);}
+  .ober-nebula .start-knopf,.ober-nebula .bestaetigen-knopf{border-radius:var(--ecke);box-shadow:var(--leuchten);}
+  .ober-nebula .info-schalter{border-radius:var(--ecke-rund);}
+  .ober-nebula .karte-zeile-name{font-size:var(--schrift-normal);}
+  .ober-nebula .karte-zeile-sub,.ober-nebula .sektion-label{font-size:var(--schrift-klein);}
+  .ober-nebula .quiz-zeile-knopf{font-size:var(--schrift-knopf);}
+  .ober-nebula .eckig{border-radius:var(--liste-ecke) !important;}
+  /* Symbole (Nebula-Satz): zarte Füllung kräftiger als in Klassisch, Zeichen auf Plaketten in der Schrift auf Hauptfarbe */
+  svg.nsym{flex-shrink:0;vertical-align:-0.15em;transition:transform .25s ease;}
+  svg.nsym .d{fill:currentColor;stroke:none;opacity:.34;}
+  svg.nsym .v{fill:currentColor;stroke:none;}
+  svg.nsym .a{stroke:var(--sym-auf,var(--auf-haupt));}
+  svg.nsym[data-nsym="klappe"].offen{transform:rotate(180deg);}
+`;

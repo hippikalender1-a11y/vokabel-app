@@ -27,3 +27,6 @@ dist-ssr
 e2e/downloads
 e2e/importdateien
 e2e/*.png
+
+# Konzept-Vorlagen (nur lokal)
+concept/

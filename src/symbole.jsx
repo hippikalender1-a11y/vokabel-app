@@ -2,6 +2,7 @@
 // Stilregeln für alle Zeichen hier: Raster 24×24, nur Linien (keine Flächen), Strichstärke 2.2, runde Enden/Ecken,
 // Farbe currentColor, Größe 1em. Neue Zeichen bitte nach denselben Regeln anlegen (Entwürfe: Ordner symbole-entwuerfe/).
 import { Fragment } from "react";
+import { NEB_SYMBOLE } from "./symboleNebula.js";
 
 const PFADE = {
   // Wiederholung (Langzeit/Fällige, „Nochmal“) – Schleife: oben nach rechts, unten nach links
@@ -34,4 +35,16 @@ export const FAELLIG_ZEICHEN = "◇", LANGZEIT_ZEICHEN = "◆", GELERNT_ZEICHEN 
 export function mitSymbolen(text) {
   if (typeof text !== "string" || !ERSATZ_RE.test(text)) return text;
   return text.split(ERSATZ_RE).map((t, i) => ERSATZ[t] ? <Sym key={i} name={ERSATZ[t]}/> : <Fragment key={i}>{t}</Fragment>);
+}
+
+// 467: Symbol aus dem Nebula-Satz (symboleNebula.js) – Größe 1em, Farbe der Schrift daneben.
+// „klappe“ mit offen={true} dreht sich um 180° (sanft, per CSS-Übergang).
+export function NSym({ name, groesse = "1em", offen, style, ...rest }) {
+  const s = NEB_SYMBOLE[name];
+  if (!s) return null;
+  return (
+    <svg className={`nsym${offen ? " offen" : ""}`} data-nsym={name} role="img" aria-label={s[0]} width={groesse} height={groesse} viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style} {...rest}
+      dangerouslySetInnerHTML={{ __html: s[1] }}/>
+  );
 }
