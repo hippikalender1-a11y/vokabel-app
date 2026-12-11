@@ -54,8 +54,8 @@ export const FARB_ROLLEN = [
   ["balken-leer", "Balken: leer", "leerer Teil der Fortschrittsbalken", "nebula"], ["balken-voll", "Balken: gefüllt", "gefüllter Teil der Fortschrittsbalken", "nebula"],
   // 469: Quiz-Tab – Bereichskopf eigene Rolle (statt Hauptfarbe), Fällig/Langzeit als zwei ähnliche Farben hell/dunkel (Probe)
   ["bereichskopf", "Bereichskopf", "Kopf über der Auswahl mit der aktuellen Liste (zugeklappt)", "nebula"], ["auf-bereichskopf", "Schrift auf Bereichskopf", "Info-Zeile im Bereichskopf", "nebula"],
-  ["faellig", "Fällig", "Fällige / Gelernte im Quiz-Tab", "nebula"], ["auf-faellig", "Schrift auf Fällig", "Zahl auf dem Fällig-Knopf", "nebula"],
-  ["langzeit", "Langzeit", "Langzeitgedächtnis im Quiz-Tab", "nebula"], ["auf-langzeit", "Schrift auf Langzeit", "Zahl auf dem Langzeit-Knopf", "nebula"],
+  // 474: Fällig und Langzeit eine Farbe (Nutzer) – Rolle „Langzeit / Fällig“ für beides
+  ["langzeit", "Langzeit / Fällig", "Langzeitgedächtnis und Fällige im Quiz-Tab und in der Statistik", "nebula"], ["auf-langzeit", "Schrift auf Langzeit / Fällig", "Zahl auf dem Langzeit- und dem Fällig-Knopf", "nebula"],
 ];
 export const FARB_VORLAGEN = [
   { id: "natur", name: "Natur", farben: { "haupt": "#2d6a4f", "haupt-hell": "#52b788", "auf-haupt": "#fff", "hintergrund": "#f7f5f0", "karte": "#fff", "flaeche": "#f0ede8",
@@ -298,7 +298,7 @@ export const FARB_VORLAGEN = [
     "text-stark": "#ffffff", "text": "#e3e9ff", "text2": "#a9b8e0", "text3": "#7f8fbf", "richtig": "#2ee6a6", "falsch": "#ff5b6e",
     "gelb": "#ffb74d", "gelernt-effekt": "#9ff3ff", "orange": "#ffa057", "info": "#b48ef0", "gelernt": "#00e6d6", "arbeit": "#ffcf5a", "nie": "#2c3d70", "negativ": "#ff6b81",
     "verlauf-1": "#8a4bff", "verlauf-2": "#00b4ff", "punkte": "#00e6d6", "beschriftung": "#8fa3d9", "balken-leer": "#1e3066", "balken-voll": "#00e6d6",
-    "bereichskopf": "#0f1c42", "auf-bereichskopf": "#a9b8e0", "faellig": "#c29cff", "auf-faellig": "#1d0b3a", "langzeit": "#8c5cff", "auf-langzeit": "#ffffff",
+    "bereichskopf": "#0f1c42", "auf-bereichskopf": "#a9b8e0", "langzeit": "#8c5cff", "auf-langzeit": "#ffffff",
     "tab-flaeche": "#132350", "tab-schrift": "#c9d5f5", "tab-aktiv-flaeche": "#eef3ff", "tab-aktiv": "#0b1230" } },
 ];
 export function hexZuRgb(h) {
@@ -357,8 +357,7 @@ export function farbenAus(f) {
     "punkte": f.punkte || bestaetigen, "beschriftung": f.beschriftung || f["abfrage-schrift-leise"] || f.text2,   // 468: nur Nebula
     "balken-leer": f["balken-leer"] || f.flaeche, "balken-voll": f["balken-voll"] || f["haupt-hell"],
     "bereichskopf": f.bereichskopf || f.haupt, "auf-bereichskopf": f["auf-bereichskopf"] || f["auf-haupt"],   // 469: nur Nebula
-    "faellig": f.faellig || mische(f.info, "#ffffff", 0.3), "langzeit": f.langzeit || mische(f.info, "#000000", 0.25),
-    "auf-faellig": f["auf-faellig"] || (helligkeit(f.faellig || mische(f.info, "#ffffff", 0.3)) > 0.45 ? "#1a1a1a" : "#ffffff"),
+    "langzeit": f.langzeit || mische(f.info, "#000000", 0.25),   // 474: gilt auch für Fällige
     "auf-langzeit": f["auf-langzeit"] || (helligkeit(f.langzeit || mische(f.info, "#000000", 0.25)) > 0.45 ? "#1a1a1a" : "#ffffff"),
   };
   // 265: Schriften je Fläche – ohne eigenen Wert wie die allgemeine Schrift (sieht aus wie bisher)

@@ -702,8 +702,8 @@ export const CSS_NEBULA = `
   /* 470: Statistik – Säulen mit der Kachel-Rundung; Langzeit-Stufen dunkel (Langzeit), fällige hohl hell (Fällig) */
   .ober-nebula .st-balken{border-radius:var(--ecke);background:color-mix(in srgb,var(--karte) 70%,transparent);}
   .ober-nebula [data-st-langzeit] .st-teil[data-st-teil="r"]{background:var(--langzeit) !important;}
-  .ober-nebula [data-st-langzeit] .st-hohl{border-color:var(--faellig);background:color-mix(in srgb,var(--faellig) 18%,transparent) !important;}
-  .ober-nebula [data-st-faellig]{color:var(--faellig);}
+  .ober-nebula [data-st-langzeit] .st-hohl{border-color:var(--langzeit);background:color-mix(in srgb,var(--langzeit) 18%,transparent) !important;}
+  .ober-nebula [data-st-faellig]{color:var(--langzeit);}
   .ober-nebula .st-zahl{color:var(--beschriftung);}
   .ober-nebula .st-titel{font-size:var(--schrift-normal);}
   .ober-nebula .typ-btn{border-radius:var(--ecke);}
@@ -757,9 +757,9 @@ export const CSS_NEBULA = `
   .ober-nebula .quiz-zeile-knopf.zweizeilig,.ober-nebula .quiz-zeile-knopf.umbruch.zweizeilig{display:block;}
   .ober-nebula .quiz-zeile-knopf svg.nsym{width:1.15em;height:1.15em;flex-shrink:0;}
   /* Fällig hell / Langzeit dunkel (Probe), Heute in der hellen Hauptfarbe */
-  .ober-nebula .quiz-zeile-knopf[data-schalter="faellig"]{border-color:var(--faellig);color:var(--faellig);background:color-mix(in srgb,var(--faellig) 14%,var(--karte));}
-  .ober-nebula .quiz-zeile-knopf[data-schalter="faellig"].an{background:var(--faellig);color:var(--auf-faellig);box-shadow:0 0 14px color-mix(in srgb,var(--faellig) 40%,transparent);}
-  .ober-nebula .quiz-zeile-knopf[data-langzeit]:not(.an){border-color:var(--langzeit);color:var(--faellig);background:color-mix(in srgb,var(--langzeit) 14%,var(--karte));}
+  .ober-nebula .quiz-zeile-knopf[data-schalter="faellig"]{border-color:var(--langzeit);color:var(--langzeit);background:color-mix(in srgb,var(--langzeit) 14%,var(--karte));}
+  .ober-nebula .quiz-zeile-knopf[data-schalter="faellig"].an{background:var(--langzeit);color:var(--auf-langzeit);box-shadow:0 0 14px color-mix(in srgb,var(--langzeit) 40%,transparent);}
+  .ober-nebula .quiz-zeile-knopf[data-langzeit]:not(.an){border-color:var(--langzeit);color:var(--langzeit);background:color-mix(in srgb,var(--langzeit) 14%,var(--karte));}
   .ober-nebula .quiz-zeile-knopf[data-langzeit].an{background:var(--langzeit);color:var(--auf-langzeit);border-color:var(--langzeit);box-shadow:0 0 14px color-mix(in srgb,var(--langzeit) 40%,transparent);}
   .ober-nebula .quiz-zeile-knopf[data-schalter="heute"]{border-color:var(--haupt-hell);color:var(--haupt-hell);background:color-mix(in srgb,var(--haupt-hell) 12%,var(--karte));}
   .ober-nebula .quiz-zeile-knopf[data-schalter="heute"].an{background:var(--haupt-hell);color:var(--auf-haupt-hell);box-shadow:0 0 14px color-mix(in srgb,var(--haupt-hell) 40%,transparent);}

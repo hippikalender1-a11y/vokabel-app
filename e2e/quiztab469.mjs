@@ -3,7 +3,7 @@ import { menueShim } from "./hilfen.mjs";
 
 // 469: Quiz-Tab in Nebula – Tabs als Pillen mit Symbolen, Bereichskopf eigene Rolle (statt Hauptfarbe),
 // Symbole in Zu lernen / Fällige / Heute, Lern-Modus, Abfrage-Modus, Reihenfolge, Wie oft, Langzeit und Start (Play-Kreis);
-// Fällig hell / Langzeit dunkel (Probe-Rollen), Beschriftung, ein Balken. Klassisch ohne diese Symbole.
+// Fällig und Langzeit eine Farbe (474, Rolle „Langzeit / Fällig“), Beschriftung, ein Balken. Klassisch ohne diese Symbole.
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -40,6 +40,7 @@ await page.goto(URL);
 
 // ── Nebula ──
 await lade(true);
+if (process.argv[2]) await page.screenshot({ path: `${process.argv[2]}/quiztab.png` });
 ok(await sym(".tabs") === "statistik,quiz,einstellungen", `Nebula: Tabs mit Symbolen (${await sym(".tabs")})`);
 const abgeschnitten = await page.evaluate(() => [...document.querySelectorAll(".tab")].some(t => t.scrollWidth > t.clientWidth));
 ok(!abgeschnitten, "Nebula: kein Tab-Text abgeschnitten (390 px)");
@@ -48,7 +49,7 @@ ok(await farbe(".slot-kopf.gruen") === "rgb(15, 28, 66)", `Nebula: Bereichskopf 
 ok(await sym('[data-schalter="grund"]') === "vokabeln" && await sym('[data-schalter="faellig"]') === "faellig" && await sym('[data-schalter="heute"]') === "heute",
   "Nebula: Zu lernen / Fällige / Heute mit Symbol");
 const fae = await page.evaluate(() => document.querySelector('[data-schalter="faellig"]')?.classList.contains("an"));
-ok(fae && await farbe('[data-schalter="faellig"]') === "rgb(194, 156, 255)", `Nebula: Fällige an = Rolle Fällig (hell) (${await farbe('[data-schalter="faellig"]')})`);
+ok(fae && await farbe('[data-schalter="faellig"]') === "rgb(140, 92, 255)", `Nebula: Fällige an = Rolle Langzeit / Fällig (474: eine Farbe) (${await farbe('[data-schalter="faellig"]')})`);
 ok(await sym("[data-stufe]") === "lernmodus" && await sym("[data-abfragemodus]") === "richtung" && await sym("[data-reihenfolge]") === "reihenfolge" && await sym("[data-abfrageziel]") === "lernziel",
   "Nebula: Lern-Modus, Abfrage-Modus, Reihenfolge, Wie oft mit Symbol");
 ok(await sym("[data-langzeit]") === "langzeit", "Nebula: Langzeit mit Symbol");

@@ -3,7 +3,7 @@ import { menueShim } from "./hilfen.mjs";
 
 // 470: Statistik und Einstellungen in Nebula – Klapp-Pfeil (ein Pfeil, dreht sich) an den Einstellungs-Köpfen und an der
 // Vokabelliste der Statistik; Ein/Aus als Elementart „Schalter“ (Akzente je Sprache, Auto-Play, Regeln Leicht/Schwer);
-// Langzeit-Stufen in der Rolle Langzeit, fällige hohl in Fällig. Klassisch: ▸/▾, An|Aus, Häkchen wie bisher.
+// Langzeit-Stufen in der Rolle Langzeit, fällige hohl in derselben Rolle (474). Klassisch: ▸/▾, An|Aus, Häkchen wie bisher.
 const URL = "http://localhost:4199/vokabel-app/";
 const SHOT = process.env.SHOT;
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
@@ -90,7 +90,7 @@ const st = await page.evaluate(() => {
   return { r: teil && getComputedStyle(teil).backgroundColor, hohl: hohl && getComputedStyle(hohl).borderTopColor, klappe: document.querySelector("[data-statistik-liste-kopf] svg.nsym")?.dataset.nsym };
 });
 ok(st.r === "rgb(140, 92, 255)", `Nebula: Langzeit-Stufe in der Rolle Langzeit (${st.r})`);
-ok(st.hohl === "rgb(194, 156, 255)", `Nebula: fällige hohl in der Rolle Fällig (${st.hohl})`);
+ok(st.hohl === "rgb(140, 92, 255)", `Nebula: fällige hohl in derselben Rolle Langzeit / Fällig (474) (${st.hohl})`);
 ok(st.klappe === "klappe", "Nebula: Vokabelliste mit Klapp-Pfeil");
 const k0 = await page.evaluate(() => document.querySelector("[data-statistik-liste-kopf] svg.nsym").classList.contains("offen"));
 await klick("[data-statistik-liste-kopf]");
