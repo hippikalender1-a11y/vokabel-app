@@ -173,19 +173,20 @@ export function AbfrageAnsicht(app) {
             <div className="sektion">
               <div className="quiz-frage-box wiederholung-karte" onClick={starteWiederholung} style={{cursor:"pointer", padding:"34px 16px"}}
                 {...tt("Antippen: weiter zu den Vokabeln, die wiederholt werden")}>
-                <div style={{fontSize:"2.2rem", lineHeight:1, color:"var(--haupt)"}}><SymWdh/></div>
+                {neb ? <span className="wiederholung-plakette"><NSym name="faellig"/></span>
+                  : <div style={{fontSize:"2.2rem", lineHeight:1, color:"var(--haupt)"}}><SymWdh/></div>}
                 <div className="quiz-frage-text" style={{textAlign:"center", marginTop:10}}>
                   Wiederholung{quiz.wiederholungDurchgang > 1 ? ` ${quiz.wiederholungDurchgang}` : ""}
                 </div>
-                <div style={{textAlign:"center", fontSize:"0.9rem", color:"var(--text2)", marginTop:10, lineHeight:1.5}}>
+                <div className="wiederholung-text" style={{textAlign:"center", fontSize:"0.9rem", color:"var(--text2)", marginTop:10, lineHeight:1.5}}>
                   {quiz.wiederholungDurchgang > 1 ? "Weiter geht's" : "Alle Vokabeln wurden abgefragt"}.<br/>
                   {n === 1 ? "1 Vokabel" : `${n} Vokabeln`} {n === 1 ? grund.replace(/^haben/, "hat").replace(/^wurden/, "wurde") : grund} und {n === 1 ? "kommt" : "kommen"} jetzt noch einmal.
                 </div>
               </div>
               <button className="btn btn-primary" style={{width:"100%", marginTop:14}} onClick={starteWiederholung}
-                {...tt("Weiter zu den Vokabeln, die wiederholt werden")}>Weiter zur Wiederholung</button>
+                {...tt("Weiter zu den Vokabeln, die wiederholt werden")}>{neb && <NSym name="start"/>}Weiter zur Wiederholung</button>
               <button className="btn btn-ghost" style={{width:"100%", marginTop:8}} onClick={brecheWiederholungAb}
-                {...tt("Wiederholung auslassen und direkt zur Auswertung – die Wertung der Runde bleibt gleich")}>Wiederholung abbrechen</button>
+                {...tt("Wiederholung auslassen und direkt zur Auswertung – die Wertung der Runde bleibt gleich")}>{neb && <NSym name="abbrechen"/>}Wiederholung abbrechen</button>
             </div>
           </div>
         </>
@@ -493,7 +494,7 @@ export function AbfrageAnsicht(app) {
               );
             })()}
             <span className="topbar-title">
-              {quiz.wiederholungDurchgang ? <span className="wiederholung-marke" {...tt("Diese Vokabeln werden wiederholt, weil sie noch nicht sicher sitzen")}><SymWdh/> Wiederholung </span> : null}
+              {quiz.wiederholungDurchgang ? <span className="wiederholung-marke" {...tt("Diese Vokabeln werden wiederholt, weil sie noch nicht sicher sitzen")}>{neb ? <NSym name="faellig"/> : <SymWdh/>} Wiederholung </span> : null}
               {quiz.spielZaehler != null ? <span data-spiel-zaehler>{quiz.abfrageZiel?.modus === "blitz" ? "⚡" : "🔥"} {quiz.spielZaehler}</span>
                 : <span data-kopf-zaehler style={{whiteSpace:"nowrap"}}>{quiz.index + 1} / {quiz.vokabeln.length}</span>}   {/* 381: „15 / 15“ nie umbrechen */}
               {quiz.spielZaehler == null && renderKopfFortschritt(quiz)}

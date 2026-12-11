@@ -727,6 +727,16 @@ export const CSS_NEBULA = `
   .ober-nebula [data-ausw-langzeit-balken] .st-teil{background:var(--langzeit) !important;}
   .ober-nebula .ende-balken{background:var(--balken-leer) !important;border-radius:var(--ecke-rund) !important;}
   .ober-nebula .ende-balken-fuellung{background:var(--balken-voll) !important;border-radius:var(--ecke-rund) !important;box-shadow:0 0 8px color-mix(in srgb,var(--balken-voll) 55%,transparent);}
+  /* 473: Zwischenkarte „Wiederholung“ – Rolle „Warnung“, runde Plakette mit Kreispfeilen, Knöpfe mit Symbol */
+  .ober-nebula .wiederholung-karte{border:1.5px solid color-mix(in srgb,var(--orange) 60%,transparent);background:color-mix(in srgb,var(--orange) 8%,var(--abfrage-karte)) !important;box-shadow:0 0 18px color-mix(in srgb,var(--orange) 22%,transparent);}
+  .ober-nebula .wiederholung-plakette{display:inline-flex;align-items:center;justify-content:center;width:60px;height:60px;border-radius:50%;color:var(--orange);
+    background:color-mix(in srgb,var(--orange) 16%,transparent);border:1.5px solid color-mix(in srgb,var(--orange) 55%,transparent);box-shadow:0 0 16px color-mix(in srgb,var(--orange) 35%,transparent);}
+  .ober-nebula .wiederholung-plakette svg.nsym{width:30px;height:30px;}
+  .ober-nebula .wiederholung-karte .quiz-frage-text{font-size:var(--schrift-wort);}
+  .ober-nebula .wiederholung-text{color:var(--beschriftung) !important;}
+  .ober-nebula .wiederholung-karte ~ .btn{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--ecke-rund);}
+  .ober-nebula .wiederholung-karte ~ .btn svg.nsym{width:20px;height:20px;}
+  .ober-nebula .wiederholung-marke svg.nsym{width:1.05em;height:1.05em;vertical-align:-0.18em;}
   /* 469: Quiz-Tab – Tabs als Pillen mit Symbolen */
   .ober-nebula .tabs{padding:6px 8px;gap:5px;}
   .ober-nebula .tab{flex:1 1 auto;border-radius:var(--ecke-rund);display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 2px;font-size:0.84rem;font-weight:800;min-width:0;white-space:nowrap;}
