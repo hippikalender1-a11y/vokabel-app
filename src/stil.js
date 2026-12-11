@@ -684,4 +684,40 @@ export const CSS_NEBULA = `
   .ober-nebula .paket-gesamt{color:var(--beschriftung);font-size:var(--schrift-klein);font-weight:700;}
   .ober-nebula .kopf-balken{height:8px;background:var(--balken-leer);border-radius:var(--ecke-rund);}
   .ober-nebula .kopf-balken > span{background:var(--balken-voll);border-radius:var(--ecke-rund);box-shadow:0 0 8px color-mix(in srgb,var(--balken-voll) 55%,transparent);}
+  .ober-nebula .start-balken,.ober-nebula .kachel-balken{height:8px;background:var(--balken-leer);border-radius:var(--ecke-rund);}
+  .ober-nebula .start-balken-fuellung,.ober-nebula .kachel-balken > span{background:var(--balken-voll);border-radius:var(--ecke-rund);box-shadow:0 0 8px color-mix(in srgb,var(--balken-voll) 55%,transparent);}
+  .ober-nebula .kachel-balken.voll > span{background:var(--gelernt);}
+  /* 469: Quiz-Tab – Tabs als Pillen mit Symbolen */
+  .ober-nebula .tabs{padding:6px 8px;gap:5px;}
+  .ober-nebula .tab{flex:1 1 auto;border-radius:var(--ecke-rund);display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 2px;font-size:0.84rem;font-weight:800;min-width:0;white-space:nowrap;}
+  .ober-nebula .tab svg.nsym{width:17px;height:17px;}
+  @media (max-width:370px){.ober-nebula .tab svg.nsym{display:none;}}
+  .ober-nebula .tab.aktiv{box-shadow:0 0 14px color-mix(in srgb,var(--tab-aktiv-flaeche) 35%,transparent);}
+  /* Bereichskopf (zugeklappt, aktuelle Liste): eigene Rolle; Liste und Anzahl als Kachel mit leuchtendem Rand */
+  .ober-nebula .slot-kopf.gruen{background:var(--bereichskopf);color:var(--auf-bereichskopf);border-bottom-color:var(--rahmen);}
+  .ober-nebula .slot-kopf.gruen .slot-kopf-info{color:var(--auf-bereichskopf);opacity:1;}
+  .ober-nebula .slot-kopf.gruen .slot-kopf-name,.ober-nebula .slot-kopf.gruen .slot-kopf-anzahl{border:1.5px solid var(--haupt);box-shadow:var(--leuchten);}
+  .ober-nebula .slot-kopf-name:not(.eckig),.ober-nebula .slot-kopf-anzahl:not(.eckig){border-radius:var(--ecke);}
+  .ober-nebula .slot-kopf-text{font-size:var(--schrift-titel);font-weight:800;line-height:1.4;}
+  @media (min-width:601px){.ober-nebula .slot-kopf.gruen{box-shadow:0 0 0 100vmax var(--bereichskopf);}}
+  /* Zeilen: Beschriftung (eine Rolle), Knöpfe mit Symbol */
+  .ober-nebula .quiz-zeile-label{color:var(--beschriftung);font-size:var(--schrift-klein);}
+  .ober-nebula .karte-zeile-sub{color:var(--beschriftung);}
+  .ober-nebula .quiz-zeile-knopf{display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+  .ober-nebula .quiz-zeile-knopf.zweizeilig,.ober-nebula .quiz-zeile-knopf.umbruch.zweizeilig{display:block;}
+  .ober-nebula .quiz-zeile-knopf svg.nsym{width:1.15em;height:1.15em;flex-shrink:0;}
+  /* Fällig hell / Langzeit dunkel (Probe), Heute in der hellen Hauptfarbe */
+  .ober-nebula .quiz-zeile-knopf[data-schalter="faellig"]{border-color:var(--faellig);color:var(--faellig);background:color-mix(in srgb,var(--faellig) 14%,var(--karte));}
+  .ober-nebula .quiz-zeile-knopf[data-schalter="faellig"].an{background:var(--faellig);color:var(--auf-faellig);box-shadow:0 0 14px color-mix(in srgb,var(--faellig) 40%,transparent);}
+  .ober-nebula .quiz-zeile-knopf[data-langzeit]:not(.an){border-color:var(--langzeit);color:var(--faellig);background:color-mix(in srgb,var(--langzeit) 14%,var(--karte));}
+  .ober-nebula .quiz-zeile-knopf[data-langzeit].an{background:var(--langzeit);color:var(--auf-langzeit);border-color:var(--langzeit);box-shadow:0 0 14px color-mix(in srgb,var(--langzeit) 40%,transparent);}
+  .ober-nebula .quiz-zeile-knopf[data-schalter="heute"]{border-color:var(--haupt-hell);color:var(--haupt-hell);background:color-mix(in srgb,var(--haupt-hell) 12%,var(--karte));}
+  .ober-nebula .quiz-zeile-knopf[data-schalter="heute"].an{background:var(--haupt-hell);color:var(--auf-haupt-hell);box-shadow:0 0 14px color-mix(in srgb,var(--haupt-hell) 40%,transparent);}
+  .ober-nebula .quiz-zeile-knopf[data-schalter="grund"].an{box-shadow:var(--leuchten);}
+  /* Start: Pille mit Play-Kreis links */
+  .ober-nebula .start-knopf{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;border-radius:var(--ecke-rund);padding:10px 18px 10px 10px;}
+  .ober-nebula .start-knopf > svg.nsym{grid-row:1 / span 2;width:46px;height:46px;padding:12px 11px 12px 13px;box-sizing:border-box;border-radius:50%;
+    background:color-mix(in srgb,var(--auf-bestaetigen) 85%,transparent);color:var(--bestaetigen);}
+  .ober-nebula .start-knopf.leer > svg.nsym{background:var(--haupt-zart);color:var(--haupt);}
+  .ober-nebula .start-knopf b{font-size:var(--schrift-titel);}
 `;

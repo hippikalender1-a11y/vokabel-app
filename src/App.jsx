@@ -19,6 +19,7 @@ import { ansichtVon, anzeigeReihe, ebeneNachReihe, reiheEinsetzen, FREI_ANGEBOTE
 import { SATZ_ANZAHLEN, SATZ_BEGLEITSATZ, SATZ_PORTION, istSynonymSpalte, listenInhalt, saetzeAusAntwort, saetzeLaden, saetzeSpeichern, satzPrompt, satzStandAlle, synPrompt, synonymeAus, synonymeAusAntwort } from "./saetze.js";
 import { APP_VERSION, BLITZ_MS, SICHERUNG_TAGE, SICHERUNG_TAG_MS, SK, SLOT_ZU_VERZOEGERUNG, TYPEN, WAHL_ZU_MS, defaultEinstellungen, defaultSlots, ergaenzeSpalten, erstelleSicherung, formatDatum, formatSlotDatum, formatTag, istSicherung, leseDateiAlsText, listenAusSicherung, lsDel, lsGet, lsSet, neueListeObjekt, neuerSlotId, splitInSeiten, stelleSicherungWiederHer, lsLesen } from "./speicher.js";
 import { SPRACHEN, SPRACH_KUERZEL, mitKuerzel, sprachKuerzelFuer, STIMMEN_PROBE, STIMMEN_WAHL, aeusserung, aktiveStimmen, erkenneSprache, gewaehlteStimme, listeSprache, naechsteStimme, normLang, setzeStimmenWahl, spalteLang, sprachInfo, sprich, sprichAuto, stimmeFuer, stimmeGeschlecht, stimmenFuerSprache, stimmenVarianten, varianteText, vorleseTeile } from "./sprache.js";
+import { NSym } from "./symbole.jsx";
 import { CSS, CSS_BASIS, CSS_NEBULA, setzeCSS } from "./stil.js";
 import { ImportAnsicht } from "./bereiche/ImportAnsicht.jsx";
 import { QuizTab } from "./bereiche/QuizTab.jsx";
@@ -1770,7 +1771,7 @@ export default function VokabelApp() {
 
   // Quiz-Tab: immer nur ein Bereich offen – wer einen öffnet, schließt alle anderen
   // aufgeklappter Zeilen-Knopf: oben der Wert (kurz), darunter „Bestätigen“ (antippen klappt zu)
-  const offenText = (offen, kurz) => offen ? <span data-bestaetigen>Bestätigen</span> : kurz;
+  const offenText = (offen, kurz, sym) => offen ? <span data-bestaetigen>Bestätigen</span> : nebula && sym ? <><NSym name={sym}/>{kurz}</> : kurz;   // 469: Nebula – Symbol vor dem Text
   function schliesseQuizBereiche(...args) { return schliesseQuizBereicheTeil({ setQuizLernTeileAufgeklappt, setMultiAuswahl, setQuizAbfrageModusAufgeklappt, setQuizEinstellungenAufgeklappt, setQuizListeAufgeklappt, setQuizReihenfolgeAufgeklappt, setQuizSessionAufgeklappt, setQuizStufeAufgeklappt, setSlotSektionAufgeklappt }, ...args); }
   function toggleSessionBereich(...args) { return toggleSessionBereichTeil(app, ...args); }
 
@@ -2629,11 +2630,11 @@ export default function VokabelApp() {
         </div>
         {!statistikVollbild && <div className="tabs">
           <button {...tt("Lernfortschritt und Scores ansehen")} data-auswahl-durchlass className={`tab${tab==="statistik"?" aktiv":""}`}
-            onClick={() => handleTabWechsel("statistik")}>Statistik</button>
+            onClick={() => handleTabWechsel("statistik")}>{nebula && <NSym name="statistik"/>}Statistik</button>
           <button {...tt("Abfrage einstellen und starten, Listen verwalten")} data-auswahl-durchlass className={`tab${tab==="quiz" || tab==="listen"?" aktiv":""}`}
-            onClick={() => tab === "listen" ? zuEinstListen() : handleTabWechsel("quiz")}>Quiz</button>
+            onClick={() => tab === "listen" ? zuEinstListen() : handleTabWechsel("quiz")}>{nebula && <NSym name="quiz"/>}Quiz</button>
           <button {...tt("Sicherung, Einstellungen, Info und Anleitung")} data-auswahl-durchlass className={`tab${tab==="einstellungen"?" aktiv":""}`}
-            onClick={() => handleTabWechsel("einstellungen")}>Einstellungen</button>
+            onClick={() => handleTabWechsel("einstellungen")}>{nebula && <NSym name="einstellungen"/>}Einstellungen</button>
         </div>}
         </div>{/* end sticky header wrapper */}
 

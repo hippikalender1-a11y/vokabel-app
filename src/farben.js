@@ -52,6 +52,10 @@ export const FARB_ROLLEN = [
   ["punkte", "Punkte", "Kreise und Rauten des Lernstands auf der Abfrage-Karte", "nebula"],
   ["beschriftung", "Beschriftung", "Spaltennamen über Frage und Antwort, kleine Beschriftungen", "nebula"],
   ["balken-leer", "Balken: leer", "leerer Teil der Fortschrittsbalken", "nebula"], ["balken-voll", "Balken: gefüllt", "gefüllter Teil der Fortschrittsbalken", "nebula"],
+  // 469: Quiz-Tab – Bereichskopf eigene Rolle (statt Hauptfarbe), Fällig/Langzeit als zwei ähnliche Farben hell/dunkel (Probe)
+  ["bereichskopf", "Bereichskopf", "Kopf über der Auswahl mit der aktuellen Liste (zugeklappt)", "nebula"], ["auf-bereichskopf", "Schrift auf Bereichskopf", "Info-Zeile im Bereichskopf", "nebula"],
+  ["faellig", "Fällig", "Fällige / Gelernte im Quiz-Tab", "nebula"], ["auf-faellig", "Schrift auf Fällig", "Zahl auf dem Fällig-Knopf", "nebula"],
+  ["langzeit", "Langzeit", "Langzeitgedächtnis im Quiz-Tab", "nebula"], ["auf-langzeit", "Schrift auf Langzeit", "Zahl auf dem Langzeit-Knopf", "nebula"],
 ];
 export const FARB_VORLAGEN = [
   { id: "natur", name: "Natur", farben: { "haupt": "#2d6a4f", "haupt-hell": "#52b788", "auf-haupt": "#fff", "hintergrund": "#f7f5f0", "karte": "#fff", "flaeche": "#f0ede8",
@@ -290,10 +294,12 @@ export const FARB_VORLAGEN = [
   { id: "nebula", name: "Nebula", nebula: true, dunkel: true, farben: { "leiste": "#0b1230", "haupt": "#00e6d6", "haupt-hell": "#00b4ff", "auf-haupt": "#04212a",
     "hintergrund": "#0b1230", "app-kopf": "#0b1230", "karte": "#14244b", "abfrage-karte": "#14244b", "dialog": "#14244b", "knopf": "#18295a", "kopfzeile": "#111d40",
     "info-kasten": "#13254f", "haupt-flaeche": "#123a52", "kopf-offen": "#123a52", "kopf-offen-schrift": "#00e6d6", "flaeche": "#1a2b58", "rahmen": "#2c4080",
-    "bestaetigen": "#00e6d6", "auf-bestaetigen": "#04212a", "start": "#8a4bff", "auf-start": "#ffffff", "auf-falsch": "#2a0710", "auf-gelb": "#2a1800",
+    "bestaetigen": "#00e6d6", "auf-bestaetigen": "#04212a", "start": "#12305a", "auf-start": "#ffffff", "auf-falsch": "#2a0710", "auf-gelb": "#2a1800",
     "text-stark": "#ffffff", "text": "#e3e9ff", "text2": "#a9b8e0", "text3": "#7f8fbf", "richtig": "#2ee6a6", "falsch": "#ff5b6e",
     "gelb": "#ffb74d", "gelernt-effekt": "#9ff3ff", "orange": "#ffa057", "info": "#b48ef0", "gelernt": "#00e6d6", "arbeit": "#ffcf5a", "nie": "#2c3d70", "negativ": "#ff6b81",
-    "verlauf-1": "#8a4bff", "verlauf-2": "#00b4ff", "punkte": "#00e6d6", "beschriftung": "#8fa3d9", "balken-leer": "#1e3066", "balken-voll": "#00e6d6" } },
+    "verlauf-1": "#8a4bff", "verlauf-2": "#00b4ff", "punkte": "#00e6d6", "beschriftung": "#8fa3d9", "balken-leer": "#1e3066", "balken-voll": "#00e6d6",
+    "bereichskopf": "#0f1c42", "auf-bereichskopf": "#a9b8e0", "faellig": "#c29cff", "auf-faellig": "#1d0b3a", "langzeit": "#8c5cff", "auf-langzeit": "#ffffff",
+    "tab-flaeche": "#132350", "tab-schrift": "#c9d5f5", "tab-aktiv-flaeche": "#eef3ff", "tab-aktiv": "#0b1230" } },
 ];
 export function hexZuRgb(h) {
   h = (h || "#000").replace("#", "");
@@ -350,6 +356,10 @@ export function farbenAus(f) {
     "verlauf-1": f["verlauf-1"] || f.haupt, "verlauf-2": f["verlauf-2"] || f["haupt-hell"],   // 467: nur Nebula
     "punkte": f.punkte || bestaetigen, "beschriftung": f.beschriftung || f["abfrage-schrift-leise"] || f.text2,   // 468: nur Nebula
     "balken-leer": f["balken-leer"] || f.flaeche, "balken-voll": f["balken-voll"] || f["haupt-hell"],
+    "bereichskopf": f.bereichskopf || f.haupt, "auf-bereichskopf": f["auf-bereichskopf"] || f["auf-haupt"],   // 469: nur Nebula
+    "faellig": f.faellig || mische(f.info, "#ffffff", 0.3), "langzeit": f.langzeit || mische(f.info, "#000000", 0.25),
+    "auf-faellig": f["auf-faellig"] || (helligkeit(f.faellig || mische(f.info, "#ffffff", 0.3)) > 0.45 ? "#1a1a1a" : "#ffffff"),
+    "auf-langzeit": f["auf-langzeit"] || (helligkeit(f.langzeit || mische(f.info, "#000000", 0.25)) > 0.45 ? "#1a1a1a" : "#ffffff"),
   };
   // 265: Schriften je Fläche – ohne eigenen Wert wie die allgemeine Schrift (sieht aus wie bisher)
   TEXT_FLAECHEN.forEach(fl => {
