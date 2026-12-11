@@ -16,7 +16,7 @@ const args = t => (t === "pakete" ? ["preset"] : []);
 
 const lauf = t => new Promise(resolve => {
   const start = Date.now();
-  const p = spawn(process.execPath, [`${t}.mjs`, ...args(t)], { cwd: dir });
+  const p = spawn(process.execPath, ["--import", "./stumm.mjs", `${t}.mjs`, ...args(t)], { cwd: dir })   // ohne Ton (stumm.mjs);
   let out = "";
   p.stdout.on("data", d => { out += d; });
   p.stderr.on("data", d => { out += d; });

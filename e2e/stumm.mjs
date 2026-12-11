@@ -1,0 +1,21 @@
+// Tests ohne Ton: wird vor jedem Test geladen (node --import ./stumm.mjs …, siehe alle_parallel.mjs / alle.sh).
+// Jeder Test-Browser bekommt --mute-audio, und jede Seite eine stumme Sprachausgabe: speak() spricht nicht,
+// meldet aber Anfang und Ende (nach einer zur Textlänge passenden Zeit) – wie eine echte, nur ohne Ton.
+// Tests, die prüfen, was vorgelesen wird, ersetzen speechSynthesis danach selbst; das geht weiterhin vor.
+import puppeteer from "puppeteer-core";
+
+const STUMM = `(() => {
+  const s = window.speechSynthesis; if (!s) return;
+  try {
+    s.speak = u => { setTimeout(() => { try { u.onstart && u.onstart(); } catch {} }, 0);
+      setTimeout(() => { try { u.onend && u.onend(); } catch {} }, Math.min(1500, 200 + 50 * String(u.text || "").length)); };
+  } catch {}
+})();`;
+
+const launch = puppeteer.launch.bind(puppeteer);
+puppeteer.launch = async (opts = {}) => {
+  const browser = await launch({ ...opts, args: [...(opts.args || []), "--mute-audio"] });
+  const neueSeite = browser.newPage.bind(browser);
+  browser.newPage = async (...a) => { const p = await neueSeite(...a); await p.evaluateOnNewDocument(STUMM); return p; };
+  return browser;
+};

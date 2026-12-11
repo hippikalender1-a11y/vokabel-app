@@ -721,6 +721,12 @@ export const CSS_NEBULA = `
   .ober-nebula .lernen-nochmal{border-radius:var(--ecke);}
   .ober-nebula .modal{border-radius:calc(var(--ecke) + 4px);border:1px solid var(--rahmen);box-shadow:0 10px 40px rgba(0,0,0,.45),0 0 24px color-mix(in srgb,var(--haupt) 14%,transparent);}
   .ober-nebula .inp{border-radius:var(--ecke);}
+  /* 472: Auswertung – runde Ergebnis-Plaketten, ein Balken, Beschriftung */
+  .ober-nebula .ergebnis-zahlen svg.nsym{width:1.05em;height:1.05em;vertical-align:-0.15em;--sym-auf:var(--karte);}
+  .ober-nebula .ergebnis-titel{color:var(--beschriftung) !important;}
+  .ober-nebula [data-ausw-langzeit-balken] .st-teil{background:var(--langzeit) !important;}
+  .ober-nebula .ende-balken{background:var(--balken-leer) !important;border-radius:var(--ecke-rund) !important;}
+  .ober-nebula .ende-balken-fuellung{background:var(--balken-voll) !important;border-radius:var(--ecke-rund) !important;box-shadow:0 0 8px color-mix(in srgb,var(--balken-voll) 55%,transparent);}
   /* 469: Quiz-Tab – Tabs als Pillen mit Symbolen */
   .ober-nebula .tabs{padding:6px 8px;gap:5px;}
   .ober-nebula .tab{flex:1 1 auto;border-radius:var(--ecke-rund);display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 2px;font-size:0.84rem;font-weight:800;min-width:0;white-space:nowrap;}

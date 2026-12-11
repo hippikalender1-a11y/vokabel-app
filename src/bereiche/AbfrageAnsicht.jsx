@@ -54,8 +54,8 @@ export function AbfrageAnsicht(app) {
                     <span style={{fontWeight:700, fontSize:"1.05rem", color:"var(--text)"}}>{stand.abgefragt} von {stand.gesamt} Vokabeln abgefragt</span>
                     <span style={{fontSize:"0.85rem", color:"var(--text2)"}}>{sessionPct} %</span>
                   </div>
-                  <div style={{background:"var(--flaeche)", borderRadius:8, height:10, overflow:"hidden"}}>
-                    <div style={{width:`${sessionPct}%`, height:"100%", background:"var(--haupt)", borderRadius:8}}/>
+                  <div className="ende-balken" style={{background:"var(--flaeche)", borderRadius:8, height:10, overflow:"hidden"}}>
+                    <div className="ende-balken-fuellung" style={{width:`${sessionPct}%`, height:"100%", background:"var(--haupt)", borderRadius:8}}/>
                   </div>
                 </div>
                 {istLetzteBatch && !quiz.abgebrochen && (

@@ -1,11 +1,11 @@
 import { durchlaufLesen } from "../logik/durchlauf.ts";
 import { BLITZ_MS, SK, TYPEN, lsGet } from "../speicher.js";
-import { fv } from "../farben.js";
+import { fv, istNebula } from "../farben.js";
 import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, ARTIKEL_KAT, ART_KURZ, artikelInfo, vokSprache, GRUPPE_BALKEN, MODI_REIHENFOLGE, QUIZ_ARTEN, STANDARD_ANTWORT_MODUS, hatAkzentWort, istRunde, LERNSTAND_TEILE, lernProzent, mitHinweis, modiVon, modusErlaubt, scoreSymbole, umbruch , lernGruppe } from "../quiz.jsx";
 import { AUFTEILEN_GROESSEN, SUCH_SPALTEN, sucheVokabeln } from "../raster.js";
 import { MiniKreis, ZaehlZahl } from "../komponenten.jsx";
 import { CSS } from "../stil.js";
-import { FAELLIG_ZEICHEN, LANGZEIT_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
+import { FAELLIG_ZEICHEN, LANGZEIT_ZEICHEN, GELERNT_ZEICHEN, NSym } from "../symbole.jsx";
 import { paketGesamt } from "../logik/lernenSessions.jsx";
 
 // Phase 2 (Aufteilung): Zeichen-Funktionen aus App.jsx. app = die Namen der Komponente, die sie brauchen.
@@ -82,12 +82,13 @@ export function renderRundenErgebnis(app, q, r, f, titel) {
   const { renderLernBilanz, tt } = app;
     const ges = r + f;
     const nF = (q?.faelligIds || []).filter(id => (q.vokabeln || []).some(v => v.id === id)).length;
+    const neb = istNebula(lsGet(SK.einstellungen, {}));   // 472: Nebula – Ergebnis als runde Plaketten
     return (
       <div className="karte" style={{padding:"14px 16px", margin:"0 0 14px"}}>
-        <div style={{fontSize:"0.72rem", fontWeight:700, textTransform:"uppercase", letterSpacing:".05em", color:"var(--text2)", marginBottom:10}}>{titel}</div>
+        <div className="ergebnis-titel" style={{fontSize:"0.72rem", fontWeight:700, textTransform:"uppercase", letterSpacing:".05em", color:"var(--text2)", marginBottom:10}}>{titel}</div>
         <div className="ergebnis-zahlen" data-ergebnis-zahlen={`${r}|${f}`} {...tt(`${r} von ${ges} richtig`)}>
-          <span className="ergebnis-richtig">✓ {r} <small>gewusst</small></span>
-          <span className="ergebnis-falsch">✗ {f} <small>nicht gewusst</small></span>
+          <span className="ergebnis-richtig">{neb ? <NSym name="richtig"/> : "✓"} {r} <small>gewusst</small></span>
+          <span className="ergebnis-falsch">{neb ? <NSym name="falsch"/> : "✗"} {f} <small>nicht gewusst</small></span>
         </div>
         <div style={{textAlign:"center", fontSize:"0.78rem", color:"var(--text3)", marginTop:2}}>{r} von {ges} richtig</div>
         {nF > 0 && <div data-ergebnis-faellig={nF} style={{textAlign:"center", fontSize:"0.8rem", color:"var(--text2)", marginTop:6}}>davon {FAELLIG_ZEICHEN} {nF} Fällige (Langzeit-Wiederholung)</div>}
