@@ -1,6 +1,6 @@
 import puppeteer from "puppeteer-core";
 
-// 454: Speicher-Anzeige (Einstellungen › Sicherung), Hinweis „fast voll“ (ab 80 %, „Später“ = einen Tag still)
+// 454: Speicher-Anzeige (480: Einstellungen › App, offen ohne Antippen), Hinweis „fast voll“ (ab 80 %, „Später“ = einen Tag still)
 // und Warnung, wenn eine Änderung nicht gespeichert werden konnte (vorher verschluckt)
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
@@ -16,15 +16,22 @@ const zurSicherung = async () => {
   await page.evaluate(() => { const k = document.querySelector('[data-einst-kopf="sicherung"]'); if (k.dataset.offen !== "ja") k.click(); }); await sleep(300);
   await page.evaluate(() => { if (!document.querySelector("[data-sicherung]")) document.querySelector('[data-einst-unter="sicherung"]').click(); }); await sleep(300);
 };
+const zurApp = async () => {
+  await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Einstellungen")).click()); await sleep(300);
+  await page.evaluate(() => { const k = document.querySelector('[data-einst-kopf="app"]'); if (k.dataset.offen !== "ja") k.click(); }); await sleep(300);
+};
 const stand = () => page.evaluate(() => { const z = document.querySelector("[data-speicher-stand]"); return z ? { p: Number(z.dataset.speicherStand), text: z.innerText.replace(/\s+/g, " ") } : null; });
 
 await page.goto(URL);
 await page.evaluate(() => localStorage.clear());
 await page.reload(); await sleep(500);
 await zurSicherung();
+ok(!(await page.$("[data-sicherung] [data-speicher-stand]")), "480: nicht mehr unter Sicherung");
+await zurApp();
+ok(!!(await page.$('[data-einst-kopf="app"] ~ * [data-speicher-stand], .einst-inhalt [data-speicher-karte]')) && !(await page.evaluate(() => document.querySelector('[data-einst-unter].offen'))), "480: unter App offen sichtbar, ohne einen Knopf zu öffnen");
 let s = await stand();
 console.log("     leer:", JSON.stringify(s));
-ok(s && /^Speicher \d+,\d MB von ca\. 5,0 MB belegt \(\d+ %\)$/.test(s.text) && s.p <= 1, "Einstellungen › Sicherung: Zeile „Speicher … MB von ca. 5,0 MB belegt (… %)“");
+ok(s && /^Speicher \d+,\d MB von ca\. 5,0 MB belegt \(\d+ %\)$/.test(s.text) && s.p <= 1, "Einstellungen › App: Zeile „Speicher … MB von ca. 5,0 MB belegt (… %)“");
 ok(!(await warnung()), "fast leer: keine Warnung");
 
 // fast voll: 85 %
@@ -33,7 +40,7 @@ await page.reload(); await sleep(600);
 let w = await warnung();
 console.log("     85 %:", JSON.stringify(w));
 ok(w?.art === "fast" && /Speicher fast voll/.test(w.text) && /8[45] %/.test(w.text), "85 %: Hinweis „Speicher fast voll“ mit Stand");
-await zurSicherung();
+await zurApp();
 s = await stand();
 ok(s.p >= 84 && s.p <= 86, `Einstellungen zeigt ${s.p} %`);
 await page.click('[data-speicher-knopf="spaeter"]'); await sleep(200);

@@ -34,7 +34,7 @@ ok(await offen() === "lernen" && await page.$('[data-einst-unter="akzente"]') &&
 // Farben: eigener Bereich mit Tabs
 await kopf("farben");
 ok(await offen() === "farben" && await page.$("[data-farb-tabs]") && !(await page.$("[data-farbschema]")), "Farben: Knopfzeile, nichts offen");
-// App: Aktualisieren, Info (ohne Farbschemata)
+// App: Aktualisieren, Info, Speicher (ohne Farbschemata)
 await kopf("app");
 ok(await offen() === "app" && !(await page.$("[data-farbschema]")) && await page.$("[data-info-oeffnen]") && await page.$('[data-einst-unter="version"]'), "App: Version, Info");
 await kopf("app");
