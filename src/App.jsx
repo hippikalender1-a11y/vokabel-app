@@ -2593,13 +2593,13 @@ export default function VokabelApp() {
         <div ref={headerRef} className="vb-kopf" style={{position:"sticky", top:0, zIndex:10, background:"var(--app-kopf)", ...(quizVokMax ? {display:"none"} : {})}}>
         <div className="topbar" style={{position:"relative"}}>
           <button className="info-schalter" data-info-schalter onClick={schalteInfoModus} title="Info-Modus: Elemente antippen, um sie erklärt zu bekommen">ⓘ</button>
-          {statistikVollbild && tab === "statistik" ? renderVollbildKopf() : <span className="topbar-title">Vokabel-Trainer</span>}
+          {statistikVollbild && tab === "statistik" ? renderVollbildKopf() : <span className="topbar-title">{nebula ? <>Vokabel-<span className="titel-akzent">Trainer</span></> : "Vokabel-Trainer"}</span>}
           {!statistikVollbild && vorhandeneSprachen.length > 1 && (
             <div style={{position:"absolute", right:12, top:"50%", transform:"translateY(-50%)"}}>
               <button className="toggle-opt aktiv" style={{padding:"4px 10px", fontSize:"0.78rem", borderRadius:14, cursor:"pointer"}}
                 onClick={() => setSprachMenuOffen(o => !o)}
                 {...tt("Sprache wählen – zeigt nur Listen dieser Sprache")}>
-                {sprachFilter === "alle" ? "🌐" : sprachInfo(sprachFilter).flagge}
+                {sprachFilter === "alle" ? (nebula ? <NSym name="sprache"/> : "🌐") : sprachInfo(sprachFilter).flagge}
                 <span className="sprach-chip-name"> {sprachFilter === "alle" ? "Alle" : sprachInfo(sprachFilter).name}</span> ▾
               </button>
               {sprachMenuOffen && (<>

@@ -791,4 +791,115 @@ export const CSS_NEBULA = `
     background:color-mix(in srgb,var(--auf-bestaetigen) 85%,transparent);color:var(--bestaetigen);}
   .ober-nebula .start-knopf.leer > svg.nsym{background:var(--haupt-zart);color:var(--haupt);}
   .ober-nebula .start-knopf b{font-size:var(--schrift-titel);}
+  /* 477: Quiz-Tab näher am Entwurf – Wellen im Hintergrund, Kopf ohne Bänder (Glas), Titel links mit farbigem „Trainer“,
+     Tabs in einer Leiste, Listen-Kachel mit Buch und Trennstrich, große Kacheln Zu lernen / Fällige / Heute, dunkle Auswahlknöpfe mit Pfeil, Start mit Verlauf */
+  body.ober-nebula::before,body.ober-nebula::after{content:"";position:fixed;left:0;right:0;pointer-events:none;z-index:-1;}
+  body.ober-nebula::before{top:0;height:46vh;background:linear-gradient(100deg,color-mix(in srgb,var(--verlauf-1) 75%,transparent),color-mix(in srgb,var(--verlauf-1) 22%,transparent) 80%,transparent);
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V30C330 70 260 10 180 60S50 150 0 120Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V30C330 70 260 10 180 60S50 150 0 120Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;opacity:.9;filter:blur(2px);}
+  body.ober-nebula::after{bottom:0;height:32vh;background:linear-gradient(80deg,color-mix(in srgb,var(--verlauf-1) 80%,transparent),color-mix(in srgb,var(--verlauf-1) 25%,transparent) 55%,color-mix(in srgb,var(--verlauf-2) 55%,transparent));
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Cpath d='M0 300V150C70 110 140 230 240 200S350 120 400 150V300Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Cpath d='M0 300V150C70 110 140 230 240 200S350 120 400 150V300Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;opacity:.6;filter:blur(2px);}
+  .ober-nebula .vb-kopf{background:transparent !important;}
+  .ober-nebula .vb-kopf::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);z-index:-1;pointer-events:none;background:color-mix(in srgb,var(--hintergrund) 8%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
+  .ober-nebula .topbar,.ober-nebula .tabs{background:transparent;border-bottom:none;}
+  .ober-nebula .topbar{padding:16px 16px 10px;}
+  .ober-nebula .topbar-title{text-align:left;padding-left:40px;font-size:1.55rem;font-weight:900;letter-spacing:-0.3px;color:var(--text-stark);}
+  .ober-nebula .titel-akzent{color:var(--haupt);}
+  .ober-nebula .info-schalter{width:34px;height:34px;background:transparent;font-size:1.05rem;}
+  .ober-nebula .topbar .toggle-opt.aktiv{background:color-mix(in srgb,var(--karte) 60%,transparent) !important;color:var(--haupt) !important;border:1.5px solid var(--rahmen) !important;display:inline-flex;align-items:center;gap:4px;padding:5px 12px !important;}
+  .ober-nebula .topbar .toggle-opt.aktiv svg.nsym{width:20px;height:20px;}
+  .ober-nebula .tabs{margin:2px 12px 8px;padding:4px;gap:2px;border:1.5px solid var(--rahmen);border-radius:var(--ecke-rund);background:color-mix(in srgb,var(--karte) 55%,transparent);}
+  .ober-nebula .tab:not(.aktiv){background:transparent;}
+  @media (min-width:601px){.ober-nebula .vb-kopf,.ober-nebula .tabs{box-shadow:none;}.ober-nebula .tab.aktiv{box-shadow:0 0 14px color-mix(in srgb,var(--tab-aktiv-flaeche) 35%,transparent);}}
+  /* Listen-Kachel: eine Kachel mit leuchtendem Rand, Buch links, Anzahl rechts hinter einem Trennstrich */
+  .ober-nebula .slot-kopf.gruen,.ober-nebula .slot-kopf{background:transparent;border-bottom:none;}
+  @media (min-width:601px){.ober-nebula .slot-kopf.gruen{box-shadow:none;}}
+  .ober-nebula .slot-kopf.gruen .slot-kopf-kachel{gap:0 !important;align-items:center !important;border:1.5px solid var(--haupt);border-radius:calc(var(--ecke) + 4px);
+    background:color-mix(in srgb,var(--karte) 72%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--haupt) 38%,transparent),inset 0 0 12px color-mix(in srgb,var(--haupt) 10%,transparent);padding:4px 0 4px 12px;}
+  .ober-nebula .slot-kopf.gruen .slot-kopf-name,.ober-nebula .slot-kopf.gruen .slot-kopf-anzahl{border:none !important;box-shadow:none !important;background:transparent !important;color:var(--text-stark) !important;}
+  .ober-nebula .slot-kopf.gruen .slot-kopf-anzahl{border-left:1.5px solid color-mix(in srgb,var(--haupt) 45%,transparent) !important;border-radius:0 !important;align-self:stretch;margin:6px 0;}
+  .ober-nebula .slot-kopf.gruen .slot-kopf-anzahl b{font-size:1.25rem;}
+  .ober-nebula .slot-kopf.gruen .slot-kopf-anzahl span{display:inline-flex !important;align-items:center;gap:3px;font-size:0.8rem;color:var(--text2);}
+  .ober-nebula .slot-kopf-kachel svg.kopf-symbol{width:34px;height:34px;color:var(--text-stark);flex-shrink:0;}
+  .ober-nebula svg.kopf-pfeil{width:13px;height:13px;color:var(--haupt);}
+  .ober-nebula .slot-kopf.gruen .slot-kopf-name .kopf-balken{height:9px;background:var(--balken-leer);border:1px solid color-mix(in srgb,var(--haupt) 35%,transparent);}
+  .ober-nebula .slot-kopf.gruen .slot-kopf-name.leuchten{background:transparent !important;}
+  .ober-nebula .slot-kopf.gruen .slot-kopf-kachel:has(.leuchten){box-shadow:0 0 28px color-mix(in srgb,var(--bestaetigen) 70%,transparent);}
+  /* Zeilen ohne Bänder und Trennlinien */
+  .ober-nebula .quiz-zeile,.ober-nebula .schalter-zeile,.ober-nebula .schalter-zeile[data-schalter-zeile],.ober-nebula .start-bereich{background:transparent;border-bottom:none;}
+  @media (min-width:601px){.ober-nebula .quiz-zeile{box-shadow:none;}}
+  .ober-nebula .quiz-zeile{padding:6px 16px;gap:10px;}
+  .ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-label{text-align:left;font-size:0.8rem;color:var(--text);padding-left:2px;margin-bottom:3px;}
+  /* Kacheln Zu lernen / Fällige / Heute: Beschriftung in der Kachel, großes Symbol links, große Zahl */
+  .ober-nebula .schalter-zeile[data-schalter-zeile]{padding:6px 16px 8px;margin-bottom:4px;}
+  .ober-nebula .schalter-zeile .quiz-zeile-zelle{position:relative;}
+  .ober-nebula .schalter-zeile .quiz-zeile-label{position:absolute;top:9px;left:44px;right:6px;z-index:1;pointer-events:none;text-align:center;font-size:0.75rem;font-weight:700;color:var(--text);padding:0;}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-knopf{--kf:var(--haupt);height:74px;min-height:74px;display:grid;grid-template-columns:auto 1fr;align-items:center;justify-items:center;
+    padding:20px 6px 4px 10px;border-radius:calc(var(--ecke) + 2px);font-size:1.45rem;font-weight:900;color:var(--text-stark);border:1.5px solid color-mix(in srgb,var(--kf) 45%,var(--rahmen));
+    background:color-mix(in srgb,var(--karte) 75%,transparent);box-shadow:none;}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-knopf svg.nsym{width:30px;height:30px;margin-top:-18px;color:var(--kf);}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-knopf.an{background:linear-gradient(160deg,color-mix(in srgb,var(--kf) 42%,var(--karte)),color-mix(in srgb,var(--kf) 14%,var(--karte)));
+    border-color:color-mix(in srgb,var(--kf) 80%,transparent);color:var(--text-stark);box-shadow:0 0 16px color-mix(in srgb,var(--kf) 35%,transparent);}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-knopf.an svg.nsym{color:color-mix(in srgb,var(--kf) 55%,#fff);}
+  .ober-nebula .schalter-zeile .quiz-zeile-knopf[data-schalter="faellig"]{--kf:var(--langzeit);}
+  .ober-nebula .schalter-zeile .quiz-zeile-knopf[data-schalter="heute"]{--kf:var(--haupt-hell);}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-knopf.zweizeilig{display:block;padding:20px 4px 4px;font-size:1.2rem;}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-knopf.offen{background:var(--bestaetigen);color:var(--auf-bestaetigen);border-color:var(--bestaetigen);font-size:var(--schrift-knopf);display:flex;justify-content:center;padding-top:4px;}
+  /* Auswahlknöpfe: dunkel, Symbol in der Hauptfarbe, Pfeil rechts; aufgeklappt (Bestätigen) bleibt hervorgehoben */
+  .ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf:not(.offen):not(.bestaetigen-knopf):not(.leuchten){background:color-mix(in srgb,var(--karte) 72%,transparent);color:var(--text-stark);
+    border:1.5px solid color-mix(in srgb,var(--haupt) 22%,var(--rahmen));box-shadow:none;}
+  .ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf:not(.zweizeilig){justify-content:flex-start;gap:5px;padding-left:9px;padding-right:7px;min-height:46px;border-radius:calc(var(--ecke) + 2px);font-size:0.9rem;font-weight:800;}
+  .ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf:not(.offen):not(.bestaetigen-knopf) svg.nsym{color:var(--haupt);width:1.25em;height:1.25em;}
+  .ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf:not(.zweizeilig):not(.offen):not(.bestaetigen-knopf)::after{content:"";flex:0 0 11px;height:11px;margin-left:auto;background:var(--haupt);
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;}
+  .ober-nebula .quiz-zeile-knopf[data-langzeit]:not(.an),.ober-nebula .quiz-zeile-knopf[data-langzeit].an{background:color-mix(in srgb,var(--karte) 72%,transparent) !important;color:var(--text-stark) !important;
+    border-color:color-mix(in srgb,var(--langzeit) 55%,var(--rahmen)) !important;box-shadow:none !important;}
+  .ober-nebula .quiz-zeile-knopf[data-langzeit] svg.nsym{color:var(--langzeit) !important;}
+  .ober-nebula .quiz-zeile-knopf[data-langzeit].an::after{background:var(--langzeit) !important;}
+  /* Start: großer Titel, Knopf mit Verlauf und Leuchten, Trennstrich zwischen Play-Kreis und Text */
+  .ober-nebula .start-titel{font-size:1.6rem;font-weight:900;}
+  .ober-nebula .start-knopf:not(.leer){background:linear-gradient(180deg,color-mix(in srgb,var(--bestaetigen) 78%,#fff),var(--bestaetigen) 55%,color-mix(in srgb,var(--bestaetigen) 80%,#000));
+    border:1.5px solid color-mix(in srgb,var(--bestaetigen) 55%,#fff);box-shadow:0 0 26px color-mix(in srgb,var(--bestaetigen) 55%,transparent),0 0 60px color-mix(in srgb,var(--bestaetigen) 22%,transparent);}
+  .ober-nebula .start-knopf{grid-template-columns:auto 1.5px 1fr;min-height:78px;padding:10px 18px 10px 12px;}
+  .ober-nebula .start-knopf::before{content:"";grid-column:2;grid-row:1 / span 2;align-self:stretch;margin:4px 0;background:color-mix(in srgb,currentColor 28%,transparent);}
+  .ober-nebula .start-knopf b,.ober-nebula .start-knopf > span{grid-column:3;}
+  .ober-nebula .start-knopf > svg.nsym{width:54px;height:54px;padding:15px 13px 15px 16px;}
+  .ober-nebula .start-knopf b{font-size:1.15rem;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ober-nebula .start-knopf{column-gap:12px;padding-right:14px;}
+  /* leichtere Schrift wie im Entwurf */
+  .ober-nebula .topbar-title{font-weight:800;}.ober-nebula .tab{font-weight:700;}.ober-nebula .slot-kopf.gruen .slot-kopf-text{font-weight:700;}
+  .ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf:not(.offen):not(.bestaetigen-knopf){font-weight:600;}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-knopf:not(.offen){font-weight:800;}.ober-nebula .schalter-zeile .quiz-zeile-label{font-weight:600;}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-knopf svg.nsym{width:34px;height:34px;}
+  .ober-nebula .start-titel{font-weight:800;}.ober-nebula .start-knopf b{font-weight:800;}
+  /* 477b: Verläufe und Leuchten wie im Entwurf – Flächen oben heller, unten dunkler, heller Lichtrand oben, farbiges Leuchten außen */
+  .ober-nebula{--licht:inset 0 1px 0 rgba(255,255,255,.14);--licht-stark:inset 0 1.5px 0 rgba(255,255,255,.38);}
+  .ober-nebula .tabs{background:linear-gradient(180deg,color-mix(in srgb,var(--karte) 70%,#fff 6%),color-mix(in srgb,var(--karte) 45%,transparent));box-shadow:var(--licht),0 0 14px color-mix(in srgb,var(--haupt) 12%,transparent);}
+  .ober-nebula .tab.aktiv{background:linear-gradient(180deg,#fff,var(--tab-aktiv-flaeche));box-shadow:0 0 16px color-mix(in srgb,var(--tab-aktiv-flaeche) 45%,transparent);}
+  .ober-nebula .slot-kopf.gruen .slot-kopf-kachel{background:linear-gradient(180deg,color-mix(in srgb,var(--haupt) 18%,var(--karte)),color-mix(in srgb,var(--karte) 70%,var(--hintergrund)));
+    box-shadow:var(--licht),0 0 22px color-mix(in srgb,var(--haupt) 50%,transparent),inset 0 0 18px color-mix(in srgb,var(--haupt) 14%,transparent);}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-knopf{background:linear-gradient(160deg,color-mix(in srgb,var(--kf) 24%,var(--karte)),color-mix(in srgb,var(--kf) 6%,var(--karte)));
+    border-color:color-mix(in srgb,var(--kf) 55%,transparent);box-shadow:var(--licht),0 0 10px color-mix(in srgb,var(--kf) 18%,transparent);}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-knopf.an{background:linear-gradient(160deg,color-mix(in srgb,var(--kf) 85%,#fff 6%),color-mix(in srgb,var(--kf) 42%,var(--karte)) 80%);
+    border-color:color-mix(in srgb,var(--kf) 80%,#fff);box-shadow:var(--licht-stark),0 0 26px color-mix(in srgb,var(--kf) 58%,transparent);}
+  .ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf{--kf:var(--haupt);}
+  .ober-nebula .quiz-zeile .quiz-zeile-knopf[data-abfragemodus]{--kf:var(--verlauf-1);}
+  .ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf[data-abfragemodus]:not(.offen):not(.bestaetigen-knopf):not(.leuchten){background:linear-gradient(180deg,color-mix(in srgb,var(--kf) 40%,var(--karte)),color-mix(in srgb,var(--kf) 14%,var(--karte))) !important;}
+  .ober-nebula .quiz-zeile .quiz-zeile-knopf[data-langzeit]{--kf:var(--langzeit);}
+  .ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf:not(.offen):not(.bestaetigen-knopf):not(.leuchten),
+  .ober-nebula .quiz-zeile-knopf[data-langzeit]:not(.an),.ober-nebula .quiz-zeile-knopf[data-langzeit].an{background:linear-gradient(180deg,color-mix(in srgb,var(--kf) 22%,var(--karte)),color-mix(in srgb,var(--kf) 6%,var(--karte))) !important;
+    border-color:color-mix(in srgb,var(--kf) 60%,var(--rahmen)) !important;box-shadow:var(--licht),0 0 14px color-mix(in srgb,var(--kf) 28%,transparent) !important;}
+  .ober-nebula .quiz-zeile-knopf[data-abfragemodus]:not(.offen) svg.nsym{color:color-mix(in srgb,var(--verlauf-1) 60%,#fff);}
+  .ober-nebula .quiz-zeile-knopf[data-abfragemodus]:not(.offen)::after{background:color-mix(in srgb,var(--verlauf-1) 60%,#fff);}
+  .ober-nebula .quiz-zeile-knopf.offen,.ober-nebula .quiz-zeile-knopf.bestaetigen-knopf{background:linear-gradient(180deg,color-mix(in srgb,var(--bestaetigen) 75%,#fff),var(--bestaetigen) 60%);box-shadow:var(--licht-stark),0 0 18px color-mix(in srgb,var(--bestaetigen) 50%,transparent);}
+  .ober-nebula .start-knopf:not(.leer){box-shadow:var(--licht-stark),0 0 30px color-mix(in srgb,var(--bestaetigen) 60%,transparent),0 0 70px color-mix(in srgb,var(--bestaetigen) 25%,transparent);}
+  .ober-nebula .start-balken{border:1px solid color-mix(in srgb,var(--haupt) 30%,var(--rahmen));height:10px;}
+  /* Knöpfe allgemein: Hauptknopf mit Verlauf und Leuchten, Rahmenknopf mit leichtem Leuchten, gewählte Optionen leuchten */
+  .ober-nebula .btn-primary:not(.start-knopf){background:linear-gradient(180deg,color-mix(in srgb,var(--haupt) 75%,#fff),var(--haupt) 60%);box-shadow:var(--licht-stark),0 0 16px color-mix(in srgb,var(--haupt) 45%,transparent);}
+  .ober-nebula .btn-ghost{background:linear-gradient(180deg,color-mix(in srgb,var(--haupt) 10%,var(--karte)),color-mix(in srgb,var(--karte) 60%,transparent));box-shadow:var(--licht),0 0 10px color-mix(in srgb,var(--haupt) 18%,transparent);}
+  .ober-nebula .typ-btn.aktiv,.ober-nebula .toggle-opt.aktiv:not(.slot-kopf-name):not(.slot-kopf-anzahl){box-shadow:var(--licht-stark),0 0 14px color-mix(in srgb,var(--haupt) 45%,transparent);}
+  .ober-nebula .karte,.ober-nebula .einst-kopf{background:linear-gradient(180deg,color-mix(in srgb,var(--karte) 88%,#fff 4%),color-mix(in srgb,var(--karte) 70%,transparent));box-shadow:var(--licht);}
+  /* Hintergrund: Wellen kräftiger, mit Leuchtsaum */
+  body.ober-nebula::after{opacity:.8;filter:blur(1px) drop-shadow(0 -6px 18px color-mix(in srgb,var(--verlauf-1) 60%,transparent));}
+  @media (max-width:380px){.ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf::after{display:none;}.ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf:not(.zweizeilig){padding-left:7px;padding-right:5px;gap:4px;}
+    .ober-nebula .start-knopf b{font-size:1rem;}.ober-nebula .start-knopf > svg.nsym{width:46px;height:46px;padding:12px 11px 12px 13px;}}
 `;

@@ -45,17 +45,18 @@ ok(await sym(".tabs") === "statistik,quiz,einstellungen", `Nebula: Tabs mit Symb
 const abgeschnitten = await page.evaluate(() => [...document.querySelectorAll(".tab")].some(t => t.scrollWidth > t.clientWidth));
 ok(!abgeschnitten, "Nebula: kein Tab-Text abgeschnitten (390 px)");
 ok(await page.evaluate(() => document.querySelector("[data-slot-kopf]")?.dataset.slotKopf) === "gruen", "Nebula: Kopf zugeklappt mit Liste");
-ok(await farbe(".slot-kopf.gruen") === "rgb(15, 28, 66)", `Nebula: Bereichskopf in eigener Rolle statt Hauptfarbe (${await farbe(".slot-kopf.gruen")})`);
+ok(await farbe(".slot-kopf-kachel", "borderTopColor") === "rgb(0, 230, 214)" && await farbe(".slot-kopf.gruen") === "rgba(0, 0, 0, 0)", `477: Listen-Kachel mit leuchtendem Rand, kein Band (${await farbe(".slot-kopf-kachel", "borderTopColor")})`);
 ok(await sym('[data-schalter="grund"]') === "vokabeln" && await sym('[data-schalter="faellig"]') === "faellig" && await sym('[data-schalter="heute"]') === "heute",
   "Nebula: Zu lernen / Fällige / Heute mit Symbol");
 const fae = await page.evaluate(() => document.querySelector('[data-schalter="faellig"]')?.classList.contains("an"));
-ok(fae && await farbe('[data-schalter="faellig"]') === "rgb(140, 92, 255)", `Nebula: Fällige an = Rolle Langzeit / Fällig (474: eine Farbe) (${await farbe('[data-schalter="faellig"]')})`);
+const erwartet = await page.evaluate(() => { const d = document.createElement("div"); d.style.borderTop = "1px solid color-mix(in srgb,var(--langzeit) 80%,#fff)"; document.querySelector(".app").appendChild(d); const f = getComputedStyle(d).borderTopColor; d.remove(); return f; });
+ok(fae && await farbe('[data-schalter="faellig"]', "borderTopColor") === erwartet, `Nebula: Fällige an = Rolle Langzeit / Fällig (474: eine Farbe; 477: Rand aus der Rolle, aufgehellt) (${await farbe('[data-schalter="faellig"]', "borderTopColor")})`);
 ok(await sym("[data-stufe]") === "lernmodus" && await sym("[data-abfragemodus]") === "richtung" && await sym("[data-reihenfolge]") === "reihenfolge" && await sym("[data-abfrageziel]") === "lernziel",
   "Nebula: Lern-Modus, Abfrage-Modus, Reihenfolge, Wie oft mit Symbol");
 ok(await sym("[data-langzeit]") === "langzeit", "Nebula: Langzeit mit Symbol");
-ok(await page.evaluate(() => getComputedStyle(document.querySelector("[data-langzeit]")).borderTopColor) === "rgb(140, 92, 255)", "Nebula: Langzeit in der Rolle Langzeit (dunkel)");
+ok(await farbe("[data-langzeit] svg.nsym", "color") === "rgb(140, 92, 255)", `Nebula: Langzeit-Symbol in der Rolle Langzeit (${await farbe("[data-langzeit] svg.nsym", "color")})`);
 ok(await sym("[data-start-knopf]") === "start", "Nebula: Start mit Play-Symbol");
-ok(await farbe(".quiz-zeile-label", "color") === "rgb(143, 163, 217)", "Nebula: Zeilen-Beschriftung in der Rolle Beschriftung");
+ok(await farbe(".quiz-zeile:not(.schalter-zeile) .quiz-zeile-label", "color") === "rgb(227, 233, 255)", `477: Zeilen-Beschriftung in der Rolle Text (${await farbe(".quiz-zeile:not(.schalter-zeile) .quiz-zeile-label", "color")})`);
 await klick("[data-stufe]");
 ok(await sym("[data-stufe]") === "" && /Bestätigen/.test(await page.evaluate(() => document.querySelector("[data-stufe]").textContent)), "Nebula: aufgeklappt – „Bestätigen“ ohne Symbol");
 await klick("[data-stufe]");

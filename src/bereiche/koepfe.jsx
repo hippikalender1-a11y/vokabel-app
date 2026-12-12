@@ -3,7 +3,8 @@ import { VOK_NEU_BG, FORTSCHRITT_BALKEN, GRUPPE_BALKEN, clampScore, hatAkzentWor
 import { SK, TYPEN, formatDatum, lsGet, lsLesen } from "../speicher.js";
 import { listeSprache, mitKuerzel, sprachInfo, sprachKuerzelFuer } from "../sprache.js";
 import { listenInhalt } from "../saetze.js";
-import { mitSymbolen, FAELLIG_ZEICHEN, GELERNT_ZEICHEN } from "../symbole.jsx";
+import { mitSymbolen, FAELLIG_ZEICHEN, GELERNT_ZEICHEN, NSym } from "../symbole.jsx";
+import { istNebula } from "../farben.js";
 
 // Phase 2 (Aufteilung): Zeichen-Funktionen aus App.jsx. app = die Namen der Komponente, die sie brauchen.
 
@@ -262,7 +263,8 @@ export function renderSlotKopf(app, statistik) {
     return (
       <div ref={slotSektionRef} data-slot-kopf={zu ? (gruen ? "gruen" : "zu") : "offen"} className={`slot-kopf${gruen ? " gruen" : ""}`}
         style={{top:headerH, ...(statistik ? {} : {marginLeft:"-16px", marginRight:"-16px"}), ...(!statistik && quizVokMax ? {display:"none"} : {})}}>
-        <div style={{display:"flex", alignItems:"stretch", gap:8}}>
+        <div className="slot-kopf-kachel" style={{display:"flex", alignItems:"stretch", gap:8}}>
+          {istNebula(app.einstellungen) && gruen && zu && <NSym name="vokabeln" className="kopf-symbol"/>}
           <button onClick={kopfKlick} className={`toggle-opt aktiv slot-kopf-name${wahl || lwahl || aendern || vorschauE || (erstellen && zu) ? " bestaetigen-knopf" : ""}${nichtsGeladen && !zu && !wahl && !lwahl && !vorschauE ? " ohne-haken" : ""}${eckigKopf ? " eckig" : ""}${blitzt("slotkopf")}${lwahl ? blitzt("wahl") : ""}`} data-slot-kopf-name data-geaendert={geaendert ? "" : undefined} data-multi-offen={multiOffen ? "" : undefined}
             data-kopf-art={alsListe ? "liste" : erstellen ? "erstellen" : gespeichert ? "quiz" : undefined}
             {...(wahl || lwahl ? { "data-wahl-fertig": true, "data-wahl-hinweis": true, "data-auswahl-durchlass": true } : {})} {...(aendern ? { "data-aendern-bestaetigen": true } : {})}
@@ -288,7 +290,7 @@ export function renderSlotKopf(app, statistik) {
           {anzahlSeg && (
             <button className={`toggle-opt aktiv slot-kopf-anzahl${eckigKopf ? " eckig" : ""}${anzahlSeg.text === "Auswahl" ? " mit-auswahl" : ""}`} data-auswahl-durchlass data-kopf-anzahl={anzahlSeg.n} data-kopf-bereich={anzahlSeg.text} onClick={anzahlSeg.tipp || undefined}
               {...tt(anzahlSeg.erklaerung, anzahlSeg.aktionen || null, anzahlSeg.lang ? { lang: anzahlSeg.lang } : {})}>
-              <b>{anzahlSeg.n} V</b><span>{anzahlSeg.text}</span>
+              <b>{anzahlSeg.n} V</b><span>{anzahlSeg.text}{istNebula(app.einstellungen) && <NSym name="klappe" className="kopf-pfeil"/>}</span>
             </button>
           )}
           {/* 370: keine Kreise Ü / D / A im Statistik-Kopf – die Art wählt der Knopf „Übersetzung ⇄“ in der Statistik */}
