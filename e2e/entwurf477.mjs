@@ -57,7 +57,9 @@ ok(await stil("[data-stufe]", "content", "::after") === '""' && await stil("[dat
 ok(await stil("[data-start-knopf]", "content", "::before") === '""', "Nebula: Start mit Trennstrich");
 ok(await stil("body", "content", "::before") === '""' && await stil("body", "content", "::after") === '""', "Nebula: Wellen im Hintergrund");
 const anim = `${await stil("body", "animationName", "::before")}/${await stil("body", "animationName", "::after")}`, deck = await stil("body", "opacity", "::before");
-ok(anim === "welleOben/welleUnten" && parseFloat(deck) <= 0.5, `478: Wellen bewegen sich leicht und sind abgeschwächt (${anim}, Deckkraft ${deck})`);
+ok(anim === "welleLaufOben, welleAtmen/welleLaufUnten, welleAtmen" && parseFloat(deck) <= 0.5, `478/479: Wellen laufen und atmen, abgeschwächt (${anim}, Deckkraft ${deck})`);
+const lage1 = await stil("body", "maskPosition", "::after"); await sleep(1500); const lage2 = await stil("body", "maskPosition", "::after");
+ok(lage1 !== lage2, `479: Wellen laufen durchs Bild (${lage1} → ${lage2})`);
 await page.evaluate(() => document.querySelector("[data-stufe]")?.click()); await sleep(400);
 ok(await stil("[data-stufe]", "content", "::after") === "none" || await stil("[data-stufe]", "content", "::after") === "normal", "Nebula: aufgeklappt („Bestätigen“) ohne Pfeil");
 
