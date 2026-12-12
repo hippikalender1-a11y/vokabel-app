@@ -218,7 +218,7 @@ export function renderSlotKopf(app, statistik) {
       : vorschauE ? () => { const s = slotVorschau; setSlotVorschau(null); setSlotVorschauListe(false); (statistik ? ladeSlotStatistik : ladeSlot)(s.typ, s.id); leuchte("slotkopf"); }
       : aendern ? () => { setQuizListeAufgeklappt(false); leuchte("slotkopf"); }
       : erstellen && zu ? () => setErstellenFenster({ name: einListenName() || "Quiz", ordner: slotOrdner || null })
-      : toggleSlotSektion;
+      : app.kopfWechsel;   // 485: Nebula-Quiz – erst die Kopfbreite, dann die Ansicht
     // 301: rechts im Kopf die Vokabel-Anzahl mit dem Bereich („Alle“ bzw. „Nr. 9–33“) – lang drücken: Bereich wählen;
     // antippen: Quiz-Tab Filter-Zeile auf/zu, Statistik alle Gruppen einblenden
     const nrKurz = (ids, a) => { if (ids.length !== 1) return "Auswahl";

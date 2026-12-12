@@ -55,6 +55,11 @@ ok(!!e.sym, "Einstellungen: Buch im Kopf");
 await zieh(); await sleep(60);
 const anim = await page.evaluate(() => document.getAnimations().filter(a => a.transitionProperty === "left" || a.transitionProperty === "right").length);
 ok(anim === 2, `Wechsel animiert (${anim} Übergänge: links/rechts)`);
+// 485: erst die Kopfbreite, dann die Ansicht (Inhalt wechselt nach ~0,4 s)
+const frueh = await page.evaluate(() => ({ a: document.querySelector("[data-quiz-ansicht]").dataset.quizAnsicht, b: document.querySelector("[data-quiz-ansicht]").dataset.kopfBreit }));
+ok(frueh.a === "einstellungen" && frueh.b === "ja", `kurz nach dem Antippen: Knopf wird schon breit, Ansicht noch die alte (${frueh.a}/${frueh.b})`);
+await zieh(); await sleep(30);
+ok(await page.evaluate(() => document.querySelector("[data-quiz-ansicht]").dataset.kopfBreit) === "ja", "doppeltes Antippen während des Wechsels wird abgefangen");
 await sleep(1000);
 ok(await ansicht() === "auswahl", "Kopf antippen → Auswahl");
 const a = await mass();
@@ -74,7 +79,10 @@ await page.evaluate(() => { const u = document.querySelector(".info-umschalter")
 ok(await stufe() === s0 && await zu() !== z0, `Zeile neben den Wörtern: Info klappt (${z0 ? "auf" : "zu"}), Ansicht bleibt ${s0}`);
 await page.evaluate(() => [...document.querySelectorAll(".info-umschalter-teil")].find(x => !x.hasAttribute("data-aktuell"))?.click()); await sleep(500);
 ok(await stufe() !== s0, `Wort antippen: wechselt (${s0} → ${await stufe()})`);
-await zieh(); await sleep(1000);
+await zieh(); await sleep(60);
+const frueh2 = await page.evaluate(() => ({ a: document.querySelector("[data-quiz-ansicht]").dataset.quizAnsicht, b: document.querySelector("[data-quiz-ansicht]").dataset.kopfBreit }));
+ok(frueh2.a === "auswahl" && frueh2.b === "nein", `zurück: Knopf wird schon schmal, Ansicht noch die alte (${frueh2.a}/${frueh2.b})`);
+await sleep(1000);
 const z = await mass();
 ok(await ansicht() === "einstellungen" && Math.abs(z.vorL + 1.5) < 0.6, "zurück: Einstellungen, Hintergrund wieder schmal");
 
@@ -83,6 +91,8 @@ console.log("  — Klassisch");
 ok(await page.evaluate(() => getComputedStyle(document.querySelector(".slot-kopf-kachel"), "::before").content) === "none", "Klassisch: kein wachsender Hintergrund");
 await zieh(); await sleep(600);
 ok(await page.evaluate(() => /[▼▲]/.test(document.querySelector(".slot-info-pfeil")?.textContent || "")), "Klassisch: Pfeil ▼ wie bisher");
+await zieh(); await sleep(60);
+ok(await ansicht() === "einstellungen", "Klassisch: Ansicht wechselt sofort wie bisher");
 
 await page.evaluate(() => localStorage.clear());
 await browser.close();

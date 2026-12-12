@@ -957,9 +957,9 @@ export const CSS_NEBULA = `
     border:1.5px solid var(--haupt);border-radius:calc(var(--ecke) + 4px);background:linear-gradient(180deg,color-mix(in srgb,var(--haupt) 18%,var(--karte)),color-mix(in srgb,var(--karte) 70%,var(--hintergrund)));
     box-shadow:var(--licht),0 0 22px color-mix(in srgb,var(--haupt) 50%,transparent),inset 0 0 18px color-mix(in srgb,var(--haupt) 14%,transparent);
     /* 485: beide Richtungen gleich – erst kurz in die Gegenrichtung (klein → erst kleiner, groß → erst größer, ~2px), dann weich auf die neue Größe, ohne Nachfedern */
-    transition:left .8s cubic-bezier(.5,-.45,.35,1),right .8s cubic-bezier(.5,-.45,.35,1);
+    transition:left .45s cubic-bezier(.5,-.45,.35,1),right .45s cubic-bezier(.5,-.45,.35,1);
     transition-timing-function:linear(0, -0.009, -0.032, -0.067, -0.104, -0.136, -0.156, -0.159, -0.148, -0.123, -0.086, -0.038, 0.019, 0.083, 0.154, 0.23, 0.309, 0.391, 0.472, 0.553, 0.631, 0.706, 0.775, 0.838, 0.892, 0.937, 0.971, 0.993, 1);}
-  .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-kopf.gruen .slot-kopf-kachel::before{left:-14.5px;right:-14.5px;}
+  .ober-nebula .sektion[data-kopf-breit="ja"] > .slot-kopf.gruen .slot-kopf-kachel::before{left:-14.5px;right:-14.5px;}   /* Breite folgt dem Ziel (kopfZiel) – die Ansicht wechselt erst danach (KOPF_WECHSEL_MS) */
   .ober-nebula .sektion[data-quiz-ansicht] > .slot-kopf.gruen .slot-kopf-kachel:has(.leuchten)::before{box-shadow:0 0 28px color-mix(in srgb,var(--bestaetigen) 70%,transparent);}
   /* Auswahl: Zeile „Quiz · Listen · Sammlungen“ (und die Info) als unterer Teil des Kastens */
   .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info{background:transparent;border-bottom:none;box-shadow:none;padding:4px 30px 9px 32px;isolation:isolate;}

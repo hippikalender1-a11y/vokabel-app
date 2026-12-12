@@ -122,7 +122,7 @@ export function QuizTab(app) {
 
           return (
             <>
-              <div className="sektion" data-quiz-ansicht={slotSektionAufgeklappt ? "auswahl" : "einstellungen"} style={{paddingTop:0, paddingBottom:0}}
+              <div className="sektion" data-quiz-ansicht={slotSektionAufgeklappt ? "auswahl" : "einstellungen"} data-kopf-breit={(app.kopfZiel ?? slotSektionAufgeklappt) ? "ja" : "nein"} style={{paddingTop:0, paddingBottom:0}}
                 data-quiz-fokus={quizFokus || ""} data-quiz-offen={quizFokus === "zeile1" ? (quizStufeAufgeklappt ? "stufe" : quizAbfrageModusAufgeklappt ? "modus" : "reihenfolge") : quizFokus === "zeile2" ? String(quizSessionAufgeklappt) : quizFokus || ""}>
                 {/* VERLAUF + GESPEICHERT – Kopfzeile (zu/auf gleich) + aufklappbares Raster */}
                 {(() => {
