@@ -1093,7 +1093,7 @@ export default function VokabelApp() {
   // 483: Nebula – die Filter gleiten beim Scrollen unter den Kopf; ganz darunter → der Kopf-Kasten schließt unten (data-filter-eingefahren)
   const pruefeFilterEingefahren = () => {
     const k = slotSektionRef.current; if (!k) return;
-    const f = nebula && tab === "quiz" ? document.querySelector("[data-schalter-zeile]") : null;
+    const f = nebula && tab === "quiz" ? document.querySelector("[data-schalter-zeile]") || document.querySelector("[data-quiz-ansicht] > .slot-info") : null;   // 485: auch die Info der Auswahl
     const ein = !!f && f.getBoundingClientRect().bottom <= k.getBoundingClientRect().bottom + 1;
     if ((k.dataset.filterEingefahren === "ja") !== ein) k.dataset.filterEingefahren = ein ? "ja" : "nein";
   };

@@ -45,7 +45,8 @@ ok(await sym(".tabs") === "statistik,quiz,einstellungen", `Nebula: Tabs mit Symb
 const abgeschnitten = await page.evaluate(() => [...document.querySelectorAll(".tab")].some(t => t.scrollWidth > t.clientWidth));
 ok(!abgeschnitten, "Nebula: kein Tab-Text abgeschnitten (390 px)");
 ok(await page.evaluate(() => document.querySelector("[data-slot-kopf]")?.dataset.slotKopf) === "gruen", "Nebula: Kopf zugeklappt mit Liste");
-ok(await farbe(".slot-kopf-kachel", "borderTopColor") === "rgb(0, 230, 214)" && await farbe(".slot-kopf.gruen") === "rgba(0, 0, 0, 0)", `477: Listen-Kachel mit leuchtendem Rand, kein Band (${await farbe(".slot-kopf-kachel", "borderTopColor")})`);
+const kachelRand = () => page.evaluate(() => getComputedStyle(document.querySelector(".slot-kopf-kachel"), "::before").borderTopColor);   // 485: Rand auf der wachsenden Fläche
+ok(await kachelRand() === "rgb(0, 230, 214)" && await farbe(".slot-kopf.gruen") === "rgba(0, 0, 0, 0)", `477: Listen-Kachel mit leuchtendem Rand, kein Band (${await kachelRand()})`);
 ok(await sym('[data-schalter="grund"]') === "vokabeln" && await sym('[data-schalter="faellig"]') === "faellig" && await sym('[data-schalter="heute"]') === "heute",
   "Nebula: Zu lernen / Fällige / Heute mit Symbol");
 const fae = await page.evaluate(() => document.querySelector('[data-schalter="faellig"]')?.classList.contains("an"));

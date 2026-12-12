@@ -98,7 +98,7 @@ export function renderListeInfo(app, l, mehrere = null) {
           </div>
           {!zu && voks.length > 0 && schwelle > 0 && <span className="mini-kreise" style={{gap:4, flexShrink:0}}>{renderMiniKreise(lernstandJeArt(voks, mehrere ? null : l.id), { groesse: 26, nurVerfuegbar: true })}</span>}
           <span className="slot-info-pfeil" data-slot-info-pfeil={zu ? "zu" : "auf"}
-            {...tt(zu ? "Info aufklappen – auch Antippen der Fläche (bleibt so)" : "Info auf eine Zeile einklappen – auch Antippen der Fläche (bleibt so)")}>{zu ? "▼" : "▲"}</span>
+            {...tt(zu ? "Info aufklappen – auch Antippen der Fläche (bleibt so)" : "Info auf eine Zeile einklappen – auch Antippen der Fläche (bleibt so)")}>{istNebula(einstellungen) ? <NSym name="klappe" offen={!zu}/> : zu ? "▼" : "▲"}</span>
         </div>
         {!zu && (<>
           <div data-liste-info-zahlen={voks.length} style={{display:"flex", justifyContent:"space-between", alignItems:"baseline", gap:8, marginTop:8, fontSize:"0.85rem"}}>
@@ -264,7 +264,7 @@ export function renderSlotKopf(app, statistik) {
       <div ref={slotSektionRef} data-slot-kopf={zu ? (gruen ? "gruen" : "zu") : "offen"} className={`slot-kopf${gruen ? " gruen" : ""}`}
         style={{top:headerH, ...(statistik ? {} : {marginLeft:"-16px", marginRight:"-16px"}), ...(!statistik && quizVokMax ? {display:"none"} : {})}}>
         <div className="slot-kopf-kachel" style={{display:"flex", alignItems:"stretch", gap:8}}>
-          {istNebula(app.einstellungen) && gruen && zu && <NSym name="vokabeln" className="kopf-symbol"/>}
+          {istNebula(app.einstellungen) && gruen && (zu || !statistik) && <NSym name="vokabeln" className="kopf-symbol"/>}   {/* 485: im Quiz-Tab auch in der Auswahl */}
           <button onClick={kopfKlick} className={`toggle-opt aktiv slot-kopf-name${wahl || lwahl || aendern || vorschauE || (erstellen && zu) ? " bestaetigen-knopf" : ""}${nichtsGeladen && !zu && !wahl && !lwahl && !vorschauE ? " ohne-haken" : ""}${eckigKopf ? " eckig" : ""}${blitzt("slotkopf")}${lwahl ? blitzt("wahl") : ""}`} data-slot-kopf-name data-geaendert={geaendert ? "" : undefined} data-multi-offen={multiOffen ? "" : undefined}
             data-kopf-art={alsListe ? "liste" : erstellen ? "erstellen" : gespeichert ? "quiz" : undefined}
             {...(wahl || lwahl ? { "data-wahl-fertig": true, "data-wahl-hinweis": true, "data-auswahl-durchlass": true } : {})} {...(aendern ? { "data-aendern-bestaetigen": true } : {})}
@@ -371,7 +371,7 @@ export function renderSlotInfo(app, statistik) {
           </div>
           {!zu && statistik && alle.length > 0 && <span className="mini-kreise" style={{gap:4, flexShrink:0}}>{renderMiniKreise(ls, { groesse: 26, nurVerfuegbar: true })}</span>}
           <span className="slot-info-pfeil" data-slot-info-pfeil={zu ? "zu" : "auf"}
-            {...tt(zu ? "Info aufklappen – auch Antippen der Fläche (bleibt so)" : "Info auf eine Zeile einklappen – auch Antippen der Fläche (bleibt so)")}>{zu ? "▼" : "▲"}</span>
+            {...tt(zu ? "Info aufklappen – auch Antippen der Fläche (bleibt so)" : "Info auf eine Zeile einklappen – auch Antippen der Fläche (bleibt so)")}>{istNebula(einstellungen) ? <NSym name="klappe" offen={!zu}/> : zu ? "▼" : "▲"}</span>
         </div>
         {!zu && (<>
           <div data-vorschau-zahlen={alle.length} style={{display:"flex", justifyContent:"space-between", alignItems:"baseline", gap:8, marginTop:8, fontSize:"0.85rem"}}>
@@ -390,7 +390,7 @@ export function renderSlotInfo(app, statistik) {
               onClick={e => { e.stopPropagation(); setSlotVorschauListe(v => !v); }}
               {...tt(slotVorschauListe ? "Vokabel-Liste schließen" : "Die Vokabeln dieses Quiz mit ihrem Listenplatz anzeigen")}>
               <span data-vorschau-listen style={{minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>{teile.length ? listenText : "\u00a0"}</span>
-              <span className="slot-info-pfeil">{slotVorschauListe ? "▲" : "▼"}</span>
+              <span className="slot-info-pfeil">{istNebula(einstellungen) ? <NSym name="klappe" offen={slotVorschauListe}/> : slotVorschauListe ? "▲" : "▼"}</span>
             </div>
           )}
         </>)}

@@ -5,6 +5,7 @@ import { listenInhalt } from "../saetze.js";
 import { GRUPPE, gruppe, inGruppe, schliesseInfo, zeigeInfo } from "../infoEreignisse.js";
 import { GRUPPEN_NAMEN, heuteAnteil, istFaellig, slotKonfigArt, slotSFAlle, tagesSperre , vokStand } from "../quiz.jsx";
 import { sprachKuerzelFuer } from "../sprache.js";
+import { istNebula } from "../farben.js";
 
 // 276: Fortschrittsbalken der Kacheln – die fälligen (Übersetzung) liegen am Anfang der Füllung „hohl“: eine dünne Linie
 // in der Farbe der Kachel (Maske schneidet sie aus Balken und Füllung heraus). n = Anzahl fällige, ges = alle Vokabeln.
@@ -513,8 +514,12 @@ export function quizListenUmschalter(app, alsInfo = false) {
     const erklaerung = statistikZu ? `Die Statistik zeigt ${["ein Quiz bzw. die geladene Auswahl", "eine Liste", "heute abgefragte Vokabeln"][herkunft]} – antippen öffnet die Auswahl bei Quiz, Listen oder Sammlungen; ${lang}` : `${u.tipp}; ${lang}`;
     // 427: in der Kopfzeile der Info-Sektion – zeigt, was die Auswahl zeigt; 448: alle drei Wörter (Quiz · Listen · Heute),
     // das aktuelle groß, die anderen klein und leise – antippen wechselt direkt dorthin (das aktuelle: weiter zum nächsten)
+    const nurWoerter = tab === "quiz" && istNebula(app.einstellungen);
     if (alsInfo) return (
-      <div className="info-umschalter" data-auswahl-umschalter={u.art} data-auswahl-durchlass onClick={e => { e.stopPropagation(); statistikZu ? oeffne() : wechsle(); }}
+      <div className="info-umschalter" data-auswahl-umschalter={u.art} data-auswahl-durchlass onClick={e => {
+          // 485: Nebula, Quiz-Tab – nur die Wörter schalten um; daneben klappt die Zeile (wie der Rest) die Info auf/zu
+          if (nurWoerter && !e.target.closest(".info-umschalter-teil")) return;
+          e.stopPropagation(); statistikZu ? oeffne() : wechsle(); }}
         {...tt(erklaerung, null, { lang: () => anordnenEintrag(art, ordnerId).fn() })}>
         {UMSCHALTER.map((x, i) => {
           const aktuell = x.art === u.art;

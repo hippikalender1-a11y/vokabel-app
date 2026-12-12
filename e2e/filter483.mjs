@@ -46,7 +46,7 @@ for (const breite of [390, 360]) {
   ok(await stil(".slot-kopf", "borderBottomColor", "::after") === "rgba(0, 0, 0, 0)" && await stil("[data-schalter-zeile]", "borderTopStyle", "::before") === "none", "in Ruhe: keine Kante zwischen Kopf und Filtern");
   // Filter schmaler als der Kopf
   const kachel = await rect(".slot-kopf-kachel"), z = await page.evaluate(() => [...document.querySelectorAll("[data-schalter]")].map(b => { const r = b.getBoundingClientRect(); return { l: r.left, r: r.right, h: r.height }; }));
-  ok(z.length === 3 && z[0].l - kachel.l >= 10 && kachel.r - z[2].r >= 10, `Filterzeile je Seite eingerückt (${Math.round(z[0].l - kachel.l)} / ${Math.round(kachel.r - z[2].r)} px)`);
+  ok(z.length === 3 && z[0].l - kachel.l >= 6 && kachel.r - z[2].r >= 6, `Filterzeile je Seite eingerückt (${Math.round(z[0].l - kachel.l)} / ${Math.round(kachel.r - z[2].r)} px)`);
   ok(z.every(f => f.h >= 44 && f.h <= 56) && kachel.h > z[0].h, `Filter kleiner als der Kopf (${z.map(f => Math.round(f.h)).join("/")} < ${Math.round(kachel.h)})`);
   // Titel links oben, Wert zentriert, nichts abgeschnitten
   const lay = await page.evaluate(() => [...document.querySelectorAll("[data-schalter-zeile] .quiz-zeile-zelle")].map(c => {

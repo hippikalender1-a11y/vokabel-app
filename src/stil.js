@@ -909,12 +909,12 @@ export const CSS_NEBULA = `
   /* 483: Kopf und Filter in EINEM Kasten (Entwurf „C2 klein, Filter etwas schmaler“): Kopf als eigenes Feld oben, darunter die Filter klein und
      eingerückt. Beim Scrollen gleiten die Filter unter den Kopf (der obere Teil klebt), der Kasten schrumpft mit; ganz darunter schließt er unten. */
   .ober-nebula{--kasten:color-mix(in srgb,var(--karte) 55%,var(--hintergrund));}
-  .ober-nebula .sektion:has(> [data-schalter-zeile]) > .slot-kopf{padding:15px 21px 5px;}
-  .ober-nebula .sektion:has(> [data-schalter-zeile]) > .slot-kopf::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);z-index:-1;pointer-events:none;
+  .ober-nebula .sektion[data-quiz-ansicht]:has(> [data-schalter-zeile]) > .slot-kopf,.ober-nebula .sektion[data-quiz-ansicht="auswahl"]:has(> .slot-info) > .slot-kopf{padding:18px 24px 6px;}   /* 485: Kopf klein, 8px Abstand zum Kasten */
+  .ober-nebula .sektion[data-quiz-ansicht]:has(> [data-schalter-zeile]) > .slot-kopf::before,.ober-nebula .sektion[data-quiz-ansicht="auswahl"]:has(> .slot-info) > .slot-kopf::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);z-index:-1;pointer-events:none;
     background:color-mix(in srgb,var(--hintergrund) 8%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
-  .ober-nebula .sektion:has(> [data-schalter-zeile]) > .slot-kopf::after{content:"";position:absolute;top:10px;bottom:0;left:16px;right:16px;z-index:-1;pointer-events:none;
+  .ober-nebula .sektion[data-quiz-ansicht]:has(> [data-schalter-zeile]) > .slot-kopf::after,.ober-nebula .sektion[data-quiz-ansicht="auswahl"]:has(> .slot-info) > .slot-kopf::after{content:"";position:absolute;top:10px;bottom:0;left:16px;right:16px;z-index:-1;pointer-events:none;
     background:var(--kasten);border:1.5px solid var(--rahmen);border-bottom-color:transparent;border-radius:22px 22px 0 0;transition:border-radius .18s,border-bottom-color .18s;}
-  .ober-nebula .sektion:has(> [data-schalter-zeile]) > .slot-kopf[data-filter-eingefahren="ja"]::after{border-bottom-color:var(--rahmen);border-radius:22px;}
+  .ober-nebula .sektion[data-quiz-ansicht]:has(> [data-schalter-zeile]) > .slot-kopf[data-filter-eingefahren="ja"]::after,.ober-nebula .sektion[data-quiz-ansicht="auswahl"]:has(> .slot-info) > .slot-kopf[data-filter-eingefahren="ja"]::after{border-bottom-color:var(--rahmen);border-radius:22px;}
   .ober-nebula .sektion > .schalter-zeile[data-schalter-zeile]{padding:1px 33px 7px;margin-bottom:12px;gap:5px;}
   .ober-nebula .sektion > .schalter-zeile[data-schalter-zeile]::before{content:"";position:absolute;top:0;bottom:0;left:16px;right:16px;z-index:-1;pointer-events:none;
     background:var(--kasten);border:1.5px solid var(--rahmen);border-top:none;border-radius:0 0 22px 22px;}
@@ -950,4 +950,24 @@ export const CSS_NEBULA = `
   .ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf[data-langzeit][data-gesperrt]:not(.offen):not(.bestaetigen-knopf):not(.leuchten){background:transparent !important;color:var(--langzeit) !important;}
   .ober-nebula .quiz-zeile .quiz-zeile-zelle:has(> [data-langzeit][data-gesperrt]) .quiz-zeile-label{color:var(--langzeit);}
   @media (prefers-reduced-motion: reduce){.ober-nebula .slot-kopf::after{transition:none;}}
+  /* 485: Kopf als Knopf, der nur die BREITE wechselt – Einstellungen schmal im Kasten, Auswahl (Listen/Quiz/Sammlungen) breit über den Kasten hinaus;
+     nur der Hintergrund (Rahmen, Fläche, Leuchten) wächst, der Inhalt steht still; Wechsel mit leichtem Nachfedern */
+  .ober-nebula .sektion[data-quiz-ansicht] > .slot-kopf.gruen .slot-kopf-kachel{position:relative;isolation:isolate;border-color:transparent;background:none;box-shadow:none;}
+  .ober-nebula .sektion[data-quiz-ansicht] > .slot-kopf.gruen .slot-kopf-kachel::before{content:"";position:absolute;top:-1.5px;bottom:-1.5px;left:-1.5px;right:-1.5px;z-index:-1;pointer-events:none;
+    border:1.5px solid var(--haupt);border-radius:calc(var(--ecke) + 4px);background:linear-gradient(180deg,color-mix(in srgb,var(--haupt) 18%,var(--karte)),color-mix(in srgb,var(--karte) 70%,var(--hintergrund)));
+    box-shadow:var(--licht),0 0 22px color-mix(in srgb,var(--haupt) 50%,transparent),inset 0 0 18px color-mix(in srgb,var(--haupt) 14%,transparent);
+    /* 485: beide Richtungen gleich – erst kurz in die Gegenrichtung (klein → erst kleiner, groß → erst größer, ~2px), dann weich auf die neue Größe, ohne Nachfedern */
+    transition:left .8s cubic-bezier(.5,-.45,.35,1),right .8s cubic-bezier(.5,-.45,.35,1);
+    transition-timing-function:linear(0, -0.009, -0.032, -0.067, -0.104, -0.136, -0.156, -0.159, -0.148, -0.123, -0.086, -0.038, 0.019, 0.083, 0.154, 0.23, 0.309, 0.391, 0.472, 0.553, 0.631, 0.706, 0.775, 0.838, 0.892, 0.937, 0.971, 0.993, 1);}
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-kopf.gruen .slot-kopf-kachel::before{left:-14.5px;right:-14.5px;}
+  .ober-nebula .sektion[data-quiz-ansicht] > .slot-kopf.gruen .slot-kopf-kachel:has(.leuchten)::before{box-shadow:0 0 28px color-mix(in srgb,var(--bestaetigen) 70%,transparent);}
+  /* Auswahl: Zeile „Quiz · Listen · Sammlungen“ (und die Info) als unterer Teil des Kastens */
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info{background:transparent;border-bottom:none;box-shadow:none;padding:4px 30px 9px 32px;isolation:isolate;}
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info[style*="position: static"]{position:relative !important;}
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info::before{content:"";position:absolute;top:0;bottom:0;left:16px;right:16px;z-index:-1;pointer-events:none;
+    background:var(--kasten);border:1.5px solid var(--rahmen);border-top:none;border-radius:0 0 22px 22px;}
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info .info-umschalter{display:inline-flex;}
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info .slot-info-pfeil{width:auto;height:auto;padding:6px 2px 6px 10px;border:none;background:none;color:var(--haupt);}
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info .slot-info-pfeil svg.nsym{width:12px;height:12px;}
+  @media (prefers-reduced-motion: reduce){.ober-nebula .slot-kopf-kachel::before{transition:none;}}
 `;
