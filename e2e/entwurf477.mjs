@@ -52,7 +52,7 @@ const kach = await page.evaluate(() => [...document.querySelectorAll(".schalter-
   const k = z.querySelector(".quiz-zeile-knopf").getBoundingClientRect(), l = z.querySelector(".quiz-zeile-label").getBoundingClientRect();
   return { h: Math.round(k.height), drin: l.top >= k.top && l.bottom <= k.bottom };
 }));
-ok(kach.length === 3 && kach.every(k => k.h >= 70 && k.drin), `Nebula: drei große Kacheln, Beschriftung in der Kachel (${JSON.stringify(kach)})`);
+ok(kach.length === 3 && kach.every(k => k.h >= 44 && k.h <= 56 && k.drin), `Nebula: drei Filterfelder (483: klein), Beschriftung im Feld (${JSON.stringify(kach)})`);
 ok(await stil("[data-stufe]", "content", "::after") === '""' && await stil("[data-stufe]", "width", "::after") === "11px", "Nebula: Auswahlknopf mit Pfeil rechts");
 ok(await stil("[data-start-knopf]", "content", "::before") === '""', "Nebula: Start mit Trennstrich");
 ok(await stil("body", "content", "::before") === '""' && await stil("body", "content", "::after") === '""', "Nebula: Wellen im Hintergrund");

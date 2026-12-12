@@ -321,8 +321,11 @@ export function QuizTab(app) {
                             if (!x.frei) { blinke(e.currentTarget); return; } schliesseQuizBereiche(null); x.weiter(); setStartLeerHinweis(false); }}
                           data-lern-teilweise={x.teilweise ? "" : undefined}
                           {...tt(x.offen ? "Bestätigen – klappt die Teile von „Zu lernen“ zu" : `${x.text}: ${x.anzeige ?? x.n} – ${x.an ? "werden abgefragt" : "ausgeschaltet"}; antippen: ${x.naechste}${x.langText || ""}${x.langOpt ? "; lang drücken: Anteil" : ""}`, null, x.lang ? { lang: x.lang } : x.langOpt || undefined)}>
-                          {x.offen ? offenText(true) : x.filterText ? <><span className="zeile1">{x.n}</span><span className="zeile2" data-lern-filter-text>{x.filterText}</span></>
-                            : <>{neb && <NSym name={{ grund: "vokabeln", faellig: "faellig", heute: "heute" }[x.k]}/>}{x.plus && x.an && "+ "}{x.zeichen && <>{x.zeichen} </>}{x.anzeige ?? x.n}</>}
+                          {x.offen ? offenText(true) : x.filterText && neb ? <><NSym name="vokabeln"/><span className="schalter-wert"><span className="zeile1">{x.n}</span><span className="zeile2" data-lern-filter-text>{x.filterText}</span></span></>
+                            : x.filterText ? <><span className="zeile1">{x.n}</span><span className="zeile2" data-lern-filter-text>{x.filterText}</span></>
+                            : neb ? <><NSym name={{ grund: "vokabeln", faellig: "faellig", heute: "heute" }[x.k]}/><span className="schalter-wert">{x.plus && x.an && "+ "}{(() => {   // 483: „159/196“ – Nenner kleiner
+                                const t = String(x.anzeige ?? x.n), i = t.indexOf("/"); return i > 0 ? <>{t.slice(0, i)}<small>{t.slice(i)}</small></> : t; })()}</span></>
+                            : <>{x.plus && x.an && "+ "}{x.zeichen && <>{x.zeichen} </>}{x.anzeige ?? x.n}</>}
                         </button></div>
                       ));
                     })()}

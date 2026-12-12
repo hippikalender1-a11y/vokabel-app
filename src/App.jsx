@@ -1090,6 +1090,19 @@ export default function VokabelApp() {
   const nebula = istNebula(einstellungen.oberflaeche ? einstellungen : lsGet(SK.einstellungen, {}));
   if (nebula) setzeCSS(CSS + CSS_NEBULA);
   useEffect(() => { document.body.classList.toggle("ober-nebula", nebula); }, [nebula]);
+  // 483: Nebula – die Filter gleiten beim Scrollen unter den Kopf; ganz darunter → der Kopf-Kasten schließt unten (data-filter-eingefahren)
+  const pruefeFilterEingefahren = () => {
+    const k = slotSektionRef.current; if (!k) return;
+    const f = nebula && tab === "quiz" ? document.querySelector("[data-schalter-zeile]") : null;
+    const ein = !!f && f.getBoundingClientRect().bottom <= k.getBoundingClientRect().bottom + 1;
+    if ((k.dataset.filterEingefahren === "ja") !== ein) k.dataset.filterEingefahren = ein ? "ja" : "nein";
+  };
+  useEffect(pruefeFilterEingefahren);
+  useEffect(() => {
+    document.addEventListener("scroll", pruefeFilterEingefahren, { capture: true, passive: true });
+    window.addEventListener("resize", pruefeFilterEingefahren);
+    return () => { document.removeEventListener("scroll", pruefeFilterEingefahren, { capture: true }); window.removeEventListener("resize", pruefeFilterEingefahren); };
+  }, [nebula, tab]);   // eslint-disable-line react-hooks/exhaustive-deps
   const sichtbareIds = new Set(sichtbareListen.map(l => l.id));
   // Slot ist sichtbar, wenn alle seine (noch vorhandenen) Listen zur gewählten Sprache gehören
   const slotSichtbar = s => {

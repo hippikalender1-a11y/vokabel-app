@@ -49,8 +49,8 @@ ok(await farbe(".slot-kopf-kachel", "borderTopColor") === "rgb(0, 230, 214)" && 
 ok(await sym('[data-schalter="grund"]') === "vokabeln" && await sym('[data-schalter="faellig"]') === "faellig" && await sym('[data-schalter="heute"]') === "heute",
   "Nebula: Zu lernen / Fällige / Heute mit Symbol");
 const fae = await page.evaluate(() => document.querySelector('[data-schalter="faellig"]')?.classList.contains("an"));
-const erwartet = await page.evaluate(() => { const d = document.createElement("div"); d.style.borderTop = "1px solid color-mix(in srgb,var(--langzeit) 80%,#fff)"; document.querySelector(".app").appendChild(d); const f = getComputedStyle(d).borderTopColor; d.remove(); return f; });
-ok(fae && await farbe('[data-schalter="faellig"]', "borderTopColor") === erwartet, `Nebula: Fällige an = Rolle Langzeit / Fällig (474: eine Farbe; 477: Rand aus der Rolle, aufgehellt) (${await farbe('[data-schalter="faellig"]', "borderTopColor")})`);
+const erwartet = await page.evaluate(() => { const d = document.createElement("div"); d.style.borderTop = "1px solid color-mix(in srgb,var(--langzeit) 70%,transparent)"; document.querySelector(".app").appendChild(d); const f = getComputedStyle(d).borderTopColor; d.remove(); return f; });
+ok(fae && await farbe('[data-schalter="faellig"]', "borderTopColor") === erwartet, `Nebula: Fällige an = Rolle Langzeit / Fällig (474: eine Farbe; 483: Rand aus der Rolle) (${await farbe('[data-schalter="faellig"]', "borderTopColor")})`);
 ok(await sym("[data-stufe]") === "lernmodus" && await sym("[data-abfragemodus]") === "richtung" && await sym("[data-reihenfolge]") === "reihenfolge" && await sym("[data-abfrageziel]") === "lernziel",
   "Nebula: Lern-Modus, Abfrage-Modus, Reihenfolge, Wie oft mit Symbol");
 ok(await sym("[data-langzeit]") === "langzeit", "Nebula: Langzeit mit Symbol");

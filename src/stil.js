@@ -887,14 +887,10 @@ export const CSS_NEBULA = `
   .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-knopf.an{background:linear-gradient(160deg,color-mix(in srgb,var(--kf) 85%,#fff 6%),color-mix(in srgb,var(--kf) 42%,var(--karte)) 80%);
     border-color:color-mix(in srgb,var(--kf) 80%,#fff);box-shadow:var(--licht-stark),0 0 26px color-mix(in srgb,var(--kf) 58%,transparent);}
   .ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf{--kf:var(--haupt);}
-  .ober-nebula .quiz-zeile .quiz-zeile-knopf[data-abfragemodus]{--kf:var(--verlauf-1);}
-  .ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf[data-abfragemodus]:not(.offen):not(.bestaetigen-knopf):not(.leuchten){background:linear-gradient(180deg,color-mix(in srgb,var(--kf) 40%,var(--karte)),color-mix(in srgb,var(--kf) 14%,var(--karte))) !important;}
   .ober-nebula .quiz-zeile .quiz-zeile-knopf[data-langzeit]{--kf:var(--langzeit);}
   .ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf:not(.offen):not(.bestaetigen-knopf):not(.leuchten),
   .ober-nebula .quiz-zeile-knopf[data-langzeit]:not(.an),.ober-nebula .quiz-zeile-knopf[data-langzeit].an{background:linear-gradient(180deg,color-mix(in srgb,var(--kf) 22%,var(--karte)),color-mix(in srgb,var(--kf) 6%,var(--karte))) !important;
     border-color:color-mix(in srgb,var(--kf) 60%,var(--rahmen)) !important;box-shadow:var(--licht),0 0 14px color-mix(in srgb,var(--kf) 28%,transparent) !important;}
-  .ober-nebula .quiz-zeile-knopf[data-abfragemodus]:not(.offen) svg.nsym{color:color-mix(in srgb,var(--verlauf-1) 60%,#fff);}
-  .ober-nebula .quiz-zeile-knopf[data-abfragemodus]:not(.offen)::after{background:color-mix(in srgb,var(--verlauf-1) 60%,#fff);}
   .ober-nebula .quiz-zeile-knopf.offen,.ober-nebula .quiz-zeile-knopf.bestaetigen-knopf{background:linear-gradient(180deg,color-mix(in srgb,var(--bestaetigen) 75%,#fff),var(--bestaetigen) 60%);box-shadow:var(--licht-stark),0 0 18px color-mix(in srgb,var(--bestaetigen) 50%,transparent);}
   .ober-nebula .start-knopf:not(.leer){box-shadow:var(--licht-stark),0 0 30px color-mix(in srgb,var(--bestaetigen) 60%,transparent),0 0 70px color-mix(in srgb,var(--bestaetigen) 25%,transparent);}
   .ober-nebula .start-balken{border:1px solid color-mix(in srgb,var(--haupt) 30%,var(--rahmen));height:10px;}
@@ -910,4 +906,48 @@ export const CSS_NEBULA = `
   @media (prefers-reduced-motion: reduce){body.ober-nebula::before,body.ober-nebula::after{animation:none;}}
   @media (max-width:380px){.ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf::after{display:none;}.ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf:not(.zweizeilig){padding-left:7px;padding-right:5px;gap:4px;}
     .ober-nebula .start-knopf b{font-size:1rem;}.ober-nebula .start-knopf > svg.nsym{width:46px;height:46px;padding:12px 11px 12px 13px;}}
+  /* 483: Kopf und Filter in EINEM Kasten (Entwurf „C2 klein, Filter etwas schmaler“): Kopf als eigenes Feld oben, darunter die Filter klein und
+     eingerückt. Beim Scrollen gleiten die Filter unter den Kopf (der obere Teil klebt), der Kasten schrumpft mit; ganz darunter schließt er unten. */
+  .ober-nebula{--kasten:color-mix(in srgb,var(--karte) 55%,var(--hintergrund));}
+  .ober-nebula .sektion:has(> [data-schalter-zeile]) > .slot-kopf{padding:15px 21px 5px;}
+  .ober-nebula .sektion:has(> [data-schalter-zeile]) > .slot-kopf::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);z-index:-1;pointer-events:none;
+    background:color-mix(in srgb,var(--hintergrund) 8%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
+  .ober-nebula .sektion:has(> [data-schalter-zeile]) > .slot-kopf::after{content:"";position:absolute;top:10px;bottom:0;left:16px;right:16px;z-index:-1;pointer-events:none;
+    background:var(--kasten);border:1.5px solid var(--rahmen);border-bottom-color:transparent;border-radius:22px 22px 0 0;transition:border-radius .18s,border-bottom-color .18s;}
+  .ober-nebula .sektion:has(> [data-schalter-zeile]) > .slot-kopf[data-filter-eingefahren="ja"]::after{border-bottom-color:var(--rahmen);border-radius:22px;}
+  .ober-nebula .sektion > .schalter-zeile[data-schalter-zeile]{padding:1px 33px 7px;margin-bottom:12px;gap:5px;}
+  .ober-nebula .sektion > .schalter-zeile[data-schalter-zeile]::before{content:"";position:absolute;top:0;bottom:0;left:16px;right:16px;z-index:-1;pointer-events:none;
+    background:var(--kasten);border:1.5px solid var(--rahmen);border-top:none;border-radius:0 0 22px 22px;}
+  /* Filterfelder: Titel links oben, darunter Symbol links und Wert zentriert; Farbe je Abschnitt (--kf) an der Zelle, damit auch der Titel sie kennt */
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-zelle{--kf:var(--haupt);}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-zelle:has(> [data-schalter="faellig"]){--kf:var(--langzeit);}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-zelle:has(> [data-schalter="heute"]){--kf:var(--haupt-hell);}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-label{top:5px;left:9px;right:6px;text-align:left;font-size:.66rem;font-weight:400;color:var(--text);}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-zelle .quiz-zeile-knopf{--kf:inherit;height:48px;min-height:48px;display:grid;grid-template-columns:auto 1fr;align-items:center;justify-items:center;
+    padding:16px 6px 2px 8px;border-radius:12px;border:1px solid color-mix(in srgb,var(--kf) 35%,transparent);background:color-mix(in srgb,var(--kf) 6%,transparent);box-shadow:none;
+    color:var(--text-stark);font-size:1.02rem;font-weight:600;}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-zelle .quiz-zeile-knopf svg.nsym{width:18px;height:18px;margin-top:0;color:var(--kf);}
+  .ober-nebula .schalter-zeile .schalter-wert{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+  .ober-nebula .schalter-zeile .schalter-wert small{font-size:.62em;font-weight:600;opacity:.75;}
+  .ober-nebula .schalter-zeile .schalter-wert .zeile1{display:block;line-height:1.05;text-align:center;}
+  .ober-nebula .schalter-zeile .schalter-wert .zeile2{display:block;font-size:.52rem;font-weight:500;line-height:1.2;opacity:.85;overflow:hidden;text-overflow:ellipsis;}
+  /* an: heller mit Verlauf, Lichtkante und leichtem Leuchten (schwächer als der Kopf) */
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-zelle .quiz-zeile-knopf.an{background:linear-gradient(180deg,color-mix(in srgb,var(--kf) 46%,var(--flaeche)),color-mix(in srgb,var(--kf) 22%,var(--karte)));
+    border-color:color-mix(in srgb,var(--kf) 70%,transparent);box-shadow:var(--licht),0 0 10px color-mix(in srgb,var(--kf) 30%,transparent);}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-zelle .quiz-zeile-knopf.an svg.nsym{color:var(--text-stark);}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-zelle:has(> .an) .quiz-zeile-label{color:var(--text-stark);}
+  /* gesperrt (keine Vokabeln): flach, ohne Rand, Titel und Wert in der Farbe des Symbols */
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-zelle .quiz-zeile-knopf[data-gesperrt]{background:transparent;border-color:transparent;box-shadow:none;color:var(--kf);}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-zelle .quiz-zeile-knopf[data-gesperrt] svg.nsym{color:var(--kf);}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-zelle:has(> [data-gesperrt]) .quiz-zeile-label{color:var(--kf);}
+  /* aufgeklappt („Bestätigen“ der Teile von „Zu lernen“) */
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-zelle .quiz-zeile-knopf.offen{display:flex;justify-content:center;padding:14px 6px 2px;font-size:var(--schrift-klein);color:var(--auf-bestaetigen);
+    border-color:var(--bestaetigen);background:linear-gradient(180deg,color-mix(in srgb,var(--bestaetigen) 75%,#fff),var(--bestaetigen) 60%);box-shadow:var(--licht-stark),0 0 12px color-mix(in srgb,var(--bestaetigen) 40%,transparent);}
+  .ober-nebula .schalter-zeile[data-schalter-zeile] .quiz-zeile-zelle:has(> .offen) .quiz-zeile-label{color:var(--auf-bestaetigen);}
+  /* 483a: Langzeit – aus flach, an mit Schattierung; nicht möglich: Beschriftung und Wert in der Symbolfarbe */
+  .ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf[data-langzeit]:not(.an):not(.offen):not(.bestaetigen-knopf):not(.leuchten){background:color-mix(in srgb,var(--kf) 6%,transparent) !important;
+    border-color:color-mix(in srgb,var(--kf) 35%,transparent) !important;box-shadow:none !important;}
+  .ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf[data-langzeit][data-gesperrt]:not(.offen):not(.bestaetigen-knopf):not(.leuchten){background:transparent !important;color:var(--langzeit) !important;}
+  .ober-nebula .quiz-zeile .quiz-zeile-zelle:has(> [data-langzeit][data-gesperrt]) .quiz-zeile-label{color:var(--langzeit);}
+  @media (prefers-reduced-motion: reduce){.ober-nebula .slot-kopf::after{transition:none;}}
 `;
