@@ -621,7 +621,7 @@ export const CSS_NEBULA = `
     --schrift-klein:0.75rem;--schrift-normal:0.92rem;--schrift-knopf:1rem;--schrift-titel:1.2rem;--schrift-wort:1.6rem;
     --leuchten:0 0 14px color-mix(in srgb,var(--haupt) 45%,transparent);}
   body.ober-nebula{font-family:"Nunito","Segoe UI Rounded","SF Pro Rounded",system-ui,sans-serif;min-height:100vh;
-    background:radial-gradient(120% 70% at 0% 0%,color-mix(in srgb,var(--verlauf-1) 26%,transparent),transparent 60%),
+    background:radial-gradient(120% 70% at 0% 0%,color-mix(in srgb,var(--verlauf-1) 14%,transparent),transparent 60%),
       radial-gradient(110% 70% at 100% 100%,color-mix(in srgb,var(--verlauf-2) 20%,transparent),transparent 60%),var(--hintergrund);
     background-attachment:fixed;}
   .ober-nebula .topbar,.ober-nebula .tabs{background:color-mix(in srgb,var(--app-kopf) 70%,transparent);}
@@ -793,9 +793,9 @@ export const CSS_NEBULA = `
   .ober-nebula .start-knopf b{font-size:var(--schrift-titel);}
   /* 477: Quiz-Tab näher am Entwurf – Wellen im Hintergrund, Kopf ohne Bänder (Glas), Titel links mit farbigem „Trainer“,
      Tabs in einer Leiste, Listen-Kachel mit Buch und Trennstrich, große Kacheln Zu lernen / Fällige / Heute, dunkle Auswahlknöpfe mit Pfeil, Start mit Verlauf */
-  body.ober-nebula::before,body.ober-nebula::after{content:"";position:fixed;left:0;right:0;pointer-events:none;z-index:-1;}
+  body.ober-nebula::before,body.ober-nebula::after{content:"";position:fixed;left:-6%;right:-6%;pointer-events:none;z-index:-1;will-change:transform;}
   body.ober-nebula::before{top:0;height:46vh;background:linear-gradient(100deg,color-mix(in srgb,var(--verlauf-1) 75%,transparent),color-mix(in srgb,var(--verlauf-1) 22%,transparent) 80%,transparent);
-    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V30C330 70 260 10 180 60S50 150 0 120Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V30C330 70 260 10 180 60S50 150 0 120Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;opacity:.9;filter:blur(2px);}
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V30C330 70 260 10 180 60S50 150 0 120Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V30C330 70 260 10 180 60S50 150 0 120Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;opacity:.45;filter:blur(2px);animation:welleOben 26s ease-in-out infinite alternate;}
   body.ober-nebula::after{bottom:0;height:32vh;background:linear-gradient(80deg,color-mix(in srgb,var(--verlauf-1) 80%,transparent),color-mix(in srgb,var(--verlauf-1) 25%,transparent) 55%,color-mix(in srgb,var(--verlauf-2) 55%,transparent));
     -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Cpath d='M0 300V150C70 110 140 230 240 200S350 120 400 150V300Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Cpath d='M0 300V150C70 110 140 230 240 200S350 120 400 150V300Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;opacity:.6;filter:blur(2px);}
   .ober-nebula .vb-kopf{background:transparent !important;}
@@ -899,7 +899,11 @@ export const CSS_NEBULA = `
   .ober-nebula .typ-btn.aktiv,.ober-nebula .toggle-opt.aktiv:not(.slot-kopf-name):not(.slot-kopf-anzahl){box-shadow:var(--licht-stark),0 0 14px color-mix(in srgb,var(--haupt) 45%,transparent);}
   .ober-nebula .karte,.ober-nebula .einst-kopf{background:linear-gradient(180deg,color-mix(in srgb,var(--karte) 88%,#fff 4%),color-mix(in srgb,var(--karte) 70%,transparent));box-shadow:var(--licht);}
   /* Hintergrund: Wellen kräftiger, mit Leuchtsaum */
-  body.ober-nebula::after{opacity:.8;filter:blur(1px) drop-shadow(0 -6px 18px color-mix(in srgb,var(--verlauf-1) 60%,transparent));}
+  body.ober-nebula::after{opacity:.42;filter:blur(1px) drop-shadow(0 -6px 18px color-mix(in srgb,var(--verlauf-1) 40%,transparent));animation:welleUnten 32s ease-in-out infinite alternate;}
+  /* 478: Wellen bewegen sich ganz leicht (langsam hin und her, kaum merklich); bei „Bewegung reduzieren“ still */
+  @keyframes welleOben{from{transform:translateX(-2.5%) scaleY(1);}to{transform:translateX(2.5%) scaleY(1.06);}}
+  @keyframes welleUnten{from{transform:translateX(3%) scaleY(1.05);}to{transform:translateX(-3%) scaleY(0.97);}}
+  @media (prefers-reduced-motion: reduce){body.ober-nebula::before,body.ober-nebula::after{animation:none;}}
   @media (max-width:380px){.ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf::after{display:none;}.ober-nebula .quiz-zeile:not(.schalter-zeile) .quiz-zeile-knopf:not(.zweizeilig){padding-left:7px;padding-right:5px;gap:4px;}
     .ober-nebula .start-knopf b{font-size:1rem;}.ober-nebula .start-knopf > svg.nsym{width:46px;height:46px;padding:12px 11px 12px 13px;}}
 `;

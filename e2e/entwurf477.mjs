@@ -56,6 +56,8 @@ ok(kach.length === 3 && kach.every(k => k.h >= 70 && k.drin), `Nebula: drei gro�
 ok(await stil("[data-stufe]", "content", "::after") === '""' && await stil("[data-stufe]", "width", "::after") === "11px", "Nebula: Auswahlknopf mit Pfeil rechts");
 ok(await stil("[data-start-knopf]", "content", "::before") === '""', "Nebula: Start mit Trennstrich");
 ok(await stil("body", "content", "::before") === '""' && await stil("body", "content", "::after") === '""', "Nebula: Wellen im Hintergrund");
+const anim = `${await stil("body", "animationName", "::before")}/${await stil("body", "animationName", "::after")}`, deck = await stil("body", "opacity", "::before");
+ok(anim === "welleOben/welleUnten" && parseFloat(deck) <= 0.5, `478: Wellen bewegen sich leicht und sind abgeschwächt (${anim}, Deckkraft ${deck})`);
 await page.evaluate(() => document.querySelector("[data-stufe]")?.click()); await sleep(400);
 ok(await stil("[data-stufe]", "content", "::after") === "none" || await stil("[data-stufe]", "content", "::after") === "normal", "Nebula: aufgeklappt („Bestätigen“) ohne Pfeil");
 
