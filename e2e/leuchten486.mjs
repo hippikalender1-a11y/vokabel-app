@@ -51,7 +51,7 @@ for (const ober of ["nebula", "klassisch"]) {
     const out = [], t0 = performance.now();
     while (performance.now() - t0 < 1200) { const b = document.querySelector("[data-reihenfolge]");
       const k = b.classList.contains("leuchten") ? "L" : b.classList.contains("verblassen") ? "V" : "-";
-      if (!out.length || out[out.length - 1].k !== k) out.push({ k, t: Math.round(performance.now() - t0), d: getComputedStyle(b).transitionDuration });
+      if (!out.length || out[out.length - 1].k !== k) out.push({ k, t: Math.round(performance.now() - t0), d: getComputedStyle(b).transitionDuration, sh: getComputedStyle(b).boxShadow });
       await new Promise(r => setTimeout(r, 20)); }
     return out;
   });
@@ -60,6 +60,7 @@ for (const ober of ["nebula", "klassisch"]) {
   ok(/^-?LV-$/.test(folge), `${ober}: erst hell, dann überblenden, dann normal (${folge})`);
   ok(L && V && E && V.t - L.t >= 200 && V.t - L.t <= 330 && E.t - V.t >= 250 && E.t - V.t <= 400, `${ober}: hell ~0,25 s, Überblenden ~0,3 s (${L?.t} → ${V?.t} → ${E?.t})`);
   ok(V && /0\.3s/.test(V.d), `${ober}: beim Überblenden Übergang 0,3 s (${V?.d})`);
+  ok(L && /400px inset/.test(L.sh) && !/^rgba\(0, 0, 0, 0\)/.test(L.sh), `${ober}: Leuchten als helle Fläche über dem Knopf (über Verläufen) + Schein (${L?.sh?.slice(0, 60)})`);
 }
 
 await browser.close();

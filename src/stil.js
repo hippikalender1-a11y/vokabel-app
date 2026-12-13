@@ -141,6 +141,10 @@ export const CSS_BASIS = `
   /* 486: nach dem Aufleuchten weich in den neuen Zustand überblenden (Dauer zentral: AUSBLEND_MS in speicher.js) */
   .verblassen,.verblassen::before,.verblassen::after{transition:background-color ${AUSBLEND_MS}ms ease-out,color ${AUSBLEND_MS}ms ease-out,border-color ${AUSBLEND_MS}ms ease-out,box-shadow ${AUSBLEND_MS}ms ease-out !important;}
   @media (prefers-reduced-motion: reduce){.verblassen,.verblassen::before,.verblassen::after{transition:none !important;}}
+  /* 486: das Leuchten als eigene helle Fläche über dem Knopf (Schatten nach innen liegt über Hintergrund und Verläufen) plus Schein nach außen;
+     beim Überblenden wird nur diese Fläche durchsichtig – darunter steht schon der neue Zustand */
+  html body .leuchten{box-shadow:inset 0 0 0 400px color-mix(in srgb,var(--bestaetigen) 55%,#fff),0 0 18px 3px color-mix(in srgb,var(--bestaetigen) 85%,transparent) !important;}
+  html body .verblassen{box-shadow:inset 0 0 0 400px transparent,0 0 18px 3px transparent !important;}
   .leuchten .raster-name,.quiz-setup-check.leuchten > div > div,.leuchten .karte-zeile-name,.leuchten .karte-zeile-sub{color:inherit !important;}
   .quiz-zeile-knopf.zweizeilig.bestaetigen-knopf::before{content:none;}
   [data-modus-gruppen].mehrfach .spalten-modus-btn,.spalten-rolle-btn.mehrfach{border-style:dashed;}
@@ -981,7 +985,8 @@ export const CSS_NEBULA = `
     transition:left .225s cubic-bezier(.5,-.45,.35,1),right .225s cubic-bezier(.5,-.45,.35,1);
     transition-timing-function:linear(0, -0.009, -0.032, -0.067, -0.104, -0.136, -0.156, -0.159, -0.148, -0.123, -0.086, -0.038, 0.019, 0.083, 0.154, 0.23, 0.309, 0.391, 0.472, 0.553, 0.631, 0.706, 0.775, 0.838, 0.892, 0.937, 0.971, 0.993, 1);}
   .ober-nebula .sektion[data-kopf-breit="ja"] > .slot-kopf.gruen .slot-kopf-kachel::before{left:-14.5px;right:-14.5px;}   /* Breite folgt dem Ziel (kopfZiel) – die Ansicht wechselt erst danach (KOPF_WECHSEL_MS) */
-  .ober-nebula .sektion[data-quiz-ansicht] > .slot-kopf.gruen .slot-kopf-kachel:has(.leuchten)::before{box-shadow:0 0 28px color-mix(in srgb,var(--bestaetigen) 70%,transparent);}
+  .ober-nebula .sektion[data-quiz-ansicht] > .slot-kopf.gruen .slot-kopf-kachel:has(.leuchten)::before{box-shadow:var(--licht),0 0 22px color-mix(in srgb,var(--haupt) 50%,transparent),inset 0 0 18px color-mix(in srgb,var(--haupt) 14%,transparent),inset 0 0 0 400px color-mix(in srgb,var(--bestaetigen) 40%,transparent),0 0 30px 4px color-mix(in srgb,var(--bestaetigen) 80%,transparent);}
+  html body.ober-nebula .slot-kopf.gruen .slot-kopf-name:is(.leuchten,.verblassen){box-shadow:none !important;}
   .ober-nebula .sektion[data-quiz-ansicht] > .slot-kopf.gruen .slot-kopf-kachel:has(.verblassen)::before,.ober-nebula .slot-kopf.gruen .slot-kopf-kachel:has(.verblassen){transition:box-shadow ${AUSBLEND_MS}ms ease-out;}   /* 486: Leuchten des Kopfes läuft weich aus */
   /* Auswahl: Zeile „Quiz · Listen · Sammlungen“ (und die Info) als unterer Teil des Kastens */
   .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info{background:transparent;border-bottom:none;box-shadow:none;padding:4px 30px 9px 32px;isolation:isolate;}
