@@ -52,16 +52,16 @@ ok(await sym('[data-schalter="grund"]') === "vokabeln" && await sym('[data-schal
 const fae = await page.evaluate(() => document.querySelector('[data-schalter="faellig"]')?.classList.contains("an"));
 const erwartet = await page.evaluate(() => { const d = document.createElement("div"); d.style.borderTop = "1px solid color-mix(in srgb,var(--langzeit) 70%,transparent)"; document.querySelector(".app").appendChild(d); const f = getComputedStyle(d).borderTopColor; d.remove(); return f; });
 ok(fae && await farbe('[data-schalter="faellig"]', "borderTopColor") === erwartet, `Nebula: Fällige an = Rolle Langzeit / Fällig (474: eine Farbe; 483: Rand aus der Rolle) (${await farbe('[data-schalter="faellig"]', "borderTopColor")})`);
-ok(await sym("[data-stufe]") === "lernmodus" && await sym("[data-abfragemodus]") === "richtung" && await sym("[data-reihenfolge]") === "reihenfolge" && await sym("[data-abfrageziel]") === "lernziel",
-  "Nebula: Lern-Modus, Abfrage-Modus, Reihenfolge, Wie oft mit Symbol");
+ok(!(await page.$("[data-stufe]")) && await sym("[data-abfragemodus]") === "richtung" && await sym("[data-reihenfolge]") === "reihenfolge" && await sym("[data-abfrageziel]") === "lernziel",
+  "Nebula: Abfrage-Modus, Reihenfolge, Wie oft mit Symbol (488: kein Lern-Modus mehr)");
 ok(await sym("[data-langzeit]") === "langzeit", "Nebula: Langzeit mit Symbol");
 ok(await farbe("[data-langzeit] svg.nsym", "color") === "rgb(140, 92, 255)", `Nebula: Langzeit-Symbol in der Rolle Langzeit (${await farbe("[data-langzeit] svg.nsym", "color")})`);
 ok(await sym("[data-start-knopf]") === "start", "Nebula: Start mit Play-Symbol");
 ok(await farbe(".quiz-zeile:not(.schalter-zeile) .quiz-zeile-label", "color") === "rgb(227, 233, 255)", `477: Zeilen-Beschriftung in der Rolle Text (${await farbe(".quiz-zeile:not(.schalter-zeile) .quiz-zeile-label", "color")})`);
-await klick("[data-stufe]");
-ok(await sym("[data-stufe]") === "" && /Bestätigen/.test(await page.evaluate(() => document.querySelector("[data-stufe]").textContent)), "Nebula: aufgeklappt – „Bestätigen“ ohne Symbol");
-await klick("[data-stufe]");
-ok(await sym("[data-stufe]") === "lernmodus", "Nebula: zugeklappt – Symbol wieder da");
+await klick("[data-reihenfolge]");
+ok(await sym("[data-reihenfolge]") === "" && /Bestätigen/.test(await page.evaluate(() => document.querySelector("[data-reihenfolge]").textContent)), "Nebula: aufgeklappt – „Bestätigen“ ohne Symbol");
+await klick("[data-reihenfolge]");
+ok(await sym("[data-reihenfolge]") === "reihenfolge", "Nebula: zugeklappt – Symbol wieder da");
 
 // ── Klassisch ──
 await lade(false);

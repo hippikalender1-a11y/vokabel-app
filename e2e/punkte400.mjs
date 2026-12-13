@@ -39,7 +39,7 @@ const lang = async () => { await page.evaluate(() => { const b = document.queryS
 const teile = () => page.evaluate(() => [...document.querySelectorAll("[data-lern-teile] [data-lern-teil]")].map(b => `${b.dataset.lernTeil}:${b.textContent.trim()}:${b.dataset.an}`));
 const tippTeil = async g => { await page.evaluate(g => document.querySelector(`[data-lern-teile] [data-lern-teil="${g}"]`).click(), g); await sleep(300); };
 const sicht = () => page.evaluate(() => { const t = [...document.querySelectorAll("[data-lern-teile] [data-lern-teil]")].map(b => Math.round(b.getBoundingClientRect().top));
-  return { zeile1: !!document.querySelector("[data-stufe]"), start: !!document.querySelector("[data-start-knopf]"), eineZeile: t.length === 3 && new Set(t).size === 1,
+  return { zeile1: !!document.querySelector("[data-abfragemodus]"), start: !!document.querySelector("[data-start-knopf]"), eineZeile: t.length === 3 && new Set(t).size === 1,
     knopf: __txt(document.querySelector('[data-schalter-zeile] [data-schalter="grund"]')).trim(), panel: !!document.querySelector("[data-info-panel]") }; });
 
 const hoehen = () => page.evaluate(() => [...document.querySelectorAll("[data-schalter-zeile] .quiz-zeile-knopf")].map(b => Math.round(b.getBoundingClientRect().height)).join(","));

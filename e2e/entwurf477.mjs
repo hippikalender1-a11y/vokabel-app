@@ -53,15 +53,15 @@ const kach = await page.evaluate(() => [...document.querySelectorAll(".schalter-
   return { h: Math.round(k.height), drin: l.top >= k.top && l.bottom <= k.bottom };
 }));
 ok(kach.length === 3 && kach.every(k => k.h >= 44 && k.h <= 56 && k.drin), `Nebula: drei Filterfelder (483: klein), Beschriftung im Feld (${JSON.stringify(kach)})`);
-ok(await stil("[data-stufe]", "content", "::after") === '""' && await stil("[data-stufe]", "width", "::after") === "11px", "Nebula: Auswahlknopf mit Pfeil rechts");
+ok(await stil("[data-reihenfolge]", "content", "::after") === '""' && await stil("[data-reihenfolge]", "width", "::after") === "11px", "Nebula: Auswahlknopf mit Pfeil rechts");   // 488: Lern-Modus entfällt
 ok(await stil("[data-start-knopf]", "content", "::before") === '""', "Nebula: Start mit Trennstrich");
 ok(await stil("body", "content", "::before") === '""' && await stil("body", "content", "::after") === '""', "Nebula: Wellen im Hintergrund");
 const anim = `${await stil("body", "animationName", "::before")}/${await stil("body", "animationName", "::after")}`, deck = await stil("body", "opacity", "::before");
 ok(anim === "welleLaufOben, welleAtmen/welleLaufUnten, welleAtmen" && parseFloat(deck) <= 0.5, `478/479: Wellen laufen und atmen, abgeschwächt (${anim}, Deckkraft ${deck})`);
 const lage1 = await stil("body", "maskPosition", "::after"); await sleep(1500); const lage2 = await stil("body", "maskPosition", "::after");
 ok(lage1 !== lage2, `479: Wellen laufen durchs Bild (${lage1} → ${lage2})`);
-await page.evaluate(() => document.querySelector("[data-stufe]")?.click()); await sleep(400);
-ok(await stil("[data-stufe]", "content", "::after") === "none" || await stil("[data-stufe]", "content", "::after") === "normal", "Nebula: aufgeklappt („Bestätigen“) ohne Pfeil");
+await page.evaluate(() => document.querySelector("[data-reihenfolge]")?.click()); await sleep(400);
+ok(await stil("[data-reihenfolge]", "content", "::after") === "none" || await stil("[data-reihenfolge]", "content", "::after") === "normal", "Nebula: aufgeklappt („Bestätigen“) ohne Pfeil");
 
 await lade(false, 390);
 ok(await page.evaluate(() => !document.querySelector(".titel-akzent") && !document.querySelector(".kopf-symbol, .kopf-pfeil")) && await stil(".topbar-title", "textAlign") === "center"

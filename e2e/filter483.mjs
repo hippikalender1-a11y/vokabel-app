@@ -66,7 +66,7 @@ for (const breite of [390, 360]) {
     `gesperrt: flach ohne Rand, Titel und Wert in der Symbolfarbe (${zust.heute.sym})`);
   // Zeile 3 einheitlich, Langzeit aus flach
   const rand = sel => stil(sel, "borderTopColor");
-  ok(await rand("[data-abfragemodus]") === await rand(".quiz-zeile-knopf.stufe"), "Abfrageart („Karte“) in derselben Farbe wie Lern-Modus");
+  ok(await rand("[data-abfragemodus]") === await rand("[data-reihenfolge]"), "Abfrageart („Karte“) in derselben Farbe wie Reihenfolge");   // 488: Lern-Modus entfällt
   ok(await stil("[data-langzeit]", "boxShadow") === "none", "Langzeit aus: flach (ohne Leuchten)");
   // Scrollen: Filter gleiten unter den Kopf, der Kasten schließt
   const ein = () => page.evaluate(() => document.querySelector("[data-slot-kopf]").dataset.filterEingefahren);

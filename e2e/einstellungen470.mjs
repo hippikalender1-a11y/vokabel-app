@@ -64,7 +64,9 @@ await tab("Quiz");
 await page.evaluate(() => { if (document.querySelector("[data-slot-kopf]")?.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(400);
 await klick('[data-liste-id="l_f"]');
 await page.evaluate(() => { if (document.querySelector("[data-slot-kopf]")?.dataset.slotKopf === "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(400);
-await klick("[data-stufe]"); await klick("[data-stufe-regeln]");
+// 488: Regeln stehen jetzt in Einstellungen › Lernen
+await tab("Einstellungen"); await page.evaluate(() => { const k = document.querySelector('[data-einst-kopf="lernen"]'); if (k.dataset.offen !== "ja") k.click(); }); await sleep(400);
+await klick("[data-stufe-regeln]");
 const regeln = await page.evaluate(() => ({ schalter: document.querySelectorAll("[data-regel-schalter]").length, haken: document.querySelectorAll(".modal .checkbox").length }));
 ok(regeln.schalter >= 4 && regeln.haken === 0, `Nebula: Regeln Leicht/Schwer als Schalter (${regeln.schalter} Schalter, ${regeln.haken} Häkchen)`);
 const r0 = await page.evaluate(() => document.querySelector("[data-regel-schalter]").className);
@@ -74,7 +76,10 @@ ok(r0 !== r1, `Nebula: Regel umschalten (${r0} → ${r1})`);
 if (SHOT) await page.screenshot({ path: `${SHOT}/regeln.png` });
 await page.keyboard.press("Escape"); await sleep(300);
 await page.evaluate(() => document.querySelector(".modal-overlay, .modal-hintergrund")?.click()); await sleep(300);
-await klick("[data-stufe-vorlesen]");
+await page.evaluate(() => document.querySelector(".overlay")?.click()); await sleep(300);
+// 488: Auto-Play als eigener Knopf in Einstellungen › Stimmen
+await page.evaluate(() => { const k = document.querySelector('[data-einst-kopf="stimmen"]'); if (k.dataset.offen !== "ja") k.click(); }); await sleep(400);
+await klick('[data-einst-unter="autoplay"]');
 const ap0 = (await einst()).autoplay;
 ok(await page.evaluate(() => !!document.querySelector("[data-autoplay-dialog]")), "Nebula: Auto-Play als Schalter");
 await klick("[data-autoplay-dialog]");

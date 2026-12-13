@@ -76,7 +76,8 @@ ok(z.labels === "Zu lernen|◇ Fällige|Heute" && z.ueber,   // 433: Raute
  `301/310: Filter-Zeile „Auswahl · Fällige · Heute“ direkt unter dem Kopf (${z.labels}, ${z.ueber})`);
 // Start-Knopf über die ganze Breite, kein Kasten daneben, kein Klapp-Pfeil
 const st = await page.evaluate(() => { const k = document.querySelector("[data-start-knopf]"), b = document.querySelector(".start-bereich");
-  const rk = k.getBoundingClientRect(), rb = b.getBoundingClientRect(); return { breit: rk.width > rb.width - 50, kasten: !!document.querySelector(".start-fortschritt"), pfeil: !!document.querySelector(".schalter-klapp") }; });
+  const rk = k.getBoundingClientRect(), rb = b.getBoundingClientRect(), lk = document.querySelector("[data-lernen-knopf]")?.getBoundingClientRect();   // 488: links davon der runde Lernen-Knopf
+  return { breit: rk.right - (lk ? lk.left : rk.left) > rb.width - 50, kasten: !!document.querySelector(".start-fortschritt"), pfeil: !!document.querySelector(".schalter-klapp") }; });
 ok(st.breit && !st.kasten && !st.pfeil, `300: Start-Knopf über die ganze Breite, ohne Kasten (${JSON.stringify(st)})`);
 // Fortschritt klein im Balken: eine Runde mit 2 Vokabeln, dann „x/y“ im Balken; lang auf die Überschrift → zurücksetzen
 await paketGroesse(page, 5); await sleep(300);

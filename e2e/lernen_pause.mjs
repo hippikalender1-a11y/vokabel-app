@@ -24,7 +24,8 @@ const ladeSlot = async name => {
   await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } } }); await sleep(300);
   await page.evaluate(n => [...document.querySelectorAll(".slot-chip")].find(c => c.textContent.includes(n)).click(), name); await sleep(700); await slotLaden(page);
 };
-const knopf = () => page.evaluate(() => { const b = document.querySelector("[data-start-knopf]"); return { art: b?.dataset.lernenStart, text: b?.textContent.trim(), stand: document.querySelector('[data-anzahl="lernstand"]')?.textContent.trim() || null }; });
+// 488: runder Lernen-Knopf – Art (neu/weiter), Hinweistext, Lernstand am Knopf
+const knopf = () => page.evaluate(() => { const b = document.querySelector("[data-lernen-knopf]"); return { art: b?.dataset.lernenStart, text: b?.getAttribute("data-info") || b?.title || "", stand: b?.dataset.lernstand || null }; });
 const lernStand = () => page.evaluate(() => ({ stand: document.querySelector("[data-lernen-stand]")?.textContent.replace(/\s/g, ""), wort: document.querySelector("[data-lernen-wort] .lernen-wort")?.textContent.trim() }));
 const vor = async n => { for (let i = 0; i < n; i++) { await page.click("[data-lernen-vor]"); await sleep(150); } };
 const schliessen = async () => { await page.click("[data-lernen-beenden]"); await sleep(500); await auswahlZu(page); };   // 190: Quiz-Auswahl ist danach offen
@@ -53,7 +54,7 @@ await stufeWaehlen(page, "lernen");   // Schwer → Lernen
 ok((await knopf()).art === "neu", "Verben: „Lernen starten“");
 
 // lernen, zwei weiter, schließen
-await page.click("[data-start-knopf]"); await sleep(400);
+await page.click("[data-lernen-knopf]"); await sleep(400);
 await vor(2);
 ok((await lernStand()).stand === "3/7", `beim Lernen: 3 / 7 (${(await lernStand()).stand})`);
 await schliessen();
@@ -66,7 +67,7 @@ ok(g.lernStaende?.uebersetzung?.index === 2 && !Object.keys(g.sessionFortschritt
 // andere Liste: eigener Lernstand
 await ladeSlot("Farben");
 ok((await knopf()).art === "neu", "Farben: eigener Lernstand – „Lernen starten“");
-await page.click("[data-start-knopf]"); await sleep(400);
+await page.click("[data-lernen-knopf]"); await sleep(400);
 await vor(1);
 await schliessen();
 ok((await knopf()).stand === "1/3", "Farben: Lernstand 1/3");
@@ -75,7 +76,7 @@ ok((await knopf()).stand === "1/3", "Farben: Lernstand 1/3");
 await ladeSlot("Verben");
 k = await knopf();
 ok(k.art === "weiter" && k.stand === "2/7", `Verben: weiterhin 2/7 (${k.stand})`);
-await page.click("[data-start-knopf]"); await sleep(400);
+await page.click("[data-lernen-knopf]"); await sleep(400);
 let st = await lernStand();
 ok(st.stand === "3/7" && st.wort === "voir", `„Weiter lernen“: an derselben Stelle (3 / 7, „voir“) (${JSON.stringify(st)})`);
 
@@ -84,11 +85,11 @@ await vor(3);
 ok(await page.$("[data-lernen-fertig]"), "Paket 1 angesehen");
 await schliessen();
 ok((await knopf()).stand === "5/7", "Paketende gemerkt: 5/7");
-await page.click("[data-start-knopf]"); await sleep(400);
+await page.click("[data-lernen-knopf]"); await sleep(400);
 ok(await page.$("[data-lernen-fertig]") && await page.$("[data-lernen-weiter]"), "wieder am Paketende mit „Weiter lernen: nächste 2“");
 await page.click("[data-lernen-weiter]"); await sleep(400);
 await schliessen();
-await page.click("[data-start-knopf]"); await sleep(400);
+await page.click("[data-lernen-knopf]"); await sleep(400);
 ok((await lernStand()).stand === "6/7", "zweites Paket: weiter bei 6 / 7");
 
 // alles angesehen → Lernstand weg, nächstes Mal von vorn
@@ -98,7 +99,7 @@ await schliessen();
 ok((await knopf()).art === "neu" && !(await page.$("[data-lernstand]")), "danach: wieder „Lernen starten“, kein Lernstand");
 
 // Lernstand-Knopf: nachfragen und löschen
-await page.click("[data-start-knopf]"); await sleep(400);
+await page.click("[data-lernen-knopf]"); await sleep(400);
 await vor(1);
 await schliessen();
 ok((await knopf()).stand === "1/7", "Lernstand 1/7");

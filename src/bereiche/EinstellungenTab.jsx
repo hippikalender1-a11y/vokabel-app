@@ -3,6 +3,7 @@ import { NSym, Schalter } from "../symbole.jsx";
 import { APP_VERSION, SICHERUNG_TAGE, SK, SPEICHER_GRENZE, formatTag, listenAusSicherung, lsGet, speicherBelegt, speicherMB } from "../speicher.js";
 import { FAELLIG_ANTEIL_WAHL, MAX_STUFE, STANDARD_ANTWORT_GEWICHTE, WIEDERHOL_TAGE_WAHL, faelligAnteil, wiederholTage } from "../quiz.jsx";
 import { IcoX } from "../komponenten.jsx";
+import { AutoplayKarte } from "./dialoge.jsx";
 import { HALTEN_HAPTIK, MISCH_ARTEN, haltenHaptik } from "../raster.js";
 import { SPRACHEN, STIMMEN_PROBE, aeusserung, gewaehlteStimme, listeSprache, normLang, sprachInfo, stimmeFuer, stimmeGeschlecht, stimmenFuerSprache, stimmenVarianten, varianteText } from "../sprache.js";
 
@@ -232,8 +233,32 @@ export function EinstellungenTab(app) {
               </div>
             </div>)}
             </div>)}
-            {einstKopf("lernen", "Lernen", "Gelernt-Schwelle, Akzente")}
+            {einstKopf("lernen", "Lernen", "Stufe, Lernen, Wiederholen, Akzente")}
             {einstBereich === "lernen" && (<div className="einst-inhalt">
+            {/* 488: Stufe Leicht/Schwer, Regeln und Lernen einstellen – früher im Lern-Modus des Quiz-Tabs */}
+            {einstZeile([
+              { k: "stufe", label: "Stufe", text: einstellungen.modus === "einfach" ? "Leicht" : "Schwer", wahl: true, attrs: { "data-stufe": einstellungen.modus === "einfach" ? "einfach" : "schwer" },
+                hilfe: "Stufe beim Abfragen: Leicht oder Schwer (Punkte, Hilfen, Zuordnung – siehe Regeln)" },
+              { k: "regeln", label: "Regeln", text: "Leicht / Schwer", aktion: () => setModal("stufen-regeln"), attrs: { "data-stufe-regeln": true },
+                hilfe: "Was in den Stufen Leicht und Schwer gilt (Punkte, Hilfen, Zuordnung …)" },
+              { k: "lernablauf", label: "Lernen", text: "Ablauf", aktion: () => setModal("lernen-einst"), attrs: { "data-stufe-lernen": true },
+                hilfe: "Lernen einstellen: Reihenfolge, Pausen, Vorlesen, Quiz danach (gestartet wird mit dem runden Knopf links vom Start)" },
+            ], einstUnter, undefined, { style: { marginBottom: 12 } })}
+            {einstUnter === "stufe" && (
+              <div className="karte" data-stufe-auswahl data-wahl-bereich>
+                <div className="toggle-row">
+                  <div className="toggle-btn" style={{display:"flex", width:"100%"}}>
+                    {[["einfach", "Leicht", "Leicht: Regeln der Stufe „Leicht“ (siehe Regeln)"], ["schwer", "Schwer", "Schwer: Regeln der Stufe „Schwer“ (siehe Regeln)"]].map(([k, label, info]) => {
+                      const aktiv = (einstellungen.modus === "einfach" ? "einfach" : "schwer") === k;
+                      return (
+                        <button key={k} data-stufe-wahl={k} className={`toggle-opt${aktiv ? " aktiv" : ""}`} style={{flex:1}}
+                          onClick={() => einstWahl("stufe", () => { if (!aktiv) speichereEinst({ ...einstellungen, modus: k }); })} {...tt(info)}>{label}</button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
             {(() => {
               const g = { ...STANDARD_ANTWORT_GEWICHTE, ...(einstellungen.antwortGewichte || {}) };
               const schw = einstellungen.gelerntSchwelle ?? 0;
@@ -330,8 +355,13 @@ export function EinstellungenTab(app) {
               ))}
             </div>)}
             </div>)}
-            {einstKopf("stimmen", "Stimmen", "Vorlesen: Stimme je Sprache, Tempo")}
+            {einstKopf("stimmen", "Stimmen", "Auto-Play, Stimme je Sprache, Tempo")}
             {einstBereich === "stimmen" && (<div className="einst-inhalt" data-stimmen-einst>
+            {/* 488: Auto-Play als eigener Knopf (früher Fenster „Vorlesen“ im Lern-Modus) */}
+            {einstZeile([{ k: "autoplay", label: "Auto-Play", text: einstellungen.autoplay ? "An" : "Aus", attrs: { "data-autoplay-knopf": einstellungen.autoplay ? "an" : "aus" },
+              hilfe: "Auto-Play: Frage beim Erscheinen und Antwort beim Aufdecken automatisch vorlesen – an/aus und welche Spalten" }],
+              einstUnter, undefined, { style: { marginBottom: 12 } })}
+            {einstUnter === "autoplay" && AutoplayKarte(app)}
             {(() => {
               const codes = ["de", ...new Set(listenIndex.map(l => listeSprache(lsGet(SK.liste(l.id)))))];
               const basisVon = c => c === "de" ? "de" : sprachInfo(c).tts.split("-")[0];

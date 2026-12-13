@@ -101,13 +101,13 @@ const fremdLinks = links.filter(t => /[a-zéèçâêô]/.test(t) && !/^Wort/.tes
 ok(links.length >= 3 && !(await page.$(".zuo-kopf")), `Zuordnungsrunde ohne Spaltenköpfe (${links.join(" | ")})`);
 console.log(`     links Französisch: ${fremdLinks} von ${links.length}`);
 
-// ── Vorlesen-Fenster: Aus/An vollständig sichtbar ──
+// ── Auto-Play (488: Einstellungen › Stimmen): Aus/An vollständig sichtbar ──
 await vorbereiten();
 await page.keyboard.press("Escape");
-await page.evaluate(() => document.querySelector("[data-abfragemodus]")?.click()); await sleep(200);
-await page.evaluate(() => document.querySelector("[data-stufe]")?.click()); await sleep(200);
-await page.evaluate(() => document.querySelector("[data-stufe-vorlesen]")?.click()); await sleep(300);
-const sch = await page.evaluate(() => { const m = document.querySelector("[data-vorlesen-einstellungen]"); const r = m.getBoundingClientRect();
+await page.evaluate(() => [...document.querySelectorAll(".tab")].find(x => x.textContent.includes("Einstellungen"))?.click()); await sleep(400);
+await page.evaluate(() => { const k = document.querySelector('[data-einst-kopf="stimmen"]'); if (k && k.dataset.offen !== "ja") k.click(); }); await sleep(400);
+await page.evaluate(() => document.querySelector('[data-einst-unter="autoplay"]')?.click()); await sleep(300);
+const sch = await page.evaluate(() => { const m = document.querySelector("[data-autoplay-karte]"); const r = m.getBoundingClientRect();
   return [...m.querySelector(".toggle-btn").querySelectorAll(".toggle-opt")].map(b => { const x = b.getBoundingClientRect(); return { t: b.textContent, sichtbar: x.right <= r.right && x.width > 30, h: Math.round(x.height) }; }); });
 ok(sch.length === 2 && sch.every(x => x.sichtbar && x.h >= 38), `Aus | An vollständig und groß genug (${JSON.stringify(sch)})`);
 

@@ -34,7 +34,8 @@ const stand = () => page.evaluate(() => ({
 }));
 // wartet, bis die Bedingung gilt; gibt die verstrichene Zeit in ms zurück (oder -1)
 const warteAuf = async (fn, max = 6000) => { const t0 = Date.now(); while (Date.now() - t0 < max) { if (await fn()) return Date.now() - t0; await sleep(50); } return -1; };
-const stufe = () => page.evaluate(() => { const b = document.querySelector("[data-stufe]"); return `${b.dataset.stufe}|${b.textContent.trim()}`; });
+// 488: Stufe Leicht/Schwer steht in Einstellungen › Lernen (gespeichert in den Einstellungen); Lernen startet der runde Knopf links vom Start
+const stufe = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).modus || "schwer");
 const langDruck = async sel => {
   await page.evaluate(sel => { const el = document.querySelector(sel); const r = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 10, clientY: r.y + 10 })); }, sel);
   await sleep(250);
@@ -59,32 +60,31 @@ await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]")
 await page.evaluate(() => [...document.querySelectorAll(".slot-chip")].find(c => c.textContent.includes("Verben")).click()); await sleep(600); await slotLaden(page);
 await paketGroesse(page, 5); await sleep(300);
 
-// Stufe: Schwer → Lernen → Leicht → Schwer → Lernen
-ok(await stufe() === "schwer|Schwer", "Start: Schwer");
+// Stufe: Schwer → Leicht → Schwer (Einstellungen › Lernen); im Quiz-Tab kein Lern-Modus mehr
+ok(await stufe() === "schwer", "Start: Schwer");
+ok(!(await page.$("[data-stufe]")) && await page.$("[data-abfragemodus]") && await page.$("[data-reihenfolge]"), "Quiz-Tab: Zeile nur noch Abfrageart und Reihenfolge");
 await stufeAuf(page);
-ok(await page.evaluate(() => [...document.querySelectorAll("[data-stufe-wahl]")].map(b => b.textContent.trim()).join("|")) === "Lernen|Leicht|Schwer"
-  && /^\s*Bestätigen\s*$/.test(await page.evaluate(() => document.querySelector("[data-stufe]").textContent)), "Stufe aufgeklappt: Lernen | Leicht | Schwer, Knopf „Bestätigen“");
+ok(await page.evaluate(() => [...document.querySelectorAll("[data-stufe-wahl]")].map(b => b.textContent.trim()).join("|")) === "Leicht|Schwer"
+  && /Bestätigen/.test(await page.evaluate(() => document.querySelector('[data-einst-unter="stufe"]').textContent)), "Einstellungen › Lernen: Stufe aufgeklappt – Leicht | Schwer, Knopf „Bestätigen“");
+ok(await page.$("[data-stufe-lernen]") && await page.$("[data-stufe-regeln]"), "daneben Regeln und Lernen (Ablauf)");
 await stufeZu(page);
-await stufeWaehlen(page, "lernen");
-ok(await stufe() === "lernen|Lernen", "gewählt: Lernen");
 await stufeWaehlen(page, "einfach");
-ok(await stufe() === "einfach|Leicht", "gewählt: Leicht");
+ok(await stufe() === "einfach", "gewählt: Leicht");
 await stufeWaehlen(page, "schwer");
-ok(await stufe() === "schwer|Schwer", "gewählt: Schwer");
-await stufeWaehlen(page, "lernen");
+ok(await stufe() === "schwer", "gewählt: Schwer");
+const lk = await page.evaluate(() => { const b = document.querySelector("[data-lernen-knopf]"), s = document.querySelector("[data-start-knopf]"); if (!b || !s) return null;
+  const r = b.getBoundingClientRect(); return { art: b.dataset.lernenStart, n: b.dataset.lernenAnzahl, rund: Math.abs(r.width - r.height) <= 1, links: r.right <= s.getBoundingClientRect().left }; });
+ok(lk && lk.art === "neu" && lk.n === "7" && lk.rund && lk.links, `runder Lernen-Knopf links vom Start, 7 Vokabeln (${JSON.stringify(lk)})`);
 const start = await page.evaluate(() => document.querySelector("[data-start-knopf]")?.textContent.trim());
-ok(start === "Lernen starten – Je 57 Vokabeln", `Start-Knopf: „Lernen starten – Je 5 / 7 Vokabeln“ – ganze Quiz (311) (${start})`);
-ok(await page.evaluate(() => document.querySelector("[data-start-titel]")?.textContent.trim()) === "7 Vokabeln", "302: Überschrift „7 Vokabeln“");
+ok(!/Lernen/.test(start), `Start-Knopf bleibt der Quiz-Start (${start})`);
 
-// Stufe aufgeklappt: „Lernen einstellen“, Regeln, Vorlesen als Knöpfe
-await stufeAuf(page);
-ok(await page.$("[data-stufe-lernen]") && await page.$("[data-stufe-regeln]") && await page.$("[data-stufe-vorlesen]"), "Stufe aufgeklappt: Regeln, Lernen einstellen, Vorlesen");
+// Lernen einstellen (Einstellungen › Lernen › Ablauf)
 await stufeFenster(page, "lernen");
 ok(await page.$("[data-lernen-einst]") && await page.$('[data-lernen-zuerst="fremd"].aktiv') && await page.$('[data-lernen-vorlesen1="true"].aktiv'), "Fenster „Lernen einstellen“: zuerst Fremdsprache, Wort vorlesen");
 await page.evaluate(() => document.querySelector("[data-lernen-einst]").closest(".overlay").click()); await sleep(200);
 
 // Lernen starten
-await page.click("[data-start-knopf]"); await sleep(250);
+await page.click("[data-lernen-knopf]"); await sleep(250);
 let z = await stand();
 console.log("     Start:", JSON.stringify(z));
 ok(z.stand === "1 / 7" && z.phase === "0" && z.wort === "aller" && z.uebersetzung === null, "erst nur das Wort (aller), noch keine Übersetzung");
@@ -236,13 +236,13 @@ ok(await page.$("[data-lernen-fertig]") && !(await page.$("[data-lernen-quiz]"))
 await page.click("[data-lernen-beenden]"); await sleep(300);
 ok(await page.evaluate(() => document.querySelector("[data-slot-kopf]")?.dataset.slotKopf === "offen") && !(await page.$("[data-lernen-karte]")), "Beenden: zurück im Quiz-Tab, Quiz-Auswahl offen (190)");
 await auswahlZu(page);
-ok(await page.$("[data-stufe]"), "Quiz-Auswahl zu: Einstellungen da");
+ok(await page.$("[data-abfragemodus]"), "Quiz-Auswahl zu: Einstellungen da");
 
 // Zuerst Deutsch
 await stufeFenster(page, "lernen");
 await page.click('[data-lernen-zuerst="deutsch"]'); await sleep(200);
 await page.evaluate(() => document.querySelector("[data-lernen-einst]").closest(".overlay").click()); await sleep(200);
-await page.click("[data-start-knopf]"); await sleep(250);
+await page.click("[data-lernen-knopf]"); await sleep(250);
 z = await stand();
 ok(z.wort === "gehen", `Zuerst Deutsch: erst „gehen“ (${z.wort})`);
 await page.click("[data-lernen-karte]"); await sleep(150);

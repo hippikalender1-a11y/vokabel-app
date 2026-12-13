@@ -575,14 +575,11 @@ export function DialogStufenRegeln(app) {
   );
 }
 
-// aus App.jsx: {modal === "vorlesen" && …}
-export function DialogVorlesen(app) {
-  const { einstellungen, setModal, speichereEinst, tt } = app;
+// 488: Auto-Play (früher Fenster „Vorlesen“ aus dem Lern-Modus) – jetzt in Einstellungen › Stimmen
+export function AutoplayKarte(app) {
+  const { einstellungen, speichereEinst, tt } = app;
   return (
-<div className="overlay" onClick={() => setModal(null)}>
-          <div className="modal" onClick={e => e.stopPropagation()} data-vorlesen-einstellungen>
-            <div className="modal-titel">Vorlesen</div>
-                      <div className="karte" style={{marginBottom:16}}>
+                      <div className="karte" data-autoplay-karte>
                         <div className="toggle-row">
                           <div {...tt("Frage beim Erscheinen und Antwort beim Aufdecken automatisch vorlesen")}>
                             <div className="toggle-label">Auto-Play</div>
@@ -613,10 +610,6 @@ export function DialogVorlesen(app) {
                           </div>
                         )}
                       </div>
-
-            <div className="modal-actions"><button className="btn btn-primary" onClick={() => setModal(null)} {...tt("Fenster schließen – die Einstellungen sind gespeichert")}>Fertig</button></div>
-          </div>
-        </div>
   );
 }
 

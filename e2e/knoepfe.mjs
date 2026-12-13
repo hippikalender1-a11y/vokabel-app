@@ -34,26 +34,28 @@ await page.click("[data-reihenfolge]"); await sleep(300);
 const bestFarbe = await farbe("[data-reihenfolge]");
 ok(await text("[data-reihenfolge]") === "Bestätigen" && bestFarbe !== zu && /✓/.test(await haken("[data-reihenfolge]")),
   `Reihenfolge offen: nur „✓ Bestätigen“ in eigener Farbe (${await text("[data-reihenfolge]")}, ${zu} → ${bestFarbe})`);
-ok(await sichtbar("[data-stufe]") && await sichtbar("[data-abfragemodus]") && await sichtbar("[data-reihenfolge]"), "übrige Knöpfe der Zeile bleiben sichtbar");
+ok(await sichtbar("[data-abfragemodus]") && await sichtbar("[data-reihenfolge]"), "übrige Knöpfe der Zeile bleiben sichtbar");
 ok(!(await sichtbar("[data-abfrageziel]")) && !(await sichtbar("[data-start-knopf]")), "Zeilen darunter ausgeblendet");
 await page.click("[data-reihenfolge]"); await sleep(1300);   // nach dem kurzen Aufleuchten
-ok(await text("[data-reihenfolge]") === "Zufällig" && await farbe("[data-reihenfolge]") === zu && await sichtbar("[data-stufe]") && await sichtbar("[data-abfragemodus]"),
+ok(await text("[data-reihenfolge]") === "Zufällig" && await farbe("[data-reihenfolge]") === zu && await sichtbar("[data-abfragemodus]"),
   "„Bestätigen“ klappt zu: wieder der volle Text, alte Farbe, alle Knöpfe da");
 await page.click("[data-abfrageziel]"); await sleep(300);
-ok(await text("[data-abfrageziel]") === "Bestätigen" && await farbe("[data-abfrageziel]") === bestFarbe && await sichtbar("[data-langzeit]") && await sichtbar("[data-stufe]"), `Abfrage-Ziel offen: „Bestätigen“, Langzeitgedächtnis und Zeile darüber bleiben (${await text("[data-abfrageziel]")})`);
+ok(await text("[data-abfrageziel]") === "Bestätigen" && await farbe("[data-abfrageziel]") === bestFarbe && await sichtbar("[data-langzeit]") && await sichtbar("[data-reihenfolge]"), `Abfrage-Ziel offen: „Bestätigen“, Langzeitgedächtnis und Zeile darüber bleiben (${await text("[data-abfrageziel]")})`);
 await page.click("[data-abfrageziel]"); await sleep(300);
-await page.click("[data-stufe]"); await sleep(300);
-ok(await text("[data-stufe]") === "Bestätigen" && await page.$("[data-stufe-auswahl]"), "Stufe offen: „Bestätigen“ mit Auswahl darunter");
-await page.click('[data-stufe-wahl="schwer"]'); await sleep(200);
-ok(await page.$("[data-stufe-auswahl]"), "die schon gewählte Stufe antippen: bleibt offen (Regeln, Vorlesen erreichbar)");
-await page.click('[data-stufe-wahl="einfach"]'); await sleep(300);
-ok(await text("[data-stufe]") === "Leicht" && !(await page.$("[data-stufe-auswahl]")), "andere Stufe antippen: übernommen und zu");
-ok(await page.evaluate(() => document.querySelector("[data-stufe]").classList.contains("leuchten")) && await farbe("[data-stufe]") === bestFarbe,
-  `zugeklappt: Knopf sofort voll in der Bestätigen-Farbe (${await farbe("[data-stufe]")})`);
-ok(await page.evaluate(() => getComputedStyle(document.querySelector("[data-stufe]")).animationName === "none" && getComputedStyle(document.querySelector("[data-stufe]")).transitionDuration === "0s"),
-  "ohne Überblendung (keine Animation, kein Übergang)");
+// 488: die Stufe steht jetzt in Einstellungen › Lernen – gleiches Verhalten: offen „Bestätigen“, Wahl übernimmt, klappt zu, Knopf leuchtet kurz
+await page.evaluate(() => [...document.querySelectorAll(".tab")].find(x => x.textContent.includes("Einstellungen")).click()); await sleep(400);
+await page.evaluate(() => { const k = document.querySelector('[data-einst-kopf="lernen"]'); if (k.dataset.offen !== "ja") k.click(); }); await sleep(400);
+const ST = '[data-einst-unter="stufe"]';
+const stufeZu = await farbe(ST);
+await page.click(ST); await sleep(300);
+ok(/Bestätigen/.test(await text(ST)) && await page.$("[data-stufe-auswahl]"), `Einstellungen › Lernen: Stufe offen – „Bestätigen“ mit Leicht/Schwer darunter (${await text(ST)})`);
+await page.click('[data-stufe-wahl="einfach"]'); await sleep(450);
+ok(await text(ST) === "Leicht" && !(await page.$("[data-stufe-auswahl]")), `andere Stufe antippen: übernommen und zu (${await text(ST)})`);
+ok(await page.evaluate(s => document.querySelector(s).classList.contains("leuchten"), ST), "zugeklappt: Knopf leuchtet kurz");
 await sleep(900);
-ok(!(await page.evaluate(() => document.querySelector("[data-stufe]").classList.contains("leuchten"))) && await farbe("[data-stufe]") === zu, "danach wieder die normale Farbe");
+ok(!(await page.evaluate(s => document.querySelector(s).classList.contains("leuchten"), ST)) && await farbe(ST) === stufeZu, "danach wieder die normale Farbe");
+ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).modus) === "einfach", "Stufe Leicht gespeichert");
+await page.evaluate(() => [...document.querySelectorAll(".tab")].find(x => x.textContent.includes("Quiz")).click()); await sleep(500);
 // Reihenfolge: Wahl antippen schließt
 await page.click("[data-reihenfolge]"); await sleep(300);
 await page.click('[data-reihenfolge-wahl="schlechteste"]'); await sleep(450);
@@ -68,9 +70,9 @@ await new Promise(r => setTimeout(r, 400));
 ok(!(await page.$("[data-reihenfolge-wahl]")) && await text("[data-reihenfolge]") === "Listenplatz", `… dann zu, Knopf „Listenplatz“ (${await text("[data-reihenfolge]")})`);
 // Beschriftungen über den Knöpfen, gleich hohe Knöpfe
 const labels = await page.evaluate(() => [...document.querySelectorAll(".quiz-zeile-label")].map(l => l.textContent).join("|"));
-ok(/^(Zu lernen\|◇ (Fällige|Fäll\.\/Gel\.)\|Heute\|)?Lern-Modus\|\w+ – \w+\|Reihenfolge\|Wie oft\|◇ \d+ % Langzeitgedächtnis/.test(labels), `Beschriftungen, über „Art der Antwort“ die Sprachen Frage – Antwort (${labels})`);
+ok(/^(Zu lernen\|◇ (Fällige|Fäll\.\/Gel\.)\|Heute\|)?\w+ – \w+\|Reihenfolge\|Wie oft\|◇ \d+ % Langzeitgedächtnis/.test(labels), `Beschriftungen, über „Art der Antwort“ die Sprachen Frage – Antwort (${labels})`);
 const hoehe = s => page.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().height), s);
-const zu1 = [await hoehe("[data-stufe]"), await hoehe("[data-abfragemodus]"), await hoehe("[data-reihenfolge]"), await hoehe("[data-abfrageziel]"), await hoehe("[data-langzeit]")];
+const zu1 = [await hoehe("[data-abfragemodus]"), await hoehe("[data-reihenfolge]"), await hoehe("[data-abfrageziel]"), await hoehe("[data-langzeit]")];
 await page.click("[data-reihenfolge]"); await sleep(300);
 const offen1 = await hoehe("[data-reihenfolge]");
 ok(zu1.every(h => h === zu1[0]) && offen1 === zu1[0], `alle Knöpfe gleich hoch, Bestätigen auch (${zu1} / ${offen1})`);

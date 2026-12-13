@@ -29,8 +29,7 @@ const lade = async neb => {
 const lernenStarten = async () => {
   await page.evaluate(() => document.querySelector('[data-liste-id="l_a"]')?.click()); await sleep(500);
   await page.evaluate(() => { if (document.querySelector("[data-slot-kopf]")?.dataset.slotKopf === "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(500);
-  await stufeWaehlen(page, "lernen"); await sleep(300);
-  await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(1200);
+  await page.evaluate(() => document.querySelector("[data-lernen-knopf]")?.click()); await sleep(1200);   // 488: runder Lernen-Knopf
 };
 
 await page.goto(URL);

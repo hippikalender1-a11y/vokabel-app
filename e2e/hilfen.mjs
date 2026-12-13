@@ -72,28 +72,32 @@ export async function paketGroesse(page, n) {
   if (!da) throw new Error(`Paketgröße ${n}: Wahl fehlt (lang auf Start)`);
   await warte(300);
 }
-// Stufe (Zeile 1): aufklappen, wählen, zuklappen („Bestätigen“ = Stufen-Knopf nochmal)
+// 488: Stufe Leicht/Schwer, Regeln und „Lernen einstellen“ stehen in Einstellungen › Lernen; Lernen startet der runde Knopf [data-lernen-knopf].
+// Die Helfer gehen in die Einstellungen und danach zurück in den Quiz-Tab (ein geöffnetes Fenster bleibt offen).
+const warteKurz = ms => new Promise(r => setTimeout(r, ms));
+const tabKlick = (page, name) => page.evaluate(n => [...document.querySelectorAll(".tab")].find(x => x.textContent.includes(n))?.click(), name);
 export async function stufeAuf(page) {
-  await page.evaluate(() => { if (!document.querySelector("[data-stufe-auswahl]")) document.querySelector("[data-stufe]")?.click(); });
-  await new Promise(r => setTimeout(r, 250));
+  await tabKlick(page, "Einstellungen"); await warteKurz(300);
+  await page.evaluate(() => { const k = document.querySelector('[data-einst-kopf="lernen"]'); if (k && k.dataset.offen !== "ja") k.click(); }); await warteKurz(300);
+  await page.evaluate(() => { if (!document.querySelector("[data-stufe-auswahl]")) document.querySelector('[data-einst-unter="stufe"]')?.click(); }); await warteKurz(250);
 }
 export async function stufeZu(page) {
-  await page.evaluate(() => { if (document.querySelector("[data-stufe-auswahl]")) document.querySelector("[data-stufe]")?.click(); });
-  await new Promise(r => setTimeout(r, 250));
+  await page.evaluate(() => { if (document.querySelector("[data-stufe-auswahl]")) document.querySelector('[data-einst-unter="stufe"]')?.click(); }); await warteKurz(250);
+  await tabKlick(page, "Quiz"); await warteKurz(400);
 }
 export async function stufeWaehlen(page, k) {
+  if (k === "lernen") return;   // 488: kein Modus mehr – Lernen startet mit [data-lernen-knopf]
   await stufeAuf(page);
   await page.evaluate(k => document.querySelector(`[data-stufe-wahl="${k}"]`)?.click(), k);
-  await new Promise(r => setTimeout(r, 200));
+  await warteKurz(700);
   await stufeZu(page);
 }
-// Fenster aus der Stufe öffnen (regeln | lernen | vorlesen) – die Stufe klappt danach wieder zu
+// Fenster aus Einstellungen › Lernen öffnen (regeln | lernen) – danach zurück im Quiz-Tab, das Fenster bleibt offen
 export async function stufeFenster(page, was) {
-  await stufeAuf(page);
-  await page.evaluate(w => document.querySelector(`[data-stufe-${w}]`)?.click(), was);
-  await new Promise(r => setTimeout(r, 250));
-  await page.evaluate(() => { if (document.querySelector("[data-stufe-auswahl]")) document.querySelector("[data-stufe]")?.click(); });
-  await new Promise(r => setTimeout(r, 250));
+  await tabKlick(page, "Einstellungen"); await warteKurz(300);
+  await page.evaluate(() => { const k = document.querySelector('[data-einst-kopf="lernen"]'); if (k && k.dataset.offen !== "ja") k.click(); }); await warteKurz(300);
+  await page.evaluate(w => document.querySelector(`[data-stufe-${w}]`)?.click(), was); await warteKurz(250);
+  await tabKlick(page, "Quiz"); await warteKurz(400);
 }
 
 // Modus-Fenster (offen): Richtung drehen – Frage = Fremdsprache (E1), Antwort = Deutsch (D1)

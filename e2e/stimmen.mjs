@@ -47,7 +47,7 @@ await page.click('[data-einst-kopf="stimmen"]'); await sleep(300);
 // Knopfzeile: ein Knopf je Sprache + Tempo; ein offener Knopf zeigt die Stimmen dieser Sprache
 const unter = async k => { await page.evaluate(k => { const b = document.querySelector(`[data-einst-unter="${k}"]`); if (!b.closest(".quiz-zeile-zelle").classList.contains("offen")) b.click(); }, k); await sleep(250); };
 const sprachen = await page.evaluate(() => [...document.querySelectorAll("[data-einst-unter]")].map(e => e.dataset.einstUnter).join(","));
-ok(sprachen === "sp:de,sp:fr,tempo", `Sprachen der Listen + Deutsch, dazu Tempo (${sprachen})`);
+ok(sprachen === "autoplay,sp:de,sp:fr,tempo", `Auto-Play (488), Sprachen der Listen + Deutsch, dazu Tempo (${sprachen})`);
 await unter("sp:fr");
 const varianten = await page.evaluate(() => [...document.querySelectorAll('[data-stimme-sprache="fr"] [data-stimme-variante]')].map(b => b.textContent.trim()));
 ok(varianten.join("|") === "Alle|🇨🇦 Kanada|🇫🇷 Frankreich", `Französisch: Varianten (${varianten.join(" | ")})`);
@@ -123,8 +123,7 @@ await page.mouse.click(5, 300); await sleep(200);
 await page.evaluate(() => document.querySelector(".topbar-back")?.click()); await sleep(500);
 await page.evaluate(() => [...document.querySelectorAll("button")].find(b => /Zur Übersicht|Beenden/.test(b.textContent))?.click()); await sleep(400);
 await auswahlZu(page);   // 190: Quiz-Auswahl ist offen
-await stufeWaehlen(page, "lernen");
-await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(600);
+await page.evaluate(() => document.querySelector("[data-lernen-knopf]")?.click()); await sleep(600);   // 488: runder Lernen-Knopf
 const lk = await page.evaluate(() => document.querySelector('[data-stimme-wechsel="lernen"]')?.textContent.trim());
 ok(lk === "2/2" || lk === "1/2", `Lernkarte: Stimmen-Knopf (${lk})`);
 const vorL = (await letztes())?.voice;

@@ -187,6 +187,12 @@ export const CSS_BASIS = `
   .start-knopf{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 12px;min-height:58px;}
   .start-knopf b{font-size:1.1rem;font-weight:800;}
   .start-knopf span{font-size:0.85rem;font-weight:400;opacity:0.95;}
+  /* 488: runder Lernen-Knopf links vom Start; Ring zeigt den Lernstand */
+  .lernen-knopf{position:relative;flex:none;align-self:center;width:52px;height:52px;padding:0;border-radius:50%;border:1.5px solid var(--haupt);background:var(--karte);color:var(--haupt);
+    font-size:1.4rem;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;}
+  .lernen-knopf:disabled{opacity:.4;cursor:default;}
+  .lernen-knopf-stand{position:absolute;inset:-5px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--haupt) var(--p),transparent 0);
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));}
   .slot-kopf{position:sticky;z-index:9;background:var(--kopfzeile);color:var(--kopf-schrift);border-bottom:1px solid var(--rahmen);padding:10px 16px;}
   .slot-kopf.gruen{background:var(--haupt);border-bottom-color:var(--haupt);}
   .slot-kopf-name{flex:1;min-width:0;padding:7px 12px;font-size:0.95rem;border-radius:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;}
@@ -970,4 +976,12 @@ export const CSS_NEBULA = `
   .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info .slot-info-pfeil{width:auto;height:auto;padding:6px 2px 6px 10px;border:none;background:none;color:var(--haupt);}
   .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info .slot-info-pfeil svg.nsym{width:12px;height:12px;}
   @media (prefers-reduced-motion: reduce){.ober-nebula .slot-kopf-kachel::before{transition:none;}}
+  /* 488: Lernen-Knopf in Nebula – rund mit Verlauf, Lichtrand und Leuchten in der Hauptfarbe */
+  .ober-nebula .lernen-knopf{width:58px;height:58px;background:linear-gradient(180deg,color-mix(in srgb,var(--haupt) 24%,var(--karte)),color-mix(in srgb,var(--karte) 70%,var(--hintergrund)));
+    box-shadow:var(--licht),0 0 18px color-mix(in srgb,var(--haupt) 45%,transparent);}
+  .ober-nebula .lernen-knopf svg.nsym{width:26px;height:26px;}
+  /* neben dem Lernen-Knopf: Starttext darf umbrechen (nichts abschneiden), etwas kleiner – vorläufig, der Start wird noch neu gestaltet */
+  .ober-nebula .lernen-knopf ~ .start-knopf{column-gap:10px;padding-left:10px;}
+  .ober-nebula .lernen-knopf ~ .start-knopf b{white-space:normal;font-size:1rem;line-height:1.2;}
+  .ober-nebula .lernen-knopf ~ .start-knopf > svg.nsym{width:46px;height:46px;padding:12px 11px 12px 13px;}
 `;
