@@ -477,8 +477,8 @@ export function renderAufteilenKasten(app) {
     );
   }
 
-// Antwortarten einer Spalte: antippen wechselt sofort (die angetippte Art ersetzt die bisherigen); lang drücken › „☑ Mehrere wählen“:
-// dann schaltet antippen dazu/weg, mehrere → je Frage eine nach der Gewichtung; „Bestätigen“ im Zeilen-Knopf beendet die Mehrfach-Auswahl.
+// Antwortarten einer Spalte: antippen wechselt sofort (die angetippte Art ersetzt die bisherigen); lang drücken: Mehrfach-Auswahl (499: mehrfachMit) –
+// danach schaltet jedes einfache Antippen dazu/weg, mehrere → je Frage eine nach der Gewichtung; „Bestätigen“ im Zeilen-Knopf beendet die Mehrfach-Auswahl.
 // Akzente: Zusatz, der dazu- bzw. weggeschaltet wird; nur bei Fremdsprachen-Spalten und eingeschalteten Akzenten; mindestens eine Art außer Akzente bleibt an
 export function renderModusKnoepfe(app, typ) {
   const { quizKombiListe, spracheVonListe, artenMehrfach, blitzt, einstellungen, leuchte, quizAntwortTypenGeordnet, quizAusgewaehlt, quizModus, quizSpalteModus, quizTabListen, setAntwortMehrfach, setArtenMehrfach, setQuizDiktatSpalte, setQuizSpalteModus, speichereEinst, tt, wechsleQuizArt } = app;
@@ -533,10 +533,11 @@ export function renderModusKnoepfe(app, typ) {
       return { ...p, [typ]: neu.length === 1 ? neu[0] : neu };
     });
     const knopf = ([m, label, text]) => (
-      <button key={m} {...tt(istRunde(m) || m === "akzent" ? text : `${text} – antippen: nur diese Art; lang drücken: Art dazu bzw. weg (mehrere); je Frage eine davon nach der Gewichtung (Einstellungen › Lernen)`,
-          null, { beimLang: () => { if (m === "akzent") return; umschalten(m); leuchte(`art:${typ}:${m}`); } })}
+      <button key={m} {...tt(m === "akzent" ? text : mehrfach ? `${text} – Mehrfach-Auswahl: antippen nimmt die Art dazu bzw. weg; „Bestätigen“ beendet sie`
+          : `${text} – antippen: nur diese Art; lang drücken: Mehrfach-Auswahl – danach nimmt jedes Antippen eine Art dazu bzw. weg; je Frage eine davon nach der Gewichtung (Einstellungen › Lernen)`,
+          null, { beimLang: () => { if (m === "akzent") return; if (mehrfach) { umschalten(m); leuchte(`art:${typ}:${m}`); } else mehrfachMit(m); } })}
         data-modus-knopf={`${typ}:${m}`}
-        className={`spalten-modus-btn${aktiv.includes(m) ? " aktiv" : ""}${blitzt(`art:${typ}:${m}`)}`} onClick={() => waehle(m)}>{label}</button>
+        className={`spalten-modus-btn${aktiv.includes(m) ? " aktiv" : ""}${blitzt(`art:${typ}:${m}`)}`} onClick={() => { if (mehrfach && m !== "akzent") { umschalten(m); leuchte(`art:${typ}:${m}`); } else waehle(m); }}>{label}</button>
     );
     const ARTEN = {
       karte: ["Karte", "Karte aufdecken und selbst bewerten: gewusst / nicht gewusst"],
