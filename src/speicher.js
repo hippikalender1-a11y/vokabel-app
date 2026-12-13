@@ -69,10 +69,12 @@ export function defaultSessionSlots() {
 export const BLITZ_MS = 700;
 // 486: Aufleuchten nach dem Übernehmen (Bestätigen-Farbe) – erst kurz hell, dann weich in den neuen Zustand überblenden;
 // gilt für beide Oberflächen (stil.js liest AUSBLEND_MS für die Überblendung)
-export const LEUCHT_MS = 250;
-export const AUSBLEND_MS = 300;
+export const LEUCHT_MS = 125;     // 496: doppelt so schnell (vorher 250)
+export const AUSBLEND_MS = 150;   // 496: doppelt so schnell (vorher 300)
 // 485: Nebula-Kopf – Breitenwechsel dauert 0,45 s (stil.js), der Inhalt der Ansicht wechselt erst kurz vor dem Ende
 export const KOPF_WECHSEL_MS = 200;
+// 497: groß → klein (Auswahl übernehmen) ein Drittel schneller: Breite 0,15 s statt 0,225 s (stil.js), Ansicht wechselt nach 135 ms
+export const KOPF_WECHSEL_ZU_MS = 135;
 // 283: gesperrter Knopf – kurzes Aufleuchten als Rückmeldung „angekommen“, ohne etwas umzuschalten
 export function blinke(el) {   // 486: wie leuchte() – kurz hell, dann überblenden
   if (!el) return;

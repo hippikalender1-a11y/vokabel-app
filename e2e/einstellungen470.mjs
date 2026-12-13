@@ -96,13 +96,7 @@ const st = await page.evaluate(() => {
 });
 ok(st.r === "rgb(0, 230, 214)", `491: Nebula – Langzeit-Stufe in der Rolle Gelernt (${st.r})`);
 ok(st.hohl === "rgb(0, 230, 214)" && st.innen === "rgb(140, 92, 255)", `491: Nebula – fällige als innerer Balken in Langzeit / Fällig, außen Gelernt (${st.hohl} / ${st.innen})`);
-// 490: Vokabelliste als Feld-Knopf – der Pfeil (::after) dreht sich beim Auf-/Zuklappen
-const listePfeil = () => page.evaluate(() => { const k = document.querySelector("[data-statistik-liste-kopf]"); return { st: k.dataset.statistikListeKopf, m: getComputedStyle(k, "::after").maskImage || getComputedStyle(k, "::after").webkitMaskImage, t: getComputedStyle(k, "::after").transform }; });
-const k0 = await listePfeil();
-ok(/svg/.test(k0.m || ""), "Nebula: Vokabelliste mit Klapp-Pfeil");
-await klick("[data-statistik-liste-kopf]"); await new Promise(r => setTimeout(r, 400));
-const k1 = await listePfeil();
-ok(k0.st !== k1.st && k0.t !== k1.t, `Nebula: Pfeil dreht sich beim Auf-/Zuklappen (${k0.st} ${k0.t} → ${k1.st} ${k1.t})`);
+ok(await page.evaluate(() => !document.querySelector("[data-statistik-liste-kopf]")), "498: Nebula – keine Vokabelliste im Statistik-Tab");
 if (SHOT) await page.screenshot({ path: `${SHOT}/statistik.png`, fullPage: true });
 
 // ── Klassisch ──

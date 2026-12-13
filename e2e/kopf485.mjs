@@ -55,6 +55,9 @@ ok(!!e.sym, "Einstellungen: Buch im Kopf");
 await zieh(); await sleep(60);
 const anim = await page.evaluate(() => document.getAnimations().filter(a => a.transitionProperty === "left" || a.transitionProperty === "right").length);
 ok(anim === 2, `Wechsel animiert (${anim} Übergänge: links/rechts)`);
+const dauer = () => page.evaluate(() => document.getAnimations().filter(a => a.transitionProperty === "left").map(a => Math.round(a.effect.getTiming().duration))[0]);
+const dGross = await dauer();
+ok(dGross === 225, `497: groß werden bleibt 0,225 s (${dGross} ms)`);
 // 485: erst die Kopfbreite, dann die Ansicht (Inhalt wechselt nach ~0,2 s)
 const frueh = await page.evaluate(() => ({ a: document.querySelector("[data-quiz-ansicht]").dataset.quizAnsicht, b: document.querySelector("[data-quiz-ansicht]").dataset.kopfBreit }));
 ok(frueh.a === "einstellungen" && frueh.b === "ja", `kurz nach dem Antippen: Knopf wird schon breit, Ansicht noch die alte (${frueh.a}/${frueh.b})`);
@@ -82,6 +85,8 @@ ok(await stufe() !== s0, `Wort antippen: wechselt (${s0} → ${await stufe()})`)
 await zieh(); await sleep(60);
 const frueh2 = await page.evaluate(() => ({ a: document.querySelector("[data-quiz-ansicht]").dataset.quizAnsicht, b: document.querySelector("[data-quiz-ansicht]").dataset.kopfBreit }));
 ok(frueh2.a === "auswahl" && frueh2.b === "nein", `zurück: Knopf wird schon schmal, Ansicht noch die alte (${frueh2.a}/${frueh2.b})`);
+const dKlein = await dauer();
+ok(dKlein === 150, `497: klein werden 0,15 s – ein Drittel schneller (${dKlein} ms)`);
 await sleep(1000);
 const z = await mass();
 ok(await ansicht() === "einstellungen" && Math.abs(z.vorL + 1.5) < 0.6, "zurück: Einstellungen, Hintergrund wieder schmal");

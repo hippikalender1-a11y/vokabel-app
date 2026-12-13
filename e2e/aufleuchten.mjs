@@ -21,6 +21,9 @@ let fehler = 0;
 const ok = (cond, msg) => { if (!cond) fehler++; console.log(cond ? "OK  " : "FAIL", msg); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const best = () => page.evaluate(() => { const d = document.createElement("div"); d.style.background = "var(--bestaetigen)"; document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; });
+// 496: das Leuchten ist kurz (LEUCHT_MS 125) – auf das Aufleuchten warten statt nach fester Zeit nachzusehen
+const wartLeuchten = (sel, max) => page.evaluate(async (s, m) => { const t0 = performance.now(); while (performance.now() - t0 < m) { const e = document.querySelector(s);
+  if (e?.classList.contains("leuchten")) return { an: true, farbe: getComputedStyle(e).backgroundColor, uebergang: getComputedStyle(e).transitionDuration }; await new Promise(r => setTimeout(r, 10)); } return { an: false }; }, sel, max);
 const zustand = sel => page.evaluate(s => { const e = document.querySelector(s); return e ? { an: e.classList.contains("leuchten"), farbe: getComputedStyle(e).backgroundColor, uebergang: getComputedStyle(e).transitionDuration } : null; }, sel);
 
 await page.goto(URL);
@@ -52,8 +55,8 @@ ok(z?.an && z.farbe === B, `Quiz-Kachel kurz gehalten: leuchtet kurz (${JSON.str
 await sleep(300); await page.click("[data-slot-laden]"); await sleep(80);
 z = await zustand("[data-slot-kopf-name]");
 ok(z?.an && z.farbe === B && /Mein Quiz/.test(await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").textContent)), `grüner Knopf lädt: Quiz-Name im Kopf leuchtet (${JSON.stringify(z)})`);
-await sleep(450);
-z = await zustand("[data-slot-kopf-name]");
+await sleep(200);
+z = await wartLeuchten("[data-slot-kopf-name]", 600);
 ok(z?.an && z.farbe === B && /Mein Quiz/.test(await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").textContent)), `Übersicht zu: Quiz-Name leuchtet nach (${JSON.stringify(z)})`);
 await sleep(800);
 ok(!(await zustand("[data-slot-kopf-name]")).an, "… und hört wieder auf");

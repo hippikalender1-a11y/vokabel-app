@@ -57,9 +57,11 @@ ok(await page.evaluate(() => document.querySelector('[data-liste-bereich="sprach
   "Fremdsprache offen: „Bestätigen“, übrige Knöpfe bleiben, Auswahl sichtbar");
 ok(await breite() === breiteZu, `Knöpfe behalten ihre Größe (${breiteZu} → ${await breite()})`);
 ok(!(await page.$("[data-liste-menues]")), "410: offen – „Lernen“ und „Inhalt“ ausgeblendet");
-await page.evaluate(() => [...document.querySelectorAll("[data-liste-sprache-wahl] button")].find(b => /Französisch/.test(b.textContent)).click()); await sleep(150);
+await page.evaluate(() => [...document.querySelectorAll("[data-liste-sprache-wahl] button")].find(b => /Französisch/.test(b.textContent)).click());
+// 496: kurzes Leuchten (LEUCHT_MS 125) – darauf warten statt nach fester Zeit nachzusehen
+const leuchteteSpr = await page.evaluate(async () => { const t0 = performance.now(); while (performance.now() - t0 < 500) { if (document.querySelector('[data-liste-bereich="sprache"]')?.classList.contains("leuchten")) return true; await new Promise(r => setTimeout(r, 10)); } return false; });
 ok(await page.evaluate(() => document.querySelector('[data-liste-bereich="sprache"]').textContent) === "🇫🇷 Französisch" && !(await page.$("[data-liste-sprache-wahl]")), "Sprache antippen: übernommen und zu");
-ok(await page.evaluate(() => document.querySelector('[data-liste-bereich="sprache"]').classList.contains("leuchten")), "… Knopf leuchtet kurz");
+ok(leuchteteSpr, "… Knopf leuchtet kurz");
 await sleep(800);
 await listeBereich(page, "spalten");
 ok(await page.evaluate(() => document.querySelector('[data-liste-bereich="spalten"]').textContent.includes("▲")) && await sichtbar("[data-liste-spalten]"), "Spalten offen: Name mit Pfeil");

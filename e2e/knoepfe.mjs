@@ -49,9 +49,12 @@ const ST = '[data-einst-unter="stufe"]';
 const stufeZu = await farbe(ST);
 await page.click(ST); await sleep(300);
 ok(/Bestätigen/.test(await text(ST)) && await page.$("[data-stufe-auswahl]"), `Einstellungen › Lernen: Stufe offen – „Bestätigen“ mit Leicht/Schwer darunter (${await text(ST)})`);
-await page.click('[data-stufe-wahl="einfach"]'); await sleep(450);
+await page.click('[data-stufe-wahl="einfach"]');
+// 496: kurzes Leuchten (LEUCHT_MS 125) – darauf warten statt nach fester Zeit nachzusehen
+const leuchtete = await page.evaluate(async s => { const t0 = performance.now(); while (performance.now() - t0 < 700) { if (document.querySelector(s)?.classList.contains("leuchten")) return true; await new Promise(r => setTimeout(r, 10)); } return false; }, ST);
+await sleep(300);
 ok(await text(ST) === "Leicht" && !(await page.$("[data-stufe-auswahl]")), `andere Stufe antippen: übernommen und zu (${await text(ST)})`);
-ok(await page.evaluate(s => document.querySelector(s).classList.contains("leuchten"), ST), "zugeklappt: Knopf leuchtet kurz");
+ok(leuchtete, "zugeklappt: Knopf leuchtet kurz");
 await sleep(900);
 ok(!(await page.evaluate(s => document.querySelector(s).classList.contains("leuchten"), ST)) && await farbe(ST) === stufeZu, "danach wieder die normale Farbe");
 ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).modus) === "einfach", "Stufe Leicht gespeichert");

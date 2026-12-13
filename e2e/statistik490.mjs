@@ -51,20 +51,10 @@ ok(await page.evaluate(() => document.querySelector('[data-statistik-art="diktat
 await page.evaluate(() => document.querySelector('[data-statistik-art="akzente"]').click()); await sleep(400);
 ok(await page.evaluate(() => document.querySelector('[data-statistik-art="diktat"]').dataset.an === "an"), "gesperrte Kachel (keine Akzente) ändert nichts");
 await page.evaluate(() => document.querySelector('[data-statistik-art="uebersetzung"]').click()); await sleep(400);
-// Sortierung als Feld-Knopf
-ok(await page.evaluate(() => !!document.querySelector("[data-statistik-zeile] [data-statistik-sort-knopf]") && !!document.querySelector("[data-statistik-zeile] [data-statistik-liste-kopf]")), "Sortierung | Vokabelliste als Feld-Knöpfe in einer Zeile");
-ok(await page.evaluate(() => /Score ↑/.test(document.querySelector("[data-statistik-sort-knopf]").textContent)), "Sortierung zeigt „Score ↑“");
-await page.evaluate(() => document.querySelector("[data-statistik-sort-knopf]").click()); await sleep(300);
-ok(await page.evaluate(() => !!document.querySelector("[data-statistik-sort-wahl]") && document.querySelector("[data-statistik-sort-knopf]").classList.contains("offen")), "antippen: Auswahl klappt auf, Knopf wird „Bestätigen“");
-await page.evaluate(() => document.querySelector('[data-statistik-sort="alpha"]').click()); await sleep(700);
-ok(await page.evaluate(() => !document.querySelector("[data-statistik-sort-wahl]") && /A→Z ↑/.test(document.querySelector("[data-statistik-sort-knopf]").textContent)), "A→Z wählen: übernommen, klappt von selbst zu");
-await page.evaluate(() => document.querySelector("[data-statistik-sort-knopf]").click()); await sleep(300);
-await page.evaluate(() => document.querySelector('[data-statistik-sort="alpha"]').click()); await sleep(700);
-ok(await page.evaluate(() => /A→Z ↓/.test(document.querySelector("[data-statistik-sort-knopf]").textContent)), "dieselbe Sortierung noch einmal: Richtung umgekehrt");
-// Vokabelliste auf, scrollen: Kopf bleibt oben
-const zu0 = await page.evaluate(() => document.querySelector("[data-statistik-liste-kopf]").dataset.statistikListeKopf);
-if (zu0 === "zu") { await page.evaluate(() => document.querySelector("[data-statistik-liste-kopf]").click()); await sleep(300); }
-ok(await page.evaluate(() => document.querySelectorAll("[data-statistik-vok]").length) === 40, "Vokabelliste offen: 40 Zeilen");
+// 498: keine Vokabelliste und keine Sortierung mehr (die Vokabeln zeigt die Listenauswahl im Kopf)
+ok(await page.evaluate(() => !document.querySelector("[data-statistik-zeile]") && !document.querySelector("[data-statistik-sort-knopf]") && !document.querySelector("[data-statistik-liste-kopf]") && !document.querySelector("[data-statistik-vok]")), "498: keine Vokabelliste, keine Sortierung");
+// scrollen (Platz zum Scrollen anhängen): Kopf bleibt oben
+await page.evaluate(() => { const d = document.createElement("div"); d.style.height = "3000px"; document.querySelector("[data-statistik-balken]").parentElement.appendChild(d); });
 await page.evaluate(() => window.scrollTo(0, 600)); await sleep(500);
 const oben0 = await page.evaluate(() => document.querySelector("[data-slot-kopf]").getBoundingClientRect().top);
 await page.evaluate(() => window.scrollTo(0, 1200)); await sleep(500);
@@ -86,7 +76,8 @@ ok(await ansicht() === "einstellungen" && await page.evaluate(() => !!document.q
 await lade(false);
 console.log("  — Klassisch");
 ok(await page.evaluate(() => !document.querySelector("[data-statistik-kasten]") && !document.querySelector("[data-statistik-arten]")), "Klassisch: kein Kasten, keine Art-Kacheln");
-ok(await page.evaluate(() => !!document.querySelector("[data-kreismitte]") && !document.querySelector("[data-statistik-sort-knopf]")), "Klassisch: Knopf „Übersetzung ⇄“ und Sortier-Chips wie bisher");
+ok(await page.evaluate(() => !!document.querySelector("[data-kreismitte]") && !document.querySelector("[data-statistik-sort-knopf]")), "Klassisch: Knopf „Übersetzung ⇄“, keine Feld-Knöpfe");
+ok(await page.evaluate(() => !!document.querySelector("[data-statistik-liste-kopf]")), "498: Klassisch behält die Vokabelliste");
 
 await page.evaluate(() => localStorage.clear());
 await browser.close();

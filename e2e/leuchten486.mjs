@@ -58,8 +58,8 @@ for (const ober of ["nebula", "klassisch"]) {
   const folge = verlauf.map(x => x.k).join("");
   const L = verlauf.find(x => x.k === "L"), V = verlauf.find(x => x.k === "V"), E = verlauf.slice(verlauf.indexOf(V) + 1).find(x => x.k === "-");
   ok(/^-?LV-$/.test(folge), `${ober}: erst hell, dann überblenden, dann normal (${folge})`);
-  ok(L && V && E && V.t - L.t >= 200 && V.t - L.t <= 330 && E.t - V.t >= 250 && E.t - V.t <= 400, `${ober}: hell ~0,25 s, Überblenden ~0,3 s (${L?.t} → ${V?.t} → ${E?.t})`);
-  ok(V && /0\.3s/.test(V.d), `${ober}: beim Überblenden Übergang 0,3 s (${V?.d})`);
+  ok(L && V && E && V.t - L.t >= 90 && V.t - L.t <= 200 && E.t - V.t >= 110 && E.t - V.t <= 230, `${ober}: 496: hell ~0,125 s, Überblenden ~0,15 s (${L?.t} → ${V?.t} → ${E?.t})`);
+  ok(V && /0\.15s/.test(V.d), `${ober}: beim Überblenden Übergang 0,15 s (${V?.d})`);
   ok(L && /400px inset/.test(L.sh) && !/^rgba\(0, 0, 0, 0\)/.test(L.sh), `${ober}: Leuchten als helle Fläche über dem Knopf (über Verläufen) + Schein (${L?.sh?.slice(0, 60)})`);
 }
 

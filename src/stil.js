@@ -981,10 +981,11 @@ export const CSS_NEBULA = `
   .ober-nebula .sektion[data-quiz-ansicht] > .slot-kopf.gruen .slot-kopf-kachel::before{content:"";position:absolute;top:-1.5px;bottom:-1.5px;left:-1.5px;right:-1.5px;z-index:-1;pointer-events:none;
     border:1.5px solid var(--haupt);border-radius:calc(var(--ecke) + 4px);background:linear-gradient(180deg,color-mix(in srgb,var(--haupt) 18%,var(--karte)),color-mix(in srgb,var(--karte) 70%,var(--hintergrund)));
     box-shadow:var(--licht),0 0 22px color-mix(in srgb,var(--haupt) 50%,transparent),inset 0 0 18px color-mix(in srgb,var(--haupt) 14%,transparent);
-    /* 485: beide Richtungen gleich – erst kurz in die Gegenrichtung (klein → erst kleiner, groß → erst größer, ~2px), dann weich auf die neue Größe, ohne Nachfedern */
-    transition:left .225s cubic-bezier(.5,-.45,.35,1),right .225s cubic-bezier(.5,-.45,.35,1);
+    /* 485: erst kurz in die Gegenrichtung (klein → erst kleiner, groß → erst größer, ~2px), dann weich auf die neue Größe, ohne Nachfedern;
+       497: groß → klein 0,15 s (diese Regel), klein → groß 0,225 s (Regel data-kopf-breit="ja") */
+    transition:left .15s cubic-bezier(.5,-.45,.35,1),right .15s cubic-bezier(.5,-.45,.35,1);
     transition-timing-function:linear(0, -0.009, -0.032, -0.067, -0.104, -0.136, -0.156, -0.159, -0.148, -0.123, -0.086, -0.038, 0.019, 0.083, 0.154, 0.23, 0.309, 0.391, 0.472, 0.553, 0.631, 0.706, 0.775, 0.838, 0.892, 0.937, 0.971, 0.993, 1);}
-  .ober-nebula .sektion[data-kopf-breit="ja"] > .slot-kopf.gruen .slot-kopf-kachel::before{left:-14.5px;right:-14.5px;}   /* Breite folgt dem Ziel (kopfZiel) – die Ansicht wechselt erst danach (KOPF_WECHSEL_MS) */
+  .ober-nebula .sektion[data-kopf-breit="ja"] > .slot-kopf.gruen .slot-kopf-kachel::before{left:-14.5px;right:-14.5px;transition-duration:.225s;}   /* Breite folgt dem Ziel (kopfZiel) – die Ansicht wechselt erst danach (KOPF_WECHSEL_MS) */
   .ober-nebula .sektion[data-quiz-ansicht] > .slot-kopf.gruen .slot-kopf-kachel:has(.leuchten)::before{box-shadow:var(--licht),0 0 22px color-mix(in srgb,var(--haupt) 50%,transparent),inset 0 0 18px color-mix(in srgb,var(--haupt) 14%,transparent),inset 0 0 0 400px color-mix(in srgb,var(--bestaetigen) 40%,transparent),0 0 30px 4px color-mix(in srgb,var(--bestaetigen) 80%,transparent);}
   html body.ober-nebula .slot-kopf.gruen .slot-kopf-name:is(.leuchten,.verblassen){box-shadow:none !important;}
   .ober-nebula .sektion[data-quiz-ansicht] > .slot-kopf.gruen .slot-kopf-kachel:has(.verblassen)::before,.ober-nebula .slot-kopf.gruen .slot-kopf-kachel:has(.verblassen){transition:box-shadow ${AUSBLEND_MS}ms ease-out;}   /* 486: Leuchten des Kopfes läuft weich aus */
@@ -997,9 +998,6 @@ export const CSS_NEBULA = `
   .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info .slot-info-pfeil{width:auto;height:auto;padding:6px 2px 6px 10px;border:none;background:none;color:var(--haupt);}
   .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info .slot-info-pfeil svg.nsym{width:12px;height:12px;}
   @media (prefers-reduced-motion: reduce){.ober-nebula .slot-kopf-kachel::before{transition:none;}}
-  /* 490: Statistik – Feld-Knopf „Vokabelliste“: der Pfeil dreht sich beim Aufklappen (wie der Klapp-Pfeil 470) */
-  .ober-nebula .quiz-zeile .quiz-zeile-knopf[data-statistik-liste-kopf]::after{transition:transform .25s ease;}
-  .ober-nebula .quiz-zeile .quiz-zeile-knopf[data-statistik-liste-kopf="offen"]::after{transform:rotate(180deg);}
   /* 488: Lernen-Knopf in Nebula – rund mit Verlauf, Lichtrand und Leuchten in der Hauptfarbe */
   .ober-nebula .lernen-knopf{width:58px;height:58px;background:linear-gradient(180deg,color-mix(in srgb,var(--haupt) 24%,var(--karte)),color-mix(in srgb,var(--karte) 70%,var(--hintergrund)));
     box-shadow:var(--licht),0 0 18px color-mix(in srgb,var(--haupt) 45%,transparent);}
