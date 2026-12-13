@@ -56,7 +56,8 @@ ok(!(await page.$("[data-stufe]")) && await sym("[data-abfragemodus]") === "rich
   "Nebula: Abfrage-Modus, Reihenfolge, Wie oft mit Symbol (488: kein Lern-Modus mehr)");
 ok(await sym("[data-langzeit]") === "langzeit", "Nebula: Langzeit mit Symbol");
 ok(await farbe("[data-langzeit] svg.nsym", "color") === "rgb(140, 92, 255)", `Nebula: Langzeit-Symbol in der Rolle Langzeit (${await farbe("[data-langzeit] svg.nsym", "color")})`);
-ok(await sym("[data-start-knopf]") === "start", "Nebula: Start mit Play-Symbol");
+ok((await sym("[data-start-knopf]")).split(",")[0] === "start", "Nebula: Start mit Play-Symbol");
+ok(!/[◇◆]/.test(await page.$eval("[data-start-knopf]", b => b.textContent)) && /faellig/.test(await sym("[data-start-teil]")), `492: Starttext mit Symbolen statt Rauten (${await sym("[data-start-teil]")})`);
 ok(await farbe(".quiz-zeile:not(.schalter-zeile) .quiz-zeile-label", "color") === "rgb(227, 233, 255)", `477: Zeilen-Beschriftung in der Rolle Text (${await farbe(".quiz-zeile:not(.schalter-zeile) .quiz-zeile-label", "color")})`);
 await klick("[data-reihenfolge]");
 ok(await sym("[data-reihenfolge]") === "" && /Bestätigen/.test(await page.evaluate(() => document.querySelector("[data-reihenfolge]").textContent)), "Nebula: aufgeklappt – „Bestätigen“ ohne Symbol");

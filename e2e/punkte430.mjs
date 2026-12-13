@@ -56,10 +56,10 @@ await modus("quiz");
 await page.evaluate(() => document.querySelector('[data-slot-id="sB"]').click()); await sleep(900);
 await zu();
 const labels = await page.evaluate(() => [...document.querySelectorAll(".quiz-zeile-label")].map(x => x.textContent.trim()));
-ok(labels.includes("◇ Fällige") && labels.some(x => /^◇ \d+ % Langzeitgedächtnis$/.test(x)), `Überschriften mit Raute (${labels.join(" | ")})`);
+ok(labels.includes("Fällige") && labels.some(x => /^\d+ % Langzeitgedächtnis$/.test(x)), `492: Überschriften ohne Raute (${labels.join(" | ")})`);
 await page.evaluate(() => document.querySelector('button[data-schalter="faellig"]')?.click()); await sleep(300);
 const labels2 = await page.evaluate(() => [...document.querySelectorAll(".quiz-zeile-label")].map(x => x.textContent.trim()));
-ok(labels2.includes("◆ Gelernte"), `Stufe „Gelernte“: ◆ (${labels2.join(" | ")})`);
+ok(labels2.includes("Gelernte"), `492: Stufe „Gelernte“ ohne Raute (${labels2.join(" | ")})`);
 
 // 432: Statistik – Langzeit-Balken, fällige Teile aufgehellt
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Statistik"))?.click()); await sleep(900);

@@ -93,7 +93,7 @@ export function QuizTab(app) {
           const alleAbgefragt = !!laufend && menge.abgefragt > 0 && menge.offen === 0 && menge.heuteAus === 0;
           const startWort = laufend && menge.abgefragt > 0 ? "Weiter" : START_TEXT[quizArt] || "Quiz starten";   // 451: gespeicherter Durchlauf → „Weiter“
           const TEIL_NAMEN = { zuLernen: "zu lernen", faellig: "fällig", heute: "heute", gelernt: "gelernt", langzeit: "Langzeit" };
-          const startTeile = menge.teile.map(([k, n], i) => <Fragment key={k}>{i > 0 && " + "}<span data-start-teil={k} data-n={n}>{k === "faellig" && <>{FAELLIG_ZEICHEN} </>}{k === "langzeit" && <>{LANGZEIT_ZEICHEN} </>}{n} {TEIL_NAMEN[k]}</span></Fragment>);
+          const startTeile = menge.teile.map(([k, n], i) => <Fragment key={k}>{i > 0 && " + "}<span data-start-teil={k} data-n={n}>{k === "faellig" && (neb ? <NSym name="faellig"/> : <>{FAELLIG_ZEICHEN} </>)}{k === "langzeit" && (neb ? <NSym name="langzeit"/> : <>{LANGZEIT_ZEICHEN} </>)}{n} {TEIL_NAMEN[k]}</span></Fragment>);
           const startTeileText = menge.teile.map(([k, n]) => `${n} ${TEIL_NAMEN[k]}`).join(" + ");
           const sprachKurz = [...new Set(quizTabListen.map(spracheVonListe))].map(c => SPRACH_KUERZEL[c] || sprachInfo(c).name).join(" + ");
           // 283: gesperrt statt disabled – Antippen lässt den Knopf nur kurz aufleuchten
@@ -101,7 +101,7 @@ export function QuizTab(app) {
           // 313: Langzeitgedächtnis – fällige außerhalb der Auswahl (andere Listen derselben Sprache, übrige der Liste) dazu; lang: Anteil
           const langzeitGeht = faelligMoeglich && fremdeWenn > 0;   // 377: kämen keine dazu, inaktiv dargestellt (wie Fällige bei 0)
           const langzeitKnopf = (
-            <div className="quiz-zeile-zelle"><span className="quiz-zeile-label">{FAELLIG_ZEICHEN} {quizFaellig.anteil} % Langzeitgedächtnis</span>
+            <div className="quiz-zeile-zelle"><span className="quiz-zeile-label">{quizFaellig.anteil} % Langzeitgedächtnis</span>
             <button className={`quiz-zeile-knopf${fremdeAn && langzeitGeht ? " an" : ""}`} data-langzeit={fremdeAn ? "an" : "aus"} data-faellig-modus={quizFaellig.modus} data-faellig-anteil-quiz={quizFaellig.anteil}
               data-langzeit-n={fp.fremde.length} {...gesperrtAttr(!langzeitGeht)}
               onClick={e => { if (!langzeitGeht) { blinke(e.currentTarget); return; } schliesseQuizBereiche(null); setQuizFaellig(f => ({ ...f, modus: f.modus === "sprache" ? "quiz" : "sprache" })); setStartLeerHinweis(false); }}
@@ -297,7 +297,7 @@ export function QuizTab(app) {
                           text: `Zu lernen: noch nicht gelernte Vokabeln${teile}`,
                           naechste: "Neu, Vergessen, Gewusst wählen" },
                         // 440: aus = „Fäll./Gel.“ (Fällige bzw. Gelernte); an mit Fälligen: so viele, wie dazukommen (Anteil per langem Druck)
-                        { k: "faellig", label: langSt === "gelernt" ? `${LANGZEIT_ZEICHEN} Gelernte` : langSt === "aus" ? `${FAELLIG_ZEICHEN} Fäll./Gel.` : `${FAELLIG_ZEICHEN} Fällige`, stufe: langSt, plus: true,   // 433: Raute in der Überschrift;   // 418: ohne Zeichen, nur Zahl (an: „+ n“)
+                        { k: "faellig", label: langSt === "gelernt" ? "Gelernte" : langSt === "aus" ? "Fäll./Gel." : "Fällige", stufe: langSt, plus: true,   // 492: ohne Raute (Symbol im Knopf);   // 418: ohne Zeichen, nur Zahl (an: „+ n“)
                           n: faelligN, anzeige: langSt === "aus" ? `${eigeneFAnz}/${gelernteN}` : null,   // 459: aus – Fällige/Gelernte
                           langOpt: langSt === "faellig" ? { langText: `${FAELLIG_ZEICHEN} Fällige: ${menge.k.faellig.length} von ${eigeneFAnz} dazu`,
                             regler: () => ({ label: "Anteil (bezogen auf „Zu lernen“)", min: 5, max: 105, step: 5, wert: quizFaellig.eigeneAnteil ?? 105,

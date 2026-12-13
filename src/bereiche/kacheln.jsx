@@ -10,12 +10,14 @@ import { istNebula } from "../farben.js";
 // 276: Fortschrittsbalken der Kacheln – die fälligen (Übersetzung) liegen am Anfang der Füllung „hohl“: eine dünne Linie
 // in der Farbe der Kachel (Maske schneidet sie aus Balken und Füllung heraus). n = Anzahl fällige, ges = alle Vokabeln.
 function faelligZahl(voks, schwelle) { const jetzt = Date.now(); return voks.filter(v => !v.herausgenommen && vokStand(v.fortschritt, schwelle, jetzt).faellig).length; }   // 446: wie überall – nur mit Gelernt-Schwelle
+// 491: Nebula – die fälligen zusätzlich als innerer lila Balken (.kachel-faellig, Maske dort aus); Klassisch: nur hohl
 function kachelBalken(pct, n, ges) {
   const f = ges > 0 && n > 0 ? Math.min(pct, n / ges * 100) : 0;
   const maske = f > 0 ? `linear-gradient(to right, #000 1.5px, transparent 1.5px, transparent ${f}%, #000 ${f}%), linear-gradient(to bottom, #000 2px, transparent 2px, transparent calc(100% - 2px), #000 calc(100% - 2px))` : undefined;
   return (
     <span className={`kachel-balken${pct >= 100 ? " voll" : ""}`} data-kachel-faellig={n || undefined}
-      style={maske ? { WebkitMaskImage: maske, maskImage: maske } : undefined}><span style={{width:`${pct}%`}}/></span>
+      style={maske ? { WebkitMaskImage: maske, maskImage: maske } : undefined}><span style={{width:`${pct}%`}}/>
+      {f > 0 && <span className="kachel-faellig" style={{"--f": `${f}%`}}/>}</span>
   );
 }
 

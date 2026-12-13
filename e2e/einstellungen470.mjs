@@ -92,10 +92,10 @@ await lade(true);
 await tab("Statistik");
 const st = await page.evaluate(() => {
   const teil = document.querySelector('[data-st-langzeit] [data-st-teil="r"]'), hohl = document.querySelector('[data-st-langzeit] .st-hohl');
-  return { r: teil && getComputedStyle(teil).backgroundColor, hohl: hohl && getComputedStyle(hohl).borderTopColor };
+  return { r: teil && getComputedStyle(teil).backgroundColor, hohl: hohl && getComputedStyle(hohl).backgroundColor, innen: hohl && getComputedStyle(hohl, "::before").backgroundColor };
 });
-ok(st.r === "rgb(140, 92, 255)", `Nebula: Langzeit-Stufe in der Rolle Langzeit (${st.r})`);
-ok(st.hohl === "rgb(140, 92, 255)", `Nebula: fällige hohl in derselben Rolle Langzeit / Fällig (474) (${st.hohl})`);
+ok(st.r === "rgb(0, 230, 214)", `491: Nebula – Langzeit-Stufe in der Rolle Gelernt (${st.r})`);
+ok(st.hohl === "rgb(0, 230, 214)" && st.innen === "rgb(140, 92, 255)", `491: Nebula – fällige als innerer Balken in Langzeit / Fällig, außen Gelernt (${st.hohl} / ${st.innen})`);
 // 490: Vokabelliste als Feld-Knopf – der Pfeil (::after) dreht sich beim Auf-/Zuklappen
 const listePfeil = () => page.evaluate(() => { const k = document.querySelector("[data-statistik-liste-kopf]"); return { st: k.dataset.statistikListeKopf, m: getComputedStyle(k, "::after").maskImage || getComputedStyle(k, "::after").webkitMaskImage, t: getComputedStyle(k, "::after").transform }; });
 const k0 = await listePfeil();

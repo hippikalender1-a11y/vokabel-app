@@ -2481,7 +2481,7 @@ export default function VokabelApp() {
   function umwerten(...args) { return umwertenTeil({ setQuiz }, ...args); }
   // Wischen im Quiz: nach rechts = eine Karte zurück, nach links = vorwärts bis zur aktuellen
   function rueckblickWischen(...args) { return rueckblickWischenTeil({ setQuiz }, ...args); }
-  function renderRueckblick(...args) { return renderRueckblickTeil({ farbModusUI, farbRadUI, markiereVokabel, oeffneVokabelBearbeiten, quiz, renderVokabelEditor, setQuiz, tt, umwerten }, ...args); }
+  function renderRueckblick(...args) { return renderRueckblickTeil({ einstellungen, farbModusUI, farbRadUI, markiereVokabel, oeffneVokabelBearbeiten, quiz, renderVokabelEditor, setQuiz, tt, umwerten, vokLang }, ...args); }
   function naechsteVokabel(...args) { return naechsteVokabelTeil({ flashTimerRef, flashWeiterRef, naechsteVokabelState, quiz, setQuiz, weiterNachSpalte }, ...args); }
 
   // Zwischenkarte "Wiederholung": weiter zu den zu wiederholenden Vokabeln oder direkt zur Auswertung

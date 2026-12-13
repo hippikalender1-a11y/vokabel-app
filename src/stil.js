@@ -374,6 +374,7 @@ export const CSS_BASIS = `
   .kachel-balken{flex:1;height:6px;border-radius:3px;background:var(--rahmen);overflow:hidden;}
   .kachel-balken > span{display:block;height:100%;background:var(--haupt);border-radius:3px;}   /* 181: Fortschritt immer dunkel */
   .kachel-balken.voll > span{background:var(--gelernt);}
+  .kachel-balken > .kachel-faellig{display:none;}   /* 491: nur Nebula (Klassisch: hohl per Maske) */
   .kachel-voll{font-size:0.7rem;font-weight:900;color:var(--auf-gelernt);background:var(--gelernt);border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
   [data-kachel-geste="liste"]{--heute-farbe:color-mix(in srgb, var(--haupt) 26%, transparent);}   /* 412: Listen-Kacheln wie die Quiz */
   .raster-chip{--heute-farbe:color-mix(in srgb, var(--haupt) 26%, transparent);}   /* 181/183: heute geübt – abgeschwächte Füllung */
@@ -693,6 +694,9 @@ export const CSS_NEBULA = `
   .ober-nebula .start-balken,.ober-nebula .kachel-balken{height:8px;background:var(--balken-leer);border-radius:var(--ecke-rund);}
   .ober-nebula .start-balken-fuellung,.ober-nebula .kachel-balken > span{background:var(--balken-voll);border-radius:var(--ecke-rund);box-shadow:0 0 8px color-mix(in srgb,var(--balken-voll) 55%,transparent);}
   .ober-nebula .kachel-balken.voll > span{background:var(--gelernt);}
+  /* 491: fällige am Anfang der Füllung als innerer lila Balken (statt hohl) */
+  .ober-nebula .kachel-balken{position:relative;-webkit-mask-image:none !important;mask-image:none !important;}
+  .ober-nebula .kachel-balken > .kachel-faellig{display:block;position:absolute;left:2px;top:2px;bottom:2px;width:max(3px, calc(var(--f) - 4px));height:auto;background:var(--langzeit);box-shadow:none;border-radius:var(--ecke-rund);}
   /* 470: Schalter (Ein/Aus) und Klapp-Pfeil */
   .schalter{position:relative;width:52px;height:30px;flex-shrink:0;padding:0;border-radius:var(--ecke-rund);border:1.5px solid var(--rahmen);
     background:color-mix(in srgb,var(--rahmen) 35%,var(--karte));cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s;}
@@ -705,10 +709,12 @@ export const CSS_NEBULA = `
   .ober-nebula .quiz-zeile-knopf svg.nsym.klappe-klein{width:.9em;height:.9em;}
   .ober-nebula .toggle-btn{border-radius:var(--ecke);}
   .ober-nebula .regel-schalter-zelle{display:flex;justify-content:center;}
-  /* 470: Statistik – Säulen mit der Kachel-Rundung; Langzeit-Stufen dunkel (Langzeit), fällige hohl hell (Fällig) */
+  /* 470: Statistik – Säulen mit der Kachel-Rundung */
+  /* 491: Langzeit-Stufen in Gelernt (türkis); die fälligen als innerer Balken in Langzeit/Fällig (lila), rundum gerundet wie die Säule */
   .ober-nebula .st-balken{border-radius:var(--ecke);background:color-mix(in srgb,var(--karte) 70%,transparent);}
-  .ober-nebula [data-st-langzeit] .st-teil[data-st-teil="r"]{background:var(--langzeit) !important;}
-  .ober-nebula [data-st-langzeit] .st-hohl{border-color:var(--langzeit);background:color-mix(in srgb,var(--langzeit) 18%,transparent) !important;}
+  .ober-nebula [data-st-langzeit] .st-teil[data-st-teil="r"]{background:var(--gelernt) !important;}
+  .ober-nebula [data-st-langzeit] .st-hohl{border:0;background:var(--gelernt) !important;}
+  .ober-nebula [data-st-langzeit] .st-hohl::before{content:"";position:absolute;inset:3px;border-radius:calc(var(--ecke) - 4.5px);background:var(--langzeit);}
   .ober-nebula [data-st-faellig]{color:var(--langzeit);}
   .ober-nebula .st-zahl{color:var(--beschriftung);}
   .ober-nebula .st-titel{font-size:var(--schrift-normal);}
@@ -730,7 +736,8 @@ export const CSS_NEBULA = `
   /* 472: Auswertung – runde Ergebnis-Plaketten, ein Balken, Beschriftung */
   .ober-nebula .ergebnis-zahlen svg.nsym{width:1.05em;height:1.05em;vertical-align:-0.15em;--sym-auf:var(--karte);}
   .ober-nebula .ergebnis-titel{color:var(--beschriftung) !important;}
-  .ober-nebula [data-ausw-langzeit-balken] .st-teil{background:var(--langzeit) !important;}
+  .ober-nebula [data-start-teil] svg.nsym{margin-right:.2em;}   /* 492: Symbol statt Raute im Starttext */
+  .ober-nebula [data-ausw-langzeit-balken] .st-teil{background:var(--gelernt) !important;}   /* 491: Langzeit = gelernte → türkis */
   .ober-nebula .ende-balken{background:var(--balken-leer) !important;border-radius:var(--ecke-rund) !important;}
   .ober-nebula .ende-balken-fuellung{background:var(--balken-voll) !important;border-radius:var(--ecke-rund) !important;box-shadow:0 0 8px color-mix(in srgb,var(--balken-voll) 55%,transparent);}
   /* 473: Zwischenkarte „Wiederholung“ – Rolle „Warnung“, runde Plakette mit Kreispfeilen, Knöpfe mit Symbol */

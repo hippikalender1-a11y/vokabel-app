@@ -3,7 +3,8 @@ import { BLITZ_MS, SK, TYPEN, lsGet } from "../speicher.js";
 import { fv, istNebula } from "../farben.js";
 import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, ARTIKEL_KAT, ART_KURZ, artikelInfo, vokSprache, GRUPPE_BALKEN, MODI_REIHENFOLGE, QUIZ_ARTEN, STANDARD_ANTWORT_MODUS, hatAkzentWort, istRunde, LERNSTAND_TEILE, lernProzent, mitHinweis, modiVon, modusErlaubt, scoreSymbole, umbruch , lernGruppe } from "../quiz.jsx";
 import { AUFTEILEN_GROESSEN, SUCH_SPALTEN, sucheVokabeln } from "../raster.js";
-import { MiniKreis, ZaehlZahl } from "../komponenten.jsx";
+import { IcoSpkOn, MiniKreis, ZaehlZahl } from "../komponenten.jsx";
+import { sprich } from "../sprache.js";
 import { CSS } from "../stil.js";
 import { FAELLIG_ZEICHEN, LANGZEIT_ZEICHEN, GELERNT_ZEICHEN, NSym } from "../symbole.jsx";
 import { paketGesamt } from "../logik/lernenSessions.jsx";
@@ -602,7 +603,7 @@ export function renderMiniKreise(app, ls, { aktiv = null, beiKlick = null, groes
   }
 
 export function renderRueckblick(app) {
-  const { farbModusUI, farbRadUI, markiereVokabel, oeffneVokabelBearbeiten, quiz, renderVokabelEditor, setQuiz, tt, umwerten } = app;
+  const { einstellungen, farbModusUI, farbRadUI, markiereVokabel, oeffneVokabelBearbeiten, quiz, renderVokabelEditor, setQuiz, tt, umwerten, vokLang } = app;
     const rb = quiz.rueckblick, i = quiz.rueckIdx, e = rb[i];
     const ja = e.ergebnis === "richtig";
     const vok = quiz.liste.vokabeln.find(v => v.id === e.vokId) || quiz.vokabeln.find(v => v.id === e.vokId);
@@ -621,8 +622,15 @@ export function renderRueckblick(app) {
     const roh = quiz.vokabeln.find(v => v.id === e.vokId) || vok;
     const listeId = roh?._listeId ?? quiz.liste.id;
     const text = (typ, gemerkt) => (typ && vok?.[typ]?.wert) || gemerkt;
-    const bearbeiten = (typ, label) => typ && roh ? tt(`${label} – lang drücken: bearbeiten`,
+    const bearbeiten = (typ, label) => typ && roh ? tt(`${label} – antippen liest vor, lang drücken: bearbeiten`,
       [{ label: `✎ ${label} bearbeiten`, fn: () => oeffneVokabelBearbeiten(roh, listeId, typ) }], { langText: `${label}: bearbeiten` }) : {};
+    // 494: auch im Rückblick vorlesen – Karte antippen (wie in der Abfrage) oder Lautsprecher-Knopf im Kopf der Karte; nicht automatisch
+    const neb = istNebula(einstellungen);
+    const lies = (typ, wert) => { const t = text(typ, wert); if (t) sprich(t, vokLang(roh || vok, typ)); };
+    const vorlesen = (typ, wert) => typ && text(typ, wert) ? { "data-vorlesen": typ, style: { cursor: "pointer" }, onClick: ev => { ev.stopPropagation(); lies(typ, wert); } } : {};
+    const vorleseKnopf = (typ, wert, wo) => typ && text(typ, wert) ? (
+      <button className="karten-knopf rueck-vorlesen" data-rueck-vorlesen={wo} onClick={ev => { ev.stopPropagation(); lies(typ, wert); }}
+        {...tt("Vorlesen")}>{neb ? <NSym name="lautsprecher"/> : <IcoSpkOn s={20}/>}</button>) : null;
     return (
       <>
         <style>{CSS}</style>{farbModusUI}{farbRadUI}{renderVokabelEditor()}
@@ -632,18 +640,20 @@ export function renderRueckblick(app) {
             <span className="quiz-fortschritt">{scoreSymbole(vok?.[feld]?.score)}</span>
           </div>
           <div className="sektion" data-rueckblick={i} style={{minHeight:"70vh"}}>
-            <div className="quiz-frage-box rueck-karte" style={{marginBottom:10}} data-rueck-frage {...bearbeiten(e.frage.typ, "Frage")}>
+            <div className="quiz-frage-box rueck-karte" data-rueck-frage {...bearbeiten(e.frage.typ, "Frage")} {...vorlesen(e.frage.typ, e.frage.wert)}
+              style={{marginBottom:10, ...vorlesen(e.frage.typ, e.frage.wert).style}}>
               <div className="karten-kopf"><div className="quiz-label">{e.frage.label}</div>
-                {roh && (() => { const an = !!roh.markiert;   // 419: Fähnchen auch im Rückblick
-                  return <span className="karten-knoepfe" onClick={ev => ev.stopPropagation()}><button className={`karten-knopf markier${an ? " an" : ""}`} data-markieren={an ? "an" : "aus"} data-rueck-markieren
+                {(() => { const an = !!roh?.markiert;   // 419: Fähnchen auch im Rückblick
+                  return <span className="karten-knoepfe" onClick={ev => ev.stopPropagation()}>{vorleseKnopf(e.frage.typ, e.frage.wert, "frage")}{roh && <button className={`karten-knopf markier${an ? " an" : ""}`} data-markieren={an ? "an" : "aus"} data-rueck-markieren
                     onClick={ev => { ev.stopPropagation(); markiereVokabel(e.vokId); }}
-                    {...tt(an ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Heute)")}>🚩</button></span>; })()}
+                    {...tt(an ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Heute)")}>🚩</button>}</span>; })()}
               </div>
               <div className="quiz-frage-text" style={{textAlign:"center"}}>{mitHinweis(umbruch(text(e.frage.typ, e.frage.wert)))}</div>
             </div>
             {e.antworten.map((a, k) => (
-              <div key={k} className={`quiz-vorig rueck-karte${a.richtig === false ? " nicht" : ""}`} data-rueck-antwort={a.richtig === false ? "falsch" : "richtig"} {...bearbeiten(a.typ, a.label || "Antwort")}>
-                <div className="quiz-vorig-label">{a.richtig === false ? "✗ " : "✓ "}{a.label}</div>
+              <div key={k} className={`quiz-vorig rueck-karte${a.richtig === false ? " nicht" : ""}`} data-rueck-antwort={a.richtig === false ? "falsch" : "richtig"} {...bearbeiten(a.typ, a.label || "Antwort")} {...vorlesen(a.typ, a.wert)}>
+                <div className="karten-kopf"><div className="quiz-vorig-label">{a.richtig === false ? "✗ " : "✓ "}{a.label}</div>
+                  <span className="karten-knoepfe" onClick={ev => ev.stopPropagation()}>{vorleseKnopf(a.typ, a.wert, `antwort-${k}`)}</span></div>
                 <div style={{textAlign:"center", fontSize:"1rem"}}><strong>{mitHinweis(umbruch(text(a.typ, a.wert)))}</strong></div>
                 {a.eingaben?.length > 0 && <div className="rueck-eingabe" data-rueck-eingabe>Deine Antwort: {a.eingaben.join(" · ")}</div>}
               </div>
