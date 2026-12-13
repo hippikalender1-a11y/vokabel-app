@@ -664,6 +664,8 @@ export const CSS_NEBULA = `
   .ober-nebula .quiz-label,.ober-nebula .quiz-vorig.offen .quiz-vorig-label{color:var(--beschriftung);font-size:var(--schrift-klein);}
   .ober-nebula .quiz-vorig-label{font-size:var(--schrift-klein);}
   .ober-nebula .quiz-frage-text{font-size:var(--schrift-wort);font-weight:800;}
+  /* 482: Langdruck-Blase ohne Menü und Regler – in Nebula wie die Tafel mit Menü (Rolle Dialoge + Schrift in Dialogen) statt fest dunkelbraun mit dunkler Schrift */
+  .ober-nebula [data-info-blase-frei]{background:var(--dialog) !important;color:var(--dialog-schrift) !important;border:1px solid var(--rahmen);box-shadow:0 6px 28px rgba(0,0,0,.45) !important;}
   .ober-nebula .klammer-hinweis{color:var(--beschriftung);}
   /* Rundknopf (kreisrund, 40 px, zwei Zustände): Markieren, Vorlesen, Info – aus = Rahmen, an = Hauptfarbe mit Leuchten */
   .ober-nebula .karten-knopf,.ober-nebula .rundknopf{width:40px;min-width:40px;height:40px;padding:0;border-radius:var(--ecke-rund);border:1.5px solid var(--rahmen);

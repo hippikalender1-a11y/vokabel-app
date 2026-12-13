@@ -197,7 +197,7 @@ export default function InfoTafel() {
           display: "flex", flexDirection: "column", gap: unten ? 8 : 10,
           fontFamily: "system-ui,sans-serif",
         }}>
-          {!info.auswahl?.ohneText && <div role="status" data-info-blase style={{
+          {!info.auswahl?.ohneText && <div role="status" data-info-blase data-info-blase-frei style={{   /* 482: Nebula – Farben über Rollen (stil.js) */
             background: "rgba(28,24,20,0.95)", color: "var(--auf-haupt)", borderRadius: 14, cursor: unten ? "pointer" : undefined,
             padding: "12px 14px", boxShadow: "0 6px 24px rgba(0,0,0,0.3)", boxSizing: "border-box",
           }}>
@@ -239,7 +239,7 @@ function panelReihen(aktionen) {
 function TafelRegler({ regler }) {
   const [wert, setWert] = useState(regler.wert);
   return (
-    <div data-info-regler style={{ background: "rgba(28,24,20,0.95)", color: "#fff", borderRadius: 14, padding: "10px 14px", boxSizing: "border-box", boxShadow: "0 6px 24px rgba(0,0,0,0.3)" }}>
+    <div data-info-regler data-info-blase-frei style={{ background: "rgba(28,24,20,0.95)", color: "#fff", borderRadius: 14, padding: "10px 14px", boxSizing: "border-box", boxShadow: "0 6px 24px rgba(0,0,0,0.3)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.85rem", fontWeight: 700, marginBottom: 6 }}>
         <span>{regler.label}</span><span data-info-regler-wert>{regler.format ? regler.format(wert) : wert}</span>
       </div>
