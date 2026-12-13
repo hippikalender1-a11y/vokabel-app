@@ -38,7 +38,7 @@ export function toggleSpalteRolle(app, typ, rolle, mehrfach = false) {
       // antippen: diese Spalte wird die einzige Antwort; lang drücken (mehrfach): dazu bzw. weg – Reihenfolge ergibt Antwort 1, 2 … (eine bleibt)
       if (!mehrfach) {
         if (ist && quizAntwortTypenGeordnet.length === 1) return;
-        leuchte(`rolle:${typ}`, BLITZ_MS / 2);
+        leuchte(`rolle:${typ}`);
         if (quizFrageTyp === typ) setQuizFrageTyp("");
         setQuizInfoTypenSession(p => p.filter(t => t !== typ));
         setQuizAntwortTypenGeordnet([typ]);
@@ -46,7 +46,7 @@ export function toggleSpalteRolle(app, typ, rolle, mehrfach = false) {
       } else if (ist) {
         if (quizAntwortTypenGeordnet.length > 1) setQuizAntwortTypenGeordnet(p => p.filter(t => t !== typ));
       } else {
-        leuchte(`rolle:${typ}`, BLITZ_MS / 2);
+        leuchte(`rolle:${typ}`);
         if (quizFrageTyp === typ) setQuizFrageTyp("");
         setQuizInfoTypenSession(p => p.filter(t => t !== typ));
         setQuizAntwortTypenGeordnet(p => [...p, typ]);

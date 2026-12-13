@@ -17,7 +17,7 @@ import { quizMenge } from "./logik/quizMenge.ts";
 import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, AKZENT_HINWEIS, AKZENT_OHNE_ANTEILE, ANTWORT_MODUS_NAMEN, ART_KURZ, BLITZ_SEKUNDEN, FAELLIG_ANTEIL_WAHL, FESTES_ZEICHEN, FORTSCHRITT_BALKEN, GELERNT_SCHWELLE, GRUPPE_BALKEN, LERNEN_STANDARD, LERNEN_TIPPEN, LIGATUR_TEILE, MAX_STUFE, MC_FEHLKLICK_HINWEIS, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, REKORDE_KEY, SATZ_ARTEN, SATZ_CACHE, SCORE_FELD, STANDARD_ABFRAGE_ZIEL, STANDARD_ANTWORT_GEWICHTE, STANDARD_ANTWORT_MODUS, STANDARD_MAX_SCORE, STANDARD_PAKET_GROESSE, STANDARD_REIHENFOLGE, STANDARD_SESSION_MODUS, STANDARD_UNBEANTWORTET_ZUERST, START_TEXT, STATISTIK_ARTEN, STUFEN_REGELN, WIEDERHOL_TAGE_WAHL, ZUORDNUNG_FARBEN, ZUORDNUNG_SEKUNDEN, ZUORDNUNG_ZEITEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, akzentOhneAnteil, akzentVarianten, alternativen, antwortSpaltenFuer, antwortStatus, artBereinigt, artFelderAus, artVonKonfig, artikelInfo, berechneDiktatScore, berechneNeuenScore, clampScore, diktatHint, ersteAlt, faelligAnteil, gelerntScore, generiereButtons, getQuizFeedback, gewichtetWaehlen, hatAkzentWort, hatAkzente, heuteAbgefragt, heuteAnteil, hinweiseAus, istFaellig, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, jubelText, lernLesezeit, lernProzent, loeseSpaltenModusAuf, lueckenPositionen, mischeFaellige, mitHinweis, modiVon, modusErlaubt, negativUmstellen, nrText, ohneAkzent, ohneHinweis, ordneVokabeln, puzzleKacheln, satzFuer, schalterGruppe, scoreSymbole, slotKonfigArt, slotSFAlle, speichereAkzentScore, speichereDiktatScore, speichereScore, standardArtEinstellungen, statistikSicht, stufenRegeln, stufenUmstellen, tagesSperre, umbruch, vokSprache, wiederholTage, zufallMitSeed, zuordnungEinst, setzeAKZENTE_FUER_LISTE, setzeANTWORT_GEWICHTE, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon, nurArtikel } from "./quiz.jsx";
 import { ansichtVon, anzeigeReihe, ebeneNachReihe, reiheEinsetzen, FREI_ANGEBOTEN, RASTER_MAX_SPALTEN, AUFTEILEN_GROESSEN, GRUPPE_VERWEILEN_MS, haltenHaptik, KACHEL_WAEHLEN_MS, KACHEL_ZIEHEN_MS, KACHEL_LASSO_FREI, MISCH_ARTEN, ORDNER_KNOPF, ORDNER_TIEFE_MAX, RASTER_FREI_ZEILEN, SUCHE_LEER, SUCH_SPALTEN, aufteilenGruppen, ebeneVon, ebenenSpalten, eintraegeImOrdner, gruppenName, nachPlatz, legeInOrdner, loeseOrdnerDaten, nachOrdnerBaum, nameVergleich, neuerOrdnerIn, ordneEbeneAn, ordneRaster, ordnerBereinigen, ordnerPasst, ordnerPfad, ordnerUnter, platziereGruppe, belegteZeilen, rasterGroesse, setzeEbene, sucheVokabeln, zahlDe, zielUnter } from "./raster.js";
 import { SATZ_ANZAHLEN, SATZ_BEGLEITSATZ, SATZ_PORTION, istSynonymSpalte, listenInhalt, saetzeAusAntwort, saetzeLaden, saetzeSpeichern, satzPrompt, satzStandAlle, synPrompt, synonymeAus, synonymeAusAntwort } from "./saetze.js";
-import { APP_VERSION, BLITZ_MS, KOPF_WECHSEL_MS, SICHERUNG_TAGE, SICHERUNG_TAG_MS, SK, SLOT_ZU_VERZOEGERUNG, TYPEN, WAHL_ZU_MS, defaultEinstellungen, defaultSlots, ergaenzeSpalten, erstelleSicherung, formatDatum, formatSlotDatum, formatTag, istSicherung, leseDateiAlsText, listenAusSicherung, lsDel, lsGet, lsSet, neueListeObjekt, neuerSlotId, splitInSeiten, stelleSicherungWiederHer, lsLesen } from "./speicher.js";
+import { APP_VERSION, AUSBLEND_MS, KOPF_WECHSEL_MS, LEUCHT_MS, SICHERUNG_TAGE, SICHERUNG_TAG_MS, SK, SLOT_ZU_VERZOEGERUNG, TYPEN, WAHL_ZU_MS, defaultEinstellungen, defaultSlots, ergaenzeSpalten, erstelleSicherung, formatDatum, formatSlotDatum, formatTag, istSicherung, leseDateiAlsText, listenAusSicherung, lsDel, lsGet, lsSet, neueListeObjekt, neuerSlotId, splitInSeiten, stelleSicherungWiederHer, lsLesen } from "./speicher.js";
 import { SPRACHEN, SPRACH_KUERZEL, mitKuerzel, sprachKuerzelFuer, STIMMEN_PROBE, STIMMEN_WAHL, aeusserung, aktiveStimmen, erkenneSprache, gewaehlteStimme, listeSprache, naechsteStimme, normLang, setzeStimmenWahl, spalteLang, sprachInfo, sprich, sprichAuto, stimmeFuer, stimmeGeschlecht, stimmenFuerSprache, stimmenVarianten, varianteText, vorleseTeile } from "./sprache.js";
 import { NSym } from "./symbole.jsx";
 import { CSS, CSS_BASIS, CSS_NEBULA, setzeCSS } from "./stil.js";
@@ -400,15 +400,18 @@ export default function VokabelApp() {
   const offenerKnopf = quizLernTeileAufgeklappt ? "grund" : quizStufeAufgeklappt ? "stufe" : quizAbfrageModusAufgeklappt ? "modus" : quizReihenfolgeAufgeklappt ? "reihenfolge"
     : quizSessionAufgeklappt === "umfang" ? "umfang" : quizSessionAufgeklappt === "ziel" ? "ziel" : null;
   const vorigerKnopfRef = useRef(null);
-  // Kurzes Aufleuchten in der Bestätigen-Farbe – schaltet sofort an und aus (keine Überblendung)
+  // 486: kurzes Aufleuchten in der Bestätigen-Farbe (LEUCHT_MS), danach weich in den neuen Zustand überblenden (AUSBLEND_MS, Klasse .verblassen)
   const [blitz, setBlitz] = useState({});
   const blitzTimer = useRef({});
-  const leuchte = (k, ms = k === "slotkopf" ? 400 : BLITZ_MS) => {   // 372: der Knopf im Kopf leuchtet kürzer (0,4 s)
+  const leuchte = k => {
     clearTimeout(blitzTimer.current[k]);
-    setBlitz(b => ({ ...b, [k]: true }));
-    blitzTimer.current[k] = setTimeout(() => setBlitz(b => { const n = { ...b }; delete n[k]; return n; }), ms);
+    setBlitz(b => ({ ...b, [k]: "an" }));
+    blitzTimer.current[k] = setTimeout(() => {
+      setBlitz(b => ({ ...b, [k]: "aus" }));
+      blitzTimer.current[k] = setTimeout(() => setBlitz(b => { const n = { ...b }; delete n[k]; return n; }), AUSBLEND_MS);
+    }, LEUCHT_MS);
   };
-  const blitzt = k => blitz[k] ? " leuchten" : "";
+  const blitzt = k => blitz[k] === "an" ? " leuchten" : blitz[k] ? " verblassen" : "";
   const vorigerListenBereich = useRef(null);
   useEffect(() => {
     const v = vorigerListenBereich.current;
@@ -442,7 +445,7 @@ export default function VokabelApp() {
     if (!vorher || offenerKnopf) return;
     leuchte(vorher);
   }, [offenerKnopf]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const leuchtet = k => blitz[k] && !offenerKnopf ? " leuchten" : "";
+  const leuchtet = k => !blitz[k] || offenerKnopf ? "" : blitz[k] === "an" ? " leuchten" : " verblassen";
   useEffect(() => { if (tab === "quiz") window.scrollTo(0, 0); }, [quizFokus]);   // Bereich auf/zu: von oben
   // 371: ohne eigenen „Beenden“-Knopf – Ansichten ohne das ⓘ oben (Abfrage, Lernen, maximierte Liste) beenden den Info-Modus
   const ohneInfoKnopf = (ansicht === "quiz" && !!quiz) || (!!lernen && !lernen.imQuiz) || !!quizVokMax;
@@ -728,7 +731,7 @@ export default function VokabelApp() {
         const dazu = a => [...(a || []), ...bereich.filter(x => !(a || []).includes(x))];
         auswahlTafelRef.current = art;
         if (art === "liste") setListenWahl(dazu); else setMultiAuswahl(dazu);
-        leuchte(art === "liste" ? "wahl" : "slotkopf", BLITZ_MS / 2);
+        leuchte(art === "liste" ? "wahl" : "slotkopf");
         return;
       }
     }
@@ -737,7 +740,7 @@ export default function VokabelApp() {
     // 399: Panel noch zu (Auswahl nur angetippt) und die Kachel ist schon ausgewählt → der Lang-Druck öffnet nur das Panel
     if (!auswahlTafelZeigenRef.current && (art === "liste" ? listenWahl : multiAuswahl)?.includes(id)) {
       auswahlTafelRef.current = art; auswahlTafelZeigenRef.current = true; setSlotVorschau(null); setSlotVorschauListe(false); setBlaettern(false);
-      setTimeout(() => zeigeAuswahlTafel(art), 0); leuchte(art === "liste" ? `lw:${id}` : `slot:${id}`, BLITZ_MS / 2); return;
+      setTimeout(() => zeigeAuswahlTafel(art), 0); leuchte(art === "liste" ? `lw:${id}` : `slot:${id}`); return;
     }
     auswahlTafelRef.current = art; auswahlTafelZeigenRef.current = true;
     setSlotVorschau(null); setSlotVorschauListe(false); setBlaettern(false);
@@ -747,8 +750,8 @@ export default function VokabelApp() {
       if (art === "liste") setListenWahl(null); else setMultiAuswahl(null);
     } else if (art === "liste") { setListenSortModus(false); setListenWahl(n); }
     else { setSlotSortModus(false); setMultiAuswahl(n); }
-    leuchte(art === "liste" ? `lw:${id}` : `slot:${id}`, BLITZ_MS / 2);
-    leuchte(art === "liste" ? "wahl" : "slotkopf", BLITZ_MS / 2);   // der grüne Kopf mit der Anzahl leuchtet mit
+    leuchte(art === "liste" ? `lw:${id}` : `slot:${id}`);
+    leuchte(art === "liste" ? "wahl" : "slotkopf");   // der grüne Kopf mit der Anzahl leuchtet mit
   };
   // 234: in einen Ordner hinein bzw. die Ebene wechseln hebt die Auswahl auf (eine Auswahl auf einer anderen Ebene wäre nicht zu überblicken)
   useEffect(() => { setMultiAuswahl(null); }, [slotOrdner]);

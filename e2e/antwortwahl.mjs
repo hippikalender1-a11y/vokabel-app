@@ -14,7 +14,7 @@ const ok = (cond, msg) => { if (!cond) fehler++; console.log(cond ? "OK  " : "FA
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const klick = async sel => { await page.evaluate(s => document.querySelector(s)?.click(), sel); await sleep(150); };
 const arten = typ => page.evaluate(t => [...document.querySelectorAll(`[data-modus-knopf^="${t}:"].aktiv`)].map(b => b.dataset.modusKnopf.split(":")[1]).join(","), typ);
-const leuchtet = sel => page.evaluate(s => document.querySelector(s)?.classList.contains("leuchten"), sel);
+const leuchtet = sel => page.evaluate(s => /\b(leuchten|verblassen)\b/.test(document.querySelector(s)?.className || ""), sel);   // 486: hell oder schon beim Überblenden
 const kopf = () => page.evaluate(() => document.querySelector("[data-abfragemodus]").innerText.replace(/\s+/g, " ").trim());
 const lang = async sel => {
   await page.evaluate(s => { const el = document.querySelector(s); const r = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }, sel);

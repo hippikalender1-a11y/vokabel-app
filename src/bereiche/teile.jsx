@@ -493,7 +493,7 @@ export function renderModusKnoepfe(app, typ) {
       if (m === "akzent") { umschalten(m); return; }
       const ohneAkz = aktiv.filter(x => x !== "akzent");
       if (ohneAkz.length === 1 && ohneAkz[0] === m) return;
-      leuchte(`art:${typ}:${m}`, BLITZ_MS / 2);
+      leuchte(`art:${typ}:${m}`);
       setQuizSpalteModus(p => {
         const neu = { ...p };
         // Runden (Zuordnung, Memory) gelten für alle Spalten
@@ -511,7 +511,7 @@ export function renderModusKnoepfe(app, typ) {
     // lang drücken: sofort Mehrfach-Auswahl (alle Spalten) mit dieser Art – jedes weitere Antippen nimmt eine Art dazu bzw. weg
     const mehrfachMit = m => {
       setAntwortMehrfach(false); setArtenMehrfach(true);
-      leuchte(`art:${typ}:${m}`, BLITZ_MS / 2);
+      leuchte(`art:${typ}:${m}`);
       setQuizSpalteModus(p => {
         const neu = { ...p };
         const dazu = t2 => { const alt = modiVon(neu[t2]); if (alt.includes(m)) return; const l = MODI_REIHENFOLGE.filter(y => alt.includes(y) || y === m); neu[t2] = l.length === 1 ? l[0] : l; };
@@ -534,7 +534,7 @@ export function renderModusKnoepfe(app, typ) {
     });
     const knopf = ([m, label, text]) => (
       <button key={m} {...tt(istRunde(m) || m === "akzent" ? text : `${text} – antippen: nur diese Art; lang drücken: Art dazu bzw. weg (mehrere); je Frage eine davon nach der Gewichtung (Einstellungen › Lernen)`,
-          null, { beimLang: () => { if (m === "akzent") return; umschalten(m); leuchte(`art:${typ}:${m}`, BLITZ_MS / 2); } })}
+          null, { beimLang: () => { if (m === "akzent") return; umschalten(m); leuchte(`art:${typ}:${m}`); } })}
         data-modus-knopf={`${typ}:${m}`}
         className={`spalten-modus-btn${aktiv.includes(m) ? " aktiv" : ""}${blitzt(`art:${typ}:${m}`)}`} onClick={() => waehle(m)}>{label}</button>
     );
@@ -567,7 +567,7 @@ export function renderModusKnoepfe(app, typ) {
     const zeilen = [
       { key: "grund", knoepfe: [...gruppe(["karte", "mc", "tippen"]),
         ...(typ.startsWith("E") ? [<button key="diktat" data-modus-knopf={`${typ}:diktat`} className="spalten-modus-btn"
-          onClick={() => { leuchte(`art:${typ}:diktat`, BLITZ_MS / 2); wechsleQuizArt("diktat"); setQuizDiktatSpalte(typ); }}
+          onClick={() => { leuchte(`art:${typ}:diktat`); wechsleQuizArt("diktat"); setQuizDiktatSpalte(typ); }}
           {...tt("Diktat: das Wort wird vorgelesen, du schreibst, was du hörst – eigener Diktat-Score (Statistik)")}>Diktat</button>] : []),
         ...gruppe(["akzent"])] },
       { key: "wort", knoepfe: gruppe(["hoeren", "puzzle", "luecke", "artikel"]) },
@@ -646,7 +646,7 @@ export function renderRueckblick(app) {
                 {(() => { const an = !!roh?.markiert;   // 419: Fähnchen auch im Rückblick
                   return <span className="karten-knoepfe" onClick={ev => ev.stopPropagation()}>{vorleseKnopf(e.frage.typ, e.frage.wert, "frage")}{roh && <button className={`karten-knopf markier${an ? " an" : ""}`} data-markieren={an ? "an" : "aus"} data-rueck-markieren
                     onClick={ev => { ev.stopPropagation(); markiereVokabel(e.vokId); }}
-                    {...tt(an ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Heute)")}>🚩</button>}</span>; })()}
+                    {...tt(an ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Heute)")}>{neb ? <NSym name="markieren"/> : "🚩"}</button>}</span>; })()}
               </div>
               <div className="quiz-frage-text" style={{textAlign:"center"}}>{mitHinweis(umbruch(text(e.frage.typ, e.frage.wert)))}</div>
             </div>

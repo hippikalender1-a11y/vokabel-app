@@ -1,6 +1,7 @@
 import { durchlaufLesen } from "../logik/durchlauf.ts";
 import { CSS } from "../stil.js";
-import { SymWdh } from "../symbole.jsx";
+import { NSym, SymWdh } from "../symbole.jsx";
+import { istNebula } from "../farben.js";
 import { IcoDown, IcoSpkOn, IcoUp } from "../komponenten.jsx";
 import { SK, lsGet } from "../speicher.js";
 import { paketEndeStand } from "../logik/lernenSessions.jsx";
@@ -10,6 +11,7 @@ import { sprich } from "../sprache.js";
 // Phase 2 (Aufteilung): Ansicht aus App.jsx – if (ansicht === "quiz" && quiz && quiz.modus === "diktat") { … }
 // app = die Zustände, Setter und Funktionen der Komponente, die diese Ansicht braucht
 export function DiktatAnsicht(app) {
+  const neb = istNebula(app.einstellungen || lsGet(SK.einstellungen, {}));   // 495: Nebula – Symbole statt Emoji/altem Lautsprecher
   const { starteNochmal, markiereVokabel, beendeQuiz, blitzKey, diktatListeAufgeklappt, diktatManualPlays, eingabeRef, farbModusUI, farbRadUI, naechsteDiktatVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeDiktatAntwort, quiz, renderKopfFortschritt, renderPaketLeiste, renderVokabelEditor, sessionAuswertungSeite, setDiktatListeAufgeklappt, setDiktatManualPlays, setQuiz, setQuizPaketGroesse, sprichDiktatNochmal, starteDiktat, tt, ttFeld, updateSessionSlotFortschritt, verlasseRunde, vokLang, weiterZurAuswertung, zeigeDiktatLoesung, zurRundenStatistik, zurueckZumLernen } = app;
 
     if (quiz.phase === "fertig") {
@@ -136,12 +138,12 @@ export function DiktatAnsicht(app) {
               <div className="karten-kopf"><div className="quiz-label">{quiz.liste.spalten[quiz.diktatSpalte]?.name || quiz.diktatSpalte} — hör genau hin!</div>
                 <span className="karten-knoepfe" onClick={e => e.stopPropagation()}>
                   <button className={`karten-knopf markier${aktVok.markiert ? " an" : ""}`} data-markieren={aktVok.markiert ? "an" : "aus"} onClick={() => markiereVokabel()}
-                    {...tt(aktVok.markiert ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Sammlungen)")}>🚩</button>   {/* 403 */}
+                    {...tt(aktVok.markiert ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Sammlungen)")}>{neb ? <NSym name="markieren"/> : "🚩"}</button>   {/* 403 */}
                   <ScoreSymbolePuls score={quiz.liste.vokabeln.find(v => v.id === aktVok.id)?.diktatFortschritt?.score ?? aktVok.diktatFortschritt?.score} id={`${aktVok.id}|d`}/></span></div>   {/* 258 */}
               {quiz.diktatSpalte.startsWith('E') && (
                 <button {...tt("Wort vorlesen")} className="diktat-play-btn"
                   onClick={() => { setDiktatManualPlays(p => p + 1); sprich(diktatWort, vokLang(aktVok, quiz.diktatSpalte)); }}>
-                  <IcoSpkOn s={52}/>
+                  {neb ? <NSym name="lautsprecher" groesse={48}/> : <IcoSpkOn s={52}/>}
                 </button>
               )}
               {uebersetzung && (
@@ -200,7 +202,7 @@ export function DiktatAnsicht(app) {
                   <>
                     <button className="btn btn-primary" onClick={pruefeDiktatAntwort} {...tt("Eingegebene Lösung prüfen")}>Prüfen</button>
                     {quiz.diktatSpalte.startsWith('E') && (
-                      <button className="btn btn-ghost" onClick={() => sprichDiktatNochmal(diktatWort, vokLang(aktVok, quiz.diktatSpalte))} {...tt("Diktat-Wort nochmals mit anderer Stimme vorlesen")}><IcoSpkOn s={18}/> Andere Stimme</button>
+                      <button className="btn btn-ghost" onClick={() => sprichDiktatNochmal(diktatWort, vokLang(aktVok, quiz.diktatSpalte))} {...tt("Diktat-Wort nochmals mit anderer Stimme vorlesen")}>{neb ? <NSym name="lautsprecher"/> : <IcoSpkOn s={18}/>} Andere Stimme</button>
                     )}
                     <button className="btn btn-ghost" onClick={zeigeDiktatLoesung} {...tt("Lösung anzeigen – zählt als nicht gewusst")}>Lösung anzeigen</button>
                   </>

@@ -67,13 +67,18 @@ export function defaultSessionSlots() {
   return [{ slot: 6, name: "Zuletzt verwendet", konfiguration: null, fortschritt: null }];
 }
 export const BLITZ_MS = 700;
+// 486: Aufleuchten nach dem Übernehmen (Bestätigen-Farbe) – erst kurz hell, dann weich in den neuen Zustand überblenden;
+// gilt für beide Oberflächen (stil.js liest AUSBLEND_MS für die Überblendung)
+export const LEUCHT_MS = 250;
+export const AUSBLEND_MS = 300;
 // 485: Nebula-Kopf – Breitenwechsel dauert 0,45 s (stil.js), der Inhalt der Ansicht wechselt erst kurz vor dem Ende
 export const KOPF_WECHSEL_MS = 200;
 // 283: gesperrter Knopf – kurzes Aufleuchten als Rückmeldung „angekommen“, ohne etwas umzuschalten
-export function blinke(el, ms = BLITZ_MS / 2) {
+export function blinke(el) {   // 486: wie leuchte() – kurz hell, dann überblenden
   if (!el) return;
-  clearTimeout(el._blinkT); el.classList.add("leuchten");
-  el._blinkT = setTimeout(() => el.classList.remove("leuchten"), ms);
+  clearTimeout(el._blinkT); el.classList.remove("verblassen"); el.classList.add("leuchten");
+  el._blinkT = setTimeout(() => { el.classList.replace("leuchten", "verblassen");
+    el._blinkT = setTimeout(() => el.classList.remove("verblassen"), AUSBLEND_MS); }, LEUCHT_MS);
 }
 export const WAHL_ZU_MS = 300;   // Auswahl in einem aufgeklappten Bereich: so lange sieht man die neue Wahl (grün), dann klappt er zu   // ms: Aufleuchten nach Auswahl / Zuklappen
 export const SLOT_ZU_VERZOEGERUNG = 400;   // ms: gewählte Kachel kurz sichtbar, dann klappt die Auswahl zu

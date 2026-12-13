@@ -241,7 +241,7 @@ export function renderListenRaster(app) {
         clearTimeout(slotZuTimerRef.current); setTimeout(() => clearTimeout(slotZuTimerRef.current), 0);
       }
       else { if (tab === "statistik") ladeSlotStatistik("listen", l.id); else uebernimmListe(l.id); clearTimeout(slotZuTimerRef.current); }   // 384: sofort laden, die Auswahl bleibt offen
-      leuchte(`lw:${l.id}`, BLITZ_MS / 2);
+      leuchte(`lw:${l.id}`);
     };
     const geladenL = tab === "statistik" ? statistikAktiverSlot : aktiverSlot;
     const gewaehltL = l => slotVorschau ? slotVorschau.typ === "listen" && slotVorschau.id === l.id : geladenL?.typ === "listen" && geladenL.id === l.id;
@@ -403,7 +403,7 @@ export function renderListenRaster(app) {
           onClick={() => { if (!alleN) return;
             if (vokabelgruppeGeaendert) { auswahlTafelRef.current = "liste"; setSlotVorschau(null); setListenWahl(alleIds); }
             else { ladeHeute(alleIds); auswahlTafelRef.current = "liste"; setListenWahl(alleIds); clearTimeout(slotZuTimerRef.current); setTimeout(() => clearTimeout(slotZuTimerRef.current), 0); }
-            leuchte("lw:_heute_alle", BLITZ_MS / 2); }}
+            leuchte("lw:_heute_alle"); }}
           {...tt(alleN ? `Alles von heute: ${alleN} Vokabel${alleN !== 1 ? "n" : ""} aus ${alleIds.length} Liste${alleIds.length !== 1 ? "n" : ""} – antippen lädt sie` : heuteSumme ? "Keine heute abgefragte Vokabel in den eingeschalteten Gruppen" : "Heute wurde noch nichts abgefragt")}>
           📅 Alles von heute <b data-heute-zahl>{alleN}</b>
         </button>);
@@ -415,7 +415,7 @@ export function renderListenRaster(app) {
           style={{cursor: markSumme ? "pointer" : "default", opacity: markSumme ? 1 : 0.55}}
           onClick={() => { if (!markSumme) return;
             ladeMarkiert(markIds); clearTimeout(slotZuTimerRef.current); setTimeout(() => clearTimeout(slotZuTimerRef.current), 0);
-            leuchte("lw:_markiert", BLITZ_MS / 2); }}
+            leuchte("lw:_markiert"); }}
           {...tt(markSumme ? `Markiert: ${markSumme} Vokabel${markSumme !== 1 ? "n" : ""} aus ${markIds.length} Liste${markIds.length !== 1 ? "n" : ""} – antippen lädt sie (alle, auch gelernte und heute schon abgefragte). Markieren: im Quiz das Fähnchen 🚩 auf der Karte antippen, noch einmal antippen hebt es auf`
               : "Markiert: noch keine Vokabel markiert – im Quiz das Fähnchen 🚩 auf der Karte antippen",
             markSumme ? [{ label: "🚩 Alle Markierungen aufheben", gefahr: true, fn: () => entferneMarkierungen(markIds) }] : null)}>
@@ -725,7 +725,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     // 375/384: antippen wählt nur dieses Quiz aus und lädt es sofort (die Auswahl bleibt offen, kurz halten nimmt weitere dazu);
     // hat das geladene Quiz eine geänderte, ungespeicherte Vokabelauswahl, nur auswählen – geladen wird dann über den Kopf
     const tippeSlot = x => {
-      auswahlTafelRef.current = "slot"; setSlotVorschauListe(false); setSlotVorschau(null); setMultiAuswahl([x.id]); leuchte(`slot:${x.id}`, BLITZ_MS / 2);
+      auswahlTafelRef.current = "slot"; setSlotVorschauListe(false); setSlotVorschau(null); setMultiAuswahl([x.id]); leuchte(`slot:${x.id}`);
       if (vokabelgruppeGeaendert) { setQuizGrund(true); setQuizNegativ(true); setQuizHeuteEinschliessen(false); setQuizFaellig(x.konfiguration?.faellig || faelligStandard()); return; }
       onLaden("gespeichert", x.id); clearTimeout(slotZuTimerRef.current);
     };
@@ -857,7 +857,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
             {...tt(verlaufOffen ? "Verlauf einklappen" : `Verlauf: die letzten ${verlauf.length} Abfragen ohne gespeichertes Quiz`)}>🕘 Verlauf · letzte Abfragen ({verlauf.length}) <span style={{marginLeft:"auto"}}>{verlaufOffen ? "▲" : "▼"}</span></button>
           {verlaufOffen && <div data-verlauf-raster style={{display:"grid", gridTemplateColumns:"repeat(2, minmax(0, 1fr))", gap:6}}>
             {verlauf.map(x => renderSlotChip(x.id, slotChipLabel(x),
-              () => { leuchte(`verlauf:${x.id}`, BLITZ_MS / 2); setSlotVorschauListe(false); setSlotVorschau({ typ: "verlauf", id: x.id }); },
+              () => { leuchte(`verlauf:${x.id}`); setSlotVorschauListe(false); setSlotVorschau({ typ: "verlauf", id: x.id }); },
               { ...chipStil('verlauf', x.id, slotRef), ...(slotVorschau?.typ === "verlauf" && slotVorschau.id === x.id ? {boxShadow:"0 0 0 2px var(--karte), 0 0 0 5px var(--bestaetigen)", background:"color-mix(in srgb, var(--bestaetigen) 22%, var(--karte))"} : {}) }, "verlauf"))}
           </div>}
         </div>

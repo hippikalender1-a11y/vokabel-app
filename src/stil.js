@@ -1,5 +1,6 @@
 import { F } from "./farben.js";
 import { umbruch } from "./quiz.jsx";
+import { AUSBLEND_MS } from "./speicher.js";
 
 
 export let CSS = "";
@@ -137,6 +138,9 @@ export const CSS_BASIS = `
   .bestaetigen-knopf::before{content:"✓ ";}
   .bestaetigen-knopf.ohne-haken::before{content:none;}   /* 289: „Liste oder Quiz wählen“ – noch nichts zu bestätigen */
   .leuchten,.toggle-opt.leuchten,.quiz-zeile-knopf.leuchten,.slot-chip.leuchten{background:var(--bestaetigen) !important;color:var(--auf-bestaetigen) !important;border-color:var(--bestaetigen) !important;}
+  /* 486: nach dem Aufleuchten weich in den neuen Zustand überblenden (Dauer zentral: AUSBLEND_MS in speicher.js) */
+  .verblassen,.verblassen::before,.verblassen::after{transition:background-color ${AUSBLEND_MS}ms ease-out,color ${AUSBLEND_MS}ms ease-out,border-color ${AUSBLEND_MS}ms ease-out,box-shadow ${AUSBLEND_MS}ms ease-out !important;}
+  @media (prefers-reduced-motion: reduce){.verblassen,.verblassen::before,.verblassen::after{transition:none !important;}}
   .leuchten .raster-name,.quiz-setup-check.leuchten > div > div,.leuchten .karte-zeile-name,.leuchten .karte-zeile-sub{color:inherit !important;}
   .quiz-zeile-knopf.zweizeilig.bestaetigen-knopf::before{content:none;}
   [data-modus-gruppen].mehrfach .spalten-modus-btn,.spalten-rolle-btn.mehrfach{border-style:dashed;}
@@ -682,6 +686,7 @@ export const CSS_NEBULA = `
   .ober-nebula .karte-btn-nein{box-shadow:0 0 16px color-mix(in srgb,var(--falsch) 35%,transparent);}
   .ober-nebula [data-mc-knopf]{border-radius:var(--ecke) !important;}
   .ober-nebula .hoer-symbol svg.nsym{width:44px;height:44px;color:var(--haupt);}
+  .ober-nebula .diktat-play-btn{color:var(--haupt);}   /* 495: Diktat – Lautsprecher-Symbol statt altem Bild */
   /* Ein Balken für alle Fortschritte: Rolle leer / gefüllt, kreisrunde Enden */
   .ober-nebula .paket-leiste{background:color-mix(in srgb,var(--app-kopf) 70%,transparent);}
   .ober-nebula .paket-teil,.ober-nebula .paket-leiste[data-eng] .paket-teil{height:8px;border:none;border-radius:var(--ecke-rund);background:var(--balken-leer);}
@@ -736,6 +741,9 @@ export const CSS_NEBULA = `
   /* 472: Auswertung – runde Ergebnis-Plaketten, ein Balken, Beschriftung */
   .ober-nebula .ergebnis-zahlen svg.nsym{width:1.05em;height:1.05em;vertical-align:-0.15em;--sym-auf:var(--karte);}
   .ober-nebula .ergebnis-titel{color:var(--beschriftung) !important;}
+  /* 493: Auswahl (geladenes Quiz/Liste, Mehrfachauswahl) und ihre Nummer in der Ordner-Farbe wie die Pfad-Knöpfe */
+  .ober-nebula .kachel-gewaehlt{box-shadow:0 0 0 2px var(--karte),0 0 0 5px var(--ordner) !important;border-color:var(--ordner) !important;}
+  .ober-nebula .auswahl-nr{background:var(--ordner);color:var(--auf-ordner);}
   .ober-nebula [data-start-teil] svg.nsym{margin-right:.2em;}   /* 492: Symbol statt Raute im Starttext */
   .ober-nebula [data-ausw-langzeit-balken] .st-teil{background:var(--gelernt) !important;}   /* 491: Langzeit = gelernte → türkis */
   .ober-nebula .ende-balken{background:var(--balken-leer) !important;border-radius:var(--ecke-rund) !important;}
@@ -974,6 +982,7 @@ export const CSS_NEBULA = `
     transition-timing-function:linear(0, -0.009, -0.032, -0.067, -0.104, -0.136, -0.156, -0.159, -0.148, -0.123, -0.086, -0.038, 0.019, 0.083, 0.154, 0.23, 0.309, 0.391, 0.472, 0.553, 0.631, 0.706, 0.775, 0.838, 0.892, 0.937, 0.971, 0.993, 1);}
   .ober-nebula .sektion[data-kopf-breit="ja"] > .slot-kopf.gruen .slot-kopf-kachel::before{left:-14.5px;right:-14.5px;}   /* Breite folgt dem Ziel (kopfZiel) – die Ansicht wechselt erst danach (KOPF_WECHSEL_MS) */
   .ober-nebula .sektion[data-quiz-ansicht] > .slot-kopf.gruen .slot-kopf-kachel:has(.leuchten)::before{box-shadow:0 0 28px color-mix(in srgb,var(--bestaetigen) 70%,transparent);}
+  .ober-nebula .sektion[data-quiz-ansicht] > .slot-kopf.gruen .slot-kopf-kachel:has(.verblassen)::before,.ober-nebula .slot-kopf.gruen .slot-kopf-kachel:has(.verblassen){transition:box-shadow ${AUSBLEND_MS}ms ease-out;}   /* 486: Leuchten des Kopfes läuft weich aus */
   /* Auswahl: Zeile „Quiz · Listen · Sammlungen“ (und die Info) als unterer Teil des Kastens */
   .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info{background:transparent;border-bottom:none;box-shadow:none;padding:4px 30px 9px 32px;isolation:isolate;}
   .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info[style*="position: static"]{position:relative !important;}

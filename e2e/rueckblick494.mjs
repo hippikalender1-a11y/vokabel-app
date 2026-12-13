@@ -60,6 +60,8 @@ for (const ober of ["klassisch", "nebula"]) {
   const kn = await page.evaluate(() => [...document.querySelectorAll("[data-rueck-vorlesen]")].map(b => b.dataset.rueckVorlesen + ":" + (b.querySelector("svg.nsym")?.dataset.nsym || (b.querySelector("svg") ? "ico" : "-"))));
   ok(kn.length === 2 && kn[0].startsWith("frage:") && kn[1].startsWith("antwort-0:") && kn.every(x => x.endsWith(ober === "nebula" ? ":lautsprecher" : ":ico")),
     `${ober}: Lautsprecher-Knopf bei Frage und Antwort (${kn.join(", ")})`);
+  const fahne = await page.evaluate(() => { const b = document.querySelector("[data-rueck-markieren]"); return b?.querySelector("svg.nsym")?.dataset.nsym || b?.textContent; });
+  ok(fahne === (ober === "nebula" ? "markieren" : "🚩"), `495: Fähnchen im Rückblick ${ober === "nebula" ? "als Symbol" : "wie bisher"} (${fahne})`);
   const fr = await page.evaluate(() => document.querySelector("[data-rueck-frage] .quiz-frage-text").textContent.trim());
   const an = await page.evaluate(() => document.querySelector("[data-rueck-antwort] strong").textContent.trim());
   const paar = { eins: "one", zwei: "two", drei: "three" };
