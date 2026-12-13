@@ -68,7 +68,7 @@ export function defaultSessionSlots() {
 }
 export const BLITZ_MS = 700;
 // 485: Nebula-Kopf – Breitenwechsel dauert 0,45 s (stil.js), der Inhalt der Ansicht wechselt erst kurz vor dem Ende
-export const KOPF_WECHSEL_MS = 400;
+export const KOPF_WECHSEL_MS = 200;
 // 283: gesperrter Knopf – kurzes Aufleuchten als Rückmeldung „angekommen“, ohne etwas umzuschalten
 export function blinke(el, ms = BLITZ_MS / 2) {
   if (!el) return;

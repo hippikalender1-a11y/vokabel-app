@@ -55,7 +55,7 @@ ok(!!e.sym, "Einstellungen: Buch im Kopf");
 await zieh(); await sleep(60);
 const anim = await page.evaluate(() => document.getAnimations().filter(a => a.transitionProperty === "left" || a.transitionProperty === "right").length);
 ok(anim === 2, `Wechsel animiert (${anim} Übergänge: links/rechts)`);
-// 485: erst die Kopfbreite, dann die Ansicht (Inhalt wechselt nach ~0,4 s)
+// 485: erst die Kopfbreite, dann die Ansicht (Inhalt wechselt nach ~0,2 s)
 const frueh = await page.evaluate(() => ({ a: document.querySelector("[data-quiz-ansicht]").dataset.quizAnsicht, b: document.querySelector("[data-quiz-ansicht]").dataset.kopfBreit }));
 ok(frueh.a === "einstellungen" && frueh.b === "ja", `kurz nach dem Antippen: Knopf wird schon breit, Ansicht noch die alte (${frueh.a}/${frueh.b})`);
 await zieh(); await sleep(30);
