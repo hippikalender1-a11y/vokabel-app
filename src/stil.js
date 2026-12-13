@@ -8,7 +8,7 @@ export const CSS_BASIS = `
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
   body{background:var(--hintergrund);font-family:system-ui,sans-serif;color:var(--text-stark);}
   /* Kein Text-Markieren per Lang-Druck (kollidiert mit den Info-Texten); Eingabefelder bleiben markierbar */
-  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}   /* 489: kein rechteckiges Aufblitzen beim Antippen (passt nicht zur Knopfform) */
   input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;}
   .app{max-width:600px;margin:0 auto;padding:0 0 80px;}
 
