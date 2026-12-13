@@ -1,5 +1,5 @@
 import { durchlaufLesen } from "../logik/durchlauf.ts";
-import { BLITZ_SEKUNDEN, FESTES_ZEICHEN, SATZ_ARTEN, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, akzentVarianten, alternativen, antwortStatus, artikelInfo, ersteAlt, getQuizFeedback, istMC, istRichtigeAntwort, istRichtigeEinzeln, jubelText, lueckenPositionen, mitHinweis, ohneHinweis, puzzleKacheln, satzFindenWoerter, satzFuer, scoreSymbole, ScoreSymbolePuls, umbruch, vokSprache, zufallMitSeed } from "../quiz.jsx";
+import { BLITZ_SEKUNDEN, FESTES_ZEICHEN, SATZ_ARTEN, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, akzentVarianten, alternativen, antwortStatus, artikelInfo, ersteAlt, getQuizFeedback, istMC, istRichtigeAntwort, istRichtigeEinzeln, modiVon, jubelText, lueckenPositionen, mitHinweis, ohneHinweis, puzzleKacheln, satzFindenWoerter, satzFuer, scoreSymbole, ScoreSymbolePuls, umbruch, vokSprache, zufallMitSeed } from "../quiz.jsx";
 import { CSS } from "../stil.js";
 import { NSym, SymWdh } from "../symbole.jsx";
 import { istNebula } from "../farben.js";
@@ -12,6 +12,20 @@ import { istSynonymSpalte, synonymeAus } from "../saetze.js";
 
 // Phase 2 (Aufteilung): Ansicht aus App.jsx – if (ansicht === "quiz" && quiz) { … }
 // app = die Zustände, Setter und Funktionen der Komponente, die diese Ansicht braucht
+// 500: Überschrift der Antwortart in der Abfrage (Nebula) – Name und kurz, was zu tun ist
+const ART_KOPF = {
+  karte: ["Karte", "Überlege die Antwort, dann aufdecken und selbst bewerten."],
+  mc: ["Multiple Choice", "Wähle die richtige Antwort."],
+  tippen: ["Tastatur", "Schreibe die Antwort."],
+  hoeren: ["Hören", "Hör zu und wähle die passende Bedeutung."],
+  puzzle: ["Puzzle", "Tippe die Buchstaben in der richtigen Reihenfolge an."],
+  luecke: ["Lücken", "Ergänze die fehlenden Buchstaben."],
+  artikel: ["Artikel", "Wähle den passenden Artikel."],
+  akzent: ["Akzente", "Setze die fehlenden Akzente."],
+  satzfinden: ["Satz finden", "Tippe im Satz das Wort für die gesuchte Vokabel an."],
+  satzbauen: ["Satz bauen", "Tippe die Wörter in der richtigen Reihenfolge an."],
+  lueckensatz: ["Lückensatz", "Schreibe das fehlende Wort in der passenden Form."],
+};
 export function AbfrageAnsicht(app) {
   const { starteNochmal, markiereVokabel, setzeQuizFort, aendereStimmen, akzentStand, beendeQuiz, beendeVerzoegerung, bewerteKarte, blitzKey, brecheQuizAb, brecheWiederholungAb, deckeKarteAuf, eingabeRef, einstellungen, farbModusUI, farbRadUI, geheZurueck, getAktVok, kachelMitAkzent, karteWeiter, klickeButton, memoryTippe, naechsteVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeAkzente, pruefeAntwort, quiz, quizRegeln, renderKopfFortschritt, renderPaketLeiste, renderRundenErgebnis, renderVokabelEditor, sessionAuswertungSeite, setQuiz, setQuizPaketGroesse, setzeAkzentVariante, speichereEinst, starteQuiz, starteWiederholung, tt, ttFeld, ueberspringeWeitere, updateSessionSlotFortschritt, verlasseRunde, vokLang, waehleAkzentKachel, wechsleStimme, weiterZurAuswertung, zeigeLosung, zuordnungMixWeiter, zuordnungRunde, zuordnungTippe, zurRundenStatistik, zurueckZumLernen, zurueckZurStatistik } = app;
   const neb = istNebula(einstellungen);   // 468: Oberfläche Nebula – eigene Symbole und Rundknöpfe
@@ -319,6 +333,11 @@ export function AbfrageAnsicht(app) {
     const aktAntwortTyp = quiz.antwortTypen[quiz.antwortTypIndex];
     const antwortLabel = quiz.liste.spalten[aktAntwortTyp]?.name || aktAntwortTyp;
     const aktSpaltModus = quiz.spalteModus?.[aktAntwortTyp] || STANDARD_ANTWORT_MODUS;
+    // 500: Nebula – Überschrift der aktuellen Antwortart (groß, darunter kurz, was zu tun ist), wenn die Arten gemischt sind
+    // oder eine Satz-Art dran ist; bei Satz-Arten steht die Frage platzsparend oben in der Antwort-Karte (keine eigene Frage-Karte)
+    const artenGemischt = modiVon(quiz.spalteModusBasis?.[aktAntwortTyp] ?? quiz.spalteModus?.[aktAntwortTyp]).filter(x => x !== "akzent").length > 1;
+    const satzKopf = neb && SATZ_ARTEN.includes(aktSpaltModus);
+    const artKopf = neb && ART_KOPF[aktSpaltModus] && (artenGemischt || satzKopf) ? ART_KOPF[aktSpaltModus] : null;
     const isKarteEingabe = aktSpaltModus === "karte" && quiz.phase === "eingabe";
     const isKarteAufgedeckt = aktSpaltModus === "karte" && quiz.phase === "aufgedeckt" && !quiz.karteNeinFlash;
     const richtigAufgedeckt = !!quiz.richtigAufgedeckt && quiz.phase === "aufgedeckt";
@@ -529,11 +548,12 @@ export function AbfrageAnsicht(app) {
                 : null;
               const infoSeitenAnzahl = alleInfoSeiten.length;
 
-              return (
+              return (<>
+                {artKopf && <div className="abfrage-art-kopf" data-abfrage-art={aktSpaltModus}><div className="abfrage-art-titel">{artKopf[0]}</div><div className="abfrage-art-erkl">{artKopf[1]}</div></div>}
                 <div style={{display:"flex", gap:10, alignItems:"stretch", marginBottom:14}}>
                   {/* Linke Spalte */}
                   <div style={{flex:1, minWidth:0, display:"flex", flexDirection:"column", gap:10}}>
-                    <div className="quiz-frage-box" style={{marginBottom:0, cursor:"pointer", position:"relative"}} data-karte-frage data-vorlesen={quiz.frageTyp} {...frageBearbeiten}
+                    {!satzKopf && <div className="quiz-frage-box" style={{marginBottom:0, cursor:"pointer", position:"relative"}} data-karte-frage data-vorlesen={quiz.frageTyp} {...frageBearbeiten}
                       onClick={e => { e.stopPropagation(); sprich(frageWert, vokLang(aktVok, quiz.frageTyp)); }}>
                       <div className="karten-kopf"><div className="quiz-label">{frageLabel}</div>{kartenKnoepfe(quiz.frageTyp, frageWert, "frage", !(aktSpaltModus === "hoeren" && quiz.phase === "eingabe" && !quiz.flash), markierKnopf())}</div>
                       <div style={{display:"flex", alignItems:"baseline", gap:8, justifyContent:"center"}}>
@@ -542,7 +562,7 @@ export function AbfrageAnsicht(app) {
                             ? <span className="hoer-symbol" data-hoer-verdeckt>{neb ? <NSym name="lautsprecher"/> : "🔊"}</span> : mitHinweis(umbruch(frageWert))}
                         </div>
                       </div>
-                    </div>
+                    </div>}
 
                     {quiz.vorigeAntworten.map((v, i) => (
                       <div key={i} className={`quiz-vorig${v.richtig == null ? " offen" : v.richtig ? "" : " nicht"}`} data-vorig={v.richtig == null ? "offen" : v.richtig ? "richtig" : "falsch"}
@@ -559,7 +579,9 @@ export function AbfrageAnsicht(app) {
                       {...(antwortSichtbar ? { onClick: e => { e.stopPropagation(); sprich(antwortGanz, vokLang(aktVok, aktAntwortTyp)); } } : {})}>
                       
                       <div className="karten-kopf">
-                        <span className="quiz-label" style={{display:"inline-flex", alignItems:"center"}}>{antwortStatus(antwortBoxKlasse, neb)}{antwortLabel}{isWeitere && <span style={{color:"var(--info)", marginLeft:8}}>— weitere Antwort</span>}</span>
+                        {satzKopf ? <div className="satz-frage" data-satz-frage data-vorlesen={quiz.frageTyp} {...frageBearbeiten} onClick={e => { e.stopPropagation(); sprich(frageWert, vokLang(aktVok, quiz.frageTyp)); }}>
+                          <small>{antwortStatus(antwortBoxKlasse, neb)}{frageLabel}</small><span className="satz-frage-wort">{mitHinweis(umbruch(frageWert))}</span></div> :
+                        <span className="quiz-label" style={{display:"inline-flex", alignItems:"center"}}>{antwortStatus(antwortBoxKlasse, neb)}{antwortLabel}{isWeitere && <span style={{color:"var(--info)", marginLeft:8}}>— weitere Antwort</span>}</span>}
                         {kartenKnoepfe(aktAntwortTyp, antwortGanz, "antwort", antwortSichtbar, <ScoreSymbolePuls score={akz ? aktVok?.akzentFortschritt?.score : aktVok?.fortschritt?.score} id={`${aktVok?.id}${akz ? "|a" : ""}`}/>)}   {/* 252 */}
                       </div>
                       {/* Karte-Modus: Platzhalter in Höhe der Antwort (ohne Text), damit beim Aufdecken nichts springt */}
@@ -841,7 +863,7 @@ export function AbfrageAnsicht(app) {
                     </div>
                   )}
                 </div>
-              );
+              </>);
             })()}
 
             {/* Karten-Modus: Info-Kasten (eingeklappt eine Zeile „Info“) – vor dem Aufdecken hier; aufgedeckt unter den Bewertungs-Knöpfen (453) */}

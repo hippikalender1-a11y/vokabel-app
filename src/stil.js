@@ -666,6 +666,21 @@ export const CSS_NEBULA = `
   .ober-nebula .quiz-frage-text{font-size:var(--schrift-wort);font-weight:800;}
   /* 482: Langdruck-Blase ohne Menü und Regler – in Nebula wie die Tafel mit Menü (Rolle Dialoge + Schrift in Dialogen) statt fest dunkelbraun mit dunkler Schrift */
   .ober-nebula [data-info-blase-frei]{background:var(--dialog) !important;color:var(--dialog-schrift) !important;border:1px solid var(--rahmen);box-shadow:0 6px 28px rgba(0,0,0,.45) !important;}
+  /* 500: Überschrift der Antwortart über den Karten; bei Satz-Arten steht die Frage klein oben in der Antwort-Karte */
+  .ober-nebula .abfrage-art-kopf{padding:2px 4px 12px;}
+  .ober-nebula .abfrage-art-titel{font-size:1.65rem;font-weight:900;line-height:1.1;color:var(--text-stark);}
+  .ober-nebula .abfrage-art-erkl{font-size:var(--schrift-normal);color:var(--text2);margin-top:4px;line-height:1.35;}
+  .ober-nebula .satz-frage{display:flex;flex-direction:column;min-width:0;cursor:pointer;}
+  .ober-nebula .satz-frage small{display:inline-flex;align-items:center;font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--beschriftung);margin-bottom:2px;}
+  .ober-nebula .satz-frage-wort{font-size:1.25rem;font-weight:800;color:var(--text-stark);line-height:1.2;overflow-wrap:anywhere;}
+  /* 501: Übersetzung als Zusatzfeld am Satz-Knopf (Symbol, darunter klein „DE“; aus = blass) */
+  .ober-nebula .modus-paar{display:inline-flex;align-items:stretch;}
+  .ober-nebula .modus-paar > .spalten-modus-btn:first-child{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0;}
+  .ober-nebula .modus-zusatz{border-top-left-radius:0 !important;border-bottom-left-radius:0 !important;border-left:1px solid color-mix(in srgb,currentColor 35%,transparent) !important;
+    display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1;padding:3px 9px !important;}
+  .ober-nebula .modus-zusatz svg.nsym{width:1.2em;height:1.2em;}
+  .ober-nebula .modus-zusatz small{font-size:.55em;font-weight:800;margin-top:1px;}
+  .ober-nebula .modus-zusatz.aus{opacity:.6;}
   .ober-nebula .klammer-hinweis{color:var(--beschriftung);}
   /* Rundknopf (kreisrund, 40 px, zwei Zustände): Markieren, Vorlesen, Info – aus = Rahmen, an = Hauptfarbe mit Leuchten */
   .ober-nebula .karten-knopf,.ober-nebula .rundknopf{width:40px;min-width:40px;height:40px;padding:0;border-radius:var(--ecke-rund);border:1.5px solid var(--rahmen);

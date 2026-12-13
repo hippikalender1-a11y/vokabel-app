@@ -532,7 +532,16 @@ export function renderModusKnoepfe(app, typ) {
       if (!neu.some(x => x !== "akzent")) return p;
       return { ...p, [typ]: neu.length === 1 ? neu[0] : neu };
     });
-    const knopf = ([m, label, text]) => (
+    // 501: Nebula – „Übersetzung zeigen“ als Zusatzfeld direkt am Knopf (Satz finden / Lückensatz), nur wenn die Art gewählt ist
+    const neb = istNebula(einstellungen);
+    const UEB_SCHALTER = { satzfinden: ["Satz finden", "satzUebFinden", false], lueckensatz: ["Lückensatz", "satzUebLuecke", true] };
+    const uebFeld = m => { const [label, k, std] = UEB_SCHALTER[m]; const an = einstellungen[k] ?? std; return (
+      <button key="ueb" data-satz-ueb={m} data-an={an ? "an" : "aus"} className={`spalten-modus-btn modus-zusatz${an ? " aktiv" : " aus"}`} onClick={() => speichereEinst({ ...einstellungen, [k]: !an })}
+        {...tt(`${label} – Übersetzung: zeigt während der Frage den deutschen Satz unter dem Satz in der Fremdsprache (jetzt ${an ? "an" : "aus"}). Antippen schaltet um.`)}>
+        <NSym name="uebersetzung"/><small>DE</small></button>); };
+    const knopf = ([m, label, text]) => neb && UEB_SCHALTER[m] && aktiv.includes(m)
+      ? <span key={m} className="modus-paar" data-modus-paar={m}>{knopf1([m, label, text])}{uebFeld(m)}</span> : knopf1([m, label, text]);
+    const knopf1 = ([m, label, text]) => (
       <button key={m} {...tt(m === "akzent" ? text : mehrfach ? `${text} – Mehrfach-Auswahl: antippen nimmt die Art dazu bzw. weg; „Bestätigen“ beendet sie`
           : `${text} – antippen: nur diese Art; lang drücken: Mehrfach-Auswahl – danach nimmt jedes Antippen eine Art dazu bzw. weg; je Frage eine davon nach der Gewichtung (Einstellungen › Lernen)`,
           null, { beimLang: () => { if (m === "akzent") return; if (mehrfach) { umschalten(m); leuchte(`art:${typ}:${m}`); } else mehrfachMit(m); } })}
@@ -572,7 +581,7 @@ export function renderModusKnoepfe(app, typ) {
           {...tt("Diktat: das Wort wird vorgelesen, du schreibst, was du hörst – eigener Diktat-Score (Statistik)")}>Diktat</button>] : []),
         ...gruppe(["akzent"])] },
       { key: "wort", knoepfe: gruppe(["hoeren", "puzzle", "luecke", "artikel"]) },
-      { key: "satz", knoepfe: gruppe(["satzfinden", "satzbauen", "lueckensatz"]), extra: ueb },
+      { key: "satz", knoepfe: gruppe(["satzfinden", "satzbauen", "lueckensatz"]), extra: neb ? null : ueb },   // 501: Nebula – Schalter am Knopf
       { key: "runde", knoepfe: gruppe(["zuordnung", "memory"]) },
     ].filter(z => z.knoepfe.length);
     return (
