@@ -976,6 +976,9 @@ export const CSS_NEBULA = `
   .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info .slot-info-pfeil{width:auto;height:auto;padding:6px 2px 6px 10px;border:none;background:none;color:var(--haupt);}
   .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info .slot-info-pfeil svg.nsym{width:12px;height:12px;}
   @media (prefers-reduced-motion: reduce){.ober-nebula .slot-kopf-kachel::before{transition:none;}}
+  /* 490: Statistik – Feld-Knopf „Vokabelliste“: der Pfeil dreht sich beim Aufklappen (wie der Klapp-Pfeil 470) */
+  .ober-nebula .quiz-zeile .quiz-zeile-knopf[data-statistik-liste-kopf]::after{transition:transform .25s ease;}
+  .ober-nebula .quiz-zeile .quiz-zeile-knopf[data-statistik-liste-kopf="offen"]::after{transform:rotate(180deg);}
   /* 488: Lernen-Knopf in Nebula – rund mit Verlauf, Lichtrand und Leuchten in der Hauptfarbe */
   .ober-nebula .lernen-knopf{width:58px;height:58px;background:linear-gradient(180deg,color-mix(in srgb,var(--haupt) 24%,var(--karte)),color-mix(in srgb,var(--karte) 70%,var(--hintergrund)));
     box-shadow:var(--licht),0 0 18px color-mix(in srgb,var(--haupt) 45%,transparent);}

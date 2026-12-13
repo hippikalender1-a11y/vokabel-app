@@ -262,9 +262,10 @@ export function renderSlotKopf(app, statistik) {
     // 462 (Nutzer): Statistik-Kopf ohne ‹ › und Punkte (358/368 entfernt)
     return (
       <div ref={slotSektionRef} data-slot-kopf={zu ? (gruen ? "gruen" : "zu") : "offen"} className={`slot-kopf${gruen ? " gruen" : ""}`}
-        style={{top:headerH, ...(statistik ? {} : {marginLeft:"-16px", marginRight:"-16px"}), ...(!statistik && quizVokMax ? {display:"none"} : {})}}>
+        style={{top:headerH, ...(statistik && !istNebula(app.einstellungen) ? {} : {marginLeft:"-16px", marginRight:"-16px"}),   /* 490: Nebula – Statistik im Kasten wie das Quiz */
+        ...(!statistik && quizVokMax ? {display:"none"} : {})}}>
         <div className="slot-kopf-kachel" style={{display:"flex", alignItems:"stretch", gap:8}}>
-          {istNebula(app.einstellungen) && gruen && (zu || !statistik) && <NSym name="vokabeln" className="kopf-symbol"/>}   {/* 485: im Quiz-Tab auch in der Auswahl */}
+          {istNebula(app.einstellungen) && gruen && <NSym name="vokabeln" className="kopf-symbol"/>}   {/* 485: im Quiz-Tab auch in der Auswahl */}
           <button onClick={kopfKlick} className={`toggle-opt aktiv slot-kopf-name${wahl || lwahl || aendern || vorschauE || (erstellen && zu) ? " bestaetigen-knopf" : ""}${nichtsGeladen && !zu && !wahl && !lwahl && !vorschauE ? " ohne-haken" : ""}${eckigKopf ? " eckig" : ""}${blitzt("slotkopf")}${lwahl ? blitzt("wahl") : ""}`} data-slot-kopf-name data-geaendert={geaendert ? "" : undefined} data-multi-offen={multiOffen ? "" : undefined}
             data-kopf-art={alsListe ? "liste" : erstellen ? "erstellen" : gespeichert ? "quiz" : undefined}
             {...(wahl || lwahl ? { "data-wahl-fertig": true, "data-wahl-hinweis": true, "data-auswahl-durchlass": true } : {})} {...(aendern ? { "data-aendern-bestaetigen": true } : {})}
@@ -323,7 +324,7 @@ function nurUmschalter(app, ref, stil) {
 export function renderSlotInfo(app, statistik) {
   const { FORTSCHRITT_FELD, einstellungen, getSlotEintrag, gruppenKurz, headerH, infoEintrag, infoKlapp, infoZu, lernstandJeArt, listenIndex, quizArt, quizListenUmschalter, renderMiniKreise, setSlotVorschauListe, slotH, slotInfoRefCb, slotVorschauListe, slots, statistikArt, statistikFilter, tt } = app;
     const eintrag = infoEintrag(statistik);
-    if (!eintrag) return nurUmschalter(app, slotInfoRefCb, {top: headerH + slotH, ...(statistik ? {} : {marginLeft:-16, marginRight:-16})});
+    if (!eintrag) return nurUmschalter(app, slotInfoRefCb, {top: headerH + slotH, ...(statistik && !istNebula(einstellungen) ? {} : {marginLeft:-16, marginRight:-16})});
     const multi = eintrag.multi;
     const k = eintrag.konfiguration || {};
     const ks = multi ? multi.map(m => getSlotEintrag("gespeichert", m.id)?.konfiguration).filter(Boolean) : [k];
@@ -363,7 +364,7 @@ export function renderSlotInfo(app, statistik) {
     const listenText = teile.map(x => `${sprachInfo(listeSprache(x.idx)).flagge} ${x.liste.name} · ${x.ganz ? `alle ${x.voks.length}` : `Nr. ${nrText(x.voks.map(v => v._nr))}`}`).join(" + ");
     return (<>
       <div ref={slotInfoRefCb} className="slot-info" data-slot-info={eintrag.id} data-slot-vorschau={eintrag.id} data-slot-info-zu={zu ? "" : undefined} data-auswahl-durchlass onClick={infoKlapp}
-        style={{top: headerH + slotH, ...(statistik ? {} : {marginLeft:-16, marginRight:-16})}}>
+        style={{top: headerH + slotH, ...(statistik && !istNebula(einstellungen) ? {} : {marginLeft:-16, marginRight:-16})}}>
         <div style={{display:"flex", alignItems:"center", gap:8}}>
           <div style={{flex:1, minWidth:0}}>
             {quizListenUmschalter(true)}   {/* 427: statt Name und Anzahl (stehen im Kopf) – Quiz · Listen · Heute */}

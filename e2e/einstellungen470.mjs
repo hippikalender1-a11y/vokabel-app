@@ -92,15 +92,17 @@ await lade(true);
 await tab("Statistik");
 const st = await page.evaluate(() => {
   const teil = document.querySelector('[data-st-langzeit] [data-st-teil="r"]'), hohl = document.querySelector('[data-st-langzeit] .st-hohl');
-  return { r: teil && getComputedStyle(teil).backgroundColor, hohl: hohl && getComputedStyle(hohl).borderTopColor, klappe: document.querySelector("[data-statistik-liste-kopf] svg.nsym")?.dataset.nsym };
+  return { r: teil && getComputedStyle(teil).backgroundColor, hohl: hohl && getComputedStyle(hohl).borderTopColor };
 });
 ok(st.r === "rgb(140, 92, 255)", `Nebula: Langzeit-Stufe in der Rolle Langzeit (${st.r})`);
 ok(st.hohl === "rgb(140, 92, 255)", `Nebula: fällige hohl in derselben Rolle Langzeit / Fällig (474) (${st.hohl})`);
-ok(st.klappe === "klappe", "Nebula: Vokabelliste mit Klapp-Pfeil");
-const k0 = await page.evaluate(() => document.querySelector("[data-statistik-liste-kopf] svg.nsym").classList.contains("offen"));
-await klick("[data-statistik-liste-kopf]");
-const k1 = await page.evaluate(() => document.querySelector("[data-statistik-liste-kopf] svg.nsym").classList.contains("offen"));
-ok(k0 !== k1, `Nebula: Pfeil dreht sich beim Auf-/Zuklappen (${k0} → ${k1})`);
+// 490: Vokabelliste als Feld-Knopf – der Pfeil (::after) dreht sich beim Auf-/Zuklappen
+const listePfeil = () => page.evaluate(() => { const k = document.querySelector("[data-statistik-liste-kopf]"); return { st: k.dataset.statistikListeKopf, m: getComputedStyle(k, "::after").maskImage || getComputedStyle(k, "::after").webkitMaskImage, t: getComputedStyle(k, "::after").transform }; });
+const k0 = await listePfeil();
+ok(/svg/.test(k0.m || ""), "Nebula: Vokabelliste mit Klapp-Pfeil");
+await klick("[data-statistik-liste-kopf]"); await new Promise(r => setTimeout(r, 400));
+const k1 = await listePfeil();
+ok(k0.st !== k1.st && k0.t !== k1.t, `Nebula: Pfeil dreht sich beim Auf-/Zuklappen (${k0.st} ${k0.t} → ${k1.st} ${k1.t})`);
 if (SHOT) await page.screenshot({ path: `${SHOT}/statistik.png`, fullPage: true });
 
 // ── Klassisch ──

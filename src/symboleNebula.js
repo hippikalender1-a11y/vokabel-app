@@ -36,5 +36,10 @@ export const NEB_SYMBOLE = {
   "pausieren": ["Pausieren", "<g class=\"v\"><rect x=\"6\" y=\"4.5\" width=\"4\" height=\"15\" rx=\"1.6\"/><rect x=\"14\" y=\"4.5\" width=\"4\" height=\"15\" rx=\"1.6\"/></g>"],
   "importieren": ["Importieren", "<path d=\"M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5\"/>"],
   "exportieren": ["Exportieren", "<path d=\"M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14M12 14.5v-11M7.5 8 12 3.5 16.5 8\"/>"],
+  // 490: Statistik – Abfragearten und Sortierung (erste Fassung, zum Verbessern)
+  "uebersetzung": ["Übersetzung", "<rect class=\"d\" x=\"2.5\" y=\"3\" width=\"12\" height=\"10\" rx=\"2\"/><path d=\"M14.5 9V5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h4\"/><path d=\"M5.5 10.5 8.5 5l3 5.5M6.6 8.7h3.8\" stroke-width=\"1.7\"/><rect x=\"10\" y=\"11\" width=\"11.5\" height=\"10\" rx=\"2\"/><path d=\"M13 14.5h5.5M13 17.5h3.5\"/>"],
+  "diktat": ["Diktat", "<path class=\"d\" d=\"M3.5 7.5h2.5L9.5 4.5v10L6 11.5H3.5a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1z\"/><path d=\"M3.5 7.5h2.5L9.5 4.5v10L6 11.5H3.5a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1zM12.5 7a3.2 3.2 0 0 1 0 5\"/><path d=\"M3 20.5h7M14 20.5l.8-3.2 5.4-5.4a1.6 1.6 0 0 1 2.3 2.3l-5.4 5.4z\"/>"],
+  "akzente": ["Akzente", "<path d=\"M6.5 14.5h11a5.5 5.5 0 1 0-1.6 3.9\"/><path d=\"m10.5 6.5 3.5-4\" stroke-width=\"2.4\"/>"],
+  "sortieren": ["Sortieren", "<path d=\"M6.5 4v16M3 16.5 6.5 20l3.5-3.5M13 6h8M13 12h6M13 18h3.5\"/>"],
   "klappe": ["Auf-/Zuklappen", "<path d=\"m6 9 6 6 6-6\" stroke-width=\"2.4\"/>"],
 };

@@ -1,14 +1,43 @@
 import { AKZENTE_FUER_LISTE, LERNSTAND_TEILE, STATISTIK_ARTEN, statistikSicht , lernGruppe } from "../quiz.jsx";
 import { statistikZahlen } from "../logik/statistik.ts";
 import { IcoDown, IcoExpand, IcoUp } from "../komponenten.jsx";
-import { SK, TYPEN, formatDatum, lsSet } from "../speicher.js";
+import { SK, TYPEN, WAHL_ZU_MS, blinke, formatDatum, lsSet } from "../speicher.js";
 import { FAELLIG_ZEICHEN, GELERNT_ZEICHEN, NSym } from "../symbole.jsx";
 import { istNebula } from "../farben.js";
+
+// 490: Nebula – unter dem Kopf im selben Kasten (wie die Filter im Quiz-Tab): Übersetzung · Diktat · Akzente als Kacheln,
+// Wert = Anteil gelernt in dieser Art; die gewählte Art ist „an“; Akzente nur, wenn für eine Sprache der Auswahl eingeschaltet
+const SORTEN = [{ key:"score", label:"Score", def:"asc" }, { key:"datum", label:"Datum", def:"desc" }, { key:"alpha", label:"A→Z", def:"asc" }, { key:"listennr", label:"Listenplatz", def:"asc" }];
+const ART_SYMBOL = { uebersetzung: "uebersetzung", diktat: "diktat", akzente: "akzente" };
+export function StatistikArtZeile(app) {
+  const { statistikArt, setStatistikArt, statistikGefilterteVoks, lernstandJeArt, tt } = app;
+  const voks = statistikGefilterteVoks || [];
+  const ls = voks.length ? lernstandJeArt(voks) : {};
+  const akzenteDa = voks.some(v => AKZENTE_FUER_LISTE(v._listeId));
+  return (
+    <div className="quiz-zeile schalter-zeile" data-schalter-zeile data-statistik-arten style={{position:"relative", top:0, zIndex:5}}>
+      {STATISTIK_ARTEN.map(([a, name]) => {
+        const frei = voks.length > 0 && (a !== "akzente" || akzenteDa) && !ls[a]?.aus;
+        const an = statistikArt === a;
+        const pct = frei ? Math.round(ls[a]?.pct || 0) : null;
+        return (
+          <div key={a} className="quiz-zeile-zelle"><span className="quiz-zeile-label">{name}</span>
+            <button className={`quiz-zeile-knopf${an ? " an" : ""}`} data-statistik-art={a} data-an={an ? "an" : "aus"} {...(!frei ? { "aria-disabled": true, "data-gesperrt": "" } : {})}
+              onClick={e => { if (!frei) { blinke(e.currentTarget); return; } setStatistikArt(a); }}
+              {...tt(frei ? `${name}: ${pct} % gelernt – ${an ? "wird angezeigt" : "antippen: Statistik für " + name}` : `${name}: ${a === "akzente" ? "keine Akzente in dieser Auswahl" : "keine Vokabeln"}`)}>
+              <NSym name={ART_SYMBOL[a]}/><span className="schalter-wert">{pct === null ? "–" : <>{pct}<small> %</small></>}</span>
+            </button></div>
+        );
+      })}
+    </div>
+  );
+}
 
 // Phase 2 (Aufteilung): Bereich aus dem Haupt-return von App.jsx (tab === "statistik")
 // app = Zustände, Setter und Funktionen der Komponente (siehe „const app“ in App.jsx)
 export function StatistikTab(app) {
-  const { speichereEinst, einstellungen, oeffneVokabelBearbeiten, setGruppenQuiz, setStatistikArt, setStatistikFilter, setStatistikListeZu, setStatistikSort, setStatistikVollbild, statistikArt, statistikBereichTyp, statistikCheckboxAuswahl, statistikFilter, statistikGefilterteVoks, statistikGewaehlteListenObjekte, statistikListeZu, statistikListenIds, statistikSort, statistikVollbild, tt } = app;
+  const { speichereEinst, einstellungen, oeffneVokabelBearbeiten, setGruppenQuiz, setStatistikArt, setStatistikFilter, setStatistikListeZu, setStatistikSort, setStatistikVollbild, statistikArt, statistikBereichTyp, statistikCheckboxAuswahl, statistikFilter, statistikGefilterteVoks, statistikGewaehlteListenObjekte, statistikListeZu, statistikListenIds, statistikSort, statistikVollbild, tt, statistikSortOffen, setStatistikSortOffen, offenText } = app;
+  const neb = istNebula(einstellungen);
   return (
 (() => {
           const schwelleS = einstellungen.gelerntSchwelle ?? 0;
@@ -103,13 +132,15 @@ export function StatistikTab(app) {
                 const nieAnz = z.nie, abgefragt = z.abgefragt;
                 return (
                   <div data-statistik-balken style={{marginBottom:16, borderRadius:12, border:"1px solid var(--rahmen)", background:"var(--flaeche-hell)", padding:"8px 10px 12px", position:"relative"}}>
+                    {neb ? (!statistikVollbild && <button data-statistik-vollbild-knopf onClick={() => setStatistikVollbild(true)} style={{position:"absolute", top:6, right:6, zIndex:1, background:"none", border:"none", padding:"4px 6px", cursor:"pointer", color:"var(--text2)", display:"flex"}}
+                        {...tt("Statistik im Vollbild anzeigen")}><IcoExpand s={18}/></button>) :   /* 490: Nebula – die Art steht oben im Kasten, nur noch der Vollbild-Knopf (rechts oben) */
                     <div style={{display:"flex", alignItems:"center", gap:8, marginBottom:8}}>
-                      <button className="typ-btn aktiv" data-kreismitte="1" onClick={naechsteArt} style={{fontSize:"0.75rem", padding:"3px 10px"}}
-                        {...tt("Antippen: zwischen Übersetzung, Diktat und Akzenten wechseln")}><span data-st-art-name>{artName} ⇄</span></button>
+                      {!istNebula(einstellungen) && <button className="typ-btn aktiv" data-kreismitte="1" onClick={naechsteArt} style={{fontSize:"0.75rem", padding:"3px 10px"}}
+                        {...tt("Antippen: zwischen Übersetzung, Diktat und Akzenten wechseln")}><span data-st-art-name>{artName} ⇄</span></button>}   {/* 490: Nebula – die Art wählen die Kacheln unter dem Kopf */}
                       <span style={{flex:1}}/>
                       {!statistikVollbild && <button data-statistik-vollbild-knopf onClick={() => setStatistikVollbild(true)} style={{background:"none", border:"none", padding:"4px 6px", cursor:"pointer", color:"var(--text2)", display:"flex"}}
                         {...tt("Statistik im Vollbild anzeigen")}><IcoExpand s={18}/></button>}
-                    </div>
+                    </div>}
                     {keineAkzente ? <div data-keine-akzente style={{textAlign:"center", color:"var(--text)", fontWeight:600, padding:"30px 0"}}>Für dieses Quiz sind keine Akzente vorhanden.</div> : (<>
                     {/* 286: Gesamtzahl in der Überschrift (antippen: alles wieder einblenden) */}
                     <div className="st-titel">Lernstand <span style={{fontWeight:500, color:"var(--text3)"}}>· <button className="st-titel-knopf" data-st-kachel="gesamt" onClick={() => setStatistikFilter(new Set(['negativ', 'nie', 'arbeit', 'gelernt']))}
@@ -162,7 +193,40 @@ export function StatistikTab(app) {
                 );
               })()}
 
+              {!keineAkzente && neb && (() => {
+                // 490: Nebula – Sortierung und Vokabelliste als Feld-Knöpfe wie Abfrageart | Reihenfolge im Quiz-Tab; die Sortierung klappt darunter auf
+                const [aKey, aDir] = statistikSort.split("-");
+                const akt = SORTEN.find(x => x.key === aKey) || SORTEN[0];
+                const pfeil = aDir === "asc" ? " ↑" : " ↓";
+                const listeKlick = () => { const zu = !statistikListeZu; setStatistikListeZu(zu); lsSet(SK.statistikListeZu, zu ? 1 : false); };
+                return (<>
+                  <div className={`quiz-zeile${statistikSortOffen ? " hat-offen" : ""}`} data-statistik-zeile style={{position:"relative", marginTop:4}}>
+                    <div className={`quiz-zeile-zelle${statistikSortOffen ? " offen" : ""}`}><span className="quiz-zeile-label">Sortierung</span>
+                      <button className={`quiz-zeile-knopf${statistikSortOffen ? " offen bestaetigen-knopf" : ""}`} data-statistik-sort-knopf onClick={() => setStatistikSortOffen(v => !v)}
+                        {...tt(statistikSortOffen ? "Bestätigen – klappt die Sortierung zu" : "Sortierung der Vokabelliste: Score, Datum, A→Z oder Listenplatz – antippen zum Einstellen")}>
+                        {offenText(statistikSortOffen, akt.label + pfeil, "sortieren")}
+                      </button></div>
+                    <div className="quiz-zeile-zelle"><span className="quiz-zeile-label">Vokabelliste</span>
+                      <button className={`quiz-zeile-knopf${statistikListeZu ? "" : " an"}`} data-statistik-liste-kopf={statistikListeZu ? "zu" : "offen"} onClick={listeKlick}
+                        {...tt(statistikListeZu ? "Vokabelliste ausklappen" : "Vokabelliste einklappen")}>
+                        <NSym name="vokabeln"/>{voks.length} Vokabel{voks.length !== 1 ? "n" : ""}
+                      </button></div>
+                  </div>
+                  {statistikSortOffen && (
+                    <div className="karte" data-wahl-bereich data-statistik-sort-wahl style={{marginTop:12, marginBottom:4}}>
+                      <div className="toggle-row"><div className="toggle-btn">
+                        {SORTEN.map(x => { const ist = x.key === aKey; return (
+                          <button key={x.key} className={`toggle-opt${ist ? " aktiv" : ""}`} data-statistik-sort={x.key}
+                            onClick={() => { setStatistikSort(ist ? `${x.key}-${aDir === "asc" ? "desc" : "asc"}` : `${x.key}-${x.def}`); setTimeout(() => setStatistikSortOffen(false), WAHL_ZU_MS); }}
+                            {...tt(ist ? `${x.label} – Richtung umkehren` : `Nach ${x.label} sortieren`)}>{x.label}{ist ? pfeil : ""}</button>); })}
+                      </div></div>
+                    </div>
+                  )}
+                  <div style={{height:12}}/>
+                </>);
+              })()}
               {!keineAkzente && (<>
+              {!neb && (<>
               {/* Sortierung */}
               <div className="sektion-label" style={{marginBottom:8}}>Sortierung</div>
               <div style={{display:"flex", gap:6, flexWrap:"wrap", alignItems:"center", marginBottom:16}}>
@@ -191,11 +255,11 @@ export function StatistikTab(app) {
                 style={{display:"flex", alignItems:"center", gap:8, cursor:"pointer", marginBottom:8}}
                 onClick={() => { const zu = !statistikListeZu; setStatistikListeZu(zu); lsSet(SK.statistikListeZu, zu ? 1 : false); }}>
                 <div className="sektion-label" style={{marginBottom:0}}>{voks.length} Vokabel{voks.length!==1?"n":""}</div>
-                {istNebula(einstellungen) ? <span className="btn-toggle" data-klappe><NSym name="klappe" offen={!statistikListeZu}/></span> :   /* 470: ein Pfeil, dreht sich */
                 <span className="btn-toggle" style={{padding:"3px 6px"}}>
                   {statistikListeZu ? <IcoUp s={10}/> : <IcoDown s={10}/>}
-                </span>}
+                </span>
               </div>
+              </>)}
               {!statistikListeZu && (
               <div className="karte">
                 {voks.length === 0 ? (
