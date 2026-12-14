@@ -4,12 +4,14 @@
 import { SK, TYPEN, lsLesen, neuerSlotId } from "../speicher.js";
 import { AUFFRISCHEN_TAGE, SCHULAUFGABE_STANDARD, TEST_ARTEN, aktualisiereTests, aufgabeKonfiguration, datumKurz, datumLang, datumName, eintragDatum, istAufgabe, istTest, naechsteSchultage, relativTag, schulSprache, schwerpunktKeys, schwerpunktVorgabe, tagIso, tagVerschieben, testName, woerterMitDatum } from "../logik/schule.js";
 import { sprachInfo } from "../sprache.js";
+import { PlanTagFenster } from "./SchulPlan.jsx";
 
 const spalteVon = (spalten, art) => TYPEN.find(t => t.startsWith(art) && spalten?.[t]?.aktiv) || `${art}1`;
 
 // Fenster je nach Art: Schulaufgabe (typ "test") bzw. Aufgegeben
 export function SchulAufgabeFenster(app) {
   const roh = app.schulFenster, x = roh.id ? app.getSlotsData().gespeichert.find(y => y.id === roh.id) : null;
+  if (roh.typ === "tag") return PlanTagFenster(app);   // Schritt 3: Tag des Plans einstellen
   return roh.typ === "test" || istTest(x) ? SchulTestFenster(app) : AufgabeFenster(app);
 }
 

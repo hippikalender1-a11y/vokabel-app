@@ -81,7 +81,7 @@ await zumQuiz();
 let art = await page.evaluate(() => ({ karte: !!document.querySelector("[data-karte-verdeckt]"), mc: !!document.querySelector("[data-mc-raster]") }));
 ok(art.mc && !art.karte, `Lernmodus (nur MC angehakt, Quiz auf Karte): neue Vokabel → MC`);
 await lade({ an: true }, "mc", [2, 2]); await zumQuiz();
-art = await page.evaluate(() => ({ karte: !!document.querySelector("[data-karte-verdeckt]"), mc: !!document.querySelector("[data-mc-raster]"), tippen: !!document.querySelector("input.quiz-input, [data-tipp-eingabe], .quiz-frage input") }));
+art = await page.evaluate(() => ({ karte: !!document.querySelector("[data-karte-verdeckt]"), mc: !!document.querySelector("[data-mc-raster]"), tippen: !!document.querySelector("input.inp, input.quiz-input, [data-tipp-eingabe], .quiz-frage input") }));
 ok(!art.mc && (art.karte || art.tippen), `Lernmodus: Score 2 → Prüffrage (Karte oder Tastatur) statt MC`);
 // Quiz-Einstellung: Knopf zeigt „Lernmodus“, statt der Antwortart-Knöpfe ein Hinweis-Chip
 await lade({ an: true }, "mc", [null, null]); await zumQuiz(false);

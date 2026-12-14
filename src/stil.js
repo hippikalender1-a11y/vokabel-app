@@ -417,6 +417,36 @@ export const CSS_BASIS = `
   .schul-chips .typ-btn{font-size:0.85rem;padding:5px 10px;}
   .schul-schwerpunkt{display:block;width:100%;background:none;border:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0;}
   .schul-aufgaben{margin-top:8px;border:1px solid var(--rahmen);border-radius:10px;max-height:40vh;overflow-y:auto;}
+  /* 503 Schritt 3: Tagesplan – Heute-Karte und Säulen der Tage (erledigt = gelernt, lernen = haupt, wiederholen = langzeit) */
+  .plan-karte{border:1.5px solid var(--haupt);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:color-mix(in srgb, var(--haupt) 7%, var(--karte));}
+  .plan-kopf{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:1rem;}
+  .plan-phase{font-size:0.72rem;font-weight:700;padding:1px 8px;border-radius:9px;background:var(--langzeit);color:var(--karte);}
+  .plan-test{font-size:0.78rem;font-weight:700;color:var(--langzeit);white-space:nowrap;}
+  .plan-fortschritt{display:flex;align-items:center;gap:10px;}
+  .plan-balken{height:10px;border-radius:5px;}
+  .plan-balken > span{background:var(--gelernt);border-radius:5px;}
+  .plan-teile{font-size:0.82rem;opacity:0.8;margin-top:3px;}
+  .plan-weiter{display:flex;align-items:baseline;justify-content:center;gap:10px;width:100%;margin-top:8px;padding:11px 12px;border:none;border-radius:12px;background:var(--haupt);color:var(--auf-haupt);font:800 1.05rem system-ui,sans-serif;cursor:pointer;}
+  .plan-min{font-size:0.78rem;font-weight:600;opacity:0.85;}
+  .plan-geschafft{margin-top:6px;font-weight:800;color:var(--gelernt);}
+  .plan-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;}
+  .plan-zeile .typ-btn{font-size:0.85rem;padding:5px 10px;}
+  .plan-frei-text{flex:1;font-weight:700;opacity:0.75;}
+  .plan-tage{display:flex;gap:2px;margin-top:10px;overflow-x:auto;padding-bottom:2px;}
+  .plan-tag{flex:1 0 20px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;min-width:20px;padding:2px 0;border:none;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;}
+  .plan-tag.heute{background:color-mix(in srgb, var(--haupt) 16%, transparent);}
+  .plan-tag.markiert{outline:2px solid var(--haupt);outline-offset:-1px;}
+  .plan-oben{font-size:0.7rem;line-height:1;min-height:0.75rem;color:var(--langzeit);}
+  .plan-zahl{font-size:0.66rem;font-weight:700;opacity:0.75;min-height:0.8rem;line-height:1.1;}
+  .plan-saeule{display:flex;flex-direction:column-reverse;width:14px;border-radius:4px;overflow:hidden;background:var(--rahmen);}
+  .plan-tag.frei .plan-saeule{background:transparent;border:1.5px dashed var(--text3);opacity:0.6;}
+  .plan-teil{display:block;flex-basis:0;min-height:2px;}
+  .plan-erledigt{background:var(--gelernt);}
+  .plan-lernen{background:var(--haupt);}
+  .plan-wdh{background:var(--langzeit);}
+  .plan-wt{font-size:0.66rem;font-weight:700;line-height:1.1;margin-top:2px;}
+  .plan-dt{font-size:0.62rem;opacity:0.7;line-height:1;}
+  .plan-tag.testtag .plan-wt{color:var(--langzeit);}
   .kachel-balken{flex:1;height:6px;border-radius:3px;background:var(--rahmen);overflow:hidden;}
   .kachel-balken > span{display:block;height:100%;background:var(--haupt);border-radius:3px;}   /* 181: Fortschritt immer dunkel */
   .kachel-balken.voll > span{background:var(--gelernt);}

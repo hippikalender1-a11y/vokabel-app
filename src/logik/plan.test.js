@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import { istLerntag, planBerechnen, schulwissen, tagFesthalten, vorziehen } from "./plan.js";
+
+const R = { intervalle: [3, 10, 30, 60], faktor: 1, neustart: false };
+const neu = n => Array.from({ length: n }, (_, i) => ({ key: `l__${i + 1}`, f: undefined }));
+const iso = s => new Date(`${s}T10:00:00`).toISOString();
+
+describe("503 Tagesplan", () => {
+  it("Schulwissen: Wörter der Aufgaben, ältere zuerst, jedes einmal; Schulaufgaben zählen nicht", () => {
+    const g = [
+      { id: "b", ordner: "s", schule: { art: "aufgabe", datum: "2026-12-09" }, konfiguration: { vokabelAuswahl: ["l__3", "l__1"] } },
+      { id: "a", ordner: "s", schule: { art: "aufgabe", datum: "2026-12-02" }, konfiguration: { vokabelAuswahl: ["l__1", "l__2"] } },
+      { id: "t", ordner: "s", schule: { art: "ex", termin: "2026-12-18" }, konfiguration: { vokabelAuswahl: ["l__9"] } },
+    ];
+    expect(schulwissen(g, "s")).toEqual(["l__1", "l__2", "l__3"]);
+  });
+  it("ohne Schulaufgabe: neue Wörter gleichmäßig auf 7 Lerntage, begonnene jeden Tag weiter", () => {
+    const p = planBerechnen({ woerter: neu(14), heute: "2026-12-14", regeln: R });
+    expect(p.tage[0].n.neu).toBe(2);
+    expect(p.tage[1].n).toMatchObject({ neu: 2, arbeit: 2 });   // gestern eingeführte: in Arbeit
+    expect(p.tage[2].n).toMatchObject({ neu: 2, arbeit: 4 });
+    expect(p.tage[3].n).toMatchObject({ neu: 2, arbeit: 4 });   // die ersten sind nach 3 Lerntagen gelernt
+    expect(p.tage.slice(0, 7).reduce((a, t) => a + t.n.neu, 0)).toBe(14);
+  });
+  it("freie Tage: Wochentag und einzelner Tag zählen nicht, der Rest verteilt sich", () => {
+    const plan = { freiWochentage: [0, 6], tage: { "2026-12-15": { frei: true } } };
+    expect(istLerntag("2026-12-19", plan)).toBe(false);   // Samstag
+    const p = planBerechnen({ woerter: neu(12), heute: "2026-12-14", plan, regeln: R });
+    expect(p.tage[1]).toMatchObject({ lerntag: false, fest: true, gesamt: 0 });
+    const lt = p.tage.filter(t => t.lerntag).slice(0, 7);   // Mo 14., Mi 16., Do, Fr, Mo 21., Di, Mi
+    expect(lt.map(t => t.n.neu)).toEqual([2, 2, 2, 2, 2, 1, 1]);
+  });
+  it("festgelegter Tag behält seine Menge, die anderen gleichen aus", () => {
+    const p = planBerechnen({ woerter: neu(14), heute: "2026-12-14", plan: { tage: { "2026-12-15": { neu: 8 } } }, regeln: R });
+    expect(p.tage[1]).toMatchObject({ fest: true });
+    expect(p.tage[1].n.neu).toBe(8);
+    expect(p.tage[0].n.neu).toBe(1);   // (14 − 8) / 6 übrige Lerntage
+  });
+  it("fällige Wiederholung nach dem Abstand der Stufe", () => {
+    const w = [{ key: "l__1", f: { score: 3, stufeSeit: iso("2026-12-13"), letzteAbfrage: iso("2026-12-13") } }];
+    const p = planBerechnen({ woerter: w, heute: "2026-12-14", regeln: R });
+    expect(p.tage.map(t => t.n.faellig).slice(0, 4)).toEqual([0, 0, 1, 0]);   // gelernt am 13., fällig am 16.
+    const p2 = planBerechnen({ woerter: w, heute: "2026-12-14", regeln: { ...R, faktor: 2 / 3 } });
+    expect(p2.tage.map(t => t.n.faellig).slice(0, 3)).toEqual([0, 1, 0]);    // ab ⅔: am 15.
+  });
+  it("Schulaufgabe: Auffrischen in den letzten Lerntagen, Generalprobe am Vortag mit allen Wörtern des Schwerpunkts", () => {
+    const w = Array.from({ length: 6 }, (_, i) => ({ key: `l__${i + 1}`, f: { score: 4, stufeSeit: iso("2026-12-13"), letzteAbfrage: iso("2026-12-13") } }));
+    const tests = [{ art: "ex", termin: "2026-12-24", auffrischen: 3, generalprobe: true, keys: w.map(x => x.key) }];
+    const p = planBerechnen({ woerter: w, heute: "2026-12-14", tests, regeln: { ...R, intervalle: [3, 30, 60, 90] } });
+    const t = d => p.tage.find(x => x.datum === d);
+    expect(p.phase).toEqual(["2026-12-21", "2026-12-22", "2026-12-23"]);
+    expect(t("2026-12-21").n.auffrischen).toBe(2);
+    expect(t("2026-12-22").n.auffrischen).toBe(2);
+    expect(t("2026-12-23")).toMatchObject({ probe: true });
+    expect(t("2026-12-23").n.auffrischen + t("2026-12-23").n.probe).toBe(6);   // Generalprobe: alle
+    expect(t("2026-12-24").test).toBe("ex");
+  });
+  it("Schulaufgabe: neue Wörter müssen 2 Lerntage vor dem Auffrischen eingeführt sein", () => {
+    const tests = [{ art: "ex", termin: "2026-12-24", auffrischen: 3, generalprobe: false, keys: [] }];
+    const p = planBerechnen({ woerter: neu(10), heute: "2026-12-14", tests, regeln: R });
+    expect(p.ziel).toBe("2026-12-19");   // Auffrischen ab 21., zwei Lerntage davor
+    expect(p.tage.filter(t => t.datum <= "2026-12-19").reduce((a, t) => a + t.n.neu, 0)).toBe(10);
+  });
+  it("heute festgehalten: Liste bleibt, erledigt zählt; vorziehen nimmt die neuen von morgen dazu", () => {
+    const w = neu(14);
+    const p = planBerechnen({ woerter: w, heute: "2026-12-14", regeln: R });
+    const tag = tagFesthalten(p, w, "2026-12-14");
+    expect(tag.keys).toEqual(["l__1", "l__2"]);
+    w[0].f = { score: 1, letzteAbfrage: iso("2026-12-14") };   // eins erledigt
+    const p2 = planBerechnen({ woerter: w, heute: "2026-12-14", plan: { tag }, regeln: R });
+    expect(p2.tage[0]).toMatchObject({ gesamt: 2, erledigt: 1 });
+    const mehr = vorziehen(p2, w, tag);
+    expect(mehr.keys).toEqual(["l__1", "l__2", "l__3", "l__4"]);
+    const p3 = planBerechnen({ woerter: w, heute: "2026-12-14", plan: { tag: mehr }, regeln: R });
+    expect(p3.tage[0].gesamt).toBe(4);
+    expect(p3.tage.slice(1, 7).reduce((a, t) => a + t.n.neu, 0)).toBe(10);   // morgen und danach werden leichter
+  });
+});

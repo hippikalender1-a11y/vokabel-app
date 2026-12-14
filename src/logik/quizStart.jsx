@@ -197,7 +197,9 @@ export function zurueckZurStatistik(app) {
 
 // Runde verlassen: zurück ins Lernen, in die Statistik (Gruppen-Runde) oder zur Übersicht
 export function verlasseRunde(app) {
-  const { beendeQuiz, quiz, zurueckZumLernen, zurueckZurStatistik } = app; if (quiz?.ausLernen) zurueckZumLernen(); else if (quiz?.ausStatistik) zurueckZurStatistik(); else beendeQuiz(); }
+  const { beendeQuiz, quiz, zurueckZumLernen, zurueckZurStatistik } = app; if (quiz?.ausLernen) zurueckZumLernen(); else if (quiz?.ausStatistik) zurueckZurStatistik();
+  else if (quiz?.ausPlan) app.zurueckZumPlan();   // 503: zurück in den Schulordner (Tagesplan)
+  else beendeQuiz(); }
 
 export function zurueckZumLernen(app) {
   const { naechstesLernPaket, quizStufeRef, setAnsicht, setLernen, setQuiz } = app;

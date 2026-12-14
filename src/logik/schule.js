@@ -16,7 +16,7 @@ export function tagVerschieben(iso, tage) { const d = isoZuDatum(iso); d.setDate
 // Abstand in Tagen von heute (negativ = vergangen)
 export function tageAb(iso, heute = tagIso()) { return Math.round((isoZuDatum(iso) - isoZuDatum(heute)) / 86400000); }
 
-const WOCHENTAG = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+export const WOCHENTAG = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 // „14.12.26“ – der vorgegebene Name eines Aufgegeben-Quiz
 export function datumName(iso) { const [j, m, t] = String(iso).split("-"); return `${t}.${m}.${String(j).slice(2)}`; }
 // „Mo 14.12.“ – Kopfzeile in der Zeitleiste

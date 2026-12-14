@@ -7,6 +7,7 @@ import { GRUPPEN_NAMEN, heuteAnteil, istFaellig, slotKonfigArt, slotSFAlle, tage
 import { sprachKuerzelFuer } from "../sprache.js";
 import { istNebula } from "../farben.js";
 import { datumKurz, datumName, eintragDatum, istSchulordner, istTest, relativTag, schulReihe, testArtName, testName } from "../logik/schule.js";
+import { SchulPlan } from "./SchulPlan.jsx";
 
 // 276: Fortschrittsbalken der Kacheln – die fälligen (Übersetzung) liegen am Anfang der Füllung „hohl“: eine dünne Linie
 // in der Farbe der Kachel (Maske schneidet sie aus Balken und Füllung heraus). n = Anzahl fällige, ges = alle Vokabeln.
@@ -868,6 +869,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     }
     return (<>
       <div style={{margin:`0 ${abstand}px 12px`}}>
+        {schule && tab === "quiz" && SchulPlan(app, ordnerOffen)}
         {schule && tab === "quiz" && (
           <div className="schul-aktionen" data-schul-aktionen>
             <button className="schul-neu" data-schul-neu="aufgabe" onClick={() => app.setSchulFenster({ ordnerId: ordnerOffen.id })}
