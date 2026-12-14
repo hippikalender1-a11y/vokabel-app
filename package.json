@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
+    "build:test": "vite build --mode testversion",
+    "deploy:test": "npm run build:test && gh-pages -d dist-test -r https://github.com/hippikalender1-a11y/vokabel-app-test.git",
     "typen": "tsc -p .",
     "test": "tsc -p . && vitest run"
   },

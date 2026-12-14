@@ -2,7 +2,10 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+// 503: „--mode testversion“ baut die Testversion (eigene Adresse, eigener Speicher, Zeitreise; siehe src/testmodus.js)
+export default defineConfig(({ mode }) => {
+const test = mode === 'testversion'
+return {
   plugins: [
     react(),
     VitePWA({
@@ -10,11 +13,11 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['app-icon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'Vokabel-Trainer',
-        short_name: 'Vokabeln',
+        name: test ? 'Vokabel-Test' : 'Vokabel-Trainer',
+        short_name: test ? 'Voka-Test' : 'Vokabeln',
         description: 'Vokabeln lernen – funktioniert auch offline',
         lang: 'de',
-        theme_color: '#2d6a4f',
+        theme_color: test ? '#8a3fa0' : '#2d6a4f',
         background_color: '#f7f5f0',
         display: 'standalone',
         icons: [
@@ -29,8 +32,11 @@ export default defineConfig({
       },
     }),
   ],
-  base: '/vokabel-app/',
+  base: test ? '/vokabel-app-test/' : '/vokabel-app/',
+  build: test ? { outDir: 'dist-test' } : undefined,
   define: {
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    __TESTVERSION__: JSON.stringify(test),
   },
+}
 })

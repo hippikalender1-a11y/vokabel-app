@@ -2,7 +2,8 @@ import { ohneHinweis } from "./quiz.jsx";
 import { TYPEN } from "./speicher.js";
 
 // Beispielsätze: Schlüssel „listeId__vokId“ → [{ s: Satz mit *Wort*, u: Übersetzung }]
-export const SATZ_DB = "vokabel_saetze", SATZ_STORE = "saetze";
+// 503: die Testversion hat eigene Sätze (siehe testmodus.js)
+export const SATZ_DB = (__TESTVERSION__ ? "vtest:" : "") + "vokabel_saetze", SATZ_STORE = "saetze";
 export const SATZ_ANZAHLEN = [1, 3, 6, 10];
 export const SATZ_PORTION = { 1: 120, 3: 50, 6: 25, 10: 15 };   // Vokabeln je KI-Antwort
 export let satzDbPromise = null;

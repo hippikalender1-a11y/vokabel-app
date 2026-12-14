@@ -30,3 +30,4 @@ e2e/*.png
 
 # Konzept-Vorlagen (nur lokal)
 concept/
+dist-test
