@@ -1,4 +1,4 @@
-import { BLITZ_SEKUNDEN, PAKET_ALLE, STANDARD_ANTWORT_MODUS, antwortSpaltenFuer, generiereButtons, istMC, istRunde, loeseSpaltenModusAuf, modiVon, ordneVokabeln, zuordnungEinst } from "../quiz.jsx";
+import { BLITZ_SEKUNDEN, PAKET_ALLE, STANDARD_ANTWORT_MODUS, antwortSpaltenFuer, generiereButtons, istMC, istRunde, lernModusSpalten, loeseSpaltenModusAuf, modiVon, ordneVokabeln, zuordnungEinst } from "../quiz.jsx";
 import { TYPEN } from "../speicher.js";
 import { durchlaufLesen } from "./durchlauf.ts";
 
@@ -62,8 +62,11 @@ export function starteDiktat(app, force = false, overrideSlot = null, gruppe = n
 }
 
 export function starteQuiz(app, force = false, overrideSlot = null, gruppe = null, stufe = null) {
-  const { abfrageZielAnzahl, abfrageZielModus, abfrageZielScore, abfrageZielScoreTyp, abfrageZielWiederholung, aktiveListe, aktiverSlot, durchlaufZumPaket, einstellungen, faelligePool, flashTimerRef, getKombinierteListe, merkeRundeImVerlauf, mitZuordnungMix, nochmalRef, nurFaelligRef, paketVerlaufId, quizAntwortTypenGeordnet, quizAusgewaehlt, quizBereichTyp, quizCheckboxAuswahl, quizFaellig, quizFrageTyp, quizInfoTypenSession, quizMengeFuer, quizModus, quizPaketGroesse, quizRegeln, quizReihenfolge, quizSessionModus, quizSpalteModus, quizStufeRef, quizTabListen, quizUnbeantwortetZuerst, quizZeigeInfo, sessionSlotAktiv, sessionSlotKonflikt, setAnsicht, setGruppenAenderungsDialog, setQuiz, setSessionUeberschreibenModal, speichereListenKonfig, starteDiktat, verteileOhneAkzent, vokabelgruppeGeaendert, zuordnungRunde } = app;
+  const { abfrageZielAnzahl, abfrageZielModus, abfrageZielScore, abfrageZielScoreTyp, abfrageZielWiederholung, aktiveListe, aktiverSlot, durchlaufZumPaket, einstellungen, faelligePool, flashTimerRef, getKombinierteListe, merkeRundeImVerlauf, mitZuordnungMix, nochmalRef, nurFaelligRef, paketVerlaufId, quizAntwortTypenGeordnet, quizAusgewaehlt, quizBereichTyp, quizCheckboxAuswahl, quizFaellig, quizFrageTyp, quizInfoTypenSession, quizMengeFuer, quizModus, quizPaketGroesse, quizRegeln, quizReihenfolge, quizSessionModus, quizSpalteModus: spalteModusEinst, quizStufeRef, quizTabListen, quizUnbeantwortetZuerst, quizZeigeInfo, sessionSlotAktiv, sessionSlotKonflikt, setAnsicht, setGruppenAenderungsDialog, setQuiz, setSessionUeberschreibenModal, speichereListenKonfig, starteDiktat, verteileOhneAkzent, vokabelgruppeGeaendert, zuordnungRunde } = app;
   quizStufeRef.current = stufe;
+  // 503 Lernmodus: Antwortarten kommen aus dem Modus (nicht bei reinen Akzent-Quiz)
+  const quizSpalteModus = lernModusSpalten(spalteModusEinst, quizModus === "rotierend" ? quizAusgewaehlt : quizAntwortTypenGeordnet,
+    quizModus !== "rotierend" && quizAntwortTypenGeordnet.length > 0 && quizAntwortTypenGeordnet.every(t => spalteModusEinst[t] === "akzent"));
   // gruppe (Set von Vokabel-IDs, Quiz aus der Statistik): einmalige Runde nur mit diesen Vokabeln –
   // Auswahl, Konfiguration und Quiz-Fortschritt bleiben unberührt; schlechteste zuerst, ohne Score-Grenze
   const reihenfolgeQ = gruppe ? "schlechteste" : quizReihenfolge;

@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { VOK_NEU_BG, vokNeu, FILTER_REIHE, ANTWORT_MODUS_NAMEN, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, START_TEXT, antwortSpaltenFuer, gelerntScore, hatAkzente, heuteAbgefragt, istFaellig, modiVon, ordneVokabeln, stufenRegeln, tagesSperre, nurArtikel, schalterGruppe, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon } from "../quiz.jsx";
+import { VOK_NEU_BG, vokNeu, FILTER_REIHE, ANTWORT_MODUS_NAMEN, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, START_TEXT, antwortSpaltenFuer, gelerntScore, lernRegeln, hatAkzente, heuteAbgefragt, istFaellig, modiVon, ordneVokabeln, stufenRegeln, tagesSperre, nurArtikel, schalterGruppe, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon } from "../quiz.jsx";
 import { IcoDown, IcoUp, IcoX } from "../komponenten.jsx";
 import { FAELLIG_ZEICHEN, LANGZEIT_ZEICHEN, GELERNT_ZEICHEN, NSym } from "../symbole.jsx";
 import { istNebula } from "../farben.js";
@@ -61,7 +61,8 @@ export function QuizTab(app) {
           // Zeile "Abfrage-Modus": Art der Abfrage (Karte, MC, Tastatur, Akzente bzw. Diktat)
           const modusSpalten = quizModus === "rotierend" ? quizAusgewaehlt : quizAntwortTypenGeordnet;
           const antwortArten = MODI_REIHENFOLGE.filter(m => modusSpalten.some(t => modiVon(quizSpalteModus[t]).includes(m))).map(m => ANTWORT_MODUS_NAMEN[m]);
-          const gemischt = !istDiktat && modusSpalten.some(t => modiVon(quizSpalteModus[t]).length > 1);
+          const lernAn = quizArt === "uebersetzung" && !istDiktat && lernRegeln(einstellungen).an;   // 503: Antwortarten kommen aus dem Lernmodus
+          const gemischt = !lernAn && !istDiktat && modusSpalten.some(t => modiVon(quizSpalteModus[t]).length > 1);
           // Beschriftung über „Art der Antwort“: Sprache der Frage – Sprache der ersten Antwort-Spalte (wechselnd: ⇄)
           const spracheKurz = typ => !typ ? null : typ.startsWith("D") ? "Deu" : typ.startsWith("E") ? (SPRACH_KUERZEL[spracheVonListe(quizTabListen[0])] || sprachInfo(spracheVonListe(quizTabListen[0])).name) : null;
           const frageAntwortLabel = istDiktat ? "Diktat" : quizModus === "rotierend"
@@ -359,13 +360,14 @@ export function QuizTab(app) {
                 {kombiListe && fokusZeigt("zeile1") && quizFokus !== "filter" && (
                   <div ref={abfrageModusRef} className={`quiz-zeile${quizAbfrageModusAufgeklappt || quizReihenfolgeAufgeklappt ? " hat-offen" : ""}`} style={{position: quizFokus === "zeile1" ? "sticky" : "relative", top: quizFokus === "zeile1" ? headerH + slotH : 0}}>
                     <div className={`quiz-zeile-zelle${quizAbfrageModusAufgeklappt ? " offen" : ""}`}><span className="quiz-zeile-label" data-frage-antwort-label>{frageAntwortLabel}</span>
-                    <button className={`quiz-zeile-knopf${quizAbfrageModusAufgeklappt ? " offen bestaetigen-knopf" : ""}${leuchtet("modus")}${(!quizAbfrageModusAufgeklappt && !istDiktat && (quizModus === "rotierend" || gemischt)) || (quizAbfrageModusAufgeklappt && (artenMehrfach || antwortMehrfach)) ? " zweizeilig" : ""}`} data-abfragemodus onClick={toggleAbfrageModus}
+                    <button className={`quiz-zeile-knopf${quizAbfrageModusAufgeklappt ? " offen bestaetigen-knopf" : ""}${leuchtet("modus")}${(!quizAbfrageModusAufgeklappt && !istDiktat && (quizModus === "rotierend" || gemischt || lernAn)) || (quizAbfrageModusAufgeklappt && (artenMehrfach || antwortMehrfach)) ? " zweizeilig" : ""}`} data-abfragemodus onClick={toggleAbfrageModus}
                       {...tt(quizAbfrageModusAufgeklappt && (artenMehrfach || antwortMehrfach) ? "Auswahl übernehmen und zuklappen" : quizAbfrageModusAufgeklappt ? "Bestätigen – klappt den Abfrage-Modus zu" : "Abfrage-Modus: Spalten, Karte/MC/Tastatur, Frage–Antwort oder wechselnd – antippen zum Einstellen")}>
                       {/* wechselnd: zweizeilig, damit die Antwort-Arten Platz haben */}
                       {quizAbfrageModusAufgeklappt && (artenMehrfach || antwortMehrfach) ? (() => {
                           const n = artenMehrfach ? new Set((quizModus === "rotierend" ? quizAusgewaehlt : quizAntwortTypenGeordnet).flatMap(x => modiVon(quizSpalteModus[x]))).size : quizAntwortTypenGeordnet.length;
                           return <><span className="zeile1" data-mehrfach-anzahl={n}>{n} {artenMehrfach ? (n === 1 ? "Art" : "Arten") : (n === 1 ? "Antwort" : "Antworten")}</span><span className="zeile2" data-bestaetigen>✓ Bestätigen</span></>; })()
                         : quizAbfrageModusAufgeklappt ? offenText(true, !istDiktat && (quizModus === "rotierend" || gemischt) ? (quizModus === "rotierend" ? "wechselnd" : "Gemischt") : abfrageModusName)
+                        : lernAn ? <><span className="zeile1" data-lernmodus-knopf>Lernmodus</span><span className="zeile2">{quizModus === "rotierend" ? "wechselnd" : abfrageModusName}</span></>
                         : !istDiktat && (quizModus === "rotierend" || gemischt)
                         ? <><span className="zeile1">{quizModus === "rotierend" ? (gemischt ? "wechselnd · gemischt" : "wechselnd") : "Gemischt"}</span><span className="zeile2">{antwortArten.join(" – ") || "keine Spalte"}</span></>
                         : neb ? <><NSym name="richtung"/>{abfrageModusName}</> : abfrageModusName}
@@ -497,10 +499,10 @@ export function QuizTab(app) {
                                   </div>
                                 )}
                                 {checked && quizModus === "sequenziell" && isAntwort && quizArt !== "akzente" && (
-                                  <div style={{marginTop:12, marginLeft:30}}>{renderModusKnoepfe(typ)}</div>
+                                  <div style={{marginTop:12, marginLeft:30}}>{lernAn && quizArt === "uebersetzung" ? <span className="spalten-modus-btn aktiv" data-lernmodus-chip style={{cursor:"default"}} {...tt("Lernmodus: die Antwortarten kommen aus Einstellungen › Lernen › Lernmodus – am Ende eine Prüffrage mit Karte oder Tastatur")}>Lernmodus</span> : renderModusKnoepfe(typ)}</div>
                                 )}
                                 {checked && quizModus === "rotierend" && (
-                                  <div style={{marginTop:10, marginLeft:30}}>{renderModusKnoepfe(typ)}</div>
+                                  <div style={{marginTop:10, marginLeft:30}}>{lernAn && quizArt === "uebersetzung" ? <span className="spalten-modus-btn aktiv" data-lernmodus-chip style={{cursor:"default"}} {...tt("Lernmodus: die Antwortarten kommen aus Einstellungen › Lernen › Lernmodus – am Ende eine Prüffrage mit Karte oder Tastatur")}>Lernmodus</span> : renderModusKnoepfe(typ)}</div>
                                 )}
                               </div>
                             );

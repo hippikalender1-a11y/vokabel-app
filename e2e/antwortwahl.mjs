@@ -94,7 +94,7 @@ ok(!(await page.$("[data-sicherung-tage]")) && /Erinnerung=nach 14 T/.test(await
 // 97 (Listen-Auswahl in Einstellungen › Listen) entfällt: Listen liegen im Quiz-Tab (225)
 
 await einstUnter(page, "lernen");
-ok(/Arten mischen=\d+ Arten \| Wiederholen=[\d·]+ T · \d+ % \| Akzente=/.test(await zeile()) && !(await page.$("[data-antwort-gewichte]")), `Lernen: Knopfzeile, nichts offen (${await zeile()})`);
+ok(/Arten mischen=\d+ Arten \| Wiederholen=[\d·]+ T · \d+ % \| Lernmodus=Aus \| Akzente=/.test(await zeile()) && !(await page.$("[data-antwort-gewichte]")), `Lernen: Knopfzeile, nichts offen (${await zeile()})`);
 await klick('[data-einst-unter="wiederholen"]');
 ok(await page.$("[data-wiederholen-einst]"), "157: „Wiederholen“ öffnet die Abstände je Stufe");
 await klick('[data-einst-unter="mischen"]');

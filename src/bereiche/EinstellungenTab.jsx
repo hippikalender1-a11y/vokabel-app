@@ -1,7 +1,7 @@
 import { istNebula } from "../farben.js";
 import { NSym, Schalter } from "../symbole.jsx";
 import { APP_VERSION, SICHERUNG_TAGE, SK, SPEICHER_GRENZE, formatTag, listenAusSicherung, lsGet, speicherBelegt, speicherMB } from "../speicher.js";
-import { FAELLIG_ANTEIL_WAHL, MAX_STUFE, STANDARD_ANTWORT_GEWICHTE, WIEDERHOL_TAGE_WAHL, faelligAnteil, wiederholTage } from "../quiz.jsx";
+import { ANTWORT_MODUS_NAMEN, FAELLIG_ANTEIL_WAHL, MAX_STUFE, MODI_REIHENFOLGE, STANDARD_ANTWORT_GEWICHTE, WIEDERHOL_TAGE_WAHL, faelligAnteil, lernArten, lernRegeln, wiederholTage } from "../quiz.jsx";
 import { IcoX } from "../komponenten.jsx";
 import { AutoplayKarte } from "./dialoge.jsx";
 import { HALTEN_HAPTIK, MISCH_ARTEN, haltenHaptik } from "../raster.js";
@@ -268,6 +268,9 @@ export function EinstellungenTab(app) {
                   hilfe: "Sind bei einer Spalte mehrere Antwortarten gewählt, wird je Frage eine davon gezogen – mit diesen Anteilen" },
                 { k: "wiederholen", label: "Wiederholen", text: `${wiederholTage().join("·")} T · ${faelligAnteil()} %`,
                   hilfe: `Score +${schw} = gelernt (Stufe 1). Gelernte werden nach diesen Abständen fällig – gewusst: nächste Stufe (bis Stufe ${MAX_STUFE}). Fällige werden mit der gewählten Wahrscheinlichkeit zwischen die übrigen Vokabeln gemischt` },
+                { k: "lernregeln", label: "Lernmodus", text: lernRegeln(einstellungen).an ? "An" : "Aus",
+                  attrs: { "data-lernregeln-zeile": true },
+                  hilfe: "Lernmodus: alle angehakten Antwortarten gemischt, am Ende eine Prüffrage mit Karte oder Tastatur – ausgeschaltet gilt alles wie bisher" },
                 { k: "akzente", label: "Akzente", text: akzAn.length ? `${akzAn.map(sp => sp.flagge).join(" ")} an` : "aus",
                   hilfe: "Akzente je Sprache – ausgeschaltet: keine Abfrageart „A“ und keine Akzent-Statistik; fehlende Akzente beim Tippen gelten als richtig" },
               ]);
@@ -321,6 +324,55 @@ export function EinstellungenTab(app) {
                 </div>
               </div>
             )}
+            {einstUnter === "lernregeln" && (() => {
+              // 503 Schritt 1: Lernmodus – ein Schalter, darunter die Einstellungen des Modus (Vorgabe aus = bisheriges Verhalten)
+              const r = lernRegeln(einstellungen);
+              const setze = (k, v) => { speichereEinst({ ...einstellungen, lernRegeln: { ...(einstellungen.lernRegeln || {}), [k]: v } }); setFaelligTick(x => x + 1); };
+              const zeile = (k, titel, wahl, hilfe) => (
+                <div key={k} style={{marginBottom:10}}>
+                  <div className="inp-label">{titel}</div>
+                  <div style={{display:"flex", gap:5, flexWrap:"wrap"}} data-wahl-bereich>
+                    {wahl.map(([w, label, info]) => (
+                      <button key={String(w)} className={`toggle-opt${r[k] === w ? " aktiv" : ""}`} data-lernregel={k} data-lernregel-wert={String(w)} style={{minWidth:52, padding:"6px 10px"}}
+                        onClick={() => setze(k, w)} {...tt(`${hilfe} – ${info}`)}>{label}</button>
+                    ))}
+                  </div>
+                </div>
+              );
+              const anAus = (aus, an) => [[false, "Aus", aus], [true, "An", an]];
+              const arten = lernArten(r);
+              const schalteArt = m => { const neu = arten.includes(m) ? arten.filter(x => x !== m) : MODI_REIHENFOLGE.filter(x => x === m || arten.includes(x));
+                if (neu.length) setze("arten", neu.length === MODI_REIHENFOLGE.length ? null : neu); };
+              return (
+                <div className="karte" data-lernregeln-einst style={{padding:"10px 16px"}}>
+                  {zeile("an", "Lernmodus", anAus("Antwortarten wie im Quiz gewählt, jede richtige Antwort zählt gleich",
+                    "die angehakten Antwortarten gemischt; der letzte Schritt zu Gelernt und fällige Wiederholungen kommen als Prüffrage"),
+                    "Lernmodus für alle Übersetzungs-Quiz")}
+                  {r.an && (<>
+                    <div style={{marginBottom:10}}>
+                      <div className="inp-label">Antwortarten</div>
+                      <div style={{display:"flex", gap:5, flexWrap:"wrap"}} data-wahl-bereich data-lernmodus-arten>
+                        {MODI_REIHENFOLGE.map(m => { const an = arten.includes(m); return (
+                          <button key={m} className={`toggle-opt${an ? " aktiv" : ""}`} data-lernmodus-art={m} data-an={an ? "an" : "aus"} style={{padding:"6px 10px"}}
+                            onClick={() => schalteArt(m)} {...tt(`${ANTWORT_MODUS_NAMEN[m]} – ${an ? (arten.length > 1 ? "antippen nimmt die Art heraus" : "die letzte Art bleibt an") : "antippen nimmt die Art dazu"}; gezogen wird nur, was zur Vokabel passt`)}>{ANTWORT_MODUS_NAMEN[m]}</button>); })}
+                      </div>
+                    </div>
+                    {zeile("pruefform", "Prüffrage", [["karte", "Karte/Tastatur", "Karte oder Tastatur"],
+                      ["tastatur", "Tastatur", "nur Tastatur (bei deutscher Antwort Karte)"]],
+                      "Nur die Prüffrage macht eine Vokabel gelernt bzw. hebt sie eine Stufe höher – andere richtige Antworten zählen als gewusst, heben aber nicht")}
+                    {zeile("leichtMittel", "Leicht vor mittel", anAus("vor der Prüffrage alle angehakten Arten gemischt",
+                      "Neu und Vergessen: leichte Arten (MC, Hören, Puzzle …), Gewusst: mittlere (Lücken, Sätze …)"),
+                      "Antwortarten vor der Prüffrage nach dem Stand der Vokabel staffeln")}
+                    {zeile("neustart", "Abstand neu starten", anAus("eine richtige Antwort vor der Fälligkeit ändert nichts, der Abstand läuft weiter",
+                      "Stufe bleibt, der Abstand bis zur nächsten Wiederholung beginnt neu"),
+                      "Gelernte Vokabel richtig beantwortet, obwohl sie noch nicht fällig ist")}
+                    {zeile("fastFaellig", "Fällig ab ⅔", anAus("fällig erst, wenn der ganze Abstand vorbei ist",
+                      "schon fällig, wenn zwei Drittel des Abstands vorbei sind – steigt bei richtiger Antwort normal auf"),
+                      "Wann eine gelernte Vokabel fällig wird")}
+                  </>)}
+                </div>
+              );
+            })()}
             {einstUnter === "gelernt" && (
             <div className="karte">
               <div className="karte-zeile" style={{flexDirection:"column", alignItems:"flex-start", gap:8}}>

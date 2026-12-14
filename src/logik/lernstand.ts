@@ -25,9 +25,42 @@ export function gelerntScore(v: Vokabel, diktat: boolean): number {
 export const GELERNT_SCHWELLE = 3, MAX_STUFE = 4;
 export const STANDARD_WIEDERHOL_TAGE = [3, 10, 30, 60];   // Stufe 1→2, 2→3, 3→4, Stufe 4 prüfen
 export const WIEDERHOL_TAGE_WAHL = [1, 2, 3, 5, 7, 10, 14, 21, 30, 45, 60, 90];
-export function wiederholTage(): number[] {
-  const a = (lsGet(SK.einstellungen) as { wiederholTage?: unknown } | null)?.wiederholTage;
+type Einst = { wiederholTage?: unknown; lernRegeln?: Partial<LernRegeln> } | null;
+export function wiederholTage(einst: Einst = lsGet(SK.einstellungen) as Einst): number[] {
+  const a = einst?.wiederholTage;
   return Array.isArray(a) && a.length === 4 ? a : STANDARD_WIEDERHOL_TAGE;
+}
+
+// ── Lernmodus (503, Schritt 1) – ein Schalter; aus = bisheriges Verhalten. Darunter die Einstellungen des Modus ──
+export type PruefForm = "karte" | "tastatur";
+export interface LernRegeln {
+  /** Lernmodus an: Antwortarten kommen aus dem Modus (alle angehakten gemischt), der letzte Schritt zu „gelernt“ und fällige Wiederholungen
+   *  als Prüffrage; nur die Prüffrage hebt über die Gelernt-Schwelle bzw. eine Stufe höher */
+  an: boolean;
+  /** angehakte Antwortarten des Modus; null = alle */
+  arten: string[] | null;
+  /** Prüffrage: karte = Karte oder Tastatur, tastatur = nur Tastatur (bei deutscher Antwort Karte) */
+  pruefform: PruefForm;
+  /** vor der Prüffrage gestaffelt: Neu/Vergessen leichte Arten, Gewusst mittlere (sonst alle gemischt) */
+  leichtMittel: boolean;
+  /** richtig, aber nicht fällig: Stufe bleibt, der Abstand der Stufe beginnt neu (sonst läuft er weiter) */
+  neustart: boolean;
+  /** fällig schon, wenn ⅔ des Abstands vorbei sind */
+  fastFaellig: boolean;
+}
+export const LERN_REGELN_STANDARD: LernRegeln = { an: false, arten: null, pruefform: "karte", leichtMittel: false, neustart: false, fastFaellig: false };
+export const FAST_FAELLIG_ANTEIL = 2 / 3;
+export function lernRegeln(einst: Einst = lsGet(SK.einstellungen) as Einst): LernRegeln {
+  const r = einst?.lernRegeln;
+  return { ...LERN_REGELN_STANDARD, ...(r && typeof r === "object" ? r : {}) };
+}
+/** Prüffrage erfüllt? spalten = [Antwort-Spalte, Antwortart] der gewerteten Spalten. Tastatur: bei deutscher Antwort genügt die Karte (Deutsch wird nie getippt) */
+export function istPruefform(spalten: [string, string][], form: PruefForm): boolean {
+  return spalten.some(([t, m]) => m === "tippen" || (m === "karte" && (form === "karte" || !t.startsWith("E"))));
+}
+/** darf diese Antwort NICHT über die Schwelle bzw. eine Stufe höher heben? (nur im Lernmodus) */
+export function aufstiegGesperrt(spalten: [string, string][], r: LernRegeln = lernRegeln()): boolean {
+  return r.an && !istPruefform(spalten, r.pruefform);
 }
 /** Gelernt-Stufe 0 … 4 (0 = nicht gelernt) */
 export function stufeVon(score: number | null | undefined): number {
@@ -40,16 +73,25 @@ export function istFaellig(f: F, jetzt: number = Date.now()): boolean {
   if (!st || !f) return false;
   const seit = Date.parse(f.stufeSeit || f.letzteAbfrage || "");
   if (!seit) return false;
-  return jetzt - seit >= wiederholTage()[st - 1] * TAG_MS;
+  const einst = lsGet(SK.einstellungen) as Einst, r = lernRegeln(einst);
+  return jetzt - seit >= wiederholTage(einst)[st - 1] * TAG_MS * (r.an && r.fastFaellig ? FAST_FAELLIG_ANTEIL : 1);
 }
-/** Stufen-Regel nach einer Antwort (verändert und liefert neu) */
-export function stufenRegel(alt: F, neu: Fortschritt, ereignis: Ereignis, jetzt: number = Date.now()): Fortschritt {
+/** Stufen-Regel nach einer Antwort (verändert und liefert neu). ohneAufstieg (503): Antwort nicht in der Prüfform – hebt weder über die
+ *  Gelernt-Schwelle noch eine Stufe höher (fällig bleibt fällig) */
+export function stufenRegel(alt: F, neu: Fortschritt, ereignis: Ereignis, jetzt: number = Date.now(), ohneAufstieg = false): Fortschritt {
   const vorher = alt?.score ?? 0, iso = new Date(jetzt).toISOString();
   if (ereignis === "richtig") {
     if (vorher >= GELERNT_SCHWELLE) {
-      if (istFaellig(alt, jetzt)) { neu.score = Math.min(GELERNT_SCHWELLE + MAX_STUFE - 1, vorher + 1); neu.stufeSeit = iso; }
-      else { neu.score = vorher; neu.extraGewusst = (alt?.extraGewusst || 0) + 1; }
-    } else if (neu.score >= GELERNT_SCHWELLE) { neu.score = GELERNT_SCHWELLE; neu.stufeSeit = iso; }
+      const faellig = istFaellig(alt, jetzt);
+      if (faellig && !ohneAufstieg) { neu.score = Math.min(GELERNT_SCHWELLE + MAX_STUFE - 1, vorher + 1); neu.stufeSeit = iso; }
+      else {
+        neu.score = vorher; neu.extraGewusst = (alt?.extraGewusst || 0) + 1;
+        if (!faellig) { const r = lernRegeln(); if (r.an && r.neustart) neu.stufeSeit = iso; }   // 503: Abstand der Stufe beginnt neu
+      }
+    } else if (neu.score >= GELERNT_SCHWELLE) {
+      if (ohneAufstieg) neu.score = GELERNT_SCHWELLE - 1;
+      else { neu.score = GELERNT_SCHWELLE; neu.stufeSeit = iso; }
+    }
   } else if (neu.score !== vorher) {
     if (neu.score >= GELERNT_SCHWELLE) neu.stufeSeit = iso; else delete neu.stufeSeit;
   }
@@ -125,13 +167,13 @@ export function negativRegel(alt: F, neu: Fortschritt, ereignis: Ereignis): Fort
   return neu;
 }
 /** Übersetzung (und Akzente): richtig +1; falsch −1 (wenn die Stufe abzieht); aufgedeckt −1 nur in „Schwer“ */
-export function berechneNeuenScore(fortschritt: F, ereignis: Ereignis, modus?: string, falschAbzug = true, jetzt: number = Date.now()): Fortschritt {
+export function berechneNeuenScore(fortschritt: F, ereignis: Ereignis, modus?: string, falschAbzug = true, jetzt: number = Date.now(), ohneAufstieg = false): Fortschritt {
   const f: Fortschritt = fortschritt || { score: 0, letzteAbfrage: null };
   const neu: Fortschritt = { ...f, letzteAbfrage: new Date(jetzt).toISOString() };
   if (ereignis === "richtig") neu.score += 1;
   else if (ereignis === "falsch") { if (falschAbzug) neu.score -= 1; }
   else if (ereignis === "aufgedeckt") { if (modus === "schwer") neu.score -= 1; }
-  return stufenRegel(fortschritt, negativRegel(fortschritt, neu, ereignis), ereignis, jetzt);
+  return stufenRegel(fortschritt, negativRegel(fortschritt, neu, ereignis), ereignis, jetzt, ohneAufstieg);
 }
 /** Diktat: richtig +1; aufgedeckt −1 (wenn die Stufe abzieht) */
 export function berechneDiktatScore(fortschritt: F, ereignis: Ereignis, falschAbzug = true, jetzt: number = Date.now()): Fortschritt {

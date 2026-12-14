@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { SK, TYPEN, lsGet, lsLesen, lsSet } from "./speicher.js";
 import { GelerntSterne } from "./komponenten.jsx";
 import { NSym } from "./symbole.jsx";
-import { GELERNT_SCHWELLE, LERN_GRUPPEN, MAX_STUFE, NEGATIV_MIN, STANDARD_WIEDERHOL_TAGE, WIEDERHOL_TAGE_WAHL, berechneDiktatScore, berechneNeuenScore, gelerntScore, heuteAbgefragt, heuteAnteil, imFilter, istFaellig, langStufeVon, lernGruppe, lernProzent, negativRegel, schalterGruppe, stufeVon, stufenRegel, tagesSperre, vokStand, wiederholTage, zuLernenAnzahl } from "./logik/lernstand.ts";
-export { GELERNT_SCHWELLE, LERN_GRUPPEN, MAX_STUFE, NEGATIV_MIN, STANDARD_WIEDERHOL_TAGE, WIEDERHOL_TAGE_WAHL, berechneDiktatScore, berechneNeuenScore, gelerntScore, heuteAbgefragt, heuteAnteil, imFilter, istFaellig, langStufeVon, lernGruppe, lernProzent, negativRegel, schalterGruppe, stufeVon, stufenRegel, tagesSperre, vokStand, wiederholTage, zuLernenAnzahl };   // Stufe C: die Regeln des Lernstands stehen in logik/lernstand.ts
+import { GELERNT_SCHWELLE, LERN_GRUPPEN, LERN_REGELN_STANDARD, aufstiegGesperrt, istPruefform, lernRegeln, MAX_STUFE, NEGATIV_MIN, STANDARD_WIEDERHOL_TAGE, WIEDERHOL_TAGE_WAHL, berechneDiktatScore, berechneNeuenScore, gelerntScore, heuteAbgefragt, heuteAnteil, imFilter, istFaellig, langStufeVon, lernGruppe, lernProzent, negativRegel, schalterGruppe, stufeVon, stufenRegel, tagesSperre, vokStand, wiederholTage, zuLernenAnzahl } from "./logik/lernstand.ts";
+export { GELERNT_SCHWELLE, LERN_GRUPPEN, LERN_REGELN_STANDARD, aufstiegGesperrt, istPruefform, lernRegeln, MAX_STUFE, NEGATIV_MIN, STANDARD_WIEDERHOL_TAGE, WIEDERHOL_TAGE_WAHL, berechneDiktatScore, berechneNeuenScore, gelerntScore, heuteAbgefragt, heuteAnteil, imFilter, istFaellig, langStufeVon, lernGruppe, lernProzent, negativRegel, schalterGruppe, stufeVon, stufenRegel, tagesSperre, vokStand, wiederholTage, zuLernenAnzahl };   // Stufe C: die Regeln des Lernstands stehen in logik/lernstand.ts
 
 
 // ── Quiz-Feedback ───────────────────────────────────────────────────────────
@@ -242,8 +242,44 @@ export function passtRichtung(m, antwortTyp, frageTyp) {
 export const NUR_FREMD = ["tippen", "akzent", "puzzle", "luecke", "artikel", "satzfinden", "satzbauen", "lueckensatz"];
 export const NUR_DEUTSCH = ["hoeren"];
 export const modusErlaubt = (antwortTyp, m) => antwortTyp.startsWith("E") ? !NUR_DEUTSCH.includes(m) : !NUR_FREMD.includes(m);
+// 503 Lernmodus: Antwortarten des Modus (angehakt, Vorgabe alle) – ersetzen beim Start eines Übersetzungs-Quiz die Auswahl des Quiz
+export function lernArten(r = lernRegeln()) {
+  const a = Array.isArray(r.arten) ? MODI_REIHENFOLGE.filter(m => r.arten.includes(m)) : MODI_REIHENFOLGE;
+  return a.length ? a : MODI_REIHENFOLGE;
+}
+/** Spalten-Modi für den Quiz-Start: im Lernmodus jede Spalte mit allen Arten des Modus (nicht bei reinen Akzent-Quiz) */
+export function lernModusSpalten(spalteModus, typen, nurAkzent) {
+  const r = lernRegeln();
+  if (!r.an || nurAkzent) return spalteModus;
+  const arten = lernArten(r);
+  return Object.fromEntries([...new Set([...Object.keys(spalteModus || {}), ...typen])].map(t => [t, arten]));
+}
+// Stand der Vokabel: leicht (Neu/Vergessen) · mittel (Gewusst) · pruef (letzter Schritt zu „gelernt“ bzw. fällig) · null (gelernt, nicht fällig)
+export const STEIGEND_LEICHT = ["mc", "hoeren", "puzzle", "artikel", "zuordnung", "memory"];
+export const STEIGEND_MITTEL = ["luecke", "puzzle", "artikel", "satzfinden", "lueckensatz", "satzbauen", "akzent"];
+export function steigendStufe(f) {
+  const sc = f?.score;
+  if (sc == null || sc <= 0) return "leicht";
+  if (sc < GELERNT_SCHWELLE - 1) return "mittel";
+  if (sc === GELERNT_SCHWELLE - 1 || istFaellig(f)) return "pruef";
+  return null;
+}
+function steigendKandidaten(kand, stufe, t, regeln) {
+  if (!stufe) return kand;
+  if (stufe === "pruef") {
+    const tippenOk = modusErlaubt(t, "tippen"), nurTippen = regeln.pruefform === "tastatur" && tippenOk;
+    const pruef = nurTippen ? ["tippen"] : tippenOk ? ["karte", "tippen"] : ["karte"];
+    const k = kand.filter(x => pruef.includes(x));
+    return k.length ? k : [nurTippen ? "tippen" : "karte"];
+  }
+  if (!regeln.leichtMittel) return kand;
+  const k = kand.filter(x => (stufe === "leicht" ? STEIGEND_LEICHT : STEIGEND_MITTEL).includes(x));
+  return k.length ? k : kand;
+}
 export function loeseSpaltenModusAuf(basis, vok, frageTyp) {
   const r = {};
+  const regeln = lernRegeln();
+  const stufe = regeln.an ? steigendStufe(vok?.fortschritt) : null;
   const artikelOk = t => !!artikelInfo(vok?.[t]?.wert, vokSprache(vok));
   const kandidaten = (t, m) => {
     const moeglich = m.filter(x => (x !== "akzent" || (t.startsWith("E") && hatAkzente(vok?.[t]?.wert) && AKZENTE_FUER_LISTE(vok?._listeId))) && (x !== "artikel" || artikelOk(t)) && (!SATZ_ARTEN.includes(x) || hatSaetze(vok)));
@@ -254,13 +290,14 @@ export function loeseSpaltenModusAuf(basis, vok, frageTyp) {
   };
   // Runden-Arten (Zuordnung, Memory): eine Ziehung je Frage – gilt dann für alle Spalten mit dieser Art
   const mitZ = Object.entries(basis || {}).find(([, m]) => Array.isArray(m) && m.some(istRunde));
-  const gezogen = mitZ ? gewichtetWaehlen(kandidaten(mitZ[0], mitZ[1])) : null;
+  const gezogen = mitZ && stufe !== "pruef" && (stufe !== "mittel" || !regeln.leichtMittel) ? gewichtetWaehlen(kandidaten(mitZ[0], mitZ[1])) : null;
   const zuo = istRunde(gezogen) ? gezogen : null;
   Object.entries(basis || {}).forEach(([t, m]) => {
     if (!Array.isArray(m)) { r[t] = (m === "artikel" && !artikelOk(t)) || (SATZ_ARTEN.includes(m) && !hatSaetze(vok)) ? STANDARD_ANTWORT_MODUS : m; return; }
     if (zuo && m.includes(zuo)) { r[t] = zuo; return; }
     let kand = kandidaten(t, m).filter(x => !istRunde(x));
     if (!kand.length) kand = [STANDARD_ANTWORT_MODUS];
+    if (stufe) kand = steigendKandidaten(kand, stufe, t, regeln);
     r[t] = gewichtetWaehlen(kand);
   });
   // Absicherung (auch für Quiz aus Statistik, Multiquiz, nach dem Lernen): nie Deutsch eintippen, nie Hören bei fremder Antwort

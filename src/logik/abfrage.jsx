@@ -1,4 +1,4 @@
-import { AKZENTE_FUER_LISTE, AKZENT_HINWEIS, LIGATUR_TEILE, MC_FEHLKLICK_HINWEIS, REKORDE_KEY, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, akzentOhneAnteil, antwortSpaltenFuer, berechneDiktatScore, berechneNeuenScore, ersteAlt, generiereButtons, gewichtetWaehlen, hatAkzente, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, loeseSpaltenModusAuf, modiVon, ohneHinweis, speichereAkzentScore, speichereDiktatScore, speichereScore } from "../quiz.jsx";
+import { AKZENTE_FUER_LISTE, AKZENT_HINWEIS, LIGATUR_TEILE, MC_FEHLKLICK_HINWEIS, REKORDE_KEY, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, akzentOhneAnteil, antwortSpaltenFuer, aufstiegGesperrt, berechneDiktatScore, berechneNeuenScore, ersteAlt, generiereButtons, gewichtetWaehlen, hatAkzente, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, loeseSpaltenModusAuf, modiVon, ohneHinweis, speichereAkzentScore, speichereDiktatScore, speichereScore } from "../quiz.jsx";
 import { aeusserung, aktiveStimmen, gewaehlteStimme, sprich, stimmenFuerSprache } from "../sprache.js";
 import { TYPEN } from "../speicher.js";
 import { istSynonymSpalte, synonymeAus } from "../saetze.js";
@@ -96,7 +96,8 @@ export function zuordnungWerte(app, q, id, ergebnis) {
   const { quizRegeln } = app;
     const lv = q.liste.vokabeln.find(v => v.id === id) || q.vokabeln.find(v => v.id === id);
     const r = quizRegeln();
-    const neu = berechneNeuenScore(lv?.fortschritt, ergebnis, r.aufdeckenAbzug ? "schwer" : "einfach", q.zuordnung.abzug);
+    const neu = berechneNeuenScore(lv?.fortschritt, ergebnis, r.aufdeckenAbzug ? "schwer" : "einfach", q.zuordnung.abzug, undefined,
+      aufstiegGesperrt([["", "zuordnung"]]));   // 503: Lernmodus – Zuordnung/Memory sind keine Prüffrage
     const erst = !(id in (q.gewertet || {}));
     return { ...q, liste: speichereScore(q.liste, id, neu),
       gewertet: erst ? { ...(q.gewertet || {}), [id]: ergebnis } : q.gewertet,
@@ -197,6 +198,9 @@ export function zuordnungPruefe(app, q) {
   }
 
 // eslint-disable-line react-hooks/exhaustive-deps
+// 503: Vokabel mit dem aktuellen Lernstand aus der Liste des Quiz (für die steigende Schwierigkeit)
+const mitAktStand = (q, vok) => { const lv = q?.liste?.vokabeln?.find(v => v.id === vok?.id); return lv ? { ...vok, fortschritt: lv.fortschritt } : vok; };
+
 export function getAktVok(app) {
   const { quiz } = app;
     if (!quiz) return null;
@@ -278,7 +282,7 @@ export function naechsteVokabelState0(app, prev) {
       const { frageTyp, antwortTypen } = getFA(voks, idx);
       const vok = voks[idx];
       const teile = vok[antwortTypen[0]]?.wert.split('/').map(s => s.trim()) || [];
-      const sp = prev.spalteModusBasis ? loeseSpaltenModusAuf(prev.spalteModusBasis, vok, frageTyp) : prev.spalteModus;
+      const sp = prev.spalteModusBasis ? loeseSpaltenModusAuf(prev.spalteModusBasis, mitAktStand(prev, vok), frageTyp) : prev.spalteModus;
       const mc = istMC(sp[antwortTypen[0]] || STANDARD_ANTWORT_MODUS) ? generiereButtons(voks, vok, antwortTypen[0], sp[antwortTypen[0]]) : null;
       return { ...prev, richtigMap, quizRichtigAnzahl, quizFalschAnzahl, spaltenErgebnisse: {}, vokErgebnis: null, erstbewertung: null, flash: false, index: idx,
         vokabeln: voks, frageTyp, antwortTypen, antwortTypIndex: 0,
@@ -328,7 +332,7 @@ export function naechsteVokabelState0(app, prev) {
     const naechsteVok = prev.vokabeln[naechsterIdx];
     const teile = naechsteVok[antwortTypen[0]]?.wert.split('/').map(s => s.trim()) || [];
     // je Vokabel neu auflösen (setzt auch einen MC-Wechsel der vorigen Frage zurück)
-    const spalteModus = prev.spalteModusBasis ? loeseSpaltenModusAuf(prev.spalteModusBasis, naechsteVok, frageTyp)
+    const spalteModus = prev.spalteModusBasis ? loeseSpaltenModusAuf(prev.spalteModusBasis, mitAktStand(prev, naechsteVok), frageTyp)
       : prev.mcWechsel ? {...prev.spalteModus, [antwortTypen[0]]: "tippen"} : prev.spalteModus;
     const modusTyp0 = spalteModus[antwortTypen[0]] || STANDARD_ANTWORT_MODUS;
     const mc = istMC(modusTyp0) ? generiereButtons(prev.vokabeln, naechsteVok, antwortTypen[0], modusTyp0) : null;
@@ -418,16 +422,19 @@ export function spaltenAbschluss(app, ergebnis, karteUrteil = null) {
     if (!erstbewertung && quiz.abfrageZiel?.modus !== "score") return { spaltenErgebnisse, vokErgebnis, erstbewertung, gewertet, karteBewertungOffen: false };
     let liste = quiz.liste, sessionFalsch = quiz.sessionFalsch, gelerntBlitz = null;
     // 175: Stand vor der Antwort + Ergebnis je Teil – für das nachträgliche Umwerten
+    // 503: Prüfform – hebt diese Antwort über die Gelernt-Schwelle bzw. eine Stufe höher?
+    const normalIdx = alle.map((_, i) => i).filter(i => !istAkzent(i));
+    const ohneAufstieg = aufstiegGesperrt(normalIdx.map(i => { const t = quiz.antwortTypen[i]; return [t, quiz.spalteModus?.[t] || STANDARD_ANTWORT_MODUS]; }));
     const letzteWertung = { vorher: { fortschritt: aktVok.fortschritt, akzentFortschritt: aktVok.akzentFortschritt },
       normal: normal.length ? gesamt(normal) : null, akzent: akzent.length ? (gesamt(akzent) === "richtig" ? "richtig" : "aufgedeckt") : null,
-      modus: quizRegeln().aufdeckenAbzug ? "schwer" : "einfach", falschAbzug: quizRegeln().falschAbzug };
+      modus: quizRegeln().aufdeckenAbzug ? "schwer" : "einfach", falschAbzug: quizRegeln().falschAbzug, ohneAufstieg };
     // Vokabel erreicht mit dieser Antwort die Gelernt-Schwelle → Karte leuchtet kurz auf (Farbe „Gelernt-Effekt“) + Sternenregen
     const schwelle = einstellungen.gelerntSchwelle ?? 0;
     const erreicht = (vorher, nachher) => schwelle > 0 && (vorher?.score ?? -Infinity) < schwelle && (nachher?.score ?? -Infinity) >= schwelle;
     if (normal.length > 0) {
       const erg = gesamt(normal);
       const neuerCount = erg === "falsch" ? (quiz.sessionFalsch[aktVok.id] || 0) + 1 : 0;
-      const neu = berechneNeuenScore(aktVok.fortschritt, erg, quizRegeln().aufdeckenAbzug ? "schwer" : "einfach", quizRegeln().falschAbzug);
+      const neu = berechneNeuenScore(aktVok.fortschritt, erg, quizRegeln().aufdeckenAbzug ? "schwer" : "einfach", quizRegeln().falschAbzug, undefined, ohneAufstieg);
       liste = speichereScore(liste, aktVok.id, neu);
       if (erreicht(aktVok.fortschritt, neu)) gelerntBlitz = blitzKey(quiz);
       if (erg === "falsch") sessionFalsch = { ...quiz.sessionFalsch, [aktVok.id]: neuerCount };
@@ -646,7 +653,7 @@ export function umwerten(app, i) {
           if (x.vokId !== e.vokId || !x.wertung) continue;
           const w = { ...x.wertung, vorher: { ...x.wertung.vorher, ...stand } };
           rb[j] = { ...x, wertung: w };
-          if (w.normal != null) stand.fortschritt = berechneNeuenScore(w.vorher.fortschritt, w.normal, w.modus, w.falschAbzug);
+          if (w.normal != null) stand.fortschritt = berechneNeuenScore(w.vorher.fortschritt, w.normal, w.modus, w.falschAbzug, undefined, !!w.ohneAufstieg);
           if (w.akzent != null) stand.akzentFortschritt = berechneDiktatScore(w.vorher.akzentFortschritt, w.akzent, w.falschAbzug);
           if (w.diktat != null) stand.diktatFortschritt = berechneDiktatScore(w.vorher.diktatFortschritt, w.diktat, w.falschAbzug);
         }
