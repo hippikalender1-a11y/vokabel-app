@@ -6,6 +6,7 @@ import { GRUPPE, gruppe, inGruppe, schliesseInfo, zeigeInfo } from "../infoEreig
 import { GRUPPEN_NAMEN, heuteAnteil, istFaellig, slotKonfigArt, slotSFAlle, tagesSperre , vokStand } from "../quiz.jsx";
 import { sprachKuerzelFuer } from "../sprache.js";
 import { istNebula } from "../farben.js";
+import { datumKurz, datumName, eintragDatum, istSchulordner, istTest, relativTag, schulReihe, testArtName, testName } from "../logik/schule.js";
 
 // 276: Fortschrittsbalken der Kacheln – die fälligen (Übersetzung) liegen am Anfang der Füllung „hohl“: eine dünne Linie
 // in der Farbe der Kachel (Maske schneidet sie aus Balken und Füllung heraus). n = Anzahl fällige, ges = alle Vokabeln.
@@ -486,7 +487,7 @@ export function pfadTeile(app, { alleText, alleAttr, pfad, geheZu, alleTt, alleA
               data-raus-ziel={slotDragZiel === `raus:${o.id}` ? "" : undefined}
               style={{...knopf, maxWidth: letzter ? "100%" : "45%", ...zielStil(slotDragZiel === `raus:${o.id}`)}}
               data-auswahl-durchlass onClick={() => { wahlEnde(); if (!letzter) geheZu(o.id); }}
-              {...tt(`Ordner „${o.name}“ – ${letzter ? "" : `antippen öffnet ihn, ${einheit} hierher ziehen legt sie hinein; `}lang drücken: Menü des Ordners`, ordnerAktionen(o))}>📁 {o.name}</button>
+              {...tt(`Ordner „${o.name}“ – ${letzter ? "" : `antippen öffnet ihn, ${einheit} hierher ziehen legt sie hinein; `}lang drücken: Menü des Ordners`, ordnerAktionen(o))}>{istSchulordner(o) ? "🎓" : "📁"} {o.name}</button>
           </Fragment>);
         })}
       </span>
@@ -627,6 +628,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     const groesse = rasterGroesse(einstellungen);
     // Ebene: oberste (Gruppen + Quiz ohne Gruppe) oder die geöffnete Gruppe
     const ordnerOffen = (slots.ordner || []).find(o => o.id === slotOrdner) || null;
+    const schule = istSchulordner(ordnerOffen) && !slotSortModus;   // 503: Zeitleiste statt Raster (beim Verschieben das Raster)
     const raster = ordneRaster(ebeneVon(slots, ordnerOffen?.id || null), groesse);
     const kinderVon = id => eintraegeImOrdner(slots, id);   // 193: Quiz samt Unterordnern
     const hoch = ordnerOffen ? ordnerOffen.ordner || null : null;   // eine Ebene hinauf
@@ -641,7 +643,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     plaetzeRef.current.slot = sichtbar.map(x => ({ id: x.id, z: x.platz.z, s: x.platz.s }));
     const ebeneLeer = raster.gespeichert.length === 0;   // 194: leerer Ordner – eine Zeile freier Plätze zeigen
     const minSS = minSpalten("slot", ordnerOffen?.id || null), autoAnordnung = ansS.lueckenlos;   // 392: lückenlos auch beim Verschieben   // 359   // 291: automatisch – gewählte Spaltenzahl
-    const anzSpalten = autoAnordnung ? Math.max(1, minSS || 1) : ebenenSpalten(raster.gespeichert, slotSortModus && zugRand !== false, minSS);   // 231: beim Finger-Zug erst am Rand   // 196/203: belegt bzw. gewählt (+1 beim Verschieben)
+    const anzSpalten = schule ? 1 : autoAnordnung ? Math.max(1, minSS || 1) : ebenenSpalten(raster.gespeichert, slotSortModus && zugRand !== false, minSS);   // 231: beim Finger-Zug erst am Rand   // 196/203: belegt bzw. gewählt (+1 beim Verschieben)
     const kurzText = (autoAnordnung ? Math.max(1, minSS || 1) : ebenenSpalten(raster.gespeichert, false, minSS)) > 1;   // 210: ab 2 Spalten abgekürzt
     const ordnerHierGeht = ordnerPfad(slots.ordner, ordnerOffen?.id || null).length < ORDNER_TIEFE_MAX;
     const zeilenSichtbar = Math.max(ebeneLeer && ordnerOffen ? 1 : 0, raster.gespeichert.filter(sichtbarE).reduce((m, x) => Math.max(m, x.platz.z + 1), 0));
@@ -649,8 +651,9 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     const alleBelegt = zeilenSichtbar > 0 && raster.gespeichert.filter(x => x.platz.z < zeilenSichtbar && x.platz.s < anzSpalten).length >= zeilenSichtbar * anzSpalten;
     // 256: „Lückenlos anzeigen“ – sichtbare Kacheln in Lesereihenfolge ihrer Plätze ohne Lücken (nur Anzeige; beim
     // Verschieben – auch beim Finger-Zug – die echten Plätze, wie bei „Gelernte ausblenden“)
-    const lueckenlos = autoAnordnung;
-    const reihe = lueckenlos ? anzeigeReihe(raster.gespeichert.filter(sichtbarE), ansS, "slot") : null;   // 359: automatisch sortiert; 392: bzw. eigene Reihenfolge
+    const lueckenlos = autoAnordnung || schule;
+    const reihe = schule ? schulReihe(raster.gespeichert.filter(sichtbarE))   // 503: neueste Aufgabe oben, Unterordner unten
+      : lueckenlos ? anzeigeReihe(raster.gespeichert.filter(sichtbarE), ansS, "slot") : null;   // 359: automatisch sortiert; 392: bzw. eigene Reihenfolge
     const platzMap = lueckenlos ? new Map(reihe.map((x, i) => [autoPlatz(i, reihe.length, anzSpalten), x]))
       : new Map(raster.gespeichert.map(x => [`${x.platz.z}|${x.platz.s}`, x]));
     plaetzeRef.current.anzeige = { ...(plaetzeRef.current.anzeige || {}), slot: lueckenlos ? new Map([...platzMap].map(([key, x]) => [key, x.id])) : null };   // 392
@@ -664,11 +667,15 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     const wahlMit = x => multiAuswahl.includes(x.id) ? multiAuswahl : [...multiAuswahl, x.id];
     const istOrdnerId = id => (slots.ordner || []).some(o => o.id === id);
     const wahlQuiz = ids => [...new Set(ids.flatMap(id => istOrdnerId(id) ? kinderVon(id).map(k => k.id) : [id]))];
+    // 503: Schulordner an/aus (nur das Merkmal am Ordner – Inhalt bleibt, wie er ist)
+    const setzeSchule = (id, an) => { const d = app.getSlotsData();
+      app.setSlotsData({ ...d, ordner: (d.ordner || []).map(o => o.id !== id ? o : an ? { ...o, schule: { seit: Date.now() } } : (({ schule: _s, ...rest }) => rest)(o)) }); };
     const ordnerMenue = (x, kinder) => [   // 235: direkt Öffnen, Multiquiz; Ablage gruppiert
       { label: "📂 Öffnen", fn: () => setSlotOrdner(x.id) },
       ...(kinder.length >= 2 ? [{ label: `🧩 Multiquiz des Ordners (${kinder.length})`, fn: () => tab === "quiz" ? starteMultiquiz(kinder.map(k => k.id)) : stelleMultiquizEin(kinder.map(k => k.id)) }] : []),
       ...gruppe(GRUPPE.ablage, [
         { label: "✎ Umbenennen", fn: () => setOrdnerUmbenennen({ id: x.id, name: x.name }) },
+        istSchulordner(x) ? { label: "🎓 Kein Schulordner mehr", fn: () => setzeSchule(x.id, false) } : { label: "🎓 Schulordner", fn: () => setzeSchule(x.id, true) },   // 503
         { label: "⇄ Verschieben", fn: () => { setMultiAuswahl(null); setSlotSortModus(true); setSlotAuswahl([x.id]); } },
         { label: "📁 In Ordner…", fn: () => setInGruppe({ ids: [x.id], name: "" }) },
         ordnerOffen && { label: "↑ Aus dem Ordner", fn: () => verschiebeInOrdner([x.id], hoch) },
@@ -694,7 +701,9 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     ]; };
     const wahlNamen = ids => ids.map(id => { const o = (slots.ordner || []).find(y => y.id === id); return o ? `📁 ${o.name}` : slots.gespeichert.find(g => g.id === id)?.name; }).filter(Boolean).join(", ");
     const einzelMenue = x => [   // 235: Lernen (Fällige) und Inhalt (Listen/Vokabeln ändern) haben je einen Punkt → direkt; Ablage gruppiert
-      ...gruppe(GRUPPE.inhalt, [{ label: "📝 Vokabeln ändern", fn: () => aendereQuizVokabeln(x.id) }]),
+      ...gruppe(GRUPPE.inhalt, [istSchulordner((slots.ordner || []).find(o => o.id === x.ordner))
+        ? { label: istTest(x) ? "📝 Schulaufgabe ändern" : "📝 Wörter ändern", fn: () => app.setSchulFenster({ ordnerId: x.ordner, id: x.id }) }   // 503
+        : { label: "📝 Vokabeln ändern", fn: () => aendereQuizVokabeln(x.id) }]),
       ...gruppe(GRUPPE.ablage, [
         { label: "✎ Umbenennen", fn: () => setSlotUmbenennen({ id: x.id, name: x.name }) },
         { label: "⧉ Duplizieren", fn: () => setSlotUmbenennen({ id: x.id, name: kopieName(x.name), kopie: true }) },
@@ -759,9 +768,24 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
         // 276: fällige – Ordner: jede Vokabel einmal
         const fVoks = (x.istOrdner ? [...new Map(kinder.flatMap(kachelVoks).map(y => [y._key, y])).values()] : kachelVoks(x)).filter(y => !y.herausgenommen);
         const fN = faelligZahl(fVoks, einstellungen.gelerntSchwelle ?? 0);
-        const inhalt = (<>
+        const schulEintrag = schule && !x.istOrdner;   // 503: Kopf „Mo 14.12. heute“, darunter der Name (wenn nicht nur das Datum)
+        const sd = schulEintrag ? eintragDatum(x) : null;
+        const gelerntN = schulEintrag ? Math.round(pct / 100 * fVoks.length) : 0;
+        const test = schulEintrag && istTest(x);   // 503 (2b): Schulaufgabe – „Ex Fr 18.12. in 4 Tagen“, darunter der Schwerpunkt
+        const inhalt = schulEintrag ? (<>
           <span className="raster-kopf">
-            <span className="raster-name">{x.istOrdner && <span aria-hidden="true">📁 </span>}{x.multi && <span aria-hidden="true">🧩 </span>}{x.name}{x.istOrdner && <span className="ordner-anzahl" data-ordner-anzahl={kinder.length}> · {kinder.length} {kurzText ? "Q." : "Quiz"}</span>}</span>
+            <span className="raster-name" data-schul-datum={sd} data-schul-test={test ? x.schule.art : undefined}><b>{test ? `${testArtName(x.schule.art)} ` : ""}{datumKurz(sd)}</b> <span className="schul-relativ">{relativTag(sd)}</span></span>
+            <span className="raster-anz" data-vok-anzahl={vokAnz}>{zahlDe(gelerntN)}/{zahlDe(vokAnz)}</span>
+          </span>
+          {test ? <span className="schul-unter" data-schul-name>{x.name !== testName(x.schule.art, sd) ? `${x.name} · ` : ""}Schwerpunkt · {(x.schule.aufgaben || []).length} {(x.schule.aufgaben || []).length === 1 ? "Aufgabe" : "Aufgaben"}</span>
+            : x.name !== datumName(sd) && <span className="schul-unter" data-schul-name>{x.name}</span>}
+          <span className="raster-fuss" data-kachel-balken={pct} {...ttFeld(`Gelernt: ${gelerntN} von ${vokAnz} Wörtern${fN ? ` · ${fN} fällig` : ""}`)}>
+            {kachelBalken(pct, fN, fVoks.length)}
+            {pct >= 100 && <span className="kachel-voll" title="100 % gelernt">✓</span>}
+          </span>
+        </>) : (<>
+          <span className="raster-kopf">
+            <span className="raster-name">{x.istOrdner && <span aria-hidden="true">{istSchulordner(x) ? "🎓 " : "📁 "}</span>}{x.multi && <span aria-hidden="true">🧩 </span>}{x.name}{x.istOrdner && <span className="ordner-anzahl" data-ordner-anzahl={kinder.length}> · {kinder.length} {kurzText ? "Q." : "Quiz"}</span>}</span>
             <span className="raster-anz" data-vok-anzahl={vokAnz}>{zahlDe(vokAnz)} {kurzText ? "V." : "Vokabeln"}</span>
           </span>
           <span className="raster-fuss" data-kachel-balken={pct} {...ttFeld(`Lernfortschritt Übersetzung: ${pct} %${fN ? ` · davon ${fN} fällig (hohler Anfang des Balkens)` : ""}`)}>
@@ -790,7 +814,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
         ) : x.istOrdner ? (
           <button key={key} data-raster-zelle={key} data-slot-id={x.id} data-ordner-id={x.id} data-kachel-geste="ordner" data-kachel-zieh="" data-angehoben={angehoben === x.id ? "" : undefined} data-rueckt={rueckS.has(x.id) ? "" : undefined}
             data-multi-nr={multiNr || undefined} data-auswahl-durchlass
-            className={`slot-chip belegt raster-chip ordner-kachel${slotRef?.typ === "gespeichert" && kinder.some(k => k.id === slotRef.id) ? " ordner-aktiv" : ""}${multiNr || (lasso?.art === "slot" && lasso.ids.includes(x.id)) ? " kachel-gewaehlt" : ""}`}
+            className={`slot-chip belegt raster-chip ordner-kachel${istSchulordner(x) ? " schul-kachel" : ""}${slotRef?.typ === "gespeichert" && kinder.some(k => k.id === slotRef.id) ? " ordner-aktiv" : ""}${multiNr || (lasso?.art === "slot" && lasso.ids.includes(x.id)) ? " kachel-gewaehlt" : ""}`}
             data-heute={heuteP}
             style={{position:"relative", ...heuteFuellung(heuteG)}}
             onClick={() => { if (slotGezogenRef.current) { slotGezogenRef.current = false; return; } setSlotOrdner(x.id); }}   // 234: öffnen – die Auswahl endet (Ebene wechselt)
@@ -806,7 +830,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
           <button key={key} data-raster-zelle={key} data-slot-id={x.id} data-multi-nr={multiNr || undefined} data-auswahl-durchlass
             data-kachel-geste="slot" data-kachel-zieh="" data-angehoben={angehoben === x.id ? "" : undefined} data-rueckt={rueckS.has(x.id) ? "" : undefined}
             data-heute={heuteP}
-            className={`slot-chip belegt raster-chip${
+            className={`slot-chip belegt raster-chip${schulEintrag ? " schul-eintrag" : ""}${schulEintrag && istTest(x) ? " schul-test" : ""}${
               multiNr || teilNr || (lasso?.art === "slot" && lasso.ids.includes(x.id)) || (!multiAuswahl && (slotVorschau ? slotVorschau.typ === "gespeichert" && slotVorschau.id === x.id : slotRef?.typ === "gespeichert" && slotRef?.id === x.id)) ? " kachel-gewaehlt" : ""}${blitzt(`slot:${x.id}`)}`}
             data-vorschau={(slotVorschau?.typ === "gespeichert" && slotVorschau.id === x.id) || (multiAuswahl?.length === 1 && multiAuswahl[0] === x.id) ? "" : undefined}
             style={{...chipStil('gespeichert', x.id, slotRef), position:"relative",
@@ -844,8 +868,16 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     }
     return (<>
       <div style={{margin:`0 ${abstand}px 12px`}}>
+        {schule && tab === "quiz" && (
+          <div className="schul-aktionen" data-schul-aktionen>
+            <button className="schul-neu" data-schul-neu="aufgabe" onClick={() => app.setSchulFenster({ ordnerId: ordnerOffen.id })}
+              {...tt("Neue Aufgabe: die Wörter, die heute aufgegeben wurden – Datum ist eingetragen, Wörter antippen")}>＋ Aufgegeben</button>
+            <button className="schul-neu schul-neu-test" data-schul-neu="test" onClick={() => app.setSchulFenster({ ordnerId: ordnerOffen.id, typ: "test" })}
+              {...tt("Neue Schulaufgabe, Ex oder Test: Termin und Schwerpunkt – davor wird gezielt geübt")}>＋ Schulaufgabe</button>
+          </div>
+        )}
         {zellen.length > 0 && (
-          <div className={`slot-raster${anzSpalten >= 4 ? " schmal" : ""}`} data-lasso={slotSortModus ? undefined : "slot"} data-raster-spalten-anz={anzSpalten} style={{gridTemplateColumns:`repeat(${anzSpalten}, minmax(0, 1fr))`}}>
+          <div className={`slot-raster${anzSpalten >= 4 ? " schmal" : ""}${schule ? " zeitleiste" : ""}`} data-zeitleiste={schule ? "" : undefined} data-lasso={slotSortModus ? undefined : "slot"} data-raster-spalten-anz={anzSpalten} style={{gridTemplateColumns:`repeat(${anzSpalten}, minmax(0, 1fr))`}}>
             {zellen}
           </div>
         )}

@@ -379,6 +379,44 @@ export const CSS_BASIS = `
   .raster-anz{flex-shrink:0;font-size:0.72em;font-weight:500;opacity:0.7;white-space:nowrap;}   /* 210 */
   .raster-fortschritt{font-size:0.68rem;font-weight:600;opacity:0.8;}
   .raster-fuss{display:flex;align-items:center;gap:6px;width:100%;margin-top:6px;min-height:14px;}
+  /* 503: Schulordner – Zeitleiste (eine Spalte, neueste oben) mit Linie und Punkten links; Wortauswahl „＋ Aufgegeben“ */
+  .schul-aktionen{display:flex;gap:8px;margin-bottom:10px;}
+  .schul-neu{flex:1;padding:10px 12px;border-radius:12px;border:1.5px dashed var(--haupt);background:transparent;color:var(--haupt);font:700 0.95rem system-ui,sans-serif;cursor:pointer;}
+  .slot-raster.zeitleiste{position:relative;padding-left:24px;}
+  .slot-raster.zeitleiste::before{content:"";position:absolute;left:8px;top:10px;bottom:24px;width:2px;background:color-mix(in srgb, var(--haupt) 45%, transparent);border-radius:1px;}
+  .slot-raster.zeitleiste > .raster-chip{position:relative;overflow:visible;}
+  .slot-raster.zeitleiste > .raster-chip::before{content:"";position:absolute;left:-21px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--haupt);box-shadow:0 0 0 3px color-mix(in srgb, var(--haupt) 22%, transparent);}
+  .slot-raster.zeitleiste > .ordner-kachel::before{background:var(--text3);}
+  .schul-eintrag .raster-name b{font-weight:800;}
+  .schul-relativ{font-size:0.78em;font-weight:500;opacity:0.7;}
+  .schul-unter{display:block;max-width:100%;font-size:0.8em;opacity:0.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px;}
+  .schul-fenster{display:flex;flex-direction:column;max-height:calc(100vh - 32px);margin-top:0;padding:16px;}
+  .schul-fenster-kopf{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .schul-liste{max-width:55%;padding:6px 8px;font-size:0.85rem;}
+  .schul-datum{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .schul-datum .typ-btn{min-width:40px;font-size:1.1rem;padding:2px 10px;}
+  .schul-woerter{flex:1;min-height:120px;overflow-y:auto;border:1px solid var(--rahmen);border-radius:10px;}
+  .schul-wort{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:none;border-bottom:1px solid var(--rahmen);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;}
+  .schul-wort:last-child{border-bottom:none;}
+  .schul-wort.an{background:color-mix(in srgb, var(--haupt) 14%, transparent);}
+  .schul-wort.start{outline:2px dashed var(--haupt);outline-offset:-2px;}
+  .schul-haken{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--haupt);display:grid;place-items:center;font-weight:800;font-size:0.85rem;color:var(--karte);}
+  .schul-wort.an .schul-haken{background:var(--haupt);}
+  .schul-w{font-weight:600;}
+  .schul-u{flex:1;min-width:0;font-size:0.85em;opacity:0.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .schul-frueher{flex:none;font-size:0.72rem;padding:1px 6px;border-radius:8px;border:1px solid var(--text3);opacity:0.8;}
+  .schul-fenster-fuss{display:flex;align-items:center;gap:8px;padding-top:10px;}
+  .schul-neu-test{border-color:var(--langzeit);color:var(--langzeit);}
+  .raster-chip.schul-test{border-color:var(--langzeit) !important;background:color-mix(in srgb, var(--langzeit) 16%, var(--karte)) !important;}
+  .slot-raster.zeitleiste > .schul-test::before{background:var(--langzeit);box-shadow:0 0 0 3px color-mix(in srgb, var(--langzeit) 25%, transparent);}
+  .schul-test .raster-name b{color:var(--langzeit);}
+  .schul-test-inhalt{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;}
+  .schul-feld{border:1px solid var(--rahmen);border-radius:12px;padding:10px;}
+  .schul-feld-name{font-size:0.78rem;opacity:0.75;margin-bottom:6px;}
+  .schul-chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .schul-chips .typ-btn{font-size:0.85rem;padding:5px 10px;}
+  .schul-schwerpunkt{display:block;width:100%;background:none;border:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0;}
+  .schul-aufgaben{margin-top:8px;border:1px solid var(--rahmen);border-radius:10px;max-height:40vh;overflow-y:auto;}
   .kachel-balken{flex:1;height:6px;border-radius:3px;background:var(--rahmen);overflow:hidden;}
   .kachel-balken > span{display:block;height:100%;background:var(--haupt);border-radius:3px;}   /* 181: Fortschritt immer dunkel */
   .kachel-balken.voll > span{background:var(--gelernt);}
