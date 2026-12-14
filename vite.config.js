@@ -33,6 +33,7 @@ return {
     }),
   ],
   base: test ? '/vokabel-app-test/' : '/vokabel-app/',
+  publicDir: test ? 'public-test' : 'public',   // Testversion: lila Symbole
   build: test ? { outDir: 'dist-test' } : undefined,
   define: {
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
