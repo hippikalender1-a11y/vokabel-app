@@ -15,7 +15,7 @@ afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
 
 describe("Vorgabe: Lernmodus aus", () => {
   it("lernRegeln ohne Einstellung = aus", () => {
-    expect(lernRegeln()).toEqual({ an: false, arten: null, pruefform: "karte", leichtMittel: false, neustart: false, fastFaellig: false });
+    expect(lernRegeln()).toEqual({ an: false, arten: null, pruefform: "karte", leichtMittel: false, neustart: false, fastFaellig: false, planNeuZufall: false, planReihenfolge: "schlechteste" });
   });
   it("richtig vor der Fälligkeit: Abstand läuft weiter (stufeSeit bleibt)", () => {
     const seit = vorTagen(1);

@@ -60,8 +60,14 @@ ok(await starte("puzzle"), "Modus-Knopf „Puzzle“");
 let frage = await frageText(), ziel = zielVon(frage);
 const kacheln = await page.evaluate(() => [...document.querySelectorAll("[data-puzzle-kachel]")].map(b => b.textContent));
 ok(kacheln.length === [...ziel].length && [...kacheln].sort().join("") === [...ziel].sort().join(""), `Kacheln = Buchstaben von „${ziel}“ gemischt (${kacheln.join("")})`);
-// erst falsch: umgekehrte Reihenfolge
-for (const c of [...ziel].reverse()) await page.evaluate(c => [...document.querySelectorAll("[data-puzzle-kachel]:not([disabled])")].find(b => b.textContent === c)?.click(), c);
+// 508: das nächste freie Feld ist hervorgehoben und wandert nach einem Buchstaben weiter
+const pJetzt = () => page.evaluate(() => [...document.querySelectorAll("[data-puzzle-wort] .puzzle-feld")].findIndex(s => s.hasAttribute("data-puzzle-jetzt")));
+const pj0 = await pJetzt(), pn = await page.evaluate(() => document.querySelectorAll("[data-puzzle-jetzt]").length);
+await page.evaluate(c => [...document.querySelectorAll("[data-puzzle-kachel]:not([disabled])")].find(b => b.textContent === c)?.click(), [...ziel].reverse()[0]); await sleep(150);
+const pj1 = await pJetzt();
+ok(pn === 1 && pj0 === 0 && pj1 === 1, `Puzzle: genau ein freies Feld hervorgehoben, wandert weiter (${pn}, ${pj0} → ${pj1})`);
+// erst falsch: umgekehrte Reihenfolge (erster Buchstabe liegt schon)
+for (const c of [...ziel].reverse().slice(1)) await page.evaluate(c => [...document.querySelectorAll("[data-puzzle-kachel]:not([disabled])")].find(b => b.textContent === c)?.click(), c);
 await sleep(300);
 ok(/Nicht richtig/.test(await page.evaluate(() => document.body.innerText)) && await score(ziel) === null, "falsche Reihenfolge: „Nicht richtig.“, neuer Versuch");
 await sleep(1600);

@@ -715,7 +715,8 @@ export function AbfrageAnsicht(app) {
                           };
                           return (
                             <div data-puzzle onClick={e => e.stopPropagation()} style={{marginTop:6}}>
-                              <div className="puzzle-zeile" data-puzzle-wort>{anzeige.map((c, i) => <span key={i} className={`puzzle-feld${c === "_" ? " frei" : ""}${c === " " ? " luecke-leer" : ""}`}>{c === "_" ? "" : c}</span>)}</div>
+                              <div className="puzzle-zeile" data-puzzle-wort>{anzeige.map((c, i) => { const jetzt = c === "_" && i === anzeige.indexOf("_");   // 508: nächstes freies Feld hervorgehoben
+                                return <span key={i} className={`puzzle-feld${c === "_" ? " frei" : ""}${c === " " ? " luecke-leer" : ""}${jetzt ? " jetzt" : ""}`} data-puzzle-jetzt={jetzt ? "" : undefined}>{c === "_" ? "" : c}</span>; })}</div>
                               {einstellungen.puzzleTastatur ? (() => {   // 505: Puzzle als Tastatur – die Buchstaben des Worts eingefärbt
                                 const frei = new Map();
                                 kacheln.forEach(k => frei.set(k.z.toLowerCase(), []));

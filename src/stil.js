@@ -447,20 +447,32 @@ export const CSS_BASIS = `
   .plan-zeile .typ-btn{font-size:0.85rem;padding:5px 10px;}
   .plan-frei-text{flex:1;font-weight:700;opacity:0.75;}
   .plan-tage{display:flex;gap:2px;margin-top:10px;overflow-x:auto;padding-bottom:2px;}
-  .plan-tag{flex:1 0 20px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;min-width:20px;padding:2px 0;border:none;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;}
+  .plan-tag{position:relative;flex:1 0 20px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;min-width:20px;padding:2px 0;border:none;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;}
   .plan-tag.heute{background:color-mix(in srgb, var(--haupt) 16%, transparent);}
   .plan-tag.markiert{outline:2px solid var(--haupt);outline-offset:-1px;}
   .plan-oben{font-size:0.7rem;line-height:1;min-height:0.75rem;color:var(--langzeit);}
   .plan-zahl{font-size:0.66rem;font-weight:700;opacity:0.75;min-height:0.8rem;line-height:1.1;}
-  .plan-saeule{display:flex;flex-direction:column-reverse;width:14px;border-radius:4px;overflow:hidden;background:var(--rahmen);}
+  .plan-saeule{position:relative;display:block;width:14px;border-radius:4px;overflow:hidden;background:var(--rahmen);}
   .plan-tag.frei .plan-saeule{background:transparent;border:1.5px dashed var(--text3);opacity:0.6;}
-  .plan-teil{display:block;flex-basis:0;min-height:2px;}
-  .plan-erledigt{background:var(--gelernt);}
+  .plan-teil{position:absolute;left:0;right:0;display:block;}
+  .plan-erledigt,.plan-vorgelernt{background:var(--haupt-hell);}   /* 510: heute erledigt bzw. schon vorgelernt – wie der Heute-Schalter */
   .plan-lernen{background:var(--haupt);}
   .plan-wdh{background:var(--langzeit);}
   .plan-wt{font-size:0.66rem;font-weight:700;line-height:1.1;margin-top:2px;}
   .plan-dt{font-size:0.62rem;opacity:0.7;line-height:1;}
   .plan-tag.testtag .plan-wt{color:var(--langzeit);}
+  /* 507/509: Säulen wachsen bzw. schrumpfen vom alten zum neuen Stand (wie die Auswertung); geänderte Mengen kurz als +n / −n */
+  .plan-anim .plan-saeule{animation:planSaeule 1.1s cubic-bezier(.33,1,.68,1) .6s both;}
+  .plan-anim .plan-teil{animation:planTeil 1.1s cubic-bezier(.33,1,.68,1) .6s both;}
+  @keyframes planSaeule{from{height:var(--s0);}}
+  @keyframes planTeil{from{bottom:var(--b0);height:var(--h0);}}
+  .plan-anim .plan-tag.geaendert .plan-saeule{animation-name:planSaeule,planGlanz;animation-duration:1.1s,3.2s;}
+  @keyframes planGlanz{0%,20%{box-shadow:0 0 0 0 transparent;}35%,75%{box-shadow:0 0 0 2px color-mix(in srgb,var(--haupt-hell) 70%,transparent);}100%{box-shadow:0 0 0 0 transparent;}}
+  .plan-delta{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:1;padding:0 3px;border-radius:6px;font-size:0.62rem;font-weight:800;line-height:1.25;white-space:nowrap;background:var(--karte);pointer-events:none;animation:planDelta 3.6s ease .5s both;}
+  .plan-delta.weniger{color:var(--richtig);}
+  .plan-delta.mehr{color:var(--orange);}
+  @keyframes planDelta{0%{opacity:0;transform:translate(-50%,4px);}12%,75%{opacity:1;transform:translate(-50%,0);}100%{opacity:0;}}
+  @media (prefers-reduced-motion: reduce){.plan-anim .plan-saeule,.plan-anim .plan-teil{animation:none;}.plan-anim .plan-tag.geaendert .plan-saeule{animation:none;}}
   .kachel-balken{flex:1;height:6px;border-radius:3px;background:var(--rahmen);overflow:hidden;}
   .kachel-balken > span{display:block;height:100%;background:var(--haupt);border-radius:3px;}   /* 181: Fortschritt immer dunkel */
   .kachel-balken.voll > span{background:var(--gelernt);}

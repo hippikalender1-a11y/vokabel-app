@@ -4858,3 +4858,51 @@ Nutzer: Ändert sich der Plan, soll man es sehen – ähnlich wie die Balken in 
 - Umsetzung: nächste freie Lücke bekommt .puzzle-feld.jetzt (Fläche haupt-zart, Unterstrich haupt, sanft blinkend; ohne Blinken bei „Bewegung reduzieren“), data-luecke-jetzt; wandert nach jedem Buchstaben weiter.
 - Offen: Puzzle ebenso markieren? (nicht umgesetzt)
 - Test: antwortarten.mjs prüft die Markierung.
+
+509 (gesammelt 15.12.26) VORZIEHEN: SICHTBARKEIT + BESCHRIFTUNG
+Nutzer: Nach „Morgen vorziehen“ und Absolvieren des Pensums sieht man am Ende keine Veränderung der Balken (Animation).
+- Hinweis: die Animation (507) ist noch nicht gebaut – deshalb bisher keine Bewegung.
+- Zusatz zu 507: Ist die Änderung zu klein, um sie wahrzunehmen, soll sie zusätzlich in kleiner Form hervorgehoben werden (Wortlaut per Sprache: „in ihr kleiner vorm hervorheben“ – vermutlich: kleine Markierung/Zahl wie −2 / +3 an den betroffenen Säulen).
+- Beschriftung: Der Knopf heißt nach dem ersten Vorziehen weiter „Morgen vorziehen“, statt „Übermorgen vorziehen“ usw.
+  Code-Befund (plan.js vorziehen): nimmt immer die neuen Wörter des NÄCHSTEN noch verbleibenden Lerntags im neu berechneten Plan – Vermutung des Nutzers stimmt, es wird jeweils der nächste Tag geholt. Nur der Text passt nicht.
+  Idee: Text nach Anzahl schon vorgezogener Tage bzw. nach dem Datum des Tages, aus dem die Wörter kommen („Übermorgen vorziehen“, ab dann „Do 18. vorziehen“).
+- Noch nicht umgesetzt – nur gesammelt.
+
+510 (gesammelt 15.12.26) HEUTE-SÄULE: ERLEDIGT SICHTBAR + VORGEZOGENES ZÄHLT ZU HEUTE
+Nutzer: In Nebula sind „erledigt“ (--gelernt) und „offen“ (--haupt) in der heutigen Säule beide #00e6d6 – nicht unterscheidbar.
+- Wunsch: heute Erledigtes in Blau, wie der Heute-Schalter in den Quiz-Einstellungen (Nebula: --haupt-hell #00b4ff, stil.js 912f.) – über eine Farbrolle, nicht fest.
+- Vorgezogene Wörter gelten als heutige Aufgabe: abgefragt = heute erledigt (blau), heutige Säule wächst entsprechend.
+  Code-Befund: vorziehen() hängt die Wörter schon an die heutige Liste (tag.keys) – sie zählen bereits zu heute; nur die Farbe macht es unsichtbar.
+- Die kommenden Tage sollen sich ERST anpassen, wenn heute erledigt ist – nicht schon beim Klick.
+  Code-Befund: Die Vorschau nimmt an, dass die heutige Aufgabe erledigt wird; deshalb schrumpfen die folgenden Tage schon im Moment des Vorziehens (still, ohne Animation) – am Ende passiert sichtbar nichts mehr.
+  Vorschlag: Vorschau bis zum Abschluss mit dem Stand VOR dem Vorziehen rechnen; beim Abschluss (Pensum komplett, „Für heute fertig“) neu rechnen und die Änderung mit Animation zeigen (507/509). Kein eigener Knopf nötig (es gibt keinen „Heute erledigt“-Knopf) – auf Wunsch zusätzlich ein Knopf.
+  Offen: Was gilt, wenn das vorgezogene Pensum nicht ganz geschafft wird? (Vorschlag: am nächsten Tag ohnehin neu rechnen; Nicht-Geschafftes bleibt offen und wandert in den neuen Tag.)
+- Dazu: Langdruck auf eine Säule erklärt die Farben (türkis = neu + üben, lila = Wiederholen; heute: blau = erledigt, türkis = offen).
+- Noch nicht umgesetzt – nur gesammelt.
+- Nachtrag 510 (Nutzer): Es soll sich zufriedenstellend anfühlen – in den Balken soll man ZUERST sehen, dass man schon Tage vorgelernt hat.
+  Deutung: Nach dem Vorziehen bleibt die Säule des Tages, aus dem die Wörter stammen (morgen, übermorgen …), zunächst stehen; der vorgezogene Teil wird darin blau (= schon erledigt) gefüllt, sobald die Wörter heute abgefragt sind. Mehrfach vorgezogen → mehrere Säulen teilweise/ganz blau.
+  Erst beim Abschluss von heute rechnet der Plan neu: die blauen Teile wandern mit Animation in die heutige Säule bzw. verschwinden, die übrigen Tage rücken nach (507/509).
+  Dafür muss der Plan sich merken, aus welchem Tag die vorgezogenen Wörter kamen (heute nur Anzahl tag.vorgezogen gespeichert – Format abwärtskompatibel erweitern).
+
+511 (gesammelt 15.12.26) TAGESPLAN UND „ZUFÄLLIGE REIHENFOLGE“
+Nutzer-Frage: Wird bei Reihenfolge „Zufällig“ (Quiz-Einstellungen) auch das Pensum zufällig gewählt?
+Code-Befund (nichts geändert):
+- Auswahl der Wörter für einen Tag: NICHT zufällig. Neue Wörter kommen in Listen-Reihenfolge (Listen des Schulordners, darin Listenplatz) – planWoerter/schulwissen → neuPool; vorziehen() nimmt ebenso die nächsten noch nie abgefragten in dieser Reihenfolge. Die Quiz-Einstellung wirkt hier nicht.
+- Reihenfolge innerhalb der Runde: startePlanRunde (App.jsx ~1330) setzt fest „Schlechteste zuerst“ – die eingestellte Reihenfolge wird übergangen; neue Wörter (ohne Score) zählen dabei wie Score 0.
+  Nebenwirkung prüfen: setQuizReihenfolge("schlechteste") ändert den Zustand der Quiz-Einstellungen – vermutlich steht danach dort „Schlechteste zuerst“ statt der eigenen Wahl.
+Vorschlag: Auswahl der neuen Wörter bleibt in Listen-Reihenfolge (Lektion für Lektion, passt zur Schule); als Einstellung wählbar „neue Wörter zufällig aus dem Pensum“ (Vorgabe aus). Reihenfolge innerhalb der Runde folgt der Quiz-Einstellung (oder eigene Plan-Einstellung, Vorgabe = heutiges Verhalten); Quiz-Einstellung nach der Plan-Runde unverändert lassen.
+- Noch nicht umgesetzt – nur gesammelt.
+- Nachtrag 511 (Nutzer): Einstellbar ist gut, sogar besser zum Testen. Nutzer will „neue Wörter zufällig“ auf jeden Fall ausprobieren – also beim Umsetzen mitbauen (Vorgabe aus = Listen-Reihenfolge).
+  Hinweis fürs Umsetzen: zufällige Auswahl muss je Tag stabil bleiben (mit Startwert, z. B. Ordner-ID + Datum, oder über die festgehaltene Tagesliste), sonst springen die Säulen der kommenden Tage bei jedem Neuberechnen.
+  KORREKTUR (Nutzer hat recht): Die Säulen zeigen nur Anzahlen; neu/üben/wiederholen hängen davon ab, WANN ein Wort eingeführt wird, nicht WELCHES (alle neuen starten gleich) → zufällige Auswahl lässt die Säulen ohne Schwerpunkt unverändert. Ausnahme: Schulaufgabe mit Schwerpunkt – Auffrischen/Generalprobe zählen nur Schwerpunkt-Wörter, deren Einführungszeitpunkt dann zufällig ist → lila Anteil vor dem Termin kann sich um einige Wörter verschieben. Nur dafür Startwert (Ordner-ID + Datum) nötig; heutige Liste ist ohnehin festgehalten.
+
+507/509/510/511 + 508-Puzzle UMGESETZT (15.12.26, Testversion)
+- 510 Farben: heute erledigt und vorgelernt = --haupt-hell (Nebula blau #00b4ff wie der Heute-Schalter; Klassisch hellgrün), offen/neu+üben = --haupt, wiederholen = --langzeit.
+- 510 Vorziehen: plan.tag merkt vorher (Vorher-Stand der kommenden Lerntage beim ersten Vorziehen) und vor: [{datum, keys}]. Bis „Fertig für heute“ zeigen die kommenden Tage den Vorher-Stand; der vorgezogene Teil füllt sich darin (Teil „vorgelernt“, data-plan-vorgelernt), sobald abgefragt. Erst nach „Fertig für heute“ gilt die neu berechnete Schätzung. Tag-Fenster mit Änderung → Vorher-Stand verworfen. Format abwärtskompatibel (alte tag ohne vorher/vor = altes Verhalten).
+  Hinweis an Nutzer: nach dem Neuverteilen wird morgen oft GRÖSSER (vorgezogene Wörter sind morgen „üben“), dafür kommen weniger neue.
+- 509 Knopf nennt den Tag: vorziehZiel() = nächster Lerntag mit neuen Wörtern, der noch nicht vorgezogen ist → „Morgen / Übermorgen / Do 18. vorziehen (+n)“, data-plan-vorziehen-tag.
+- 507/509 Animation: planSaeulen merkt je Schulordner die zuletzt gezeigten Säulen (Modul-Map gezeigt, nur Heute-Karte). Ändern sie sich, wachsen/schrumpfen Säule und Teile nach 0,6 s in 1,1 s vom alten zum neuen Stand (CSS --s0/--b0/--h0 wie die Auswertung 355), geänderte Säulen leuchten kurz, Mengenänderung als +n (orange) / −n (richtig) darüber, blendet nach ~4 s aus. Bewegung reduzieren: ohne Wachsen.
+- 510 Langdruck auf Säule erklärt die Teile (unten/oben, ohne Farbnamen).
+- 511 Einstellungen › Lernregeln (unten, auch ohne Lernmodus): „Tagesplan: neue Wörter“ Listen-Reihenfolge (Vorgabe) / Gemischt (gemischt(): feste Mischung je Ordner-ID); „Tagesplan: Reihenfolge der Runde“ Schlechteste zuerst (Vorgabe) / Wie im Quiz (startePlanRunde setzt dann die Reihenfolge nicht). lernRegeln: planNeuZufall, planReihenfolge.
+- 508 Puzzle: nächstes freies Feld .puzzle-feld.jetzt (data-puzzle-jetzt) wie bei Lücken.
+- Tests: plan.test.js (+3), lernregeln.test.js, schulplan503.mjs (Vorher-Stand, vorgelernt, Animation, Übermorgen, Neuverteilung, 511 gemischt), antwortarten.mjs (Puzzle).

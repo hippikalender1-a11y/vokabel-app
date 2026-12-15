@@ -371,6 +371,15 @@ export function EinstellungenTab(app) {
                       "schon fällig, wenn zwei Drittel des Abstands vorbei sind – steigt bei richtiger Antwort normal auf"),
                       "Wann eine gelernte Vokabel fällig wird")}
                   </>)}
+                  {/* 511: Tagesplan im Schulordner */}
+                  <div data-plan-einst style={{borderTop:"1px solid var(--rahmen)", paddingTop:10, marginTop:4}}>
+                    {zeile("planNeuZufall", "Tagesplan: neue Wörter", [[false, "Listen-Reihenfolge", "Lektion für Lektion, wie in den Listen"],
+                      [true, "Gemischt", "aus allen noch neuen Wörtern gemischt (je Schulordner feste Mischung)"]],
+                      "Welche neuen Wörter der Tagesplan im Schulordner zuerst nimmt")}
+                    {zeile("planReihenfolge", "Tagesplan: Reihenfolge der Runde", [["schlechteste", "Schlechteste zuerst", "unsicherste Wörter zuerst"],
+                      ["quiz", "Wie im Quiz", "wie unter Quiz › Reihenfolge eingestellt (z. B. zufällig)"]],
+                      "In welcher Reihenfolge „Los ▶“ / „Weiter ▶“ im Schulordner abfragt")}
+                  </div>
                 </div>
               );
             })()}

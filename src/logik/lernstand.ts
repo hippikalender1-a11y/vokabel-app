@@ -47,8 +47,12 @@ export interface LernRegeln {
   neustart: boolean;
   /** fällig schon, wenn ⅔ des Abstands vorbei sind */
   fastFaellig: boolean;
+  /** 511 Tagesplan: neue Wörter gemischt statt in Listen-Reihenfolge */
+  planNeuZufall: boolean;
+  /** 511 Tagesplan: Reihenfolge der Runde – schlechteste zuerst oder wie im Quiz eingestellt */
+  planReihenfolge: "schlechteste" | "quiz";
 }
-export const LERN_REGELN_STANDARD: LernRegeln = { an: false, arten: null, pruefform: "karte", leichtMittel: false, neustart: false, fastFaellig: false };
+export const LERN_REGELN_STANDARD: LernRegeln = { an: false, arten: null, pruefform: "karte", leichtMittel: false, neustart: false, fastFaellig: false, planNeuZufall: false, planReihenfolge: "schlechteste" };
 export const FAST_FAELLIG_ANTEIL = 2 / 3;
 export function lernRegeln(einst: Einst = lsGet(SK.einstellungen) as Einst): LernRegeln {
   const r = einst?.lernRegeln;

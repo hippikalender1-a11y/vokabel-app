@@ -56,13 +56,13 @@ for (const neb of [false, true]) {
     panel: !!document.querySelector("[data-lernregeln-einst]"),
     aktiv: [...document.querySelectorAll("[data-lernregel].aktiv")].map(b => `${b.dataset.lernregel}=${b.dataset.lernregelWert}`).join(","),
     arten: document.querySelectorAll("[data-lernmodus-art]").length }));
-  ok(st.panel && st.aktiv === "an=false" && st.arten === 0, `${wo}: Lernmodus – Vorgabe aus, keine Unter-Einstellungen sichtbar (${st.aktiv})`);
+  ok(st.panel && st.aktiv === "an=false,planNeuZufall=false,planReihenfolge=schlechteste" && st.arten === 0, `${wo}: Lernmodus – Vorgabe aus, keine Unter-Einstellungen sichtbar, Tagesplan-Zeilen mit Vorgabe (${st.aktiv})`);
   await page.click('[data-lernregel="an"][data-lernregel-wert="true"]'); await sleep(300);
   const st2 = await page.evaluate(() => ({
     aktiv: [...document.querySelectorAll("[data-lernregel].aktiv")].map(b => `${b.dataset.lernregel}=${b.dataset.lernregelWert}`).join(","),
     arten: [...document.querySelectorAll("[data-lernmodus-art]")].map(b => b.dataset.an).join(","),
     zeile: document.querySelector('[data-einst-unter="lernregeln"]')?.textContent.trim() || "" }));
-  ok(st2.aktiv === "an=true,pruefform=karte,leichtMittel=false,neustart=false,fastFaellig=false", `${wo}: An – Unter-Einstellungen erscheinen (${st2.aktiv})`);
+  ok(st2.aktiv === "an=true,pruefform=karte,leichtMittel=false,neustart=false,fastFaellig=false,planNeuZufall=false,planReihenfolge=schlechteste", `${wo}: An – Unter-Einstellungen erscheinen (${st2.aktiv})`);
   ok(/^(an,){12}an$/.test(st2.arten) && /An/.test(st2.zeile), `${wo}: alle 13 Antwortarten angehakt, Zeile „An“ (${st2.zeile})`);
   await page.click('[data-lernmodus-art="mc"]'); await sleep(250);
   const r = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).lernRegeln);

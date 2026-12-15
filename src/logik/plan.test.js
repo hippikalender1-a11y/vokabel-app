@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { istLerntag, planBerechnen, schulwissen, tagFesthalten, vorziehen } from "./plan.js";
+import { gemischt, istLerntag, planBerechnen, schulwissen, tagFesthalten, vorziehZiel, vorziehen } from "./plan.js";
 
 const R = { intervalle: [3, 10, 30, 60], faktor: 1, neustart: false };
 const neu = n => Array.from({ length: n }, (_, i) => ({ key: `l__${i + 1}`, f: undefined }));
@@ -74,5 +74,36 @@ describe("503 Tagesplan", () => {
     const p3 = planBerechnen({ woerter: w, heute: "2026-12-14", plan: { tag: mehr }, regeln: R });
     expect(p3.tage[0].gesamt).toBe(4);
     expect(p3.tage.slice(1, 7).reduce((a, t) => a + t.n.neu, 0)).toBe(10);   // morgen und danach werden leichter
+  });
+  it("510/509: Vorziehen merkt Vorher-Stand und Herkunft; das zweite Mal kommt übermorgen", () => {
+    const w = neu(14);
+    const p = planBerechnen({ woerter: w, heute: "2026-12-14", regeln: R });
+    const tag = tagFesthalten(p, w, "2026-12-14");
+    expect(vorziehZiel(p, tag)).toEqual({ datum: "2026-12-15", n: 2 });
+    const t1 = vorziehen(p, w, tag);
+    expect(t1.vor).toEqual([{ datum: "2026-12-15", keys: ["l__3", "l__4"] }]);
+    expect(t1.vorher.slice(0, 3).map(v => [v.datum, v.neu, v.arbeit])).toEqual([["2026-12-15", 2, 2], ["2026-12-16", 2, 4], ["2026-12-17", 2, 4]]);
+    const p2 = planBerechnen({ woerter: w, heute: "2026-12-14", plan: { tag: t1 }, regeln: R });
+    expect(vorziehZiel(p2, t1)).toEqual({ datum: "2026-12-16", n: 2 });   // nach dem Vorher-Stand: übermorgen
+    const t2 = vorziehen(p2, w, t1);
+    expect(t2.keys).toEqual(["l__1", "l__2", "l__3", "l__4", "l__5", "l__6"]);
+    expect(t2.vor.map(v => v.datum)).toEqual(["2026-12-15", "2026-12-16"]);
+    expect(t2.vorher).toBe(t1.vorher);   // Vorher-Stand bleibt der vom ersten Vorziehen
+    expect(t2.vorgezogen).toBe(4);
+  });
+  it("vorziehen ohne neue Wörter ändert nichts", () => {
+    const w = neu(1);   // heute 1 neues, danach keine mehr
+    const p = planBerechnen({ woerter: w, heute: "2026-12-14", regeln: R });
+    const tag = tagFesthalten(p, w, "2026-12-14");
+    expect(vorziehZiel(p, tag)).toBe(null);
+    expect(vorziehen(p, w, tag)).toBe(tag);
+  });
+  it("511: gemischt – feste Reihenfolge je Startwert, alle Wörter bleiben", () => {
+    const w = neu(30);
+    const a = gemischt(w, "o1"), b = gemischt(w, "o1"), c = gemischt(w, "o2");
+    expect(a.map(x => x.key)).toEqual(b.map(x => x.key));
+    expect(a.map(x => x.key)).not.toEqual(w.map(x => x.key));
+    expect(c.map(x => x.key)).not.toEqual(a.map(x => x.key));
+    expect([...a.map(x => x.key)].sort()).toEqual([...w.map(x => x.key)].sort());
   });
 });
