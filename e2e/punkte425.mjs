@@ -32,9 +32,9 @@ await zuListen(page);
 
 await kontext('[data-liste-id="l_a"]');
 const m = await panel();
-const iQ = m.indexOf("＋ Quiz erstellen#haupt"), iA = m.indexOf("▦ In mehrere Quiz aufteilen#haupt"), iL = m.indexOf("📂 Liste bearbeiten#haupt");
-ok(iQ >= 0 && iA === iQ + 1 && iL === iA + 1 && iL === m.length - 1, `„＋ Quiz erstellen“ breit über „▦ In mehrere Quiz aufteilen“ (${m.join(" | ")})`);
-const masse = await page.evaluate(() => { const q = document.querySelector('[data-info-aktion="＋ Quiz erstellen"]'), a = document.querySelector('[data-info-aktion="▦ In mehrere Quiz aufteilen"]');
+const iQ = m.indexOf("＋ Quiz erstellen#haupt"), iL = m.indexOf("📂 Liste bearbeiten#haupt");
+ok(iQ >= 0 && iL === iQ + 1 && iL === m.length - 1 && !m.some(x => /aufteilen/.test(x)), `„＋ Quiz erstellen“ breit über „📂 Liste bearbeiten“, kein eigenes „aufteilen“ mehr (514) (${m.join(" | ")})`);
+const masse = await page.evaluate(() => { const q = document.querySelector('[data-info-aktion="＋ Quiz erstellen"]'), a = document.querySelector('[data-info-aktion="📂 Liste bearbeiten"]');
   return [getComputedStyle(q).backgroundColor === getComputedStyle(a).backgroundColor, Math.round(q.getBoundingClientRect().width) === Math.round(a.getBoundingClientRect().width), q.scrollWidth <= q.clientWidth]; });
 ok(masse.every(Boolean), `gleich gefüllt, gleich breit, Text passt (${masse})`);
 ok(!m.some(x => /Ablage/.test(x) && /Quiz erstellen/.test(x)), "nicht in der Ablage");

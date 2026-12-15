@@ -65,8 +65,8 @@ ok(tabs.aktiv === tabs.kopf && tabs.andere.every(f => f !== tabs.aktiv && f !== 
 await zuListen(page);
 await listenKopfMenue(page, "liste_1700000000001");   // Kopf der geöffneten Liste: „📊 Lernen ›“ und „📚 Inhalt ›“
 const gruppen = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-info-gruppe]")].map(b => [b.dataset.infoAktion, b.dataset.infoGruppe])));
-ok(await menueOffen() && /In mehrere Quiz aufteilen/.test(gruppen["📊 Lernen ›"] || "") && !/aufteilen/.test(gruppen["📚 Inhalt ›"] || ""),
-  `364: „▦ In mehrere Quiz aufteilen“ unter „📊 Lernen ›“, nicht mehr unter Inhalt (${JSON.stringify(gruppen)})`);
+ok(await menueOffen() && /Quiz erstellen/.test(gruppen["📊 Lernen ›"] || "") && !/aufteilen/.test(gruppen["📚 Inhalt ›"] || ""),
+  `364/514: „＋ Quiz erstellen“ unter „📊 Lernen ›“, nicht mehr unter Inhalt (${JSON.stringify(gruppen)})`);
 await kontext("[data-liste-kopf-name]");
 ok(!(await menueOffen()), "363: erneuter langer Druck auf denselben Listen-Kopf schließt das Menü");
 await page.evaluate(() => document.querySelector(".topbar-back")?.click()); await sleep(400);

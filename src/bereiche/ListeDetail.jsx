@@ -67,7 +67,7 @@ export function ListeDetail(app) {
                   antippen klappt das Menü darunter auf (wie Lern-Modus), noch einmal antippen klappt es zu */}
               {(!lb || lb === "lernen" || lb === "inhalt") && (() => {
                 const menue = listenMenue(listenIndex.find(l => l.id === aktiveListeId) || aktiveListe, true);
-                const teile = [["lernen", GRUPPE.lernen, "Lernstand zurücksetzen, herausgenommene Vokabeln, in mehrere Quiz aufteilen"],
+                const teile = [["lernen", GRUPPE.lernen, "Lernstand zurücksetzen, herausgenommene Vokabeln, Quiz erstellen"],
                   ["inhalt", GRUPPE.inhalt, "Importieren, Exportieren, Zusammenführen, Beispielsätze, Synonyme, ( ) → Info"]]
                   .map(([k, name, hilfe]) => ({ k, name, hilfe, punkte: menue.find(x => x.gruppe && x.label === `${name} ›`)?.gruppe || [] }))
                   .filter(t => t.punkte.length);

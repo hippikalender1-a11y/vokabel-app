@@ -98,7 +98,8 @@ ok(await page.evaluate(() => document.querySelector('[data-suchleiste="quiz"] [d
 // ── Aufteilen: 🔍 bei Von und Bis ──
 await zuListen(page);
 await listenKopfMenue(page, "l_a");   // 323
-await page.evaluate(() => __aktion('▦ In mehrere Quiz aufteilen').click()); await sleep(600);
+await page.evaluate(() => __aktion('＋ Quiz erstellen').click()); await sleep(500);
+await page.click('[data-neue-session-art="mehrere"]'); await sleep(600);   // 514: „＋ Quiz erstellen“ → aufteilen
 ok(await page.$("[data-aufteilen]"), "Aufteilen-Kasten offen");
 await page.click('[data-aufteilen-suche="von"]'); await sleep(300);
 await tippe('[data-aufteilen-suchfeld="von"] [data-such-feld]', "maison");

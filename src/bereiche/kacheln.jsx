@@ -280,8 +280,7 @@ export function renderListenRaster(app) {
       const l = ids.length === 1 && listenIndex.find(x => x.id === ids[0]);
       // 323: ohne „Inhalt ›“ (steht in der geöffneten Liste); „Lernen ›“ geht in die Ablage
       if (l) return { text: l.name, aktionen: [...inGruppe(menue(l).filter(a => a.label !== "☑ Auswählen" && a.label !== `${GRUPPE.inhalt} ›`)
-        .flatMap(a => a.gruppe && a.label === `${GRUPPE.lernen} ›` ? a.gruppe : [a]), GRUPPE.ablage, alleWahl), ...(auswahlHeute ? [] : [{ label: "↔ Von–Bis", behalten: true, fn: () => setVonBis({ art: "liste", id: l.id }) }]),
-        ...(tab === "quiz" ? [{ label: QUIZ_ERSTELLEN, fn: () => app.oeffneQuizErstellen([l.id]) }] : [])] };   // 425: ein Quiz aus dieser Liste (wie „Neues Quiz aus Listen › Ein Quiz“) – Name und Ordner wählen   // 385: Heute ohne Von–Bis
+        .flatMap(a => a.gruppe && a.label === `${GRUPPE.lernen} ›` ? a.gruppe : [a]), GRUPPE.ablage, alleWahl), ...(auswahlHeute ? [] : [{ label: "↔ Von–Bis", behalten: true, fn: () => setVonBis({ art: "liste", id: l.id }) }])] };   // 514: „＋ Quiz erstellen“ kommt aus „Lernen ›“ (ersetzt „▦ In mehrere Quiz aufteilen“)   // 425: ein Quiz aus dieser Liste (wie „Neues Quiz aus Listen › Ein Quiz“) – Name und Ordner wählen   // 385: Heute ohne Von–Bis
       return ids.length ? { text: `${ids.length} ausgewählt: ${wahlNamen(ids)}`, aktionen: [...inGruppe(wahlMenue(ids), GRUPPE.ablage, alleWahl), ...erstellen] } : { text: "Nichts ausgewählt – Listen antippen", aktionen: [] };
     };
     auswahlTafelDaten.current.liste = () => listenWahl && mitSchalterRaster(app, tafelInhalt(listenWahl), "liste", wahlListenIds(listenWahl));   // 288: wie die Quiz-Auswahl

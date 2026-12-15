@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 import { zuListen, listeKachelOeffnen } from "./hilfen.mjs";
 
 // 408: „Liste bearbeiten“ ohne Quiz starten · Quiz erstellen · Statistik; 410: dafür „Lernen“ und „Inhalt“ – antippen klappt das Menü
-// darunter auf (wie Lern-Modus), noch einmal antippen klappt es zu; 409: Panel einer Liste – „▦ In mehrere Quiz aufteilen“ breit über
+// darunter auf (wie Lern-Modus), noch einmal antippen klappt es zu; 409: Panel einer Liste – „＋ Quiz erstellen“ breit über
 // „📂 Liste bearbeiten“; 411: ↑ auch in „Liste bearbeiten“, wenn die Liste vorher angetippt war; 412: Listen-Kacheln mit Balken wie die Quiz,
 // „Gelernte ausblenden“ blendet ganz gelernte Listen aus
 const URL = "http://localhost:4199/vokabel-app/";
@@ -54,16 +54,17 @@ ok((await panel()).includes("👁 Gelernte einblenden"), "412: danach „👁 Ge
 await page.evaluate(() => document.querySelector('[data-info-aktion="👁 Gelernte einblenden"]').click()); await sleep(500);
 ok(!!(await page.$('[data-liste-id="l_b"]')), "412: wieder eingeblendet");
 
-// ── 409: Panel einer Liste – „▦ In mehrere Quiz aufteilen“ breit direkt über „📂 Liste bearbeiten“ ──
+// ── 409: Panel einer Liste – „＋ Quiz erstellen“ breit direkt über „📂 Liste bearbeiten“ ──
 await kontext('[data-liste-id="l_a"]');
 m = await panel();
-const iA = m.indexOf("▦ In mehrere Quiz aufteilen#haupt"), iL = m.indexOf("📂 Liste bearbeiten#haupt");
-ok(iA >= 0 && iL === iA + 1 && iL === m.length - 1, `409: „▦ In mehrere Quiz aufteilen“ breit über „📂 Liste bearbeiten“ (${m.join(" | ")})`);
-const farbe = await page.evaluate(() => { const x = document.querySelector('[data-info-aktion="▦ In mehrere Quiz aufteilen"]'), y = document.querySelector('[data-info-aktion="📂 Liste bearbeiten"]');
+const iA = m.indexOf("＋ Quiz erstellen#haupt"), iL = m.indexOf("📂 Liste bearbeiten#haupt");
+ok(iA >= 0 && iL === iA + 1 && iL === m.length - 1, `409: „＋ Quiz erstellen“ breit über „📂 Liste bearbeiten“ (${m.join(" | ")})`);
+const farbe = await page.evaluate(() => { const x = document.querySelector('[data-info-aktion="＋ Quiz erstellen"]'), y = document.querySelector('[data-info-aktion="📂 Liste bearbeiten"]');
   return [getComputedStyle(x).backgroundColor, getComputedStyle(y).backgroundColor, Math.round(x.getBoundingClientRect().width), Math.round(y.getBoundingClientRect().width)]; });
 ok(farbe[0] === farbe[1] && farbe[2] === farbe[3], `409: gleich gefüllt und gleich breit wie „Liste bearbeiten“ (${farbe.join(" / ")})`);
 ok(!m.some(x => /Ablage/.test(x) && /aufteilen/.test(x)), "409: nicht mehr in der Ablage");
-await page.evaluate(() => document.querySelector('[data-info-aktion="▦ In mehrere Quiz aufteilen"]').click()); await sleep(800);
+await page.evaluate(() => document.querySelector('[data-info-aktion="＋ Quiz erstellen"]').click()); await sleep(800);
+await page.click('[data-neue-session-art="mehrere"]'); await sleep(600);   // 514: „＋ Quiz erstellen“ → aufteilen
 ok(!!(await page.$("[data-aufteilen]")), "409: führt in „In mehrere Quiz aufteilen“");
 await page.evaluate(() => [...document.querySelectorAll("[data-aufteilen] button")].find(b => /Abbrechen/.test(b.textContent))?.click()); await sleep(500);
 
@@ -83,7 +84,7 @@ ok(k.menues === "lernen:📊 Lernen|inhalt:📚 Inhalt" && k.inhalt.length === 0
 await page.click('[data-liste-menue="lernen"]'); await sleep(300);
 k = await knoepfe();
 ok(k.menues === "lernen:Bestätigen#hell|inhalt:📚 Inhalt", `410: Lernen offen – „Bestätigen“ hervorgehoben (${k.menues})`);
-ok(k.inhalt.includes("↺ Lernstand zurücksetzen") && k.inhalt.includes("▦ In mehrere Quiz aufteilen"), `410: Lernen-Menü darunter (${k.inhalt.join(" | ")})`);
+ok(k.inhalt.includes("↺ Lernstand zurücksetzen") && k.inhalt.includes("＋ Quiz erstellen"), `410: Lernen-Menü darunter (${k.inhalt.join(" | ")})`);
 const hell = await page.evaluate(() => { const b = document.querySelector('[data-liste-menue="lernen"]'); const d = document.createElement("div"); d.style.background = "var(--bestaetigen)"; document.body.appendChild(d);
   const c = getComputedStyle(d).backgroundColor; d.remove(); return getComputedStyle(b).backgroundColor === c; });
 ok(hell, "410: offen in der Bestätigen-Farbe");
@@ -105,8 +106,9 @@ ok(await page.evaluate(() => window.scrollY) === 0, "411: ↑ springt an den Anf
 // ── 410: ein Punkt im Menü führt aus und klappt zu ──
 await page.click('[data-liste-bereich="vokabeln"]'); await sleep(300);
 await page.click('[data-liste-menue="lernen"]'); await sleep(300);
-await page.evaluate(() => document.querySelector('[data-liste-aktion="▦ In mehrere Quiz aufteilen"]').click()); await sleep(800);
-ok(!!(await page.$("[data-aufteilen]")), "410: „▦ In mehrere Quiz aufteilen“ aus dem Lernen-Menü öffnet das Aufteilen");
+await page.evaluate(() => document.querySelector('[data-liste-aktion="＋ Quiz erstellen"]').click()); await sleep(800);
+await page.click('[data-neue-session-art="mehrere"]'); await sleep(600);   // 514: „＋ Quiz erstellen“ → aufteilen
+ok(!!(await page.$("[data-aufteilen]")), "410: „＋ Quiz erstellen“ aus dem Lernen-Menü öffnet das Aufteilen");
 
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");
 await browser.close();

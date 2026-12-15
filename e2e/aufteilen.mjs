@@ -48,8 +48,9 @@ await page.evaluate(() => {
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await zuListen(page);
 await listenKopfMenue(page, await page.evaluate(() => document.querySelector("[data-liste-id]").dataset.listeId));   // 323: Inhalt › im Kopf der geöffneten Liste
-ok(await page.evaluate(() => !!__aktion('▦ In mehrere Quiz aufteilen')), "Lang-Druck-Menü: „In mehrere Quiz aufteilen“");
-await page.evaluate(() => __aktion('▦ In mehrere Quiz aufteilen').click()); await sleep(500);
+ok(await page.evaluate(() => !!__aktion('＋ Quiz erstellen') && !__aktion('▦ In mehrere Quiz aufteilen')), "Lang-Druck-Menü: „＋ Quiz erstellen“ (514: statt „In mehrere Quiz aufteilen“)");
+await page.evaluate(() => __aktion('＋ Quiz erstellen').click()); await sleep(500);
+await page.click('[data-neue-session-art="mehrere"]'); await sleep(600);   // 514: „＋ Quiz erstellen“ → aufteilen
 
 ok(await page.evaluate(() => document.querySelector(".tab.aktiv")?.textContent.trim()) === "Quiz" && await page.$("[data-aufteilen]"), "Quiz-Tab mit gelbem Aufteilen-Kasten");
 let v = await vorschau();
@@ -106,7 +107,8 @@ if (await page.evaluate(() => /Zur Übersicht/.test(document.body.innerText))) a
 // erneut aufteilen: vorhandene Namen werden übersprungen
 await zuListen(page);
 await listenKopfMenue(page, await page.evaluate(() => document.querySelector("[data-liste-id]").dataset.listeId));   // 323: Inhalt › im Kopf der geöffneten Liste
-await page.evaluate(() => __aktion('▦ In mehrere Quiz aufteilen').click()); await sleep(500);
+await page.evaluate(() => __aktion('＋ Quiz erstellen').click()); await sleep(500);
+await page.click('[data-neue-session-art="mehrere"]'); await sleep(600);   // 514: „＋ Quiz erstellen“ → aufteilen
 await page.click('[data-aufteilen-groesse="10"]'); await sleep(200);
 await setzeFeld("[data-aufteilen-bis]", 70);
 await page.evaluate(() => document.querySelector("[data-erstellen-weiter]").click()); await sleep(500);
