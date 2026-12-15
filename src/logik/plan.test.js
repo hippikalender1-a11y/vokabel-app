@@ -96,11 +96,11 @@ describe("503 Tagesplan", () => {
     const p3 = planBerechnen({ woerter: w, heute: H, plan: { tag: t1 }, regeln: R });
     expect(p3.tage[0]).toMatchObject({ gesamt: 6, erledigt: 6 });
     const ue = uebenVorziehbar(w, t1, H);
-    expect(ue).toEqual(["l__3", "l__4"]);   // l__1/l__2 stehen auf 2 – gelernt erst an einem neuen Tag
+    expect(ue).toEqual(["l__1", "l__2", "l__3", "l__4"]);   // 513: auch l__1/l__2 (Stand 2) – dürfen heute gelernt werden
     expect(vorziehZiel(p3, t1, ue.length)).toEqual({ datum: "2026-12-16", n: 2 });   // nach dem Vorher-Stand: übermorgen
     const t2 = vorziehen(p3, w, t1, H, spaeter);
     expect(t2.keys).toEqual(["l__1", "l__2", "l__3", "l__4", "l__5", "l__6"]);
-    expect(t2.vor.map(v => [v.datum, v.ueben])).toEqual([["2026-12-15", ["l__1", "l__2"]], ["2026-12-16", ["l__3", "l__4"]]]);
+    expect(t2.vor.map(v => [v.datum, v.ueben])).toEqual([["2026-12-15", ["l__1", "l__2"]], ["2026-12-16", ["l__1", "l__2", "l__3", "l__4"]]]);
     expect(t2.vorher).toBe(t1.vorher);   // Vorher-Stand bleibt der vom ersten Vorziehen
   });
   it("vorziehen ohne neue Wörter ändert nichts", () => {

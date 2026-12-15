@@ -173,12 +173,12 @@ export function vorherStand(ergebnis) {
   return ergebnis.tage.slice(1).filter(t => t.lerntag)
     .map(t => ({ datum: t.datum, neu: t.n.neu, arbeit: t.n.arbeit, wdh: t.n.faellig + t.n.auffrischen + t.n.probe }));
 }
-// 512: Übe-Wörter, die beim Vorziehen heute noch einmal drankommen dürfen – begonnen, heute schon abgefragt und nach einem
-// weiteren Schritt noch unter der Gelernt-Schwelle (gelernt erst an einem neuen Tag); ohne die schon vorgezogenen, noch offenen
+// 512: Übe-Wörter, die beim Vorziehen heute noch einmal drankommen – begonnen, noch nicht gelernt und heute schon abgefragt
+// (513: auch der Schritt zu „gelernt“ darf heute sein); ohne die schon vorgezogenen, noch offenen
 export function uebenVorziehbar(woerter, tag, heute) {
   const fVon = new Map(woerter.map(w => [w.key, w.f])), offen = new Set();
   for (const v of tag?.vor || []) for (const k of v.ueben || []) if (nochmalOffen(fVon.get(k), v.zeit)) offen.add(k);
-  return woerter.filter(w => w.f?.score != null && w.f.score + 1 < SCHWELLE && heuteAbgefragt(w.f, heute) && !offen.has(w.key)).map(w => w.key);
+  return woerter.filter(w => w.f?.score != null && w.f.score < SCHWELLE && heuteAbgefragt(w.f, heute) && !offen.has(w.key)).map(w => w.key);
 }
 // Tag, der als nächster vorgezogen wird: der nächste noch nicht vorgezogene Lerntag mit neuen Wörtern (oder mit Übe-Wörtern,
 // wenn welche vorziehbar sind) – mit Vorher-Stand nach diesem, sonst nach der Schätzung → { datum, n: neue } oder null

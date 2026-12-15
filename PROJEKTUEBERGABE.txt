@@ -4924,3 +4924,5 @@ Alternative (nicht empfohlen): mehrere Tage neue Wörter auf einmal vorziehen.
 - startePlanRunde(keys, { heute }) schaltet „Heute“ für den Start der Runde ein, danach wieder aus.
 - Gelernt erst an einem neuen Tag – NUR in Runden aus dem Tagesplan (quiz.ausPlan): ist das Wort heute schon abgefragt, gilt ohneAufstieg (nicht über die Schwelle, keine Stufe höher) – abfrage.jsx (Karte/Tippen und Zuordnung). Normales Quiz mit Heute-Schalter unverändert.
 - Tests: plan.test.js (ganzer Tag, zweites Vorziehen), schulplan503.mjs (+4, Wort1–4, Scores 2,2,1,1, 6/6, morgen ganz vorgelernt, Sperre bleibt 2).
+
+513 UMGESETZT (15.12.): Regel aus 512 entfernt – in Runden aus dem Tagesplan darf ein heute schon abgefragtes Wort wieder gelernt werden (2 → 3, auch Stufe höher). Vorziehen nimmt damit alle Übe-Wörter (Stand unter 3), die heute schon dran waren, auch die auf Stand 2 – die Säule des vorgezogenen Tages wird bis auf Wiederholungen ganz blau. Jeder weitere Klick holt den nächsten Tag (ein Wort kann dabei heute mehrmals drankommen; vom Nutzer so gewollt).

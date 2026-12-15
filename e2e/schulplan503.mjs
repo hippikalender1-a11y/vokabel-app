@@ -109,7 +109,7 @@ for (const neb of [false, true]) {
   ok(gleich && k.tage[MORGEN].vg === 4 && k.tage[MORGEN].g === 4, `${wo}: kommende Tage unverändert, morgen ganz vorgelernt (morgen ${k.tage[MORGEN].g}, vg ${k.tage[MORGEN].vg})`);
   ok(k.anim && k.deltas.includes(4) && await page.evaluate(d => !!document.querySelector(`[data-plan-heute] [data-plan-tag="${d}"] [data-plan-teil="vorgelernt"]`), MORGEN),
     `${wo}: Säulen animiert (heute +4, morgen füllt sich) (${k.anim} ${k.deltas})`);
-  ok(k.vorText === "Übermorgen vorziehen (+4)" && k.vorTag === UEBERMORGEN, `${wo}: 509 – nächster Knopf heißt „Übermorgen vorziehen“ (${k.vorText})`);
+  ok(k.vorText === "Übermorgen vorziehen (+6)" && k.vorTag === UEBERMORGEN, `${wo}: 509 – nächster Knopf heißt „Übermorgen vorziehen“ (${k.vorText})`);
   await page.click("[data-plan-fertig]"); await sleep(400);
   k = await karte();
   const rest = Array.from({ length: 6 }, (_, i) => k.tage[tagPlus(1 + i)]?.neu || 0);
@@ -165,7 +165,7 @@ const neuBisPhase = Array.from({ length: 10 }, (_, i) => k.tage[tagPlus(i)]?.neu
 const letzterNeu = neuBisPhase.reduce((m, n, i) => n ? i : m, -1);
 ok(neuBisPhase.reduce((a, b) => a + b, 0) === 12 && letzterNeu === 5, `neue Wörter bis 2 Lerntage vor der Auffrisch-Phase (Tag 7–9) eingeführt (${neuBisPhase.join(",")})`);
 
-// ── 512: Runde aus dem Tagesplan – heute schon abgefragtes Wort steigt nicht über die Gelernt-Schwelle ──
+// ── 512/513: Runde aus dem Tagesplan – vorgezogenes Übe-Wort auf Stand 2 wird heute gelernt (keine Sperre mehr) ──
 await lade(false);
 await page.evaluate((heute, morgen) => {
   const jetzt = Date.now(), l = JSON.parse(localStorage.getItem("vokabel_liste_l_en"));
@@ -184,7 +184,7 @@ frageWoerter.length = 0;
 await page.click("[data-plan-weiter]"); await sleep(1200);
 await rundeDurch();
 const sc1 = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_liste_l_en")).vokabeln[0].fortschritt?.score);
-ok(frageWoerter.join() === "Wort1" && sc1 === 2, `512: Wort1 noch einmal abgefragt, richtig – bleibt 2, gelernt erst an einem neuen Tag (${frageWoerter} ${sc1})`);
+ok(frageWoerter.join() === "Wort1" && sc1 === 3, `513: Wort1 noch einmal abgefragt, richtig – 2 → 3, heute gelernt (${frageWoerter} ${sc1})`);
 
 // ── 511: Einstellung „Tagesplan: neue Wörter – Gemischt“ (Vorgabe: Listen-Reihenfolge) ──
 await lade(false);

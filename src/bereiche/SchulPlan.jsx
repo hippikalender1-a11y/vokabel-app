@@ -132,7 +132,7 @@ export function SchulPlan(app, ordner) {
   const fVon = new Map(woerter.map(w => [w.key, w.f]));
   const tag = plan.tag?.datum === heute ? plan.tag : null;
   // 509: der Knopf nennt den Tag, aus dem die Wörter kommen (Morgen, Übermorgen, sonst Wochentag und Datum)
-  const ueben = uebenVorziehbar(woerter, tag, heute);   // 512: ganzer Tag – neue und Übe-Wörter (gelernt erst an einem neuen Tag)
+  const ueben = uebenVorziehbar(woerter, tag, heute);   // 512: ganzer Tag – neue und Übe-Wörter
   const ziel = vorziehZiel(erg, tag, ueben.length);
   const vorN = ziel ? Math.min(ziel.n, woerter.filter(w => w.f?.score == null && !(t.keys || []).includes(w.key)).length) + ueben.length : 0;
   const zielName = !ziel ? "" : (n => n === 1 ? "Morgen" : n === 2 ? "Übermorgen" : `${WOCHENTAG[isoZuDatum(ziel.datum).getDay()]} ${isoZuDatum(ziel.datum).getDate()}.`)(tageAb(ziel.datum, heute));
@@ -175,7 +175,7 @@ export function SchulPlan(app, ordner) {
           {!plan.tag?.fertig && (
             <div className="plan-zeile">
               {vorN > 0 && <button className="typ-btn" data-plan-vorziehen={vorN} data-plan-vorziehen-tag={ziel.datum} onClick={zieheVor}
-                {...tt(`${vorN} Wörter von ${datumKurz(ziel.datum)} schon heute (neue und Übe-Wörter; gelernt wird ein Wort erst an einem neuen Tag) – die Säule dieses Tages füllt sich; nach „Fertig für heute“ wird der Plan neu verteilt`)}>{zielName} vorziehen (+{vorN})</button>}
+                {...tt(`${vorN} Wörter von ${datumKurz(ziel.datum)} schon heute (neue und Übe-Wörter) – die Säule dieses Tages füllt sich; nach „Fertig für heute“ wird der Plan neu verteilt`)}>{zielName} vorziehen (+{vorN})</button>}
               <button className="typ-btn" data-plan-fertig onClick={() => speicherePlan(app, ordner.id, { ...plan, tag: { ...tagFesthalten(erg, woerter, heute, plan.tag), fertig: true } })}
                 {...tt("Für heute ist Schluss – vorgezogene Wörter verteilen den Plan der kommenden Tage neu")}>Fertig für heute</button>
             </div>)}

@@ -1,7 +1,6 @@
 import { AKZENTE_FUER_LISTE, AKZENT_HINWEIS, LIGATUR_TEILE, MC_FEHLKLICK_HINWEIS, REKORDE_KEY, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, akzentOhneAnteil, antwortSpaltenFuer, aufstiegGesperrt, berechneDiktatScore, berechneNeuenScore, ersteAlt, generiereButtons, gewichtetWaehlen, hatAkzente, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, loeseSpaltenModusAuf, modiVon, ohneHinweis, speichereAkzentScore, speichereDiktatScore, speichereScore } from "../quiz.jsx";
 import { aeusserung, aktiveStimmen, gewaehlteStimme, sprich, stimmenFuerSprache } from "../sprache.js";
 import { TYPEN } from "../speicher.js";
-import { heuteAbgefragt } from "../quiz.jsx";
 import { istSynonymSpalte, synonymeAus } from "../saetze.js";
 
 // Stufe 2 (Aufteilung): Logik aus App.jsx. app = die Namen der Komponente, die eine Funktion braucht
@@ -98,7 +97,7 @@ export function zuordnungWerte(app, q, id, ergebnis) {
     const lv = q.liste.vokabeln.find(v => v.id === id) || q.vokabeln.find(v => v.id === id);
     const r = quizRegeln();
     const neu = berechneNeuenScore(lv?.fortschritt, ergebnis, r.aufdeckenAbzug ? "schwer" : "einfach", q.zuordnung.abzug, undefined,
-      aufstiegGesperrt([["", "zuordnung"]]) || (!!q.ausPlan && heuteAbgefragt(lv?.fortschritt)));   // 503: Lernmodus – Zuordnung/Memory sind keine Prüffrage; 512: Tagesplan – gelernt erst an einem neuen Tag
+      aufstiegGesperrt([["", "zuordnung"]]));   // 503: Lernmodus – Zuordnung/Memory sind keine Prüffrage
     const erst = !(id in (q.gewertet || {}));
     return { ...q, liste: speichereScore(q.liste, id, neu),
       gewertet: erst ? { ...(q.gewertet || {}), [id]: ergebnis } : q.gewertet,
@@ -425,8 +424,7 @@ export function spaltenAbschluss(app, ergebnis, karteUrteil = null) {
     // 175: Stand vor der Antwort + Ergebnis je Teil – für das nachträgliche Umwerten
     // 503: Prüfform – hebt diese Antwort über die Gelernt-Schwelle bzw. eine Stufe höher?
     const normalIdx = alle.map((_, i) => i).filter(i => !istAkzent(i));
-    const ohneAufstieg = aufstiegGesperrt(normalIdx.map(i => { const t = quiz.antwortTypen[i]; return [t, quiz.spalteModus?.[t] || STANDARD_ANTWORT_MODUS]; }))
-      || (!!quiz.ausPlan && heuteAbgefragt(aktVok.fortschritt));   // 512: Tagesplan – heute schon abgefragt (vorgezogen): nicht über die Gelernt-Schwelle, keine Stufe höher
+    const ohneAufstieg = aufstiegGesperrt(normalIdx.map(i => { const t = quiz.antwortTypen[i]; return [t, quiz.spalteModus?.[t] || STANDARD_ANTWORT_MODUS]; }));
     const letzteWertung = { vorher: { fortschritt: aktVok.fortschritt, akzentFortschritt: aktVok.akzentFortschritt },
       normal: normal.length ? gesamt(normal) : null, akzent: akzent.length ? (gesamt(akzent) === "richtig" ? "richtig" : "aufgedeckt") : null,
       modus: quizRegeln().aufdeckenAbzug ? "schwer" : "einfach", falschAbzug: quizRegeln().falschAbzug, ohneAufstieg };
