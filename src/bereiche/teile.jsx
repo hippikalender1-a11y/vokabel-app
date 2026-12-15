@@ -353,11 +353,18 @@ export function renderSuchleiste(app, art, voks, such, setSuch, top) {
     );
   }
 
-// Kasten „In mehrere Quiz aufteilen“ im Quiz-Tab: Name, Gruppengröße, Bereich, Rest, Vorschau
+// Kasten „In mehrere Quiz aufteilen“ im Quiz-Tab: Gruppengröße, Bereich, Rest, Vorschau (514: Name und Ordner am Ende, im Fenster Ort und Name)
+// 514: Ein Quiz – nur der Kopf (Vokabeln: Alle | Bereich in der Zeile darüber, Einstellungen darunter)
 export function renderAufteilenKasten(app) {
-  const { aufteilen, aufteilenStand, aufteilenSuche, setAufteilen, setAufteilenSuche, tt, ttFeld } = app;
+  const { aufteilen, aufteilenStand, aufteilenSuche, brecheErstellenAb, setAufteilen, setAufteilenSuche, tt, ttFeld } = app;
     const stand = aufteilenStand();
     if (!stand) return null;
+    if (aufteilen.art === "eins") return (
+      <div data-erstellen-eins style={{background:"var(--gelb-flaeche)", border:"1.5px solid var(--gelb-zart)", borderRadius:12, padding:"10px 14px", margin:"12px 0 4px", display:"flex", alignItems:"center", gap:8}}>
+        <span style={{flex:1, fontWeight:700, color:"var(--gelb-dunkel)"}} {...tt("Oben alle Vokabeln oder einen Bereich wählen, unten wie gewohnt die Einstellungen – „Weiter“ führt zu Ort und Name")}>＋ Neues Quiz aus „{stand.liste.name}“</span>
+        <button data-erstellen-abbrechen-ablauf className="btn btn-ghost btn-sm" onClick={brecheErstellenAb} {...tt("Kein Quiz anlegen – das vorher Geladene kommt zurück")}>Abbrechen</button>
+      </div>
+    );
     const upd = patch => setAufteilen(a => ({ ...a, ...patch }));
     const zahl = (v, min, max) => { const n = parseInt(v, 10); return isNaN(n) ? "" : Math.max(min, Math.min(max, n)); };
     const { gruppen, anzahl } = stand;
@@ -369,11 +376,6 @@ export function renderAufteilenKasten(app) {
     return (
       <div data-aufteilen style={{background:"var(--gelb-flaeche)", border:"1.5px solid var(--gelb-zart)", borderRadius:12, padding:"12px 14px", margin:"12px 0 4px"}}>
         <div style={{fontWeight:700, color:"var(--gelb-dunkel)", marginBottom:12}} {...tt("Unten wie gewohnt Spalten, Abfrage-Modus, Reihenfolge und Einstellungen wählen – sie gelten für alle Quiz")}>„{stand.liste.name}“ in mehrere Quiz aufteilen</div>
-        <div style={zeile}>
-          <span style={label}>Name</span>
-          <input {...ttFeld("Name der Quiz – die Nummern „(von - bis)“ werden angehängt")} data-aufteilen-name className="inp"
-            style={{flex:1, minWidth:140, padding:"6px 10px"}} value={aufteilen.name} onChange={e => upd({ name: e.target.value })}/>
-        </div>
         <div style={zeile}>
           <span style={label}>Gruppengröße</span>
           {AUFTEILEN_GROESSEN.map(n => (
@@ -458,21 +460,13 @@ export function renderAufteilenKasten(app) {
             </div>
           </div>
         )}
-        <label style={{display:"flex", alignItems:"center", gap:8, fontSize:"0.82rem", color:"var(--text)", margin:"2px 0 10px", cursor:"pointer"}}
-          {...ttFeld("Die neuen Quiz in einer Gruppe (Ordner) mit diesem Namen ablegen")}>
-          <input type="checkbox" data-aufteilen-gruppe checked={aufteilen.gruppe !== false} onChange={e => upd({ gruppe: e.target.checked })} style={{width:18, height:18}}/>
-          📁 In Gruppe „{(aufteilen.name || "").trim() || stand.liste.name}“ zusammenfassen
-        </label>
         <div style={{fontSize:"0.78rem", color:"var(--text2)", marginBottom:4}}>Vorschau: {gruppen.length} Quiz</div>
         <div data-aufteilen-vorschau style={{display:"flex", flexWrap:"wrap", gap:5}}>
           {vorschau.map((g, i) => g ? (
-            <span key={i} className="slot-chip belegt" style={{fontSize:"0.72rem", padding:"3px 9px", cursor:"default", ...(g.vorhanden ? {opacity:0.5, textDecoration:"line-through"} : {})}}
-              {...tt(g.vorhanden ? "Gibt es schon – wird übersprungen" : `Vokabeln Nr. ${g.von} bis ${g.bis}`)}>{g.name}</span>
+            <span key={i} className="slot-chip belegt" style={{fontSize:"0.72rem", padding:"3px 9px", cursor:"default"}}
+              {...tt(`Vokabeln Nr. ${g.von} bis ${g.bis}`)}>({g.von} - {g.bis})</span>
           ) : <span key={i} style={{fontSize:"0.8rem", color:"var(--text3)", alignSelf:"center"}}>…</span>)}
         </div>
-        {gruppen.some(g => g.vorhanden) && (
-          <div style={{fontSize:"0.72rem", color:"var(--text3)", marginTop:6}}>Durchgestrichen: gibt es schon, wird nicht doppelt angelegt.</div>
-        )}
       </div>
     );
   }

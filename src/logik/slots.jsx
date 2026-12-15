@@ -354,7 +354,7 @@ export function erstelleQuiz(app) {
     if (!f || !f.name.trim()) return;
     neuImOrdnerRef.current = f.ordner || null;
     speichereAlsGespeichert(null, f.name.trim());
-    setErstellenFenster(null); 
+    setErstellenFenster(null); app.setAufteilen?.(null);   // 514: aus dem Ablauf „Quiz erstellen“
     setSlotOrdner(f.ordner || null);
   }
 

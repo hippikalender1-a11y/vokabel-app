@@ -34,7 +34,8 @@ const setzeFeld = async (sel, wert) => {
 };
 const vorschau = () => page.evaluate(() => [...document.querySelectorAll("[data-aufteilen-vorschau] > span")].map(s => s.textContent.trim()));
 const gespeichert = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots") || "{}").gespeichert || []);
-const anlegenText = () => page.evaluate(() => document.querySelector("[data-aufteilen-anlegen]")?.textContent.trim());
+const anlegenText = () => page.evaluate(() => document.querySelector("[data-erstellen-weiter]")?.textContent.trim());   // 514: „Weiter“ → Ort und Name
+const fensterVorschau = () => page.evaluate(() => [...document.querySelectorAll("[data-erstellen-vorschau] > span")].map(s => s.textContent.trim()));
 
 await page.goto(URL);
 await page.evaluate(() => {
@@ -53,35 +54,39 @@ await page.evaluate(() => __aktion('▦ In mehrere Quiz aufteilen').click()); aw
 ok(await page.evaluate(() => document.querySelector(".tab.aktiv")?.textContent.trim()) === "Quiz" && await page.$("[data-aufteilen]"), "Quiz-Tab mit gelbem Aufteilen-Kasten");
 let v = await vorschau();
 console.log("     Vorschau 20:", v.join(" | "));
-ok(v.length === 5 && v[0] === "Verbes (1 - 20)" && v[4] === "Verbes (81 - 87)", "Standard 20: Verbes (1 - 20) … Verbes (81 - 87)");
-ok(await anlegenText() === "▦ 5 Quiz anlegen", `Knopf „5 Quiz anlegen“ statt Quiz starten (${await anlegenText()})`);
+ok(v.length === 5 && v[0] === "(1 - 20)" && v[4] === "(81 - 87)", "Standard 20: (1 - 20) … (81 - 87) – der Name kommt am Ende (514)");
+ok(await anlegenText() === "▦ Weiter · 5 Quiz", `Knopf „Weiter · 5 Quiz“ statt Quiz starten (${await anlegenText()})`);
 ok(!(await page.evaluate(() => [...document.querySelectorAll("button")].some(b => /Quiz starten/.test(b.textContent)))), "kein „Quiz starten“ während des Aufteilens");
 
 // Rest anhängen
 await page.click('[data-aufteilen-rest="anhaengen"]'); await sleep(200);
 v = await vorschau();
-ok(v.length === 4 && v[3] === "Verbes (61 - 87)", `Rest an letzte anhängen: ${v[3]}`);
+ok(v.length === 4 && v[3] === "(61 - 87)", `Rest an letzte anhängen: ${v[3]}`);
 await page.click('[data-aufteilen-rest="eigen"]'); await sleep(200);
 
 // Größen 75/100 und eigene Zahl
 for (const n of [75, 100]) ok(await page.$(`[data-aufteilen-groesse="${n}"]`), `Schnellwahl ${n} vorhanden`);
 await setzeFeld("[data-aufteilen-eigene]", 30);
 v = await vorschau();
-ok(v.length === 3 && v[1] === "Verbes (31 - 60)", `eigene Größe 30: ${v.join(" | ")}`);
+ok(v.length === 3 && v[1] === "(31 - 60)", `eigene Größe 30: ${v.join(" | ")}`);
 
 // Bereich 20–60, Größe 10, eigener Name
 await page.click('[data-aufteilen-groesse="10"]'); await sleep(200);
 await setzeFeld("[data-aufteilen-von]", 21);
 await setzeFeld("[data-aufteilen-bis]", 60);
-await setzeFeld("[data-aufteilen-name]", "Verben Teil 2");
 v = await vorschau();
-console.log("     Vorschau:", v.join(" | "));
-ok(v.length === 4 && v[0] === "Verben Teil 2 (21 - 30)" && v[3] === "Verben Teil 2 (51 - 60)", "Bereich 21–60 in Zehnern, eigener Name + Nummern");
+ok(v.length === 4 && v[0] === "(21 - 30)" && v[3] === "(51 - 60)", "Bereich 21–60 in Zehnern");
 
-// Einstellung wählen (Reihenfolge Zufällig), dann anlegen
+// Einstellung wählen (Reihenfolge Zufällig), dann Weiter → Ort und Name (eigener Name + Nummern), Speichern
 await page.click("[data-reihenfolge]"); await sleep(300);
 await clickText(".toggle-opt", "Zufällig", true);
-await page.evaluate(() => document.querySelector("[data-aufteilen-anlegen]").click()); await sleep(500);
+await page.evaluate(() => document.querySelector("[data-erstellen-weiter]").click()); await sleep(500);
+ok(await page.evaluate(() => document.querySelector("[data-erstellen-name]")?.value) === "Verbes", "Fenster Ort und Name: Grundname „Verbes“ vorbelegt");
+await setzeFeld("[data-erstellen-name]", "Verben Teil 2");
+v = await fensterVorschau();
+console.log("     Vorschau:", v.join(" | "));
+ok(v.length === 4 && v[0] === "Verben Teil 2 (21 - 30)" && v[3] === "Verben Teil 2 (51 - 60)", "eigener Name + Nummern");
+await page.evaluate(() => document.querySelector("[data-erstellen-ok]").click()); await sleep(500);
 let g = await gespeichert();
 console.log("     angelegt:", g.map(x => `${x.name}@${x.platz.z}|${x.platz.s}`).join(", "));
 ok(g.length === 4 && g.map(x => x.name).join(",") === "Verben Teil 2 (21 - 30),Verben Teil 2 (31 - 40),Verben Teil 2 (41 - 50),Verben Teil 2 (51 - 60)", "4 gespeicherte Konfigurationen angelegt");
@@ -103,9 +108,14 @@ await zuListen(page);
 await listenKopfMenue(page, await page.evaluate(() => document.querySelector("[data-liste-id]").dataset.listeId));   // 323: Inhalt › im Kopf der geöffneten Liste
 await page.evaluate(() => __aktion('▦ In mehrere Quiz aufteilen').click()); await sleep(500);
 await page.click('[data-aufteilen-groesse="10"]'); await sleep(200);
-await setzeFeld("[data-aufteilen-name]", "Verben Teil 2");
 await setzeFeld("[data-aufteilen-bis]", 70);
-ok(await anlegenText() === "▦ 3 Quiz anlegen", `vorhandene übersprungen: ${await anlegenText()} (1-10, 11-20, 61-70)`);
+await page.evaluate(() => document.querySelector("[data-erstellen-weiter]").click()); await sleep(500);
+await setzeFeld("[data-erstellen-name]", "Verben Teil 2");
+const neuN = await page.evaluate(() => document.querySelector("[data-erstellen-ok]")?.dataset.neuAnzahl);
+const durch = await page.evaluate(() => document.querySelectorAll("[data-erstellen-vorschau] [data-vorhanden]").length);
+ok(neuN === "3" && durch >= 1, `vorhandene übersprungen: ${neuN} neu (1-10, 11-20, 61-70), vorhandene durchgestrichen (${durch})`);
+await page.click("[data-erstellen-abbrechen]"); await sleep(300);   // Zurück zu Vokabeln und Einstellungen
+ok(await page.$("[data-aufteilen]"), "Zurück: wieder im Aufteilen-Kasten");
 await page.click("[data-aufteilen-abbrechen]"); await sleep(300);
 ok(!(await page.$("[data-aufteilen]")) && (await gespeichert()).length === 4, "Abbrechen: nichts angelegt");
 

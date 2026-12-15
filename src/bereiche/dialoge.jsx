@@ -140,7 +140,7 @@ export function DialogInGruppe(app) {
 
 // aus App.jsx: {erstellenFenster && …}
 export function DialogErstellenFenster(app) {
-  const { erstelleQuiz, erstellenFenster, legeOrdnerAn, setErstellenFenster, slots, tt, ttFeld } = app;
+  const { aufteilenStand, erstelleQuiz, erstellenFenster, legeAufteilenAn, legeOrdnerAn, setErstellenFenster, slots, tt, ttFeld } = app;
   return (
 (() => {
         // 217: „Quiz erstellen“ – Name (vorbelegt) und Ordner (Baum der Quiz-Ordner, zuletzt geöffneter vorbelegt)
@@ -149,13 +149,31 @@ export function DialogErstellenFenster(app) {
         const ebene = (eltern, tiefe) => ordner.filter(o => (o.ordner || null) === eltern).sort(nameVergleich).forEach(o => { baum.push({ o, tiefe }); ebene(o.id, tiefe + 1); });
         ebene(null, 0);
         const f = erstellenFenster;
+        // 514: aufteilen – der Name ist der Grundname, die Nummern „(von - bis)“ kommen dazu; Vorschau mit den schon vorhandenen
+        const auf = f.aufteilen ? aufteilenStand({ ...app.aufteilen, name: f.name }) : null;
+        const neuN = auf ? auf.gruppen.filter(g => !g.vorhanden).length : 0;
+        const vorschau = auf ? (auf.gruppen.length > 5 ? [...auf.gruppen.slice(0, 3), null, ...auf.gruppen.slice(-1)] : auf.gruppen) : [];
+        const speichern = () => { if (!f.name.trim()) return; if (auf) { if (neuN) { legeAufteilenAn({ name: f.name.trim(), ordner: f.ordner || null, gruppe: f.gruppe !== false }); setErstellenFenster(null); } } else erstelleQuiz(); };
         return (
           <div className="overlay" onClick={() => setErstellenFenster(null)}>
             <div className="modal" data-erstellen-dialog onClick={e => e.stopPropagation()}>
-              <div className="modal-titel">Als Quiz speichern</div>
+              <div className="modal-titel">{auf ? `${auf.gruppen.length} Quiz speichern` : "Als Quiz speichern"}</div>
               <label className="inp-label">Name</label>
               <input className="inp" data-erstellen-name value={f.name} autoFocus onChange={e => setErstellenFenster(x => ({ ...x, name: e.target.value }))}
-                onKeyDown={e => { if (e.key === "Enter") erstelleQuiz(); }} {...ttFeld("Name des neuen Quiz")}/>
+                onKeyDown={e => { if (e.key === "Enter") speichern(); }} {...ttFeld(auf ? "Name der Quiz – die Nummern „(von - bis)“ werden angehängt" : "Name des neuen Quiz")}/>
+              {auf && (<>
+                <div data-erstellen-vorschau style={{display:"flex", flexWrap:"wrap", gap:5, margin:"6px 0 8px"}}>
+                  {vorschau.map((g, i) => g ? (
+                    <span key={i} className="slot-chip belegt" data-vorhanden={g.vorhanden ? "" : undefined} style={{fontSize:"0.72rem", padding:"3px 9px", cursor:"default", ...(g.vorhanden ? {opacity:0.5, textDecoration:"line-through"} : {})}}
+                      {...tt(g.vorhanden ? "Gibt es schon – wird nicht doppelt angelegt" : `Vokabeln Nr. ${g.von} bis ${g.bis}`)}>{g.name}</span>
+                  ) : <span key={i} style={{fontSize:"0.8rem", color:"var(--text3)", alignSelf:"center"}}>…</span>)}
+                </div>
+                <label style={{display:"flex", alignItems:"center", gap:8, fontSize:"0.85rem", color:"var(--text)", margin:"0 0 10px", cursor:"pointer"}}
+                  {...ttFeld("Die neuen Quiz in einem eigenen Ordner mit diesem Namen ablegen – im unten gewählten Ordner")}>
+                  <input type="checkbox" data-aufteilen-gruppe checked={f.gruppe !== false} onChange={e => setErstellenFenster(x => ({ ...x, gruppe: e.target.checked }))} style={{width:18, height:18}}/>
+                  📁 In eigenem Ordner „{f.name.trim() || auf.liste.name}“
+                </label>
+              </>)}
               <label className="inp-label">Ordner</label>
               <div data-erstellen-ordner style={{display:"flex", flexDirection:"column", gap:4, maxHeight:"36vh", overflowY:"auto", marginBottom:8}}>
                 {[{ o: null, tiefe: 0 }, ...baum.map(b => ({ ...b, tiefe: b.tiefe + 1 }))].map(({ o, tiefe }) => (
@@ -170,8 +188,8 @@ export function DialogErstellenFenster(app) {
                 )}
               </div>
               <div className="modal-actions" style={{flexWrap:"wrap"}}>
-                <button className="btn btn-ghost" data-erstellen-abbrechen onClick={() => setErstellenFenster(null)} {...tt("Nichts speichern – die Listen bleiben geladen")}>Abbrechen</button>
-                <button className="btn btn-primary" data-erstellen-ok disabled={!f.name.trim()} onClick={erstelleQuiz} {...tt("Als Quiz speichern und laden")}>Speichern</button>
+                <button className="btn btn-ghost" data-erstellen-abbrechen onClick={() => setErstellenFenster(null)} {...tt(app.aufteilen ? "Zurück zu Vokabeln und Einstellungen" : "Nichts speichern – die Listen bleiben geladen")}>{app.aufteilen ? "Zurück" : "Abbrechen"}</button>
+                <button className="btn btn-primary" data-erstellen-ok data-neu-anzahl={auf ? neuN : undefined} disabled={!f.name.trim() || (auf && !neuN)} onClick={speichern} {...tt(auf ? `${neuN} Quiz anlegen` : "Als Quiz speichern und laden")}>Speichern</button>
               </div>
             </div>
           </div>
@@ -181,35 +199,48 @@ export function DialogErstellenFenster(app) {
 }
 
 // aus App.jsx: {modal === "neue-session" && …}
+// 514: Quiz erstellen – 1. Ein Quiz oder in mehrere aufteilen, 2. (ohne vorgegebene Listen) aus welchen Listen; dann der Quiz-Tab
+// (Vokabeln und Einstellungen), „Weiter“ → Ort und Name
 export function DialogNeueSession(app) {
-  const { oeffneListenTafel, neueSessionSchritt, setModal, setNeueSessionSchritt, sichtbareListen, starteAufteilen, tt } = app;
+  const { neueSessionSchritt, neuQuiz, setModal, setNeuQuiz, setNeueSessionSchritt, sichtbareListen, starteAufteilen, tt } = app;
+  const q = neuQuiz || { listen: null, wahl: [] };
+  const vorgabe = q.listen?.length ? q.listen : null;
+  const waehleArt = art => {
+    if (vorgabe) { setModal(null); starteAufteilen(vorgabe, art); return; }
+    setNeuQuiz({ ...q, art, wahl: [] }); setNeueSessionSchritt("liste");
+  };
+  const schalte = id => setNeuQuiz({ ...q, wahl: q.wahl.includes(id) ? q.wahl.filter(x => x !== id) : [...q.wahl, id] });
+  const namen = vorgabe ? vorgabe.map(id => sichtbareListen.find(l => l.id === id)?.name || lsGet(SK.liste(id))?.name).filter(Boolean).join(" + ") : "";
   return (
 <div className="overlay" onClick={() => setModal(null)}>
           <div className="modal" data-neue-session-dialog={neueSessionSchritt} onClick={e => e.stopPropagation()}>
-            <div className="modal-titel">Neues Quiz aus Listen</div>
+            <div className="modal-titel">Quiz erstellen</div>
             {neueSessionSchritt === "art" ? (<>
-              <button className="neue-session-wahl" data-neue-session-art="eine" onClick={() => { setModal(null); oeffneListenTafel([]); }}
-                {...tt("Listen wählen (lang auf „Vokabeln“: Bereich), dann in der Tafel „💾 Als Quiz speichern“")}>
+              {namen && <div data-neu-listen style={{fontSize:"0.85rem", color:"var(--text2)", marginBottom:10}}>{namen}</div>}
+              <button className="neue-session-wahl" data-neue-session-art="eine" onClick={() => waehleArt("eins")}
+                {...tt("Ein Quiz: danach alle Vokabeln oder einen Bereich wählen, darunter die Einstellungen – dann Ort und Name")}>
                 <b>Ein Quiz</b>
               </button>
-              <button className="neue-session-wahl" data-neue-session-art="mehrere" onClick={() => setNeueSessionSchritt("liste")}
-                {...tt("Eine Liste in Pakete aufteilen (Bereich von–bis, Größe) – je Paket ein gespeichertes Quiz")}>
-                <b>Mehrere Quiz</b>
+              <button className="neue-session-wahl" data-neue-session-art="mehrere" onClick={() => waehleArt("mehrere")}
+                {...tt("In Pakete aufteilen (Größe, Bereich von–bis, Rest) – je Paket ein gespeichertes Quiz; mehrere Listen gelten wie eine")}>
+                <b>In mehrere Quiz aufteilen</b>
               </button>
             </>) : (<>
-              <div style={{fontSize:"0.82rem", color:"var(--text2)", marginBottom:10}}>Welche Liste soll aufgeteilt werden?</div>
-              <div style={{display:"flex", flexDirection:"column", gap:6, maxHeight:"50vh", overflowY:"auto"}}>
-                {sichtbareListen.map(l => (
-                  <button key={l.id} className="neue-session-wahl" data-aufteilen-liste={l.id} onClick={() => { setModal(null); starteAufteilen(l.id); }}
-                    {...tt(`„${l.name}“ in mehrere Quiz aufteilen`)}>
-                    <b>{l.name}</b><span>{lsGet(SK.liste(l.id))?.vokabeln.length || 0} Vokabeln</span>
+              <div style={{display:"flex", flexDirection:"column", gap:6, maxHeight:"50vh", overflowY:"auto"}} data-neu-listenwahl>
+                {sichtbareListen.map(l => { const an = q.wahl.includes(l.id); return (
+                  <button key={l.id} className={`neue-session-wahl${an ? " gewaehlt" : ""}`} data-neu-liste={l.id} data-an={an ? "an" : "aus"} onClick={() => schalte(l.id)}
+                    {...tt(an ? `„${l.name}“ nicht mehr verwenden` : `Vokabeln aus „${l.name}“ verwenden – mehrere möglich`)}>
+                    <b>{an ? "✓ " : ""}{l.name}</b><span>{lsGet(SK.liste(l.id))?.vokabeln.length || 0} Vokabeln</span>
                   </button>
-                ))}
+                ); })}
               </div>
             </>)}
             <div className="modal-actions">
-              {neueSessionSchritt === "liste" && <button className="btn btn-ghost" onClick={() => setNeueSessionSchritt("art")} {...tt("Zurück zur Auswahl Eine / Mehrere")}>Zurück</button>}
+              {neueSessionSchritt === "liste" && <button className="btn btn-ghost" onClick={() => setNeueSessionSchritt("art")} {...tt("Zurück zur Auswahl Ein Quiz / aufteilen")}>Zurück</button>}
               <button className="btn btn-ghost" onClick={() => setModal(null)} {...tt("Schließen, ohne etwas anzulegen")}>Abbrechen</button>
+              {neueSessionSchritt === "liste" && <button className="btn btn-primary" data-neu-weiter disabled={!q.wahl.length}
+                onClick={() => { setModal(null); starteAufteilen(sichtbareListen.map(l => l.id).filter(id => q.wahl.includes(id)), q.art || "eins"); }}
+                {...tt("Weiter: Vokabeln und Einstellungen")}>Weiter</button>}
             </div>
           </div>
         </div>

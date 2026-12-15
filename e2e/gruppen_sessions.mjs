@@ -119,9 +119,11 @@ ok(["Teil 1", "Teil 2", "Teil 3"].every(n => k.includes(n)), `oberste Ebene: all
 // Aufteilen legt gleich eine Gruppe an
 await neueSessionMenue(page); await sleep(300);
 await page.click('[data-neue-session-art="mehrere"]'); await sleep(300);
-await page.click('[data-aufteilen-liste="l_a"]'); await sleep(500);
-ok(await page.evaluate(() => document.querySelector("[data-aufteilen-gruppe]")?.checked), "Aufteilen: „In Gruppe zusammenfassen“ ist angehakt");
-await page.click("[data-aufteilen-anlegen]"); await sleep(500);
+await page.click('[data-neu-liste="l_a"]'); await sleep(200);
+await page.click("[data-neu-weiter]"); await sleep(500);
+await page.click('[data-erstellen-weiter="mehrere"]'); await sleep(400);   // 514: Ort und Name am Ende
+ok(await page.evaluate(() => document.querySelector("[data-aufteilen-gruppe]")?.checked), "Aufteilen: „In eigenem Ordner“ ist angehakt");
+await page.click("[data-erstellen-ok]"); await sleep(500);
 d = await slots();
 const g2 = d.ordner?.find(o => o.name === "Unité 1");
 ok(g2 && d.gespeichert.filter(x => x.ordner === g2.id).length === 2, "Aufteilen: Gruppe „Unité 1“ mit 2 Quiz");

@@ -41,6 +41,9 @@ ok(!m.some(x => /Ablage/.test(x) && /Quiz erstellen/.test(x)), "nicht in der Abl
 await page.screenshot({ path: "C:/Users/hippi/AppData/Local/Temp/claude/101b0bca4f3d8814/57afe393-a83e-4b79-8b28-63f5555a1167/scratchpad/p425.png" });
 
 await page.evaluate(() => document.querySelector('[data-info-aktion="＋ Quiz erstellen"]').click()); await sleep(700);
+ok(await page.evaluate(() => document.querySelector("[data-neu-listen]")?.textContent) === "Unit 1", "514: „Quiz erstellen“ für Unit 1 – Ein Quiz / aufteilen");
+await page.click('[data-neue-session-art="eine"]'); await sleep(700);
+await page.click('[data-erstellen-weiter="eins"]'); await sleep(500);
 const name = await page.evaluate(() => document.querySelector(".modal input")?.value);
 ok(!!(await page.$("[data-erstellen-ok]")) && /Unit 1/.test(name || ""), `Fenster „Als Quiz speichern“ mit Namen (${name})`);
 await page.evaluate(() => document.querySelector("[data-erstellen-ok]").click()); await sleep(900);

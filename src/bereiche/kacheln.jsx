@@ -275,13 +275,13 @@ export function renderListenRaster(app) {
     const alleWahl = { label: "☑ Alle auswählen", behalten: true, fn: () => (auswahlTafelRef.current = "liste", setListenWahl(a => [...(a || []), ...plaetzeRef.current.liste.map(x => x.id).filter(id => !(a || []).includes(id))])) };   // Tafel geht mit der neuen Auswahl wieder auf
     const tafelInhalt = ids => {
       const o = ids.length === 1 && listenOrdner.find(x => x.id === ids[0]);   // 234: ein Ordner → sein Menü
-      const erstellen = tab === "quiz" && wahlListenIds(ids).length ? [{ label: QUIZ_ERSTELLEN, fn: () => app.alsQuizSpeichern(ids) }] : [];   // 429: auch Ordner und mehrere Listen – ein Quiz aus allen
+      const erstellen = tab === "quiz" && wahlListenIds(ids).length ? [{ label: QUIZ_ERSTELLEN, fn: () => app.oeffneQuizErstellen(ids) }] : [];   // 429: auch Ordner und mehrere Listen; 514: Ein Quiz / aufteilen, dann Vokabeln, Einstellungen, Ort und Name
       if (o) return { text: `📁 ${o.name}`, aktionen: [...inGruppe(lordnerMenue(o), GRUPPE.ablage, alleWahl), ...erstellen] };
       const l = ids.length === 1 && listenIndex.find(x => x.id === ids[0]);
       // 323: ohne „Inhalt ›“ (steht in der geöffneten Liste); „Lernen ›“ geht in die Ablage
       if (l) return { text: l.name, aktionen: [...inGruppe(menue(l).filter(a => a.label !== "☑ Auswählen" && a.label !== `${GRUPPE.inhalt} ›`)
         .flatMap(a => a.gruppe && a.label === `${GRUPPE.lernen} ›` ? a.gruppe : [a]), GRUPPE.ablage, alleWahl), ...(auswahlHeute ? [] : [{ label: "↔ Von–Bis", behalten: true, fn: () => setVonBis({ art: "liste", id: l.id }) }]),
-        ...(tab === "quiz" ? [{ label: QUIZ_ERSTELLEN, fn: () => app.alsQuizSpeichern([l.id]) }] : [])] };   // 425: ein Quiz aus dieser Liste (wie „Neues Quiz aus Listen › Ein Quiz“) – Name und Ordner wählen   // 385: Heute ohne Von–Bis
+        ...(tab === "quiz" ? [{ label: QUIZ_ERSTELLEN, fn: () => app.oeffneQuizErstellen([l.id]) }] : [])] };   // 425: ein Quiz aus dieser Liste (wie „Neues Quiz aus Listen › Ein Quiz“) – Name und Ordner wählen   // 385: Heute ohne Von–Bis
       return ids.length ? { text: `${ids.length} ausgewählt: ${wahlNamen(ids)}`, aktionen: [...inGruppe(wahlMenue(ids), GRUPPE.ablage, alleWahl), ...erstellen] } : { text: "Nichts ausgewählt – Listen antippen", aktionen: [] };
     };
     auswahlTafelDaten.current.liste = () => listenWahl && mitSchalterRaster(app, tafelInhalt(listenWahl), "liste", wahlListenIds(listenWahl));   // 288: wie die Quiz-Auswahl
@@ -547,7 +547,7 @@ export function quizListenUmschalter(app, alsInfo = false) {
 export function ordnerNavi(app, stil, statistik = false) {
   const { slotEbenenMenue, listenEbenenMenue, einstellungen, faelligAlle, faelligVonSlots, headerH, minSpalten, multiAuswahl, neuImOrdnerRef, pfadTeile, quizListenUmschalter, setAnordnen, setInGruppe, setModal, setMultiAuswahl, setNeueSessionSchritt, setSlotAuswahl, setSlotDragId, setSlotDragZiel, setSlotOrdner, setSlotSektionAufgeklappt, setSlotSortModus, setSpaltenWahl, setStatistikGesamt, setStatistikFilter, slotAuswahl, slotH, slotInfoH, slotOrdner, slotSichtbarRef, slotSortModus, slots, speichereEinst, tt } = app;
     const ordnerOffen = (slots.ordner || []).find(o => o.id === slotOrdner) || null;
-    const neueSession = imOrdner => ({ label: "＋ Neues Quiz aus Listen", fn: () => { neuImOrdnerRef.current = imOrdner; setNeueSessionSchritt("art"); setModal("neue-session"); } });
+    const neueSession = imOrdner => ({ label: "＋ Neues Quiz aus Listen", fn: () => { neuImOrdnerRef.current = imOrdner; app.setNeuQuiz({ listen: null, wahl: [] }); setNeueSessionSchritt("art"); setModal("neue-session"); } });
     const gelerntUmschalter = { label: einstellungen.gelernteAusblenden ? "👁 Gelernte einblenden" : "🙈 Gelernte ausblenden",
       fn: () => speichereEinst({ ...einstellungen, gelernteAusblenden: !einstellungen.gelernteAusblenden }) };   // 181
     const alleListen = { label: "▦ Alle Listen", fn: () => {

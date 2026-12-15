@@ -190,51 +190,70 @@ export function ueberspeichereSession(app) {
       durchlaufSpeichern({ ...anpassen(sa), listenIds: [...quizTabListen], vokabelAuswahl: [...quizCheckboxAuswahl], bereichTyp: quizBereichTyp }, false);   // Slot-Eintrag ist oben schon angepasst
   }
 
-// ── Liste in mehrere Quiz aufteilen: Quiz-Tab mit dieser Liste, alle Einstellungen wie gewohnt,
-// dann je Gruppe eine gespeicherte Konfiguration „Name (21 - 40)“ ──
-export function starteAufteilen(app, listeId) {
-  const { setAktiverSlot, setAufteilen, setGespeicherteVokabelgruppe, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizListeAufgeklappt, setQuizTabListen, setQuizVonBisErster, setQuizVonBisModus, setSlotSektionAufgeklappt, setTab, zurUebersetzung } = app;
-    const liste = lsGet(SK.liste(listeId));
-    if (!liste) return;
+// ── 514: Quiz erstellen – EIN Ablauf für ein Quiz und für mehrere (aufteilen). Quiz-Tab mit den Listen (mehrere wie eine Liste),
+// oben die Vokabeln (Ein Quiz: Alle | Bereich wie gewohnt; Aufteilen: der Kasten mit Größe, von–bis, Rest), darunter die Einstellungen
+// wie gewohnt (Vorauswahl: die aktuellen), unten „Weiter“ → Ort und Name. vorher: das Geladene beim Start (Abbrechen stellt es her);
+// ordner: wo begonnen (Vorauswahl für den Ort)
+export function starteAufteilen(app, listen, art = "mehrere") {
+  const { aktiverSlot, neuImOrdnerRef, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, slotOrdner, setAktiverSlot, setAufteilen, setGespeicherteVokabelgruppe, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizListeAufgeklappt, setQuizTabListen, setQuizVonBisErster, setQuizVonBisModus, setSlotSektionAufgeklappt, setTab, zurUebersetzung } = app;
+    const ids = (Array.isArray(listen) ? listen : [listen]).filter(id => lsGet(SK.liste(id)));
+    if (!ids.length) return;
+    const ls = ids.map(id => lsGet(SK.liste(id)));
+    const anzahl = ls.reduce((a, l) => a + l.vokabeln.length, 0);
+    const vorher = { slot: aktiverSlot || null, stand: { quizTabListen, quizBereichTyp, quizCheckboxAuswahl } };
+    const ordner = neuImOrdnerRef.current !== undefined && neuImOrdnerRef.current !== null ? neuImOrdnerRef.current : (slotOrdner || null);
     setAktiverSlot(null); setGespeicherteVokabelgruppe(null); lsDel(SK.letzterSlot); zurUebersetzung();
-    setQuizTabListen([listeId]);
+    setQuizTabListen(ids);
     setQuizBereichTyp("alle"); setQuizCheckboxAuswahl(new Set()); setQuizListeAufgeklappt(false);
     setQuizVonBisModus(false); setQuizVonBisErster(null);
     setSlotSektionAufgeklappt(false); 
-    setAufteilen({ listeId, name: liste.name, groesse: 20, von: 1, bis: liste.vokabeln.length, restAnhaengen: false, gruppe: true });
+    setAufteilen({ art, listenIds: ids, listeId: ids[0], name: ls.map(l => l.name).join(" + "), groesse: 20, von: 1, bis: anzahl, restAnhaengen: false, gruppe: true, vorher, ordner });
     setTab("quiz");
     window.scrollTo(0, 0);
   }
+// 514: Abbrechen – nichts anlegen, das vorher Geladene wieder laden
+export function brecheErstellenAb(app) {
+  const { aufteilen, getSlotEintrag, ladeSlot, setAufteilen, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizListeAufgeklappt, setQuizTabListen, setQuizVonBisErster, setQuizVonBisModus } = app;
+    const v = aufteilen?.vorher;
+    setAufteilen(null); setQuizListeAufgeklappt(false); setQuizVonBisModus(false); setQuizVonBisErster(null);
+    if (v?.slot && getSlotEintrag(v.slot.typ, v.slot.id)) { ladeSlot(v.slot.typ, v.slot.id); return; }
+    if (v?.stand) { setQuizTabListen(v.stand.quizTabListen || []); setQuizBereichTyp(v.stand.quizBereichTyp || "alle"); setQuizCheckboxAuswahl(v.stand.quizCheckboxAuswahl || new Set()); }
+  }
 
-export function legeAufteilenAn(app) {
+// z (514, aus dem Fenster Ort und Name): { name: Grundname, ordner: wohin (null = oben), gruppe: in eigenem Ordner zusammenfassen }
+export function legeAufteilenAn(app, z = null) {
   const { aktuelleKonfiguration, aufteilen, aufteilenStand, getSlotsData, neuImOrdnerRef, rasterEinordnen, setAufteilen, setSlotOrdner, setSlotSektionAufgeklappt, setSlotsData } = app;
-    const stand = aufteilenStand();
+    const a = z ? { ...aufteilen, name: z.name ?? aufteilen.name, gruppe: z.gruppe ?? aufteilen.gruppe } : aufteilen;
+    const stand = aufteilenStand(a);
     if (!stand) return;
     const neu = stand.gruppen.filter(g => !g.vorhanden);
     const data = rasterEinordnen(getSlotsData());
     const basisKonfig = aktuelleKonfiguration(false);
-    const eintraege = neu.map((g, i) => ({
-      id: neuerSlotId('g'), name: g.name, timestamp: Date.now() + i, sessionFortschritt: null,   // Platz: untereinander (Raster)
-      konfiguration: { ...basisKonfig, listenIds: [aufteilen.listeId], bereichTyp: "bereich", quizBereichTyp: "bereich",
-        vokabelAuswahl: stand.liste.vokabeln.slice(g.von - 1, g.bis).map(v => `${aufteilen.listeId}__${v.id}`) },
-    }));
+    const eintraege = neu.map((g, i) => {
+      const voks = stand.liste.vokabeln.slice(g.von - 1, g.bis);   // 514: auch aus mehreren Listen (wie eine Liste)
+      return { id: neuerSlotId('g'), name: g.name, timestamp: Date.now() + i, sessionFortschritt: null,   // Platz: untereinander (Raster)
+        konfiguration: { ...basisKonfig, listenIds: [...new Set(voks.map(v => v._listeId))], bereichTyp: "bereich", quizBereichTyp: "bereich",
+          vokabelAuswahl: voks.map(v => v._key) } };
+    });
     // „In Gruppe zusammenfassen“: Gruppe mit dem Namen (vorhandene gleichen Namens wird ergänzt)
     let ordnerId = null, ordner = data.ordner || [];
-    // 193: im geöffneten Ordner begonnen → der neue Ordner kommt dort hinein (solange er noch passt)
-    const eltern = neuImOrdnerRef.current && ordner.some(o => o.id === neuImOrdnerRef.current) && ordnerPfad(ordner, neuImOrdnerRef.current).length < ORDNER_TIEFE_MAX ? neuImOrdnerRef.current : null;
-    if (aufteilen.gruppe !== false && eintraege.length > 0) {
-      const name = (aufteilen.name || "").trim() || stand.liste.name;
+    // 193: im geöffneten Ordner begonnen (514: bzw. im Fenster gewählter Ort) → der neue Ordner kommt dort hinein (solange er noch passt)
+    const ort = z && z.ordner !== undefined ? z.ordner : neuImOrdnerRef.current;
+    const ortDa = !!ort && ordner.some(o => o.id === ort);
+    const eltern = ortDa && ordnerPfad(ordner, ort).length < ORDNER_TIEFE_MAX ? ort : null;
+    if (a.gruppe !== false && eintraege.length > 0) {
+      const name = (a.name || "").trim() || stand.liste.name;
       ordnerId = ordner.find(o => o.name === name && (o.ordner || null) === eltern)?.id || neuerSlotId("ordner");
       if (!ordner.some(o => o.id === ordnerId)) ordner = [...ordner, { id: ordnerId, name, ...(eltern ? { ordner: eltern } : {}) }];
       eintraege.forEach(e => { e.ordner = ordnerId; });
-    } else if (neuImOrdnerRef.current && ordner.some(o => o.id === neuImOrdnerRef.current)) {
-      ordnerId = neuImOrdnerRef.current;   // in der geöffneten Gruppe begonnen → dort anlegen
+    } else if (ortDa) {
+      ordnerId = ort;   // in der geöffneten Gruppe begonnen bzw. dorthin gewählt → dort anlegen
       eintraege.forEach(e => { e.ordner = ordnerId; });
     }
     neuImOrdnerRef.current = null;
     setSlotsData(rasterEinordnen({ ...data, ordner, gespeichert: [...data.gespeichert, ...eintraege] }));
     setAufteilen(null);
-    if (ordnerId) setSlotOrdner(ordnerId);
+    setSlotOrdner(ordnerId || null);
     setSlotSektionAufgeklappt(true);
     window.scrollTo(0, 0);
   }

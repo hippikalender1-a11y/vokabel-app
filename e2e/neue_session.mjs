@@ -52,19 +52,21 @@ await page.click("[data-slot-kopf-name]"); await sleep(300);
 await neueSessionMenue(page); await sleep(300);
 ok(await page.$('[data-neue-session-dialog="art"]') && await page.$('[data-neue-session-art="eine"]') && await page.$('[data-neue-session-art="mehrere"]'), "Dialog: Ein Quiz / Mehrere Quiz");
 await page.click('[data-neue-session-art="eine"]'); await sleep(400);
-// 289: „Ein Quiz“ → die Auswahl mit den Listen (eine Liste antippen bzw. mehrere halten)
-ok(await page.$('[data-auswahl-umschalter="listen"]') && await page.$("[data-liste-id]") && !(await sichtbar(".quiz-setup-check")),
-  "Ein Quiz (289/298): Auswahl mit den Listen");
+// 514: „Ein Quiz“ → Listen wählen (eine oder mehrere), dann Vokabeln und Einstellungen im Quiz-Tab
+ok(await page.$('[data-neue-session-dialog="liste"]') && await page.$('[data-neu-liste="l_a"]') && await page.$('[data-neu-liste="l_b"]'),
+  "Ein Quiz (514): Listen zur Wahl");
+await page.evaluate(() => [...document.querySelectorAll(".modal button")].find(b => b.textContent.trim() === "Abbrechen")?.click()); await sleep(300);
 
 // Neues Quiz: Mehrere → Liste wählen → Aufteilen
-await page.evaluate(() => (u => { u?.click(); u?.click(); })(document.querySelector('[data-auswahl-umschalter="listen"]'))); await sleep(300);
 await neueSessionMenue(page); await sleep(300);
 await page.click('[data-neue-session-art="mehrere"]'); await sleep(300);
-ok(await page.$('[data-neue-session-dialog="liste"]') && await page.$('[data-aufteilen-liste="l_a"]') && await page.$('[data-aufteilen-liste="l_b"]'), "Mehrere: Listen zur Wahl");
-await page.click('[data-aufteilen-liste="l_b"]'); await sleep(500);
-ok(await ansicht() === "einstellungen" && /„Unité 2“ in mehrere Quiz aufteilen/.test(await page.evaluate(() => document.body.innerText)) && await page.$("[data-aufteilen-anlegen]"),
+ok(await page.$('[data-neue-session-dialog="liste"]') && await page.$('[data-neu-liste="l_a"]') && await page.$('[data-neu-liste="l_b"]'), "Mehrere: Listen zur Wahl");
+await page.click('[data-neu-liste="l_b"]'); await sleep(200);
+await page.click("[data-neu-weiter]"); await sleep(500);
+ok(await ansicht() === "einstellungen" && /„Unité 2“ in mehrere Quiz aufteilen/.test(await page.evaluate(() => document.body.innerText)) && await page.$('[data-erstellen-weiter="mehrere"]'),
   "Liste gewählt: Aufteilen-Kasten für „Unité 2“");
-await page.click("[data-aufteilen-anlegen]"); await sleep(500);
+await page.click('[data-erstellen-weiter="mehrere"]'); await sleep(400);
+await page.click("[data-erstellen-ok]"); await sleep(500);
 const namen = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots")).gespeichert.map(g => g.name));
 ok(namen.includes("Unité 2 (1 - 20)") && namen.includes("Unité 2 (21 - 30)"), `Quiz angelegt (${namen.join(", ")})`);
 

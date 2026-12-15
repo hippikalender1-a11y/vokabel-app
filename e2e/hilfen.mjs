@@ -14,12 +14,15 @@ export async function quizEinstellungen(page) {
   await page.evaluate(() => { if (document.querySelector('[data-quiz-ansicht="auswahl"]')) document.querySelector("[data-slot-kopf-name]")?.click(); });
   await new Promise(r => setTimeout(r, 300));
 }
-// „＋ Neues Quiz aus Listen“ → „Ein Quiz“ (ersetzt den früheren „Neu“-Chip)
+// früher „＋ Neues Quiz aus Listen“ → „Ein Quiz“ (öffnete die Auswahl mit den Listen); 514: „Ein Quiz“ führt jetzt durch den Ablauf
+// „Quiz erstellen“ – hier nur noch die Auswahl mit den Listen öffnen (danach lädt listeWaehlen eine Liste, ungespeichert)
 export async function neueEineSession(page) {
   await page.evaluate(() => { if (document.querySelector('[data-quiz-ansicht="einstellungen"]')) document.querySelector("[data-slot-kopf-name]")?.click(); });
   await new Promise(r => setTimeout(r, 300));
-  await neueSessionMenue(page);
-  await page.click('[data-neue-session-art="eine"]'); await new Promise(r => setTimeout(r, 400));
+  await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); });
+  await new Promise(r => setTimeout(r, 300));
+  await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter !== "listen") { const zwei = b.dataset.auswahlUmschalter === "heute"; b.click(); if (zwei) b.click(); } });
+  await new Promise(r => setTimeout(r, 400));
 }
 // 160: „＋ Neues Quiz aus Listen“ über lang drücken auf „Alle Quiz“ (bzw. die Gruppe in der Pfad-Zeile)
 export async function neueSessionMenue(page) {
