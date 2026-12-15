@@ -1,9 +1,9 @@
 // 505: eigene Tastatur statt der Handy-Tastatur – schiebt den Bildschirm nicht hoch (das Eingabefeld bekommt inputMode="none").
+// 506: sie sitzt im Antwortkasten (wie die anderen Antwortarten), nicht mehr am unteren Bildschirmrand.
 // Die Tasten schreiben ins sichtbare Eingabefeld [data-eigene-tastatur] (über das native input-Ereignis, damit Reacts onChange
 // wie beim Tippen läuft); ↵ löst Enter aus (prüft wie bisher). Eine echte Tastatur (PC, iPad) funktioniert weiter.
 // Puzzle-Tastatur: nur die Buchstaben des Worts sind eingefärbt und antippbar (Zahl = wie oft noch), verbrauchte werden grau.
 import { useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 
 const REIHEN = ["qwertzuiopü", "asdfghjklöä", "yxcvbnmß"];
 const BASIS = new Set(REIHEN.join(""));
@@ -56,12 +56,11 @@ const Taste = ({ k, an = true, zahl, breit, klasse = "", onTaste, attr }) => (
 export default function Tastatur({ sprache = null, puzzle = null }) {
   const [gross, setGross] = useState(false);
   const ref = useRef(null);
-  // Platz unter dem Inhalt, damit nichts dauerhaft unter der Tastatur liegt (die Seite bleibt, wo sie ist)
+  // beim Erscheinen ganz in den Blick (nur so weit wie nötig)
   useLayoutEffect(() => {
     const el = ref.current; if (!el) return;
-    const setze = () => { document.body.style.paddingBottom = `${el.offsetHeight}px`; };
-    const ro = new ResizeObserver(setze); ro.observe(el); setze();
-    return () => { ro.disconnect(); document.body.style.paddingBottom = ""; };
+    const r = el.getBoundingClientRect();
+    if (r.bottom > window.innerHeight) window.scrollBy({ top: Math.min(r.bottom - window.innerHeight + 8, Math.max(0, r.top - 60)) });
   }, []);
   const gr = z => gross ? z.toUpperCase() : z;
   const tippe = z => { schreibe(gr(z)); if (gross) setGross(false); };
@@ -73,7 +72,7 @@ export default function Tastatur({ sprache = null, puzzle = null }) {
   };
   const normal = z => <Taste key={z} k={gr(z)} attr={{ "data-tast": z }} onTaste={() => tippe(z)} />;
   const sonder = puzzle ? [...puzzle.frei.keys()].filter(z => !BASIS.has(z)) : [...(SONDER[sprache] || "")];
-  return createPortal(
+  return (
       <div ref={ref} className={`tastatur${puzzle ? " tast-puzzle" : ""}`} data-tastatur={puzzle ? "puzzle" : "eingabe"} onClick={e => e.stopPropagation()}>
         {sonder.length > 0 && <div className="tast-reihe tast-sonder">{sonder.map(z => puzzle ? pTaste(z) : normal(z))}</div>}
         {REIHEN.map((r, ri) => (
@@ -89,5 +88,5 @@ export default function Tastatur({ sprache = null, puzzle = null }) {
             <Taste k="Leerzeichen" klasse="tast-leer" attr={{ "data-tast-leer": "" }} onTaste={() => tippe(" ")} />
             <Taste k="Prüfen ↵" klasse="tast-enter" attr={{ "data-tast-enter": "" }} onTaste={enter} />
           </div>)}
-      </div>, document.body);
+      </div>);
 }

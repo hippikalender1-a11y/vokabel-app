@@ -4839,3 +4839,9 @@ SCHRITT 3 (503, 14.12.26) – Tagesplan im Schulordner (Testversion):
 - Einstellungen › App › Tastatur: Handy-Tastatur (Vorgabe echte App) | Eigene auf Handy/Tablet (Vorgabe Testversion) | Eigene immer. Eingabefelder bekommen inputMode=none, Tastatur unten fest (src/Tastatur.jsx), schreibt per input-Ereignis ins Feld, ↵ = Enter; Sonderzeichen-Zeile je Sprache der Antwort; PC-Tastatur geht weiter.
 - Einstellungen › App › Puzzle: Kacheln (Vorgabe) | Tastatur (nur Buchstaben des Worts eingefärbt, Zahl bei mehrfachen, verbrauchte grau). Nutzer hat sich noch nicht entschieden.
 - Testleiste: Antwortart erzwingen (Tippen/Puzzle/Lücken, ab der nächsten Frage) sowie Tastatur/Puzzle umschalten. Test e2e/tastatur505.mjs.
+
+506 TASTATUR IM ANTWORTKASTEN + SCHULORDNER-ANKER (15.12.26, Testversion)
+- Eigene Tastatur sitzt jetzt im Antwortkasten unter dem Eingabefeld (wie die anderen Antwortarten), kein Portal/body-Padding mehr; beim Erscheinen nur so weit scrollen, dass sie ganz sichtbar ist.
+- Schulordner-Anker (localStorage vokabel_schul_anker): wer im Quiz-Tab einen Schulordner öffnet, landet nach Plan-Runde, Pausieren (oben) + Zur Übersicht, Paket-Pause, Tabwechsel und Neustart wieder dort (Quiz-Ansicht). Gelöst durch Wechsel auf oberste Ebene/anderen Ordner im Quiz-Tab. Statistik-Tab ändert den Anker nicht.
+- App.jsx: slotOrdner startet mit dem Anker; Effekt öffnet die Auswahl nach Quiz-Ende/Tabwechsel; Auswahl-Effekt und Nichts-geladen-Effekt (289) geben dem Anker Vorrang vor den Listen; Lösch-Effekt prüft auch den Speicher (Kacheln beim Start noch nicht geladen).
+- Test: e2e/schulanker506.mjs (beide Oberflächen), tastatur505 prüft Tastatur im Kasten.

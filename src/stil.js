@@ -418,9 +418,9 @@ export const CSS_BASIS = `
   .schul-schwerpunkt{display:block;width:100%;background:none;border:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0;}
   .schul-aufgaben{margin-top:8px;border:1px solid var(--rahmen);border-radius:10px;max-height:40vh;overflow-y:auto;}
   /* 505: eigene Tastatur – unten fest, schiebt nichts; Puzzle: Buchstaben des Worts eingefärbt */
-  .tastatur{position:fixed;left:0;right:0;bottom:0;z-index:10000;display:flex;flex-direction:column;gap:6px;padding:7px 4px calc(7px + env(safe-area-inset-bottom));background:var(--flaeche);border-top:1px solid var(--rahmen);box-shadow:0 -2px 10px rgba(0,0,0,0.12);touch-action:manipulation;user-select:none;-webkit-user-select:none;}
-  .tast-reihe{display:flex;justify-content:center;gap:4px;}
-  .tast-taste{position:relative;flex:1 1 0;max-width:46px;min-width:0;height:44px;padding:0;border:none;border-radius:7px;background:var(--karte);color:var(--text-stark);font:600 1.15rem system-ui,sans-serif;box-shadow:0 1px 0 var(--rahmen);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .tastatur{display:flex;flex-direction:column;gap:5px;margin:10px -4px 0;padding:6px 3px;background:var(--flaeche);border:1px solid var(--rahmen);border-radius:10px;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
+  .tast-reihe{display:flex;justify-content:center;gap:3px;}
+  .tast-taste{position:relative;flex:1 1 0;max-width:46px;min-width:0;height:42px;padding:0;border:none;border-radius:7px;background:var(--karte);color:var(--text-stark);font:600 1.15rem system-ui,sans-serif;box-shadow:0 1px 0 var(--rahmen);cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .tast-taste:active{background:var(--haupt-zart);}
   .tast-taste.breit{flex:1.5 1 0;max-width:64px;font-size:1.05rem;background:var(--rahmen);}
   .tast-taste.aktiv{background:var(--haupt);color:var(--auf-haupt);}

@@ -41,6 +41,7 @@ import { fuehreListenZusammen as fuehreListenZusammenTeil, loescheVokabel as loe
 import { bestaetigeDateiExport as bestaetigeDateiExportTeil, exportStandardName as exportStandardNameTeil, generiereKombiniertenExport as generiereKombiniertenExportTeil, gruppenQuizPasst as gruppenQuizPasstTeil, handleTabWechsel as handleTabWechselTeil, kopiereListen as kopiereListenTeil, oeffneDateiExport as oeffneDateiExportTeil, starteGruppenQuiz as starteGruppenQuizTeil, teileAlsDatei as teileAlsDateiTeil } from "./logik/export.jsx";
 import { analysiereImport as analysiereImportTeil, autoMappeKolumnen as autoMappeKolumnenTeil, bestaetigeWiederherstellen as bestaetigeWiederherstellenTeil, exportiereAlsJson as exportiereAlsJsonTeil, exportiereAlsJsonBestaetigt as exportiereAlsJsonBestaetigtTeil, fuehreImportDurch as fuehreImportDurchTeil, getBestehendZielOptionen as getBestehendZielOptionenTeil, getBestehendeListe as getBestehendeListeTeil, importiereAlleListen as importiereAlleListenTeil, importiereAusJsonDaten as importiereAusJsonDatenTeil, ladeSicherungsDatei as ladeSicherungsDateiTeil, resetImport as resetImportTeil, schalteEinstBereich as schalteEinstBereichTeil, setzeMapping as setzeMappingTeil, sichereAlles as sichereAllesTeil, speichereSicherung as speichereSicherungTeil } from "./logik/import.jsx";
 import { aendereListenEintrag as aendereListenEintragTeil, aktiviereSlotFortschritt as aktiviereSlotFortschrittTeil, aktuelleKonfiguration as aktuelleKonfigurationTeil, applyKonfiguration as applyKonfigurationTeil, artEinstellungenJetzt as artEinstellungenJetztTeil, benenneOrdnerUm as benenneOrdnerUmTeil, erstelleQuiz as erstelleQuizTeil, erstelleVerlaufEintrag as erstelleVerlaufEintragTeil, faelligeSchluessel as faelligeSchluesselTeil, getSlotEintrag as getSlotEintragTeil, getSlotsData as getSlotsDataTeil, gruppiere as gruppiereTeil, ladeFaellige as ladeFaelligeTeil, ladeSlot as ladeSlotTeil, ladeSlotStatistik as ladeSlotStatistikTeil, listeAlsQuizVorbereiten as listeAlsQuizVorbereitenTeil, loeseOrdnerAuf as loeseOrdnerAufTeil, loescheOrdnerKomplett as loescheOrdnerKomplettTeil, merkeRundeImVerlauf as merkeRundeImVerlaufTeil, rasterEinordnen as rasterEinordnenTeil, schliesseSlotsVerzoegert as schliesseSlotsVerzoegertTeil, setSlotsData as setSlotsDataTeil, setzeSlotPlaetze as setzeSlotPlaetzeTeil, speichereListenKonfig as speichereListenKonfigTeil, toggleInfoSpalte as toggleInfoSpalteTeil, toggleQuizSpalte as toggleQuizSpalteTeil, toggleSpalteRolle as toggleSpalteRolleTeil, toggleVokCheckbox as toggleVokCheckboxTeil, verschiebeInOrdner as verschiebeInOrdnerTeil, wendeArtEinstellungenAn as wendeArtEinstellungenAnTeil, zurUebersetzung as zurUebersetzungTeil } from "./logik/slots.jsx";
+import { istSchulordner } from "./logik/schule.js";
 import { beendeLernen as beendeLernenTeil, beendeQuiz as beendeQuizTeil, benenneSlotUm as benenneSlotUmTeil, dupliziereSlot as dupliziereSlotTeil, erstAusQuiz as erstAusQuizTeil, getKombinierteListe as getKombinierteListeTeil, initQuizDefaults as initQuizDefaultsTeil, klappeUebersichtEin as klappeUebersichtEinTeil, kopieName as kopieNameTeil, legeAufteilenAn as legeAufteilenAnTeil, lernEinstellungen as lernEinstellungenTeil, lernInfoZeigen as lernInfoZeigenTeil, lernPause as lernPauseTeil, lernStandVon as lernStandVonTeil, lernenVor as lernenVorTeil, lernenWeiter as lernenWeiterTeil, lernenZurueck as lernenZurueckTeil, loescheAuswahl as loescheAuswahlTeil, loescheSessionSlot as loescheSessionSlotTeil, loescheSlotEintrag as loescheSlotEintragTeil, multiZusammenstellung as multiZusammenstellungTeil, naechstesLernPaket as naechstesLernPaketTeil, schliesseQuizBereiche as schliesseQuizBereicheTeil, sessionStandImQuiz as sessionStandImQuizTeil, setzeLernEinst as setzeLernEinstTeil, setzeLernStand as setzeLernStandTeil, setzeQuizEinstellungenZurueck as setzeQuizEinstellungenZurueckTeil, speichereAlsGespeichert as speichereAlsGespeichertTeil, starteAufteilen as starteAufteilenTeil, starteLernQuiz as starteLernQuizTeil, starteLernen as starteLernenTeil, toggleAbfrageModus as toggleAbfrageModusTeil, toggleEinstellungen as toggleEinstellungenTeil, toggleEinzelauswahl as toggleEinzelauswahlTeil, toggleQuizTabListe as toggleQuizTabListeTeil, toggleReihenfolge as toggleReihenfolgeTeil, toggleSessionBereich as toggleSessionBereichTeil, toggleSlotSektion as toggleSlotSektionTeil, ueberspeichereSession as ueberspeichereSessionTeil, updateSessionSlotFortschritt as updateSessionSlotFortschrittTeil, updateSlotSF as updateSlotSFTeil } from "./logik/lernenSessions.jsx";
 import { auswahlStuecke as auswahlStueckeTeil, einListenName as einListenNameTeil, sessionAuswertungDaten as sessionAuswertungDatenTeil, sessionAuswertungSeite as sessionAuswertungSeiteTeil, sichtbarHalten as sichtbarHaltenTeil, slotNamenVorschlag as slotNamenVorschlagTeil, springeZuTreffer as springeZuTrefferTeil, sprungKnopf as sprungKnopfTeil, suchInfo as suchInfoTeil, suchMarke as suchMarkeTeil, vonBisLangDruck as vonBisLangDruckTeil, zeileImBlick as zeileImBlickTeil, zuEinstListen as zuEinstListenTeil } from "./logik/auswertung.jsx";
 import { kontrastVon, lesbarkeitPruefen, mitArbeit, aendereEigenesSchema as aendereEigenesSchemaTeil, beendeFarbModus as beendeFarbModusTeil, dupliziereSchema as dupliziereSchemaTeil, entferneElementFarbe as entferneElementFarbeTeil, farbRadAbbrechen as farbRadAbbrechenTeil, farbRadAnwenden as farbRadAnwendenTeil, farbRollenBei as farbRollenBeiTeil, klammerAenderungen as klammerAenderungenTeil, loescheSchema as loescheSchemaTeil, oeffneElementFarbRad as oeffneElementFarbRadTeil, oeffneFarbRad as oeffneFarbRadTeil, starteFarbModus as starteFarbModusTeil, uebernehmeFarben as uebernehmeFarbenTeil, verschiebeKlammern as verschiebeKlammernTeil, zufallsSchema as zufallsSchemaTeil } from "./logik/farbmodus.jsx";
@@ -92,7 +93,7 @@ export default function VokabelApp() {
   const [neueSessionSchritt, setNeueSessionSchritt] = useState("art");
   const [umfangAuf, setUmfangAuf] = useState(false);
   const [listeWerkzeuge, setListeWerkzeuge] = useState(false);   // 330: Vorlesen · Bearbeiten · Löschen in der Vokabelliste   // 316: Kasten „Anzahl je Runde“ unter dem Start-Knopf
-  const [slotOrdner, setSlotOrdner] = useState(null);            // geöffnete Quiz-Gruppe (Quiz- und Statistik-Tab)
+  const [slotOrdner, setSlotOrdner] = useState(() => lsGet("vokabel_schul_anker", null));   // geöffnete Quiz-Gruppe (Quiz- und Statistik-Tab); 506: Start im Schulordner-Anker
   const slotOrdnerRef = useRef(null); slotOrdnerRef.current = slotOrdner;
   const [listenOrdner, setListenOrdner] = useState(() => { ansichtUmstellen(); return lsGet(SK.listenOrdner, []); });   // 359: vorher einmal umstellen   // 193: Listen-Ordner
   const [listenOrdnerOffen, setListenOrdnerOffen] = useState(null);                    // geöffneter Listen-Ordner (Listen-Tab und Listenauswahl)
@@ -710,8 +711,24 @@ export default function VokabelApp() {
   const nichtsGeladen = tab === "quiz" && !aktiverSlot && quizTabListen.length === 0 && !bereichWahl;
   // geöffnete Gruppe gibt es nicht mehr (aufgelöst) → zurück auf die oberste Ebene
   useEffect(() => {
-    if (slotOrdner && !(slots.ordner || []).some(o => o.id === slotOrdner)) setSlotOrdner(null);
+    if (slotOrdner && !(slots.ordner || []).some(o => o.id === slotOrdner) && !(getSlotsData().ordner || []).some(o => o.id === slotOrdner)) setSlotOrdner(null);   // 506: auch vor dem Laden der Kacheln (Start im Schulordner)
   }, [slots, slotOrdner]);
+  // 506: Schulordner als Anker – wer im Quiz-Tab einen Schulordner geöffnet hat, kommt nach einer Runde, nach „Pause“,
+  // nach einem Tabwechsel und beim App-Start dorthin zurück (Quiz-Ansicht); erst ein anderer Ordner bzw. die oberste Ebene löst ihn
+  const schulAnkerRef = useRef(lsGet("vokabel_schul_anker", null));
+  const schulAnker = () => { const id = schulAnkerRef.current; return id && istSchulordner((getSlotsData().ordner || []).find(o => o.id === id)) ? id : null; };
+  useEffect(() => {
+    if (tab !== "quiz") return;   // nur der Wechsel im Quiz-Tab zählt (die Statistik folgt ihrem eigenen Quiz)
+    const neu = slotOrdner && istSchulordner((getSlotsData().ordner || []).find(o => o.id === slotOrdner)) ? slotOrdner : null;
+    if (neu === schulAnkerRef.current) return;
+    schulAnkerRef.current = neu;
+    if (neu) lsSet("vokabel_schul_anker", neu); else lsDel("vokabel_schul_anker");
+  }, [slotOrdner]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // Runde/Pause vorbei oder zurück im Quiz-Tab → Auswahl auf (der Effekt unten öffnet dort den Schulordner)
+  useEffect(() => {
+    if (tab !== "quiz" || quiz || lernen || ansicht !== "uebersicht" || gruppenQuizStartRef.current > 0 || !schulAnker()) return;
+    setSlotSektionAufgeklappt(true);
+  }, [tab, !!quiz, !!lernen, ansicht]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Geladene gespeichertes Quiz im Raster zeigen: beim Öffnen der Auswahl, Laden, Tabwechsel und App-Start
   // öffnet sich ihre Gruppe (bzw. die oberste Ebene) und die Kachel kommt in den Blick; beim Blättern springt nichts
   const rasterSlot = tab === "statistik" ? statistikAktiverSlot : aktiverSlot;
@@ -813,6 +830,7 @@ export default function VokabelApp() {
     if (!slotSektionAufgeklappt || (tab !== "quiz" && tab !== "statistik") || multiAuswahl || slotSortModus) return;
     // 220: Liste im Kopf → Listen-Auswahl, ihr Ordner offen, Kachel in den Blick
     if (tab === "quiz" && planZurueckRef.current) { planZurueckRef.current = false; setAuswahlStufe(0); return; }   // 503: nach der Plan-Runde zurück in den Schulordner
+    if (tab === "quiz" && !listenAuswahlErzwingenRef.current && schulAnker()) { setSlotOrdner(schulAnker()); setAuswahlStufe(0); return; }   // 506: Schulordner-Anker
     if (tab === "quiz") { setAuswahlListen(listenAuswahlErzwingenRef.current || kommtAusListen); if (listenAuswahlErzwingenRef.current) { listenAuswahlErzwingenRef.current = false; return; } }   // 250: zurück in die Auswahl, aus der das Quiz kam
     if (geradeAuf && tab === "quiz" && kommtAusListen && istPaketQuiz && quizTabListen.length >= 2 && !listenWahl) { stellePaketWahlHer(); return; }   // 251
     if (tab === "quiz" && rasterSlot?.typ === "listen") {
@@ -837,6 +855,7 @@ export default function VokabelApp() {
   useEffect(() => {
     const neu = nichtsGeladen && !nichtsVorherRef.current; nichtsVorherRef.current = nichtsGeladen;
     if (!nichtsGeladen) return;
+    if (schulAnker()) { if (!slotSektionAufgeklappt) setSlotSektionAufgeklappt(true); return; }   // 506: im Schulordner bleiben statt Listen
     if (!slotSektionAufgeklappt) { listenAuswahlErzwingenRef.current = true; setSlotSektionAufgeklappt(true); }
     else if (neu) setAuswahlListen(true);
   }, [nichtsGeladen, slotSektionAufgeklappt]);   // eslint-disable-line react-hooks/exhaustive-deps

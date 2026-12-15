@@ -40,10 +40,11 @@ const score = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel
 // ── Tippen mit eigener Tastatur ──
 await lade({ tastatur: "immer" }, "tippen");
 let st = await page.evaluate(() => ({ t: document.querySelector("[data-tastatur]")?.dataset.tastatur, im: document.querySelector("input.inp")?.getAttribute("inputmode"),
-  sonder: [...document.querySelectorAll(".tast-sonder [data-tast]")].map(b => b.dataset.tast).join(""), pad: document.body.style.paddingBottom }));
+  sonder: [...document.querySelectorAll(".tast-sonder [data-tast]")].map(b => b.dataset.tast).join(""), pad: document.body.style.paddingBottom, pos: getComputedStyle(document.querySelector(".tastatur")).position,
+  imKasten: !!document.querySelector(".tastatur")?.parentElement?.closest(".sektion") && document.querySelector(".tastatur").parentElement.contains(document.querySelector("input.inp")) }));
 ok(st.t === "eingabe" && st.im === "none", `Tippen: eigene Tastatur da, Eingabefeld ohne Handy-Tastatur (${st.t}, inputmode=${st.im})`);
 ok(st.sonder.includes("é") && st.sonder.includes("ç"), `Französisch: Sonderzeichen-Zeile (${st.sonder})`);
-ok(parseInt(st.pad) > 150, `Platz unter dem Inhalt für die Tastatur (${st.pad})`);
+ok(st.imKasten && st.pos === "static" && !st.pad, `506: Tastatur im Antwortkasten unter dem Eingabefeld, nicht am Bildschirmrand (${st.pos}, im Kasten ${st.imKasten})`);
 await taste("é"); await taste("t"); await taste("x"); await sleep(100);
 ok(await wert() === "étx", `Tasten schreiben ins Feld (${await wert()})`);
 await page.evaluate(() => document.querySelector("[data-tast-loeschen]").click()); await sleep(100);
