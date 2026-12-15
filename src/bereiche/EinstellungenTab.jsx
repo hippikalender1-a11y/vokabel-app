@@ -1,4 +1,5 @@
 import { istNebula } from "../farben.js";
+import { TASTATUR_WAHL } from "../Tastatur.jsx";
 import { NSym, Schalter } from "../symbole.jsx";
 import { APP_VERSION, SICHERUNG_TAGE, SK, SPEICHER_GRENZE, formatTag, listenAusSicherung, lsGet, speicherBelegt, speicherMB } from "../speicher.js";
 import { ANTWORT_MODUS_NAMEN, FAELLIG_ANTEIL_WAHL, MAX_STUFE, MODI_REIHENFOLGE, STANDARD_ANTWORT_GEWICHTE, WIEDERHOL_TAGE_WAHL, faelligAnteil, lernArten, lernRegeln, wiederholTage } from "../quiz.jsx";
@@ -529,6 +530,33 @@ export function EinstellungenTab(app) {
               { k: "haptik", label: "Halten", text: (HALTEN_HAPTIK[einstellungen.haltenHaptik] || HALTEN_HAPTIK.doppel).label,
                 hilfe: "Rückmeldung am Finger, wenn langes Halten eine Kachel zum Verschieben anhebt (Android; auf dem iPhone ohne Vibration)" },
             ])}
+            {/* 505: eigene Tastatur (schiebt den Bildschirm nicht hoch) und Puzzle als Tastatur */}
+            {einstZeile([
+              { k: "tastatur", label: "Tastatur", text: (TASTATUR_WAHL.find(x => x[0] === (einstellungen.tastatur || (__TESTVERSION__ ? "handy" : "system"))) || TASTATUR_WAHL[0])[1], wahl: true, attrs: { "data-tastatur-knopf": true },
+                hilfe: "Beim Eintippen: die Tastatur des Handys (schiebt die App hoch) oder eine eigene Tastatur der App (bleibt unten, nichts verschiebt sich)" },
+              { k: "puzzle", label: "Puzzle", text: einstellungen.puzzleTastatur ? "Tastatur" : "Kacheln", wahl: true, attrs: { "data-puzzle-knopf": true },
+                hilfe: "Puzzle: Buchstaben als gemischte Kacheln oder auf einer Tastatur, auf der nur die Buchstaben des Worts eingefärbt sind" },
+            ], einstUnter, undefined, { style: { marginTop: 12 } })}
+            {einstUnter === "tastatur" && (
+              <div className="karte" data-tastatur-wahl style={{padding:"10px 16px"}}>
+                <div style={{display:"flex", gap:5, flexWrap:"wrap"}} data-wahl-bereich>
+                  {TASTATUR_WAHL.map(([k, name, wie]) => (
+                    <button key={k} className={`toggle-opt${(einstellungen.tastatur || (__TESTVERSION__ ? "handy" : "system")) === k ? " aktiv" : ""}`} data-tastatur={k} style={{padding:"6px 10px"}}
+                      onClick={() => einstWahl("tastatur", () => speichereEinst({ ...einstellungen, tastatur: k }))} {...tt(`${name} – ${wie}`)}>{name}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {einstUnter === "puzzle" && (
+              <div className="karte" data-puzzle-wahl style={{padding:"10px 16px"}}>
+                <div style={{display:"flex", gap:5, flexWrap:"wrap"}} data-wahl-bereich>
+                  {[[false, "Kacheln", "gemischte Buchstaben-Kacheln (wie bisher)"], [true, "Tastatur", "Tastatur, die Buchstaben des Worts eingefärbt"]].map(([k, name, wie]) => (
+                    <button key={name} className={`toggle-opt${!!einstellungen.puzzleTastatur === k ? " aktiv" : ""}`} data-puzzle-art={k ? "tastatur" : "kacheln"} style={{padding:"6px 10px"}}
+                      onClick={() => einstWahl("puzzle", () => speichereEinst({ ...einstellungen, puzzleTastatur: k }))} {...tt(`${name} – ${wie}`)}>{name}</button>
+                  ))}
+                </div>
+              </div>
+            )}
             {einstUnter === "haptik" && (
               <div className="karte" data-haptik-einst style={{padding:"10px 16px"}}>
                 <div style={{display:"flex", gap:5, flexWrap:"wrap"}} data-wahl-bereich>

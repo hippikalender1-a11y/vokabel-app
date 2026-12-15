@@ -8,6 +8,8 @@ import { IcoSpk, IcoSpkOn } from "../komponenten.jsx";
 import { SK, lsGet, splitInSeiten } from "../speicher.js";
 import { paketEndeStand } from "../logik/lernenSessions.jsx";
 import { STIMMEN_WAHL, aktiveStimmen, gewaehlteStimme, normLang, sprich, stimmeFuer } from "../sprache.js";
+import Tastatur, { tastaturAn, tastaturFeld } from "../Tastatur.jsx";
+import { testAntwortArt } from "../testmodus.js";
 import { istSynonymSpalte, synonymeAus } from "../saetze.js";
 
 // Phase 2 (Aufteilung): Ansicht aus App.jsx – if (ansicht === "quiz" && quiz) { … }
@@ -332,7 +334,10 @@ export function AbfrageAnsicht(app) {
     const frageLabel = quiz.liste.spalten[quiz.frageTyp]?.name || quiz.frageTyp;
     const aktAntwortTyp = quiz.antwortTypen[quiz.antwortTypIndex];
     const antwortLabel = quiz.liste.spalten[aktAntwortTyp]?.name || aktAntwortTyp;
-    const aktSpaltModus = quiz.spalteModus?.[aktAntwortTyp] || STANDARD_ANTWORT_MODUS;
+    const aktSpaltModus = (__TESTVERSION__ && testAntwortArt(aktAntwortTyp)) || quiz.spalteModus?.[aktAntwortTyp] || STANDARD_ANTWORT_MODUS;   // Testversion: Antwortart erzwingen
+    // 505: eigene Tastatur (Handy-Tastatur bleibt zu, der Bildschirm verschiebt sich nicht); Sonderzeichen nach Sprache der Antwort
+    const tastAn = tastaturAn(einstellungen), tf = tastaturFeld(tastAn);
+    const tastatur = tastAn ? <Tastatur sprache={aktAntwortTyp?.startsWith("E") ? vokSprache(aktVokRaw) : null} /> : null;
     // 500: Nebula – Überschrift der aktuellen Antwortart (groß, darunter kurz, was zu tun ist), wenn die Arten gemischt sind
     // oder eine Satz-Art dran ist; bei Satz-Arten steht die Frage platzsparend oben in der Antwort-Karte (keine eigene Frage-Karte)
     const artenGemischt = modiVon(quiz.spalteModusBasis?.[aktAntwortTyp] ?? quiz.spalteModus?.[aktAntwortTyp]).filter(x => x !== "akzent").length > 1;
@@ -616,14 +621,14 @@ export function AbfrageAnsicht(app) {
                       )}
                       {/* Tippen */}
                       {aktSpaltModus === "tippen" && !quiz.flash && quiz.phase === "eingabe" && (
-                        <input {...ttFeld("Antwort eintippen und mit Enter oder „Prüfen“ bestätigen")} ref={eingabeRef} className="inp"
+                        <><input {...ttFeld("Antwort eintippen und mit Enter oder „Prüfen“ bestätigen")} {...tf} ref={eingabeRef} className="inp"
                           value={quiz.eingabe}
                           onChange={e => setQuiz(prev => ({...prev, eingabe: e.target.value}))}
                           onKeyDown={e => e.key === "Enter" && pruefeAntwort()}
                           onClick={e => e.stopPropagation()}
                           placeholder="Antwort eingeben…"
                           style={{marginTop:4}}
-                        />
+                        />{tastatur}</>
                       )}
                       {SATZ_ARTEN.includes(aktSpaltModus) && !quiz.flash && quiz.phase === "eingabe" && (() => {
                         const key = `${quiz.index}|${quiz.antwortTypIndex}|${quiz.aktuelleFehlversuche || 0}`;
@@ -659,9 +664,10 @@ export function AbfrageAnsicht(app) {
                             <div data-lueckensatz onClick={e => e.stopPropagation()} style={{marginTop:6}}>
                               <div className="satz-text" data-lueckensatz-text>{satz.woerter.map((w, i) => <span key={i}>{w.ziel ? <>{w.text.split(w.kern)[0]}<span className="satz-luecke">{"_".repeat(Math.max(4, w.kern.length))}</span>{w.text.split(w.kern).slice(1).join(w.kern)}</> : w.text}{" "}</span>)}</div>
                               {(einstellungen.satzUebLuecke ?? true) && <div className="satz-ueb">{satz.ueb}</div>}
-                              <input ref={eingabeRef} className="inp" data-lueckensatz-eingabe value={txt} autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                              <input {...tf} ref={eingabeRef} className="inp" data-lueckensatz-eingabe value={txt} autoCapitalize="none" autoCorrect="off" spellCheck={false}
                                 placeholder="fehlendes Wort eintippen…" onChange={e => setQuiz(prev => ({ ...prev, puzzleKey: key, lueckeText: e.target.value }))}
                                 onKeyDown={e => { if (e.key === "Enter") pruefe(); }} {...ttFeld("Das fehlende Wort in der passenden Form eintippen, Enter prüft")}/>
+                              {tastatur}
                               <button className="btn btn-primary btn-sm" data-lueckensatz-pruefen style={{marginTop:6}} onClick={pruefe} {...tt("Prüfen")}>Prüfen</button>
                             </div>
                           );
@@ -710,12 +716,18 @@ export function AbfrageAnsicht(app) {
                           return (
                             <div data-puzzle onClick={e => e.stopPropagation()} style={{marginTop:6}}>
                               <div className="puzzle-zeile" data-puzzle-wort>{anzeige.map((c, i) => <span key={i} className={`puzzle-feld${c === "_" ? " frei" : ""}${c === " " ? " luecke-leer" : ""}`}>{c === "_" ? "" : c}</span>)}</div>
+                              {einstellungen.puzzleTastatur ? (() => {   // 505: Puzzle als Tastatur – die Buchstaben des Worts eingefärbt
+                                const frei = new Map();
+                                kacheln.forEach(k => frei.set(k.z.toLowerCase(), []));
+                                kacheln.forEach((k, i) => { if (!wahl.includes(i)) frei.get(k.z.toLowerCase()).push({ z: k.z, i }); });
+                                return <Tastatur puzzle={{ frei, waehle: tippe, kannZurueck: wahl.length > 0, zurueck: () => setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: wahl.slice(0, -1) })) }} />;
+                              })() : (
                               <div className="puzzle-kacheln">
                                 {kacheln.map((k, i) => (
                                   <button key={i} className="puzzle-kachel" data-puzzle-kachel={i} disabled={wahl.includes(i)} onClick={() => tippe(i)} {...tt("Buchstabe als nächsten einsetzen")}>{k.z}</button>
                                 ))}
-                              </div>
-                              {wahl.length > 0 && <button className="btn btn-ghost btn-sm" data-puzzle-zurueck style={{marginTop:6}}
+                              </div>)}
+                              {wahl.length > 0 && !einstellungen.puzzleTastatur && <button className="btn btn-ghost btn-sm" data-puzzle-zurueck style={{marginTop:6}}
                                 onClick={() => setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: wahl.slice(0, -1) }))} {...tt("Letzten Buchstaben zurücknehmen")}>⌫ zurück</button>}
                             </div>
                           );
@@ -736,23 +748,24 @@ export function AbfrageAnsicht(app) {
                               const b = buchst[q++];
                               return <span key={i} className={`puzzle-feld${b ? "" : " frei"}`} data-luecke-feld>{b || ""}</span>;
                             })}</div>
-                            <input ref={eingabeRef} className="inp" data-luecke-eingabe value={eingabe} autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                            <input {...tf} ref={eingabeRef} className="inp" data-luecke-eingabe value={eingabe} autoCapitalize="none" autoCorrect="off" spellCheck={false}
                               placeholder={pos.length === 1 ? "1 fehlenden Buchstaben eintippen…" : `${pos.length} fehlende Buchstaben eintippen…`}
                               onChange={e => { const t = e.target.value; if ([...t.replace(/\s/g, "")].length >= pos.length) pruefe(t); else setQuiz(prev => ({ ...prev, puzzleKey: key, lueckeText: t })); }}
                               onKeyDown={e => { if (e.key === "Enter") pruefe(zusammen() ? eingabe : eingabe); }}
                               {...ttFeld("Die fehlenden Buchstaben der Reihe nach eintippen – ist die letzte Lücke gefüllt, wird geprüft")}/>
+                            {tastatur}
                           </div>
                         );
                       })()}
                       {aktSpaltModus === "tippen" && !quiz.flash && isWeitere && (
-                        <input {...ttFeld("Weitere richtige Antwort eintippen (z. B. bei was/were)")} ref={eingabeRef} className="inp"
+                        <><input {...ttFeld("Weitere richtige Antwort eintippen (z. B. bei was/were)")} {...tf} ref={eingabeRef} className="inp"
                           value={quiz.eingabe}
                           onChange={e => setQuiz(prev => ({...prev, eingabe: e.target.value}))}
                           onKeyDown={e => e.key === "Enter" && pruefeAntwort()}
                           onClick={e => e.stopPropagation()}
                           placeholder="Weitere Antwort eingeben…"
                           style={{marginTop:4}}
-                        />
+                        />{tastatur}</>
                       )}
                       {/* Akzente: Buchstaben-Kacheln (Umbruch nur zwischen Wörtern), Varianten darunter */}
                       {akz && !quiz.flash && (quiz.phase === "eingabe" || akz.geprueft || akzLoesung) && (() => {

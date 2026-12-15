@@ -109,3 +109,13 @@ function aktiviere() {
 }
 
 if (__TESTVERSION__ && typeof window !== "undefined") aktiviere();
+
+// 505: Antwortart zum Testen erzwingen (nur Antwort-Spalten E/D) – "tippen" | "puzzle" | "luecke"; leer = wie eingestellt
+const ART_KEY = "vtest-antwortart";
+export function testAntwortArt(typ) {
+  if (!__TESTVERSION__ || !typ || !/^[ED]/.test(typ)) return null;
+  try { return localStorage.getItem(ART_KEY) || null; } catch { return null; }
+}
+export function setzeTestAntwortArt(art) {
+  try { if (art) localStorage.setItem(ART_KEY, art); else localStorage.removeItem(ART_KEY); } catch { /* egal */ }
+}

@@ -5,7 +5,8 @@ import { istNebula } from "../farben.js";
 import { IcoDown, IcoSpkOn, IcoUp } from "../komponenten.jsx";
 import { SK, lsGet } from "../speicher.js";
 import { paketEndeStand } from "../logik/lernenSessions.jsx";
-import { ScoreSymbolePuls, diktatHint, jubelText, mitHinweis, ohneHinweis } from "../quiz.jsx";
+import { ScoreSymbolePuls, diktatHint, jubelText, mitHinweis, ohneHinweis, vokSprache } from "../quiz.jsx";
+import Tastatur, { tastaturAn, tastaturFeld } from "../Tastatur.jsx";
 import { sprich } from "../sprache.js";
 
 // Phase 2 (Aufteilung): Ansicht aus App.jsx – if (ansicht === "quiz" && quiz && quiz.modus === "diktat") { … }
@@ -169,14 +170,14 @@ export function DiktatAnsicht(app) {
                 {quiz.phase === "eingabe" && <div className="quiz-label">Deine Eingabe</div>}
                 {quiz.phase === "eingabe" && hint && <div className="diktat-hint">{hint}</div>}
                 {quiz.phase === "eingabe" && (
-                  <input {...ttFeld("Das vorgelesene Wort hier eintippen, dann „Prüfen“")} ref={eingabeRef} className="inp"
+                  <><input {...ttFeld("Das vorgelesene Wort hier eintippen, dann „Prüfen“")} {...tastaturFeld(tastaturAn(lsGet(SK.einstellungen)))} ref={eingabeRef} className="inp"
                     value={quiz.eingabe}
                     onChange={e => setQuiz(prev => ({...prev, eingabe: e.target.value}))}
                     onKeyDown={e => e.key === "Enter" && pruefeDiktatAntwort()}
                     onClick={e => e.stopPropagation()}
                     placeholder="Was wurde vorgelesen?"
                     style={{marginTop:4}}
-                  />
+                  />{tastaturAn(lsGet(SK.einstellungen)) && <Tastatur sprache={vokSprache(quiz.vokabeln?.[quiz.index])} />}</>
                 )}
                 {quiz.phase === "richtig" && (
                   <div style={{textAlign:"center", padding:"12px 0", fontSize:"1.15rem"}}>

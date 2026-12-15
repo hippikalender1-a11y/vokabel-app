@@ -4833,3 +4833,9 @@ SCHRITT 3 (503, 14.12.26) – Tagesplan im Schulordner (Testversion):
 - Säulen der kommenden Tage (Höhe = Menge; erledigt/lernen/wiederholen; frei gestrichelt; 🔒 festgelegt; ★ Schulaufgabe; ◆ Generalprobe). Antippen: Tag-Fenster (Lerntag/Frei, Jeden <Wochentag> frei, Neue Wörter −/+, Vorschau, Zurücksetzen/Übernehmen).
 - Logik src/logik/plan.js (planBerechnen, tagFesthalten, vorziehen); Anzeige src/bereiche/SchulPlan.jsx; Daten am Ordner: plan { freiWochentage, tage{iso:{frei}|{lern}|{neu}}, tag{datum,keys,neu,fertig} }.
 - Ohne Schulaufgabe: neue Wörter auf 7 Lerntage; mit: bis 2 Lerntage vor der Auffrisch-Phase. Test e2e/schulplan503.mjs.
+
+505 EIGENE TASTATUR (15.12.26, Testversion):
+- Wunsch: Android-Tastatur schiebt die App hoch (halber Inhalt weg); gemischte Puzzle-Buchstaben irreführend.
+- Einstellungen › App › Tastatur: Handy-Tastatur (Vorgabe echte App) | Eigene auf Handy/Tablet (Vorgabe Testversion) | Eigene immer. Eingabefelder bekommen inputMode=none, Tastatur unten fest (src/Tastatur.jsx), schreibt per input-Ereignis ins Feld, ↵ = Enter; Sonderzeichen-Zeile je Sprache der Antwort; PC-Tastatur geht weiter.
+- Einstellungen › App › Puzzle: Kacheln (Vorgabe) | Tastatur (nur Buchstaben des Worts eingefärbt, Zahl bei mehrfachen, verbrauchte grau). Nutzer hat sich noch nicht entschieden.
+- Testleiste: Antwortart erzwingen (Tippen/Puzzle/Lücken, ab der nächsten Frage) sowie Tastatur/Puzzle umschalten. Test e2e/tastatur505.mjs.
