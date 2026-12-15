@@ -80,8 +80,7 @@ for (const neb of [false, true]) {
   ok(laeuft && pz && await imSchulordner(), `${wo}: „Pausieren“ in der Abfrage → „Zur Übersicht“ → wieder im Schulordner (Runde ${laeuft}, Knopf ${pz}, „Zur Übersicht“ ${uebersicht})`);
 
   // Neu laden → Quiz-Tab startet im Schulordner
-  await page.reload(); await sleep(900);
-  await tab("Quiz"); await sleep(600);
+  await page.reload(); await sleep(2500);   // Quiz-Tab ist Starttab; erneutes Antippen würde die offene Auswahl zuklappen
   ok(await imSchulordner(), `${wo}: nach dem Neuladen im Schulordner`);
 
   // Aufgabe im Ordner laden, in Paketen abfragen, „Pause“ → zurück in den Schulordner
@@ -94,6 +93,11 @@ for (const neb of [false, true]) {
   if (!(await page.$("[data-pause]")) && await page.$("[data-zur-auswertung]")) { await page.evaluate(() => document.querySelector("[data-zur-auswertung]").click()); await sleep(400); }
   const pause = await page.evaluate(() => { const b = document.querySelector("[data-pause]"); b?.click(); return !!b; }); await sleep(900);
   ok(pause && await imSchulordner(), `${wo}: nach „Pause“ wieder im Schulordner (Pause-Knopf ${pause})`);
+
+  // Neustart mit geladenem Quiz aus dem Schulordner (z. B. Zeitreise): die Auswahl klappt nicht zu
+  await page.reload(); await sleep(2500);
+  const kopfOffen = await page.evaluate(() => document.querySelector("[data-slot-kopf]")?.dataset.slotKopf === "offen");
+  ok(kopfOffen && await imSchulordner(), `${wo}: Neustart mit geladenem Quiz → Auswahl bleibt offen im Schulordner (offen ${kopfOffen})`);
 
   // oberste Ebene → Anker gelöst; Tabwechsel bleibt oben
   await page.evaluate(() => document.querySelector("[data-alle-sessions]")?.click()); await sleep(500);

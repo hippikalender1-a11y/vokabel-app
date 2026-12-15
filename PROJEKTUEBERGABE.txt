@@ -4845,3 +4845,16 @@ SCHRITT 3 (503, 14.12.26) – Tagesplan im Schulordner (Testversion):
 - Schulordner-Anker (localStorage vokabel_schul_anker): wer im Quiz-Tab einen Schulordner öffnet, landet nach Plan-Runde, Pausieren (oben) + Zur Übersicht, Paket-Pause, Tabwechsel und Neustart wieder dort (Quiz-Ansicht). Gelöst durch Wechsel auf oberste Ebene/anderen Ordner im Quiz-Tab. Statistik-Tab ändert den Anker nicht.
 - App.jsx: slotOrdner startet mit dem Anker; Effekt öffnet die Auswahl nach Quiz-Ende/Tabwechsel; Auswahl-Effekt und Nichts-geladen-Effekt (289) geben dem Anker Vorrang vor den Listen; Lösch-Effekt prüft auch den Speicher (Kacheln beim Start noch nicht geladen).
 - Test: e2e/schulanker506.mjs (beide Oberflächen), tastatur505 prüft Tastatur im Kasten.
+
+507 (gesammelt 15.12.26) TAGESPLAN-SÄULEN ANIMIERT VERÄNDERN
+Nutzer: Ändert sich der Plan, soll man es sehen – ähnlich wie die Balken in der Statistik, die sich animieren.
+- Fälle: (1) Wörter des nächsten Tages vorgezogen → die übrigen Tage passen sich an; (2) Wörter nicht gewusst → die Säulen der kommenden Tage wachsen (Wiederholungen).
+- Die Änderung soll am Ende (zurück im Schulordner bzw. nach dem Vorziehen) als Animation sichtbar sein: erst der Vorher-Zustand, dann Übergang zum Nachher-Zustand.
+- Noch nicht umgesetzt – nur gesammelt.
+- Nachtrag 506: Start mit geladenem Quiz (z. B. nach Zeitreise/Neuladen) klappte die Auswahl nach dem Laden zu – mit Schulordner-Anker bleibt sie offen (clearTimeout(slotZuTimerRef) im Start-Effekt).
+
+508 LÜCKEN: AKTUELLE LÜCKE HERVORGEHOBEN (15.12.26, Testversion)
+- Nutzer: Bei Lücken soll der Platzhalter, in den man gerade tippt, hervorgehoben sein.
+- Umsetzung: nächste freie Lücke bekommt .puzzle-feld.jetzt (Fläche haupt-zart, Unterstrich haupt, sanft blinkend; ohne Blinken bei „Bewegung reduzieren“), data-luecke-jetzt; wandert nach jedem Buchstaben weiter.
+- Offen: Puzzle ebenso markieren? (nicht umgesetzt)
+- Test: antwortarten.mjs prüft die Markierung.

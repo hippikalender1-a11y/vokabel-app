@@ -745,8 +745,8 @@ export function AbfrageAnsicht(app) {
                           <div data-luecke onClick={e => e.stopPropagation()} style={{marginTop:6}}>
                             <div className="puzzle-zeile" data-luecke-wort>{[...ziel].map((c, i) => {
                               if (!pos.includes(i)) return <span key={i} className={`puzzle-feld fest${c === " " ? " luecke-leer" : ""}`}>{c}</span>;
-                              const b = buchst[q++];
-                              return <span key={i} className={`puzzle-feld${b ? "" : " frei"}`} data-luecke-feld>{b || ""}</span>;
+                              const jetzt = q === buchst.length, b = buchst[q++];   // 508: Lücke, in die als Nächstes getippt wird, hervorgehoben
+                              return <span key={i} className={`puzzle-feld${b ? "" : " frei"}${jetzt ? " jetzt" : ""}`} data-luecke-feld data-luecke-jetzt={jetzt ? "" : undefined}>{b || ""}</span>;
                             })}</div>
                             <input {...tf} ref={eingabeRef} className="inp" data-luecke-eingabe value={eingabe} autoCapitalize="none" autoCorrect="off" spellCheck={false}
                               placeholder={pos.length === 1 ? "1 fehlenden Buchstaben eintippen…" : `${pos.length} fehlende Buchstaben eintippen…`}

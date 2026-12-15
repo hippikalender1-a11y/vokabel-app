@@ -507,6 +507,7 @@ export default function VokabelApp() {
       const s = durchlaufLesen();
       if (s?.slotTyp === "verlauf" && getSlotEintrag("verlauf", s.slotId)) ladeSlot("verlauf", s.slotId);
     }
+    if (schulAnker()) clearTimeout(slotZuTimerRef.current);   // 506: Start im Schulordner – die Auswahl bleibt offen
   }, [listenIndex]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // Wechsel der Abfrageart (Übersetzung / Diktat / Akzente) → Quiz-Fortschritt dieser Art laden

@@ -75,7 +75,14 @@ frage = await frageText(); ziel = zielVon(frage);
 const felder = await page.evaluate(() => [...document.querySelectorAll("[data-luecke-wort] span")].map(s => s.hasAttribute("data-luecke-feld") ? "_" : s.textContent));
 ok(felder.length === [...ziel].length && felder[0] !== "_" && felder.includes("_"), `„${ziel}“ mit Lücken, erster Buchstabe steht (${felder.join("")})`);
 const fehlend = [...ziel].filter((c, i) => felder[i] === "_").join("");
-await page.focus("[data-luecke-eingabe]"); await page.keyboard.type(fehlend, { delay: 30 }); await sleep(400);
+// 508: die Lücke, in die als Nächstes getippt wird, ist hervorgehoben – erst die erste, nach einem Buchstaben die zweite
+const jetztIdx = () => page.evaluate(() => [...document.querySelectorAll("[data-luecke-feld]")].findIndex(s => s.hasAttribute("data-luecke-jetzt")));
+const j0 = await jetztIdx();
+await page.focus("[data-luecke-eingabe]");
+if (fehlend.length > 1) { await page.keyboard.type(fehlend[0]); await sleep(200); }
+const j1 = await jetztIdx(), nJetzt = await page.evaluate(() => document.querySelectorAll("[data-luecke-jetzt]").length);
+ok(j0 === 0 && nJetzt === 1 && (fehlend.length < 2 || j1 === 1), `508: aktuelle Lücke hervorgehoben (vorher ${j0}, nach 1 Buchstaben ${j1}, ${nJetzt} markiert)`);
+await page.keyboard.type(fehlend.length > 1 ? fehlend.slice(1) : fehlend, { delay: 30 }); await sleep(400);
 ok(await score(ziel) === 1, `fehlende Buchstaben „${fehlend}“ eingetippt: richtig, +1`);
 
 // ── Memory ──

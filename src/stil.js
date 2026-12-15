@@ -661,6 +661,9 @@ export const CSS_BASIS = `
   .puzzle-feld.frei{border-bottom-color:var(--rahmen);}
   .puzzle-feld.fest{border-bottom-color:transparent;}
   .puzzle-feld.luecke-leer{min-width:12px;border-bottom-color:transparent;}
+  .puzzle-feld.jetzt{background:var(--haupt-zart);border-bottom:3px solid var(--haupt);border-radius:5px 5px 0 0;animation:luecke-jetzt 1.1s ease-in-out infinite;}   /* 508 */
+  @keyframes luecke-jetzt{50%{border-bottom-color:transparent;}}
+  @media (prefers-reduced-motion: reduce){.puzzle-feld.jetzt{animation:none;}}
   .puzzle-kacheln{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;}
   .puzzle-kachel{min-width:40px;height:44px;border-radius:10px;border:1.5px solid var(--haupt);background:var(--knopf);color:var(--text-stark);font-family:inherit;font-size:1.15rem;font-weight:700;cursor:pointer;}
   .puzzle-kachel:disabled{opacity:0.25;cursor:default;}
