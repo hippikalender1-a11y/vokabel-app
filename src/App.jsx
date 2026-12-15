@@ -1322,13 +1322,14 @@ export default function VokabelApp() {
     starteQuiz(true);
     const ausPlan = planStartRef.current; planStartRef.current = false;   // 503: Runde der Tagesaufgabe – danach zurück in den Schulordner
     setQuiz(q => q && (ausPlan ? { ...q, ausPlan: true } : { ...q, ausStatistik: true }));
+    if (ausPlan) setQuizHeuteEinschliessen(false);   // 512: „Heute“ nur für den Start der vorgezogenen Runde – danach wie bisher aus
   }, [gruppenQuizTick]);
   // 503 Schritt 3: „Weiter ▶“ der Tagesaufgabe – eine Runde nur mit diesen Wörtern (Gelernte erlaubt, ohne Pakete,
   // nur heute noch nicht abgefragte); Spalten wie die Listen, Antwortarten wie eingestellt (bzw. Lernmodus)
   const planStartRef = useRef(false);
   const planZurueckRef = useRef(false);
   function zurueckZumPlan() { beendeQuiz(); planZurueckRef.current = true; setAuswahlStufe(0); setSlotSektionAufgeklappt(true); }
-  function startePlanRunde(keys) {
+  function startePlanRunde(keys, { heute = false } = {}) {
     if (!keys.length) return;
     const listenIds = [...new Set(keys.map(k => k.split("__")[0]))];
     setSessionUeberschreibenModal(false); setGruppenAenderungsDialog(false);
@@ -1336,7 +1337,7 @@ export default function VokabelApp() {
     setQuizSessionModus("alle"); setQuizTabListen(listenIds); setQuizBereichTyp("bereich"); setQuizCheckboxAuswahl(new Set(keys));
     if (lernRegeln(einstellungen).planReihenfolge !== "quiz") setQuizReihenfolge("schlechteste");   // 511: sonst wie im Quiz eingestellt
     setQuizSchlechtesteMaxScore(""); setQuizGelerntEinschliessen(true);
-    setQuizLernFilter(LERN_GRUPPEN); setQuizGrund(true); setQuizNegativ(true); setQuizHeuteEinschliessen(false);
+    setQuizLernFilter(LERN_GRUPPEN); setQuizGrund(true); setQuizNegativ(true); setQuizHeuteEinschliessen(heute);   // 512: vorgezogene Übe-Wörter sind heute schon abgefragt
     setQuizFaellig(f => ({ ...f, modus: "quiz" }));
     wechsleQuizArt("uebersetzung", getKombinierteListe(listenIds)?.spalten);
     setSlotSektionAufgeklappt(false); setQuiz(null); setStatistikVollbild(false); setTab("quiz");

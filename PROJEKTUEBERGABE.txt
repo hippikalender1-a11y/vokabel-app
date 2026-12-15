@@ -4906,3 +4906,21 @@ Vorschlag: Auswahl der neuen Wörter bleibt in Listen-Reihenfolge (Lektion für 
 - 511 Einstellungen › Lernregeln (unten, auch ohne Lernmodus): „Tagesplan: neue Wörter“ Listen-Reihenfolge (Vorgabe) / Gemischt (gemischt(): feste Mischung je Ordner-ID); „Tagesplan: Reihenfolge der Runde“ Schlechteste zuerst (Vorgabe) / Wie im Quiz (startePlanRunde setzt dann die Reihenfolge nicht). lernRegeln: planNeuZufall, planReihenfolge.
 - 508 Puzzle: nächstes freies Feld .puzzle-feld.jetzt (data-puzzle-jetzt) wie bei Lücken.
 - Tests: plan.test.js (+3), lernregeln.test.js, schulplan503.mjs (Vorher-Stand, vorgelernt, Animation, Übermorgen, Neuverteilung, 511 gemischt), antwortarten.mjs (Puzzle).
+
+512 (gesammelt 15.12.26) VORZIEHEN: NUR NEUE WÖRTER – SÄULE WIRKT NICHT „VOLL“
+Nutzer (Screenshot Nebula, heute 59/59, So 20. = 48 mit kleinem blauem Teil, Knopf „Übermorgen vorziehen (+4)“): Warum nur 4? Morgen ist nicht komplett blau, trotzdem wird schon übermorgen angeboten.
+Befund: Vorziehen holt nur die NEUEN Wörter des Tages (So: 4 neu). Der große Rest der Säule ist „üben“ (begonnene Wörter, jeden Lerntag einmal) + „wiederholen“ – die lassen sich nicht vorziehen: ein Wort zählt je Tag nur einmal (Tagessperre), sie sind heute schon unter den 59 abgefragt. Nach 4 Wörtern sind die neuen von morgen vollständig → nächster Tag.
+Vorschlag: (1) Säule teilt neu und üben sichtbar (neu-Teil eigener Ton, z. B. heller/gestreift), Blau füllt genau den neu-Teil – „morgen fertig vorgelernt“ wird sichtbar; (2) Knopf-Text „Neue von morgen vorziehen (+4)“ bzw. „Neue von übermorgen …“; (3) Langdruck erklärt, warum üben/wiederholen nicht vorziehbar sind.
+Alternative (nicht empfohlen): mehrere Tage neue Wörter auf einmal vorziehen.
+- Noch nicht umgesetzt – nur gesammelt.
+- Nachtrag 512 (Nutzer): Vorschlag „nur neu-Teil füllen“ ergibt nur Sinn, wenn die 4 ALLE noch neuen wären. Es sollen alle neuen Wörter zum Vorziehen zur Verfügung stehen, egal welchem Tag sie angehören.
+  Tagessperre aufweichen: Schritt zur 3. Stufe (= gelernt) weiterhin nur an einem neuen Tag. Frühere Stufen möglichst nicht mehrmals am Tag – beim Vorziehen aber akzeptiert (dann muss meist dringend gelernt werden).
+  Code-Befund: Die „Tagessperre“ ist heute nur ein AUSSCHLUSS (heute Abgefragte nicht in Quiz/Plan-Runde, Heute-Schalter aus). Die Wertung selbst (berechneNeuenScore) kennt keine Tagesgrenze – mit Heute-Schalter an kann ein Wort schon heute an einem Tag bis „gelernt“ steigen. Plan-Schätzung nimmt 1 Schritt je Tag an.
+  Vorschlag (Rückfrage offen): „Tag vorziehen“ holt neue + Üben-Wörter dieses Tages; Üben-Wörter dürfen heute erneut steigen, aber nicht über die Schwelle (Aufstieg zu gelernt gesperrt, wenn heute schon abgefragt – ähnlich ohneAufstieg im Lernmodus); Wiederholen (fällig) bleibt beim Tag. Plan-Schätzung entsprechend.
+
+512 UMGESETZT (15.12.26, Testversion) – Nutzer: „a und a, wir testen es“
+- Vorziehen holt einen GANZEN Tag: neue Wörter des Tages + Übe-Wörter, die heute noch eine Stufe steigen dürfen (uebenVorziehbar: begonnen, heute schon abgefragt, score+1 < 3, nicht schon offen vorgezogen). Jeder Klick nimmt den nächsten Tag → alle neuen erreichbar.
+- vor-Eintrag: { datum, keys (neue), ueben, zeit }; Übe-Wort gilt als erledigt, wenn letzteAbfrage > zeit (nochmalOffen). Heute-Säule zählt sie ein zweites Mal (gesamt/erledigt/n.arbeit). Vorgelernt-Teil = neue + wieder abgefragte Übe-Wörter → morgen kann ganz blau werden; offen bleiben nur Wörter, die an dem Tag gelernt würden, und Wiederholungen.
+- startePlanRunde(keys, { heute }) schaltet „Heute“ für den Start der Runde ein, danach wieder aus.
+- Gelernt erst an einem neuen Tag – NUR in Runden aus dem Tagesplan (quiz.ausPlan): ist das Wort heute schon abgefragt, gilt ohneAufstieg (nicht über die Schwelle, keine Stufe höher) – abfrage.jsx (Karte/Tippen und Zuordnung). Normales Quiz mit Heute-Schalter unverändert.
+- Tests: plan.test.js (ganzer Tag, zweites Vorziehen), schulplan503.mjs (+4, Wort1–4, Scores 2,2,1,1, 6/6, morgen ganz vorgelernt, Sperre bleibt 2).

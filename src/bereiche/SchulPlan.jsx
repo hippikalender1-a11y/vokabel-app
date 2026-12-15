@@ -5,7 +5,7 @@
 import { SK, lsLesen } from "../speicher.js";
 import { heuteAbgefragt, lernRegeln, wiederholTage } from "../quiz.jsx";
 import { WOCHENTAG, datumKurz, isoZuDatum, relativTag, tageAb, tagIso, testArtName } from "../logik/schule.js";
-import { gemischt, istLerntag, kommendeTests, minutenFuer, planBerechnen, schulwissen, tagFesthalten, vorziehZiel, vorziehen } from "../logik/plan.js";
+import { gemischt, istLerntag, kommendeTests, minutenFuer, nochmalOffen, planBerechnen, schulwissen, tagFesthalten, uebenVorziehbar, vorziehZiel, vorziehen } from "../logik/plan.js";
 
 // Wörter des Schulwissens mit Lernstand (herausgenommene und gelöschte fehlen)
 export function planWoerter(gespeichert, ordnerId) {
@@ -48,7 +48,9 @@ function saeulenDaten(erg, heute, tag, fVon) {
     if (t.datum === heute) return { t, gesamt: t.gesamt, neu: t.n.neu, teile: [["erledigt", t.erledigt], ["lernen", t.gesamt - t.erledigt]] };
     const v = t.lerntag ? vorher?.get(t.datum) : null;
     if (v) {
-      const vg = (tag.vor || []).filter(x => x.datum === t.datum).flatMap(x => x.keys).filter(k => heuteAbgefragt(fVon?.get(k))).length;
+      const von = (tag.vor || []).filter(x => x.datum === t.datum);   // 512: neue (heute abgefragt) + Übe-Wörter (seit dem Vorziehen wieder abgefragt)
+      const vg = Math.min(v.neu + v.arbeit, von.flatMap(x => x.keys).filter(k => heuteAbgefragt(fVon?.get(k))).length
+        + von.reduce((a, x) => a + (x.ueben || []).filter(k => !nochmalOffen(fVon?.get(k), x.zeit)).length, 0));
       return { t, gesamt: v.neu + v.arbeit + v.wdh, neu: v.neu, n: { neu: v.neu, arbeit: v.arbeit, wdh: v.wdh }, vorgelernt: vg,
         teile: [["vorgelernt", vg], ["lernen", v.neu + v.arbeit - vg], ["wdh", v.wdh]] };
     }
@@ -130,12 +132,14 @@ export function SchulPlan(app, ordner) {
   const fVon = new Map(woerter.map(w => [w.key, w.f]));
   const tag = plan.tag?.datum === heute ? plan.tag : null;
   // 509: der Knopf nennt den Tag, aus dem die Wörter kommen (Morgen, Übermorgen, sonst Wochentag und Datum)
-  const ziel = vorziehZiel(erg, tag);
-  const vorN = ziel ? Math.min(ziel.n, woerter.filter(w => w.f?.score == null && !(t.keys || []).includes(w.key)).length) : 0;
+  const ueben = uebenVorziehbar(woerter, tag, heute);   // 512: ganzer Tag – neue und Übe-Wörter (gelernt erst an einem neuen Tag)
+  const ziel = vorziehZiel(erg, tag, ueben.length);
+  const vorN = ziel ? Math.min(ziel.n, woerter.filter(w => w.f?.score == null && !(t.keys || []).includes(w.key)).length) + ueben.length : 0;
   const zielName = !ziel ? "" : (n => n === 1 ? "Morgen" : n === 2 ? "Übermorgen" : `${WOCHENTAG[isoZuDatum(ziel.datum).getDay()]} ${isoZuDatum(ziel.datum).getDate()}.`)(tageAb(ziel.datum, heute));
   const starte = tag => {
     if (tag !== plan.tag) speicherePlan(app, ordner.id, { ...plan, tag });
-    app.startePlanRunde(tag.keys.filter(k => !heuteAbgefragt(fVon.get(k))));
+    const nochmal = (tag.vor || []).flatMap(v => (v.ueben || []).filter(k => nochmalOffen(fVon.get(k), v.zeit)));   // 512: vorgezogene Übe-Wörter
+    app.startePlanRunde([...new Set([...tag.keys.filter(k => !heuteAbgefragt(fVon.get(k))), ...nochmal])], { heute: nochmal.length > 0 });
   };
   const weiter = () => starte(tagFesthalten(erg, woerter, heute, plan.tag));
   const zieheVor = () => starte(vorziehen(erg, woerter, tagFesthalten(erg, woerter, heute, plan.tag)));
@@ -171,7 +175,7 @@ export function SchulPlan(app, ordner) {
           {!plan.tag?.fertig && (
             <div className="plan-zeile">
               {vorN > 0 && <button className="typ-btn" data-plan-vorziehen={vorN} data-plan-vorziehen-tag={ziel.datum} onClick={zieheVor}
-                {...tt(`${vorN} neue Wörter von ${datumKurz(ziel.datum)} schon heute – die Säule dieses Tages füllt sich; nach „Fertig für heute“ wird der Plan neu verteilt`)}>{zielName} vorziehen (+{vorN})</button>}
+                {...tt(`${vorN} Wörter von ${datumKurz(ziel.datum)} schon heute (neue und Übe-Wörter; gelernt wird ein Wort erst an einem neuen Tag) – die Säule dieses Tages füllt sich; nach „Fertig für heute“ wird der Plan neu verteilt`)}>{zielName} vorziehen (+{vorN})</button>}
               <button className="typ-btn" data-plan-fertig onClick={() => speicherePlan(app, ordner.id, { ...plan, tag: { ...tagFesthalten(erg, woerter, heute, plan.tag), fertig: true } })}
                 {...tt("Für heute ist Schluss – vorgezogene Wörter verteilen den Plan der kommenden Tage neu")}>Fertig für heute</button>
             </div>)}

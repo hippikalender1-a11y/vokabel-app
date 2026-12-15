@@ -7,7 +7,7 @@
 //  · Generalprobe – am letzten Lerntag vor dem Termin alle Wörter des Schwerpunkts
 // Die kommenden Tage sind eine Schätzung: angenommen, jede Tagesaufgabe wird erledigt und richtig beantwortet
 // (neu → 1, jeden Lerntag +1, ab 3 gelernt; fällig → eine Stufe höher). Ein Wort zählt je Tag einmal (Tagessperre).
-// Plan-Daten am Schulordner: plan: { freiWochentage: [0 … 6], tage: { "JJJJ-MM-TT": { frei } | { neu: n } }, tag: { datum, keys, neu, fertig?, vorgezogen?, vor?: [{ datum, keys }], vorher?: [{ datum, neu, arbeit, wdh }] } }
+// Plan-Daten am Schulordner: plan: { freiWochentage: [0 … 6], tage: { "JJJJ-MM-TT": { frei } | { neu: n } }, tag: { datum, keys, neu, fertig?, vorgezogen?, vor?: [{ datum, keys, ueben?, zeit? }], vorher?: [{ datum, neu, arbeit, wdh }] } }
 import { eintragDatum, istAufgabe, istTest, isoZuDatum, schwerpunktKeys, tagIso, tagVerschieben } from "./schule.js";
 
 const SCHWELLE = 3, MAX_STUFE = 4;
@@ -57,6 +57,8 @@ function zustandAus(f) {
   return { score: sc };
 }
 const heuteAbgefragt = (f, heute) => !!f?.letzteAbfrage && tagIso(Date.parse(f.letzteAbfrage)) === heute;
+// 512: vorgezogenes Übe-Wort seit dem Vorziehen (zeit) noch nicht wieder abgefragt
+export const nochmalOffen = (f, zeit) => !(f?.letzteAbfrage && f.letzteAbfrage > zeit);
 
 /**
  * woerter: [{ key, f }] (f = fortschritt), heute: "JJJJ-MM-TT", plan: Plan-Daten des Ordners, tests: kommendeTests(…),
@@ -136,7 +138,15 @@ export function planBerechnen({ woerter, heute, plan = {}, tests = [], regeln, b
     }
     keys.forEach(k => { tag.n[art.get(k)]++; });
     tag.gesamt = keys.length;
-    if (istHeute) { tag.keys = keys; tag.erledigt = keys.filter(k => heuteAbgefragt(fVon.get(k), heute)).length; }
+    if (istHeute) {
+      tag.keys = keys; tag.erledigt = keys.filter(k => heuteAbgefragt(fVon.get(k), heute)).length;
+      // 512: vorgezogene Übe-Wörter kommen heute ein zweites Mal dran
+      for (const v of gespeichert?.vor || []) for (const k of v.ueben || []) {
+        if (!zust.has(k)) continue;
+        tag.gesamt++; tag.n.arbeit++;
+        if (!nochmalOffen(fVon.get(k), v.zeit)) tag.erledigt++;
+      }
+    }
     // Wirkung (angenommen: erledigt und richtig); heute schon Abgefragtes steht schon im Lernstand
     for (const k of keys) {
       if (istHeute && heuteAbgefragt(fVon.get(k), heute)) continue;
@@ -163,28 +173,37 @@ export function vorherStand(ergebnis) {
   return ergebnis.tage.slice(1).filter(t => t.lerntag)
     .map(t => ({ datum: t.datum, neu: t.n.neu, arbeit: t.n.arbeit, wdh: t.n.faellig + t.n.auffrischen + t.n.probe }));
 }
-// Tag, dessen neue Wörter als nächste vorgezogen werden: der nächste Lerntag mit neuen Wörtern, der noch nicht vorgezogen ist
-// (mit Vorher-Stand nach diesem, sonst nach der Schätzung) → { datum, n } oder null
-export function vorziehZiel(ergebnis, tag = null) {
+// 512: Übe-Wörter, die beim Vorziehen heute noch einmal drankommen dürfen – begonnen, heute schon abgefragt und nach einem
+// weiteren Schritt noch unter der Gelernt-Schwelle (gelernt erst an einem neuen Tag); ohne die schon vorgezogenen, noch offenen
+export function uebenVorziehbar(woerter, tag, heute) {
+  const fVon = new Map(woerter.map(w => [w.key, w.f])), offen = new Set();
+  for (const v of tag?.vor || []) for (const k of v.ueben || []) if (nochmalOffen(fVon.get(k), v.zeit)) offen.add(k);
+  return woerter.filter(w => w.f?.score != null && w.f.score + 1 < SCHWELLE && heuteAbgefragt(w.f, heute) && !offen.has(w.key)).map(w => w.key);
+}
+// Tag, der als nächster vorgezogen wird: der nächste noch nicht vorgezogene Lerntag mit neuen Wörtern (oder mit Übe-Wörtern,
+// wenn welche vorziehbar sind) – mit Vorher-Stand nach diesem, sonst nach der Schätzung → { datum, n: neue } oder null
+export function vorziehZiel(ergebnis, tag = null, uebenN = 0) {
+  const passt = (neu, arbeit) => neu > 0 || (arbeit > 0 && uebenN > 0);
   if (tag?.vorher) {
     const schon = new Set((tag.vor || []).map(v => v.datum));
-    const z = tag.vorher.find(v => v.neu > 0 && !schon.has(v.datum));
+    const z = tag.vorher.find(v => passt(v.neu, v.arbeit) && !schon.has(v.datum));
     return z ? { datum: z.datum, n: z.neu } : null;
   }
-  const x = ergebnis.tage.find((t, i) => i > 0 && t.lerntag && t.n.neu > 0);
+  const x = ergebnis.tage.find((t, i) => i > 0 && t.lerntag && passt(t.n.neu, t.n.arbeit));
   return x ? { datum: x.datum, n: x.n.neu } : null;
 }
-// Morgen (bzw. den nächsten Tag) vorziehen: so viele neue Wörter, wie dieser Tag einführen würde, kommen zur heutigen Aufgabe;
-// vor: [{ datum, keys }] – woher die vorgezogenen Wörter stammen; vorher: Vorher-Stand (510)
-export function vorziehen(ergebnis, woerter, tag) {
+// Tag vorziehen (512: ganzer Tag): seine neuen Wörter kommen zur heutigen Aufgabe, dazu die Übe-Wörter, die heute noch eine
+// Stufe steigen dürfen; vor: [{ datum, keys (neue), ueben, zeit }] – woher und seit wann; vorher: Vorher-Stand (510)
+export function vorziehen(ergebnis, woerter, tag, heute = tagIso(), jetzt = new Date().toISOString()) {
   const vorher = tag.vorher || vorherStand(ergebnis);
-  const ziel = vorziehZiel(ergebnis, { ...tag, vorher });
+  const ueben = uebenVorziehbar(woerter, tag, heute);
+  const ziel = vorziehZiel(ergebnis, { ...tag, vorher }, ueben.length);
   if (!ziel) return tag;
   const schon = new Set([...(tag.keys || []), ...(tag.neu || [])]);
   const dazu = woerter.filter(w => w.f?.score == null && !schon.has(w.key)).slice(0, ziel.n).map(w => w.key);
-  if (!dazu.length) return tag;
+  if (!dazu.length && !ueben.length) return tag;
   return { ...tag, keys: [...tag.keys, ...dazu], neu: [...(tag.neu || []), ...dazu], vorgezogen: (tag.vorgezogen || 0) + dazu.length,
-    vorher, vor: [...(tag.vor || []), { datum: ziel.datum, keys: dazu }] };
+    vorher, vor: [...(tag.vor || []), { datum: ziel.datum, keys: dazu, ueben, zeit: jetzt }] };
 }
 // 511: neue Wörter in fester, gemischter Reihenfolge (je Ordner gleich, damit die Auswahl nicht bei jedem Neuberechnen wechselt)
 export function gemischt(woerter, startwert) {
