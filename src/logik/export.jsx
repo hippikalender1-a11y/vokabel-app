@@ -79,7 +79,9 @@ export function handleTabWechsel(app, neuerTab) {
       if (!slotVorschau && !multiAuswahl) toggleSlotSektion();
       return;
     }
-    if (slotSektionAufgeklappt && neuerTab !== tab && (tab === "quiz" || tab === "statistik")) {
+    // 525: offene Schule (Schulordner) zwischen Quiz und Statistik – bleibt offen, beide Tabs zeigen denselben Schulordner mit Tagesplan
+    const schuleBleibt = app.schulOffen && (neuerTab === "quiz" || neuerTab === "statistik") && !multiAuswahl?.length && !slotVorschau && !listenWahl?.length;
+    if (slotSektionAufgeklappt && neuerTab !== tab && (tab === "quiz" || tab === "statistik") && !schuleBleibt) {
       const laden = tab === "statistik" ? ladeSlotStatistik : ladeSlot;
       if (multiAuswahl?.length) beendeMultiAuswahl(multiAuswahl, laden);
       else if (slotVorschau) laden(slotVorschau.typ, slotVorschau.id);

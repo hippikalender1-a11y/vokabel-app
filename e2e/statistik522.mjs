@@ -114,8 +114,7 @@ ok(await aktuell() === "quiz", `Statistik mit „Mein Quiz“: hervorgehoben Qui
 await tab("Quiz"); await kopf(true); await zu("schule");
 await tab("Statistik");
 ok(await aktuell() === "schule", `523: Quiz-Tab bei Schule → Statistik zeigt Schule gewählt (${await aktuell()})`);
-await page.evaluate(() => document.querySelector('[data-auswahl-stufe="schule"]')?.click()); await sleep(600);
-ok(await offen() && await da("[data-plan-nur-ansehen]") && await kopfSchul() === "s1", `antippen: Auswahl offen im zuletzt benutzten Schulordner (${await kopfSchul()})`);
+ok(await offen() && await da("[data-plan-nur-ansehen]") && await kopfSchul() === "s1", `525: gleich offen im selben Schulordner mit Tagesplan (${await kopfSchul()})`);
 
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

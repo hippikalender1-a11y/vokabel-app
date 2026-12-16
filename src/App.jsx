@@ -725,8 +725,9 @@ export default function VokabelApp() {
   const schulAnkerRef = useRef(lsGet("vokabel_schul_anker", null));
   const schulAnker = () => { const id = schulAnkerRef.current; return id && istSchulordner((getSlotsData().ordner || []).find(o => o.id === id)) ? id : null; };
   useEffect(() => {
-    if (tab !== "quiz") return;   // nur der Wechsel im Quiz-Tab zählt (die Statistik folgt ihrem eigenen Quiz)
+    if (tab !== "quiz" && tab !== "statistik") return;   // nur der Wechsel im Quiz-Tab zählt (die Statistik folgt ihrem eigenen Quiz)
     const neu = slotOrdner && istSchulordner((getSlotsData().ordner || []).find(o => o.id === slotOrdner)) ? slotOrdner : null;
+    if (tab === "statistik" && !neu) return;   // 525: in der Statistik gewählter Schulordner gilt auch im Quiz-Tab (verlassen löst den Anker nicht)
     if (neu === schulAnkerRef.current) return;
     schulAnkerRef.current = neu;
     if (neu) lsSet("vokabel_schul_anker", neu); else lsDel("vokabel_schul_anker");
@@ -1312,7 +1313,7 @@ export default function VokabelApp() {
     setQuizGelerntEinschliessen(f.has("gelernt") && ![3, 4, 5, 6].every(s => f.has(`ohne${s}`)));
     leuchte("slotkopf");
   }
-  function handleTabWechsel(neuerTab, ...rest) { const ueber = tab === "statistik" && neuerTab === "quiz"; const r = handleTabWechselTeil({ listenWahl, ladeTafelListen, aktiverSlot, ansicht, auswahlTafelRef, beendeMultiAuswahl, getSlotEintrag, ladeSlot, ladeSlotStatistik, multiAuswahl, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, setAktiverSlot, setEinstBereich, setEinstUnter, setFarbTab, setGespeicherteVokabelgruppe, setListenWahl, setMultiAuswahl, setMultiStart, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizTabListen, setSessionSlotAktiv, setSlotSektionAufgeklappt, setSlotVorschau, setStatistikVollbild, setTab, sichtbareListen, slotSektionAufgeklappt, slotVorschau, statistikAktiverSlot, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, tab, toggleSlotSektion, zurUebersetzung }, neuerTab, ...rest); if (ueber) uebernimmStatistikFilter(); return r; }   // nach dem Laden einer offenen Auswahl
+  function handleTabWechsel(neuerTab, ...rest) { const ueber = tab === "statistik" && neuerTab === "quiz"; const r = handleTabWechselTeil({ schulOffen: auswahlStufe === 3 && !!schulordnerVon(slots.ordner, slotOrdner), listenWahl, ladeTafelListen, aktiverSlot, ansicht, auswahlTafelRef, beendeMultiAuswahl, getSlotEintrag, ladeSlot, ladeSlotStatistik, multiAuswahl, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, setAktiverSlot, setEinstBereich, setEinstUnter, setFarbTab, setGespeicherteVokabelgruppe, setListenWahl, setMultiAuswahl, setMultiStart, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizTabListen, setSessionSlotAktiv, setSlotSektionAufgeklappt, setSlotVorschau, setStatistikVollbild, setTab, sichtbareListen, slotSektionAufgeklappt, slotVorschau, statistikAktiverSlot, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, tab, toggleSlotSektion, zurUebersetzung }, neuerTab, ...rest); if (ueber) uebernimmStatistikFilter(); return r; }   // nach dem Laden einer offenen Auswahl
 
   // Statistik: Quiz direkt mit den Vokabeln einer Gruppe (z. B. Negativ) starten.
   // Quiz-Tab wird darauf eingestellt (Bereich = diese Vokabeln, ohne Score-Grenze, Gelernte erlaubt,
