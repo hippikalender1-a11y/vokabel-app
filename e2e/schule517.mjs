@@ -99,10 +99,10 @@ await page.evaluate(() => [...document.querySelectorAll("[data-ordner-navi] butt
 await page.evaluate(async () => { const b = window.__aktion("🎓 Kein Schulordner mehr"); if (b) await b.click(); }); await sleep(500);
 ok(await rubrik() === "quiz" && !(await da("[data-schul-aktionen]")), `„Kein Schulordner mehr“: wieder unter Quiz (${await rubrik()})`);
 
-// ── Statistik: ohne Schule ──
+// ── Statistik: 522 – auch dort Schule (eigener Test statistik522) ──
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Statistik"))?.click()); await sleep(600);
 const stat = await page.evaluate(() => [...document.querySelectorAll("[data-auswahl-stufe]")].map(e => e.dataset.auswahlStufe).join());
-ok(!stat.includes("schule"), `Statistik ohne Schule (${stat || "–"})`);
+ok(stat.includes("schule"), `Statistik mit Schule (${stat || "–"})`);
 
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

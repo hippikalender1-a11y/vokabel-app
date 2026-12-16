@@ -123,7 +123,8 @@ export function planSaeulen(erg, heute, onTag, markiert = null, tt = () => ({}),
 }
 
 // Heute-Karte samt Säulen – über den Knöpfen „＋ Aufgegeben“ / „＋ Schulaufgabe“
-export function SchulPlan(app, ordner) {
+// 522: nurAnsehen (Statistik-Tab) – dieselbe Karte ohne Knöpfe; die Säulen öffnen kein Tag-Fenster
+export function SchulPlan(app, ordner, nurAnsehen = false) {
   const { tt } = app;
   const { heute, woerter, tests, plan, erg } = planFuer(app, ordner);
   if (!erg) return null;
@@ -146,13 +147,16 @@ export function SchulPlan(app, ordner) {
   const teile = [[t.n.neu, "neu"], [t.n.arbeit, "üben"], [t.n.faellig + t.n.auffrischen + t.n.probe, "wiederholen"]].filter(([n]) => n > 0);
   const oeffneTag = datum => app.setSchulFenster({ typ: "tag", ordnerId: ordner.id, datum });
   return (
-    <div className="plan-karte" data-plan-heute={!t.lerntag ? "frei" : geschafft ? "geschafft" : "offen"}>
+    <div className="plan-karte" data-plan-heute={!t.lerntag ? "frei" : geschafft ? "geschafft" : "offen"} data-plan-nur-ansehen={nurAnsehen ? "" : undefined}>
       <div className="plan-kopf">
         <b>Heute</b>
         {t.probe ? <span className="plan-phase" data-plan-phase="probe" {...tt("Generalprobe: heute kommen alle Wörter der Schulaufgabe dran")}>Generalprobe</span>
           : t.phase ? <span className="plan-phase" data-plan-phase="auffrischen" {...tt("Auffrischen: vor der Schulaufgabe kommen die gelernten Wörter des Schwerpunkts noch einmal dran")}>Auffrischen</span> : null}
         <span style={{ flex: 1 }} />
-        {erg.menge && <button className="plan-menge" data-plan-menge={erg.menge} data-plan-neu-bis={erg.neuBis || undefined} onClick={() => oeffneTag(heute)}
+        {erg.menge && nurAnsehen && <span className="plan-menge" data-plan-menge={erg.menge} data-plan-neu-bis={erg.neuBis || undefined}
+          {...tt(`Wunschmenge: ${erg.menge} Wörter am Tag (neu, üben, wiederholen)${erg.neuBis ? ` – alle neuen Wörter bis ${datumKurz(erg.neuBis)}` : ""} – ändern im Quiz-Tab`)}>
+          {erg.menge}/Tag{erg.neuBis ? ` · bis ${WOCHENTAG[isoZuDatum(erg.neuBis).getDay()]} ${isoZuDatum(erg.neuBis).getDate()}.` : ""}</span>}
+        {erg.menge && !nurAnsehen && <button className="plan-menge" data-plan-menge={erg.menge} data-plan-neu-bis={erg.neuBis || undefined} onClick={() => oeffneTag(heute)}
           {...tt(`Wunschmenge: ${erg.menge} Wörter am Tag (neu, üben, wiederholen) – ${erg.neuBis ? `alle neuen Wörter bis ${datumKurz(erg.neuBis)}` : woerter.some(w => w.f?.score == null) ? `die neuen Wörter reichen über ${datumKurz(erg.tage[erg.tage.length - 1].datum)} hinaus` : "keine neuen Wörter offen"} – antippen: ändern`)}>
           {erg.menge}/Tag{erg.neuBis ? ` · bis ${WOCHENTAG[isoZuDatum(erg.neuBis).getDay()]} ${isoZuDatum(erg.neuBis).getDate()}.` : ""}</button>}
         {test && <span className="plan-test" data-plan-test={test.termin} {...tt(`Nächste Schulaufgabe: ${datumKurz(test.termin)}`)}>★ {testArtName(test.art)} {relativTag(test.termin, heute)}</span>}
@@ -160,7 +164,7 @@ export function SchulPlan(app, ordner) {
       {!t.lerntag ? (
         <div className="plan-zeile">
           <span className="plan-frei-text">Heute frei</span>
-          <button className="typ-btn" data-plan-doch onClick={() => oeffneTag(heute)} {...tt("Den freien Tag doch zum Lerntag machen")}>Doch lernen</button>
+          {!nurAnsehen && <button className="typ-btn" data-plan-doch onClick={() => oeffneTag(heute)} {...tt("Den freien Tag doch zum Lerntag machen")}>Doch lernen</button>}
         </div>
       ) : (<>
         {t.gesamt > 0 && (
@@ -169,7 +173,8 @@ export function SchulPlan(app, ordner) {
             <b data-plan-zahl={`${t.erledigt}/${t.gesamt}`}>{t.erledigt}/{t.gesamt}</b>
           </div>)}
         {teile.length > 0 && !geschafft && <div className="plan-teile" data-plan-teile>{teile.map(([n, w]) => `${n} ${w}`).join(" · ")}</div>}
-        {!geschafft ? (
+        {nurAnsehen ? (geschafft && <div className="plan-geschafft" data-plan-geschafft>✓ {t.gesamt ? "Tagesziel geschafft" : "Heute nichts zu tun"}</div>)
+        : !geschafft ? (
           <button className="plan-weiter" data-plan-weiter onClick={weiter} {...tt("Die Wörter von heute abfragen – zwischendurch aufhören geht, „Weiter“ macht später dort weiter")}>
             {t.erledigt ? "Weiter" : "Los"} ▶ <span className="plan-min">ca. {minutenFuer(offen)} Min.</span>
           </button>
@@ -184,7 +189,7 @@ export function SchulPlan(app, ordner) {
             </div>)}
         </>)}
       </>)}
-      {planSaeulen(erg, heute, oeffneTag, null, tt, { tag, fVon, animId: ordner.id })}
+      {planSaeulen(erg, heute, nurAnsehen ? null : oeffneTag, null, tt, { tag, fVon, animId: ordner.id })}
     </div>);
 }
 

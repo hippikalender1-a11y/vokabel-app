@@ -160,7 +160,7 @@ export default function VokabelApp() {
   // 385: Umschalter in drei Stufen – 0 = Quiz, 1 = Listen, 2 = Heute (je Liste nur die heute abgefragten Vokabeln); 517: 3 = Schule (nur Quiz-Tab)
   const [auswahlStufe, setAuswahlStufe] = useState(0);
   const auswahlListen = auswahlStufe === 1 || auswahlStufe === 2, auswahlHeute = auswahlStufe === 2;
-  const schulRubrik = auswahlStufe === 3 && tab === "quiz";
+  const schulRubrik = auswahlStufe === 3 && (tab === "quiz" || tab === "statistik");   // 522: auch in der Statistik
   const [schulNeu, setSchulNeu] = useState(null);   // 517: Name für einen neuen Schulordner (null = Knopf)
   // Listen zeigen: „Heute“ bleibt, falls schon gewählt; kam das Geladene aus „Heute“, geht die Auswahl dort wieder auf
   // 386: was aus „Heute“ geladen wurde ({ ids, n, tag }) – gespeichert, damit der Kopf es auch nach dem Neuladen vermerkt
@@ -1777,7 +1777,7 @@ export default function VokabelApp() {
   }
   // 517: Rubrik Schule – Schulordner nur dort; ein Schulordner (bzw. etwas darin) offen → Schule, ein anderer Ordner → Quiz
   useEffect(() => {
-    if (tab !== "quiz" || auswahlStufe === 1 || auswahlStufe === 2) return;
+    if ((tab !== "quiz" && tab !== "statistik") || auswahlStufe === 1 || auswahlStufe === 2) return;   // 522: auch in der Statistik
     const inSchule = !!schulordnerVon(getSlotsData().ordner, slotOrdner);
     if (auswahlStufe === 0 && inSchule) setAuswahlStufe(3);
     else if (auswahlStufe === 3 && slotOrdner && !inSchule) setAuswahlStufe(0);
