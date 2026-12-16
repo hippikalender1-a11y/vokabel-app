@@ -1,6 +1,6 @@
 // 503 Schritt 3: Tagesplan im Schulordner – Heute-Karte („Los ▶“ / „Weiter ▶“, danach „Morgen vorziehen“),
 // Säulen der kommenden Tage (Höhe = Menge; frei gestrichelt, 🔒 festgelegt, ★ Schulaufgabe) und das Tag-Fenster
-// (Lerntag/frei, neue Wörter −/+, Wochentag immer frei, Vorschau der Verteilung).
+// (Lerntag/frei, Wochentag immer frei, Höchstmenge je Schulordner (526), Vorschau der Verteilung).
 // Plan-Daten am Schulordner (ordner.plan) – siehe logik/plan.js.
 import { SK, lsLesen } from "../speicher.js";
 import { heuteAbgefragt, lernRegeln, wiederholTage } from "../quiz.jsx";
@@ -33,7 +33,9 @@ export function planFuer(app, ordner, plan = ordner?.plan || {}) {
 }
 function speicherePlan(app, ordnerId, plan) {
   const d = app.getSlotsData(), heute = tagIso();
-  const p = { ...plan, tage: Object.fromEntries(Object.entries(plan.tage || {}).filter(([k]) => k >= heute)) };   // Vergangenes fällt weg
+  // Vergangenes fällt weg; 526: frühere „neu: n“ je Tag – nur „Lerntag“ bleibt (an einem freien Wochentag), sonst weg
+  const tage = Object.entries(plan.tage || {}).filter(([k]) => k >= heute).map(([k, t]) => [k, t && "neu" in t ? ((plan.freiWochentage || []).includes(isoZuDatum(k).getDay()) ? { lern: true } : null) : t]).filter(([, t]) => t);
+  const p = { ...plan, tage: Object.fromEntries(tage) };
   if (p.tag && p.tag.datum !== heute) delete p.tag;
   app.setSlotsData({ ...d, ordner: (d.ordner || []).map(o => o.id === ordnerId ? { ...o, plan: p } : o) });
 }
@@ -59,8 +61,9 @@ function saeulenDaten(erg, heute, tag, fVon) {
   });
 }
 // Höhen in px: Säule 4 … 46 nach der Menge; Teile [unten, Höhe]
-function saeulenMasse(daten) {
-  const max = Math.max(1, ...daten.map(d => d.gesamt)), geo = {};
+function saeulenMasse(daten, menge = null) {
+  const max = Math.max(1, menge || 0, ...daten.map(d => d.gesamt)), geo = {};
+  if (menge) geo._deckel = 4 + Math.round(menge / max * 42);   // 526: Höhe der Linie „höchstens“
   for (const d of daten) {
     if (d.t.frei) { geo[d.t.datum] = { h: 46, g: 0, teile: {} }; continue; }
     const h = 4 + Math.round(d.gesamt / max * 42), teile = {};
@@ -81,7 +84,7 @@ const ANIM_MS = 4000;
 
 // Säulen der Tage; markiert = Tag des Fensters; animId = Schulordner (nur die Heute-Karte animiert)
 export function planSaeulen(erg, heute, onTag, markiert = null, tt = () => ({}), { tag = null, fVon = null, animId = null } = {}) {
-  const daten = saeulenDaten(erg, heute, tag, fVon), geo = saeulenMasse(daten);
+  const daten = saeulenDaten(erg, heute, tag, fVon), geo = saeulenMasse(daten, erg.menge), deckel = geo._deckel || 0;
   let alt = null, nr = 0;
   if (animId) {
     const sig = JSON.stringify(geo), m = gezeigt.get(animId);
@@ -98,7 +101,7 @@ export function planSaeulen(erg, heute, onTag, markiert = null, tt = () => ({}),
         const delta = a && !t.frei ? g.g - a.g : 0;
         const titel = `${datumKurz(t.datum)} – ${t.frei ? "frei" : istHeute
           ? `${t.gesamt} Wörter (${t.erledigt} erledigt, ${t.gesamt - t.erledigt} offen) – Säule: unten erledigt, oben offen`
-          : `${dt.gesamt} Wörter (${dt.n.neu} neu, ${dt.n.arbeit} üben, ${dt.n.wdh} wiederholen)${dt.vorgelernt ? ` · ${dt.vorgelernt} schon heute vorgelernt` : ""} – Säule: ${dt.vorgelernt ? "ganz unten vorgelernt, darüber " : "unten "}neu und üben, oben wiederholen`}${t.test ? ` · ${testArtName(t.test)}` : ""}${t.fest ? " · festgelegt" : ""}${t.ueber && !t.frei ? ` · mehr als die Wunschmenge (${erg.menge})${erg.tage.some(x => x.test) || erg.phase?.length ? " – sonst reicht es nicht bis zur Schulaufgabe" : ""}` : ""}`;
+          : `${dt.gesamt} Wörter (${dt.n.neu} neu, ${dt.n.arbeit} üben, ${dt.n.wdh} wiederholen)${dt.vorgelernt ? ` · ${dt.vorgelernt} schon heute vorgelernt` : ""} – Säule: ${dt.vorgelernt ? "ganz unten vorgelernt, darüber " : "unten "}neu und üben, oben wiederholen`}${t.test ? ` · ${testArtName(t.test)}` : ""}${t.fest ? " · festgelegt" : ""}${t.ueber && !t.frei ? ` · mehr als höchstens ${erg.menge} – sonst reicht es nicht bis zur Schulaufgabe` : ""}${erg.menge && !t.frei && !t.ueber && dt.gesamt < erg.menge && !istHeute ? ` · höchstens ${erg.menge} (Linie) – mehr ist an diesem Tag nicht sinnvoll` : ""}`;
         const teile = t.frei ? [] : TEIL_ORDNUNG.filter(k => g.teile[k] || a?.teile[k]);
         return (
           <button key={t.datum} className={`plan-tag${t.frei ? " frei" : ""}${istHeute ? " heute" : ""}${t.datum === markiert ? " markiert" : ""}${t.test ? " testtag" : ""}${t.ueber && !t.frei ? " ueber" : ""}${a && (delta || JSON.stringify(a) !== JSON.stringify(g)) ? " geaendert" : ""}`}
@@ -108,12 +111,15 @@ export function planSaeulen(erg, heute, onTag, markiert = null, tt = () => ({}),
             <span className="plan-oben">{t.test ? "★" : t.fest ? "🔒" : t.probe ? "◆" : ""}</span>
             {delta ? <span className={`plan-delta${delta > 0 ? " mehr" : " weniger"}`} data-plan-delta={delta}>{delta > 0 ? `+${delta}` : `−${-delta}`}</span> : null}
             <span className="plan-zahl">{t.frei ? "" : dt.gesamt}</span>
-            <span className="plan-saeule" style={{ height: g.h, ...(a ? { "--s0": `${a.h}px` } : {}) }}>
-              {teile.map(k => {
-                const [b, h] = g.teile[k] || [Math.min(a.teile[k][0], g.h), 0];
-                const [b0, h0] = a ? (a.teile[k] || [b, 0]) : [b, h];
-                return <span key={k} className={`plan-teil plan-${k}`} data-plan-teil={k} style={{ bottom: b, height: h, "--b0": `${b0}px`, "--h0": `${h0}px` }} />;
-              })}
+            <span className="plan-saeule-platz" style={{ height: Math.max(g.h, t.frei ? 0 : deckel) }}>
+              {deckel > 0 && !t.frei ? <span className="plan-deckel" data-plan-deckel={erg.menge} style={{ bottom: deckel }} /> : null}
+              <span className="plan-saeule" style={{ height: g.h, ...(a ? { "--s0": `${a.h}px` } : {}) }}>
+                {teile.map(k => {
+                  const [b, h] = g.teile[k] || [Math.min(a.teile[k][0], g.h), 0];
+                  const [b0, h0] = a ? (a.teile[k] || [b, 0]) : [b, h];
+                  return <span key={k} className={`plan-teil plan-${k}`} data-plan-teil={k} style={{ bottom: b, height: h, "--b0": `${b0}px`, "--h0": `${h0}px` }} />;
+                })}
+              </span>
             </span>
             <span className="plan-wt">{WOCHENTAG[d.getDay()]}</span>
             <span className="plan-dt">{d.getDate()}.</span>
@@ -153,12 +159,13 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
         {t.probe ? <span className="plan-phase" data-plan-phase="probe" {...tt("Generalprobe: heute kommen alle Wörter der Schulaufgabe dran")}>Generalprobe</span>
           : t.phase ? <span className="plan-phase" data-plan-phase="auffrischen" {...tt("Auffrischen: vor der Schulaufgabe kommen die gelernten Wörter des Schwerpunkts noch einmal dran")}>Auffrischen</span> : null}
         <span style={{ flex: 1 }} />
-        {erg.menge && nurAnsehen && <span className="plan-menge" data-plan-menge={erg.menge} data-plan-neu-bis={erg.neuBis || undefined}
-          {...tt(`Wunschmenge: ${erg.menge} Wörter am Tag (neu, üben, wiederholen)${erg.neuBis ? ` – alle neuen Wörter bis ${datumKurz(erg.neuBis)}` : ""} – ändern im Quiz-Tab`)}>
-          {erg.menge}/Tag{erg.neuBis ? ` · bis ${WOCHENTAG[isoZuDatum(erg.neuBis).getDay()]} ${isoZuDatum(erg.neuBis).getDate()}.` : ""}</span>}
-        {erg.menge && !nurAnsehen && <button className="plan-menge" data-plan-menge={erg.menge} data-plan-neu-bis={erg.neuBis || undefined} onClick={() => oeffneTag(heute)}
-          {...tt(`Wunschmenge: ${erg.menge} Wörter am Tag (neu, üben, wiederholen) – ${erg.neuBis ? `alle neuen Wörter bis ${datumKurz(erg.neuBis)}` : woerter.some(w => w.f?.score == null) ? `die neuen Wörter reichen über ${datumKurz(erg.tage[erg.tage.length - 1].datum)} hinaus` : "keine neuen Wörter offen"} – antippen: ändern`)}>
-          {erg.menge}/Tag{erg.neuBis ? ` · bis ${WOCHENTAG[isoZuDatum(erg.neuBis).getDay()]} ${isoZuDatum(erg.neuBis).getDate()}.` : ""}</button>}
+        {erg.menge && (() => {   // 526: Höchstmenge; reicht sie nicht für den Termin – „braucht n“ orange
+          const bis = erg.neuBis ? ` · bis ${WOCHENTAG[isoZuDatum(erg.neuBis).getDay()]} ${isoZuDatum(erg.neuBis).getDate()}.` : "";
+          const text = `Höchstens ${erg.menge} Wörter am Tag – neu, üben und wiederholen teilt der Plan selbst auf; ${erg.braucht ? `für die Schulaufgabe braucht es an manchen Tagen bis zu ${erg.braucht} (der Termin geht vor)` : erg.neuBis ? `alle neuen Wörter bis ${datumKurz(erg.neuBis)}` : woerter.some(w => w.f?.score == null) ? `die neuen Wörter reichen über ${datumKurz(erg.tage[erg.tage.length - 1].datum)} hinaus` : "keine neuen Wörter offen"}`;
+          const inhalt = <>{erg.menge}/Tag{erg.braucht ? <span className="plan-braucht" data-plan-braucht={erg.braucht}> · braucht {erg.braucht}</span> : bis}</>;
+          return nurAnsehen ? <span className="plan-menge" data-plan-menge={erg.menge} data-plan-neu-bis={erg.neuBis || undefined} {...tt(`${text} – ändern im Quiz-Tab`)}>{inhalt}</span>
+            : <button className="plan-menge" data-plan-menge={erg.menge} data-plan-neu-bis={erg.neuBis || undefined} onClick={() => oeffneTag(heute)} {...tt(`${text} – antippen: ändern`)}>{inhalt}</button>;
+        })()}
         {test && <span className="plan-test" data-plan-test={test.termin} {...tt(`Nächste Schulaufgabe: ${datumKurz(test.termin)}`)}>★ {testArtName(test.art)} {relativTag(test.termin, heute)}</span>}
       </div>
       {!t.lerntag ? (
@@ -207,7 +214,7 @@ export function PlanTagFenster(app) {
     return neu;
   };
   // 519: die Vorschau zeigt gleich, was „Übernehmen“ speichert (auch wenn heute schon begonnen ist)
-  const { heute, erg, tests } = planFuer(app, ordner, roh.entwurf ? alsGespeichert(p) : p);
+  const { heute, erg } = planFuer(app, ordner, roh.entwurf ? alsGespeichert(p) : p);
   if (!erg) return null;
   const wd = isoZuDatum(datum).getDay();
   const tag = erg.tage.find(x => x.datum === datum) || { n: { neu: 0 }, gesamt: 0, lerntag: istLerntag(datum, p) };
@@ -215,7 +222,6 @@ export function PlanTagFenster(app) {
   const wtFrei = (p.freiWochentage || []).includes(wd);
   const setze = entwurf => setSchulFenster(x => ({ ...x, entwurf }));
   const setzeTag = obj => { const tage = { ...(p.tage || {}) }; if (obj) tage[datum] = obj; else delete tage[datum]; setze({ ...p, tage }); };
-  const neuWert = typeof eintrag?.neu === "number" ? eintrag.neu : tag.n.neu;
   const schalteWochentag = () => {
     const fw = wtFrei ? (p.freiWochentage || []).filter(x => x !== wd) : [...(p.freiWochentage || []), wd];
     const tage = { ...(p.tage || {}) }; delete tage[datum];
@@ -238,27 +244,18 @@ export function PlanTagFenster(app) {
                 {...tt(`Jeden ${WOCHENTAG[wd]} frei (z. B. Training, Wochenende)`)}>Jeden {WOCHENTAG[wd]} frei</button>
             </div>
           </div>
-          {tag.lerntag && (
-            <div className="schul-feld">
-              <div className="schul-feld-name">Neue Wörter</div>
-              <div className="schul-datum" style={{ marginBottom: 0 }}>
-                <button className="typ-btn" data-plan-neu-schritt="-1" onClick={() => setzeTag({ neu: Math.max(0, neuWert - 1) })} {...tt("Weniger neue Wörter an diesem Tag")}>−</button>
-                <b style={{ flex: 1, textAlign: "center" }} data-plan-neu-wert={neuWert}>{neuWert} {eintrag && typeof eintrag.neu === "number" ? "🔒" : ""}</b>
-                <button className="typ-btn" data-plan-neu-schritt="+1" onClick={() => setzeTag({ neu: neuWert + 1 })} {...tt("Mehr neue Wörter an diesem Tag")}>＋</button>
-              </div>
-            </div>)}
           <div className="schul-feld" data-plan-menge-feld>
-            <div className="schul-feld-name">Wörter pro Tag</div>
+            <div className="schul-feld-name">Höchstens am Tag</div>
             <div className="schul-datum" style={{ marginBottom: 0 }}>
               <button className="typ-btn" data-plan-menge-schritt="-1" disabled={!p.menge} onClick={() => setze({ ...p, menge: Math.max(1, p.menge - 1) })}
                 {...tt("Weniger Wörter am Tag – die neuen Wörter verteilen sich auf mehr Tage")}>−</button>
               <b style={{ flex: 1, textAlign: "center" }} data-plan-menge-wert={p.menge || 0}
-                {...tt(p.menge ? `${p.menge} Wörter am Tag (neu, üben, wiederholen)${erg.neuBis ? ` – alle neuen bis ${datumKurz(erg.neuBis)}` : ""}${tests.length ? "; vor einer Schulaufgabe kann es mehr werden" : ""}` : "Ohne Wunschmenge: die neuen Wörter einer Aufgabe verteilen sich auf 7 Lerntage (mit Schulaufgabe bis kurz davor)")}>
-                {p.menge ? <>{p.menge}{erg.neuBis && <span className="schul-relativ"> · bis {datumKurz(erg.neuBis)}</span>}</> : "–"}</b>
+                {...tt(p.menge ? `Höchstens ${p.menge} Wörter am Tag (gilt für diesen Schulordner, nicht nur für diesen Tag) – wie viele davon neu sind und wie viele wiederholt werden, entscheidet der Plan: zuerst die Wörter der nächsten Schulaufgabe, die übrigen bei Platz${erg.braucht ? `; für die Schulaufgabe braucht es an manchen Tagen bis zu ${erg.braucht} – der Termin geht vor` : erg.neuBis ? ` – alle neuen bis ${datumKurz(erg.neuBis)}` : ""}` : "Ohne Höchstmenge: die neuen Wörter einer Aufgabe verteilen sich auf 7 Lerntage (mit Schulaufgabe bis kurz davor), alles Fällige kommt dran")}>
+                {p.menge ? <>{p.menge}{erg.braucht ? <span className="plan-braucht" data-plan-braucht={erg.braucht}> · braucht {erg.braucht}</span> : erg.neuBis && <span className="schul-relativ"> · bis {datumKurz(erg.neuBis)}</span>}</> : "–"}</b>
               <button className="typ-btn" data-plan-menge-schritt="+1" onClick={() => setze({ ...p, menge: p.menge ? p.menge + 1 : Math.max(3, tag.gesamt || 9) })}
                 {...tt("Mehr Wörter am Tag – die neuen Wörter sind früher gelernt")}>＋</button>
               {p.menge > 0 && <button className="typ-btn" data-plan-menge-aus onClick={() => setze((({ menge: _m, ...r }) => r)(p))}
-                {...tt("Ohne Wunschmenge: wieder 7 Lerntage je Aufgabe")}>Aus</button>}
+                {...tt("Ohne Höchstmenge: wieder 7 Lerntage je Aufgabe")}>Aus</button>}
             </div>
           </div>
           <div className="schul-feld">

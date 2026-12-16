@@ -458,7 +458,7 @@ export const CSS_BASIS = `
   .plan-zahl{font-size:0.66rem;font-weight:700;opacity:0.75;min-height:0.8rem;line-height:1.1;}
   .plan-saeule{position:relative;display:block;width:14px;border-radius:4px;overflow:hidden;background:var(--rahmen);}
   .plan-tag.frei .plan-saeule{background:transparent;border:1.5px dashed var(--text3);opacity:0.6;}
-  .plan-teil{position:absolute;left:0;right:0;display:block;}
+  .plan-teil{position:absolute;left:0;right:0;display:block;}.plan-saeule-platz{position:relative;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;}.plan-deckel{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed var(--text3);pointer-events:none;}.plan-braucht{color:var(--orange);}
   .plan-erledigt,.plan-vorgelernt{background:var(--haupt-hell);}   /* 510: heute erledigt bzw. schon vorgelernt – wie der Heute-Schalter */
   .plan-lernen{background:var(--haupt);}
   .plan-wdh{background:var(--langzeit);}

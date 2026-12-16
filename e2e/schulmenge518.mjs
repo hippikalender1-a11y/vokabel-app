@@ -47,7 +47,8 @@ const karte = () => page.evaluate(h => {
   const k = document.querySelector("[data-plan-heute]"), m = k?.querySelector("[data-plan-menge]");
   const tage = [...(k?.querySelectorAll("[data-plan-tag]") || [])];
   return k && { menge: m?.dataset.planMenge || null, bis: m?.dataset.planNeuBis || null, text: m?.textContent.trim() || null,
-    neuHeute: +(tage.find(t => t.dataset.planTag === h)?.dataset.planNeu ?? -1), gesamt: tage.map(t => +t.dataset.planGesamt), ueber: tage.filter(t => t.dataset.planUeber != null).length };
+    neuHeute: +(tage.find(t => t.dataset.planTag === h)?.dataset.planNeu ?? -1), gesamt: tage.map(t => +t.dataset.planGesamt), ueber: tage.filter(t => t.dataset.planUeber != null).length,
+    deckel: k?.querySelectorAll("[data-plan-deckel]").length || 0, braucht: m?.querySelector("[data-plan-braucht]")?.dataset.planBraucht || null };
 }, HEUTE);
 const ordnerPlan = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots")).ordner.find(o => o.id === "o1").plan || {});
 
@@ -72,6 +73,7 @@ for (const neb of [false, true]) {
   await page.click("[data-plan-uebernehmen]"); await sleep(500);
   k = await karte();
   ok((await ordnerPlan()).menge === 9 && k.menge === "9" && k.bis && /9\/Tag · bis/.test(k.text), `${wo}: Heute-Karte zeigt „${k.text}“`);
+  ok(k.deckel >= 5, `${wo}: 526 – Linie „höchstens 9“ in den Säulen (${k.deckel})`);
   ok(k.gesamt.every(n => n <= 9) && k.gesamt.slice(0, 3).join() === "3,6,9" && k.gesamt.filter(n => n === 9).length >= 6,
     `${wo}: Säulen flach bei 9 nach dem Anlauf (${k.gesamt.join(",")})`);
   // Knopf öffnet das Fenster von heute, „Aus“ → wieder 7 Lerntage
@@ -88,9 +90,7 @@ for (const neb of [false, true]) {
   await page.click(`[data-plan-heute] [data-plan-tag="${HEUTE}"]`); await sleep(400);
   const vorHeute = () => page.evaluate(h => { const t = document.querySelector(`[data-plan-fenster] [data-plan-tag="${h}"]`); return { neu: +t.dataset.planNeu, gesamt: +t.dataset.planGesamt }; }, HEUTE);
   ok((await vorHeute()).neu === 6, `${wo}: 519 – Vorschau zeigt die festgehaltenen 6`);
-  await page.click('[data-plan-neu-schritt="+1"]'); await sleep(250);
-  ok((await vorHeute()).neu === 7 && await page.evaluate(() => document.querySelector("[data-plan-neu-wert]").dataset.planNeuWert) === "7", `${wo}: 519 – ＋ bei neuen Wörtern: heutige Säule gleich 7`);
-  await page.click("[data-plan-zuruecksetzen]"); await sleep(200);
+  ok(!(await page.evaluate(() => !!document.querySelector("[data-plan-neu-schritt]"))), `${wo}: 526 – keine eigene Zahl „Neue Wörter“ mehr im Tag-Fenster`);
   await page.click('[data-plan-menge-schritt="+1"]'); await sleep(150);
   for (let i = 0; i < 10; i++) { await page.click('[data-plan-menge-schritt="-1"]'); await sleep(80); }
   const v = await vorHeute();
@@ -103,7 +103,8 @@ for (const neb of [false, true]) {
   // ── mit Schulaufgabe gewinnt der Termin: Menge 3 reicht nicht ──
   await lade(neb, { datum: HEUTE, termin: tagPlus(8), menge: 3 });
   k = await karte();
-  ok(k.ueber > 0 && k.gesamt.some(n => n > 3), `${wo}: Termin gewinnt – ${k.ueber} Tage über der Wunschmenge markiert (${k.gesamt.join(",")})`);
+  ok(k.ueber > 0 && k.gesamt.some(n => n > 3), `${wo}: Termin gewinnt – ${k.ueber} Tage über der Höchstmenge markiert (${k.gesamt.join(",")})`);
+  ok(+k.braucht > 3 && /braucht/.test(k.text), `${wo}: 526 – Knopf zeigt „${k.text}“`);
 }
 
 await browser.close();

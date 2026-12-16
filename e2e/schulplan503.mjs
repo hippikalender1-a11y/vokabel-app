@@ -129,15 +129,10 @@ for (const neb of [false, true]) {
   const rest2 = Object.entries(k.tage).filter(([t]) => t > HEUTE).reduce((a, [, x]) => a + x.neu, 0);
   ok(rest2 === 8, `${wo}: die 8 neuen verteilen sich auf die anderen Tage (${rest2})`);
 
-  // ── übermorgen: neue Wörter festlegen (+1) ──
+  // ── 526: keine eigene Zahl „Neue Wörter“ je Tag mehr ──
   await page.click(`[data-plan-heute] [data-plan-tag="${UEBERMORGEN}"]`); await sleep(400);
-  const vorher = +(await page.evaluate(() => document.querySelector("[data-plan-neu-wert]")?.dataset.planNeuWert));
-  await page.click('[data-plan-neu-schritt="+1"]'); await sleep(250);
-  const nachher = +(await page.evaluate(() => document.querySelector("[data-plan-neu-wert]")?.dataset.planNeuWert));
-  ok(nachher === vorher + 1, `${wo}: ＋ erhöht die neuen Wörter (${vorher} → ${nachher})`);
-  await page.click("[data-plan-uebernehmen]"); await sleep(400);
-  k = await karte(); d = await slots();
-  ok(d.ordner[0].plan.tage[UEBERMORGEN]?.neu === nachher && k.tage[UEBERMORGEN].neu === nachher && k.tage[UEBERMORGEN].oben === "🔒", `${wo}: übermorgen festgelegt (${nachher} neu, 🔒)`);
+  ok(!(await page.evaluate(() => !!document.querySelector("[data-plan-neu-schritt]"))) && await page.evaluate(() => !!document.querySelector("[data-plan-menge-feld]")), `${wo}: Tag-Fenster ohne „Neue Wörter“, mit „Höchstens am Tag“`);
+  await page.click("[data-plan-abbrechen]"); await sleep(300);
 
   // ── Wochentag immer frei, Zurücksetzen ──
   const wdUeber = new Date(UEBERMORGEN + "T12:00").getDay();
