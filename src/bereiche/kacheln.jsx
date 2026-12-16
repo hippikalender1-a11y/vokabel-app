@@ -6,7 +6,7 @@ import { GRUPPE, gruppe, inGruppe, schliesseInfo, zeigeInfo } from "../infoEreig
 import { GRUPPEN_NAMEN, heuteAnteil, istFaellig, slotKonfigArt, slotSFAlle, tagesSperre , vokStand } from "../quiz.jsx";
 import { sprachKuerzelFuer } from "../sprache.js";
 import { istNebula } from "../farben.js";
-import { datumKurz, datumName, eintragDatum, istSchulordner, istTest, relativTag, schulReihe, testArtName, testName } from "../logik/schule.js";
+import { datumKurz, datumName, eintragDatum, istSchulordner, istTest, relativTag, schulordnerVon, schulReihe, tagIso, testArtName, testName } from "../logik/schule.js";
 import { SchulPlan } from "./SchulPlan.jsx";
 
 // 276: Fortschrittsbalken der Kacheln – die fälligen (Übersetzung) liegen am Anfang der Füllung „hohl“: eine dünne Linie
@@ -500,18 +500,24 @@ export function pfadTeile(app, { alleText, alleAttr, pfad, geheZu, alleTt, alleA
 const UMSCHALTER = [
   { art: "quiz", text: "Quiz", tipp: "Hier stehen die gespeicherten Quiz – antippen zeigt die Listen" },
   { art: "listen", text: "Listen", tipp: "Hier stehen die Listen – antippen zeigt die Sammlungen (Alles von heute, 🚩 Markiert)" },
-  { art: "heute", text: "Sammlungen", tipp: "Sammlungen: „📅 Alles von heute“, „🚩 Markiert“ und die Listen mit heute abgefragten Vokabeln – antippen lädt nur diese; der Knopf zeigt danach die gespeicherten Quiz" },   // 463: „Heute“ → „Sammlungen“
+  { art: "heute", text: "Sammlungen", tipp: "Sammlungen: „📅 Alles von heute“, „🚩 Markiert“ und die Listen mit heute abgefragten Vokabeln – antippen lädt nur diese" },   // 463: „Heute“ → „Sammlungen“
+  { art: "schule", text: "Schule", tipp: "Schule: die Schulordner mit Tagesplan, Aufgaben und Schulaufgaben – antippen zeigt wieder die gespeicherten Quiz" },   // 517: nur im Quiz-Tab
 ];
 export function quizListenUmschalter(app, alsInfo = false) {
-  const { anordnenEintrag, minSpalten, slotOrdner, listenOrdnerOffen, auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt, tab, slotSektionAufgeklappt, toggleSlotSektion, heuteMarke, statistikAktiverSlot } = app;
+  const { anordnenEintrag, minSpalten, slotOrdner, listenOrdnerOffen, auswahlStufe, setAuswahlStufe, setBlaettern, setListenSortModus, setListenWahl, setMultiAuswahl, setSlotSortModus, setSlotVorschau, tt, tab, slotSektionAufgeklappt, toggleSlotSektion, heuteMarke, statistikAktiverSlot, slots, setSlotOrdner } = app;
+    const stufen = tab === "quiz" ? UMSCHALTER : UMSCHALTER.slice(0, 3);   // 517: Schule nur im Quiz-Tab
     // 461: Statistik bei geschlossener Auswahl – hervorgehoben ist, woher das Gezeigte stammt; antippen öffnet die Auswahl dort
     const statistikZu = alsInfo && tab === "statistik" && !slotSektionAufgeklappt;
     const herkunft = heuteMarke ? 2 : statistikAktiverSlot?.typ === "listen" ? 1 : 0;
-    const u = UMSCHALTER[statistikZu ? herkunft : auswahlStufe] || UMSCHALTER[0];
+    const u = stufen[statistikZu ? herkunft : auswahlStufe] || stufen[0];
     // 406: lang drücken – Fenster „Listenansicht“ (Ebene, Spalten, Anordnung) der angezeigten Ebene (Heute: wie die oberste Listen-Ebene)
-    const [art, ordnerId] = u.art === "quiz" ? ["slot", slotOrdner || null] : ["liste", u.art === "heute" ? null : listenOrdnerOffen || null];
+    const [art, ordnerId] = u.art === "quiz" || u.art === "schule" ? ["slot", slotOrdner || null] : ["liste", u.art === "heute" ? null : listenOrdnerOffen || null];
     const jetzt = minSpalten(art, ordnerId);
-    const wechsle = (ziel = null) => { setAuswahlStufe(s => ziel ?? (s + 1) % 3); setSlotVorschau(null); setMultiAuswahl(null); setListenWahl(null); setListenSortModus(false); setSlotSortModus(false); setBlaettern(false); };
+    // 517: zur Schule – ein einziger Schulordner öffnet sich gleich; weg von der Schule – aus dem Schulordner heraus
+    const schulWechsel = z => { const sch = (slots.ordner || []).filter(istSchulordner), drin = !!schulordnerVon(slots.ordner, slotOrdner);
+      if (z === 3 && !drin) setSlotOrdner(sch.length === 1 ? sch[0].id : null); else if (z !== 3 && drin) setSlotOrdner(null); };
+    const weiter = s => s === 3 ? 0 : (s + 1) % 3;   // 517: der Kreis bleibt Quiz → Listen → Sammlungen; Schule direkt antippen (antippen dort: zurück zu Quiz)
+    const wechsle = (ziel = null) => { if (tab === "quiz") schulWechsel(ziel ?? weiter(auswahlStufe)); setAuswahlStufe(s => ziel ?? weiter(s)); setSlotVorschau(null); setMultiAuswahl(null); setListenWahl(null); setListenSortModus(false); setSlotSortModus(false); setBlaettern(false); };
     const oeffne = (ziel = null) => { toggleSlotSektion(); wechsle(ziel ?? herkunft); };   // 461: erst öffnen (stellt die Herkunft ein), dann die getippte Stufe
     const lang = `lang drücken: ${art === "slot" ? "Quizansicht" : "Listenansicht"} – Spalten (jetzt ${jetzt}) und Anordnung`;
     const erklaerung = statistikZu ? `Die Statistik zeigt ${["ein Quiz bzw. die geladene Auswahl", "eine Liste", "heute abgefragte Vokabeln"][herkunft]} – antippen öffnet die Auswahl bei Quiz, Listen oder Sammlungen; ${lang}` : `${u.tipp}; ${lang}`;
@@ -524,7 +530,7 @@ export function quizListenUmschalter(app, alsInfo = false) {
           if (nurWoerter && !e.target.closest(".info-umschalter-teil")) return;
           e.stopPropagation(); statistikZu ? oeffne() : wechsle(); }}
         {...tt(erklaerung, null, { lang: () => anordnenEintrag(art, ordnerId).fn() })}>
-        {UMSCHALTER.map((x, i) => {
+        {stufen.map((x, i) => {
           const aktuell = x.art === u.art;
           return (
             <span key={x.art} className={`info-umschalter-teil${aktuell ? " aktuell" : ""}`} data-auswahl-stufe={x.art} data-aktuell={aktuell ? "" : undefined}
@@ -536,7 +542,7 @@ export function quizListenUmschalter(app, alsInfo = false) {
     return (
       <button className={`typ-btn aktiv${auswahlStufe ? " eckig" : ""}`} data-auswahl-umschalter={u.art} data-auswahl-durchlass
         style={{fontSize:"0.75rem", padding:"4px 12px", alignSelf:"stretch", flexShrink:0, minWidth:64}}
-        onClick={() => { setAuswahlStufe(s => (s + 1) % 3); setSlotVorschau(null); setMultiAuswahl(null); setListenWahl(null); setListenSortModus(false); setSlotSortModus(false); setBlaettern(false); }}
+        onClick={() => { if (tab === "quiz") schulWechsel(weiter(auswahlStufe)); setAuswahlStufe(s => weiter(s)); setSlotVorschau(null); setMultiAuswahl(null); setListenWahl(null); setListenSortModus(false); setSlotSortModus(false); setBlaettern(false); }}
         {...tt(`${u.tipp}; lang drücken: ${art === "slot" ? "Quizansicht" : "Listenansicht"} – Spalten (jetzt ${jetzt}) und Anordnung`, null, { lang: () => anordnenEintrag(art, ordnerId).fn() })}>
         {u.text}
       </button>
@@ -562,9 +568,17 @@ export function ordnerNavi(app, stil, statistik = false) {
     const ordnerAktionen = o => slotEbenenMenue(o.id, { voll: o.id === slotOrdner, ohneNeu: statistik });
     const markiert = slotAuswahl.length;
     const geheZu = id => { setSlotOrdner(id); setSlotSortModus(false); setSlotAuswahl([]); };
+    // 517: Rubrik Schule – Pfad ab dem Schulordner, oben „🎓 Schule“ (die Übersicht der Schulordner)
+    const schulR = app.schulRubrik && !statistik, schulO = schulR ? schulordnerVon(slots.ordner, slotOrdner) : null;
+    const pfadGanz = ordnerPfad(slots.ordner, slotOrdner);
+    const pfad = !schulR ? pfadGanz : schulO ? pfadGanz.slice(pfadGanz.findIndex(o => o.id === schulO.id)) : [];
     return (
       <div data-ordner-navi style={{display:"flex", alignItems:"center", gap:8, marginBottom:8, minHeight:30, position:"sticky", top: headerH + slotH + slotInfoH, zIndex: 7, background:"var(--hintergrund)", padding:"6px 0", ...stil}}>
-        {pfadTeile({ alleText: "Alle Quiz", alleAttr: "data-alle-sessions", pfad: ordnerPfad(slots.ordner, slotOrdner), geheZu,
+        {schulR ? pfadTeile({ alleText: "🎓 Schule", alleAttr: "data-alle-schule", pfad, geheZu,
+          alleTt: schulO ? "Zurück zu allen Schulordnern; lang drücken: neuer Schulordner" : "Alle Schulordner – lang drücken: neuer Schulordner",
+          alleAktionen: [{ label: "🎓 Neuer Schulordner", fn: () => { geheZu(null); app.setSchulNeu(""); } }],
+          ordnerAktionen: o => istSchulordner(o) ? [...schulOrdnerAktionen(app, o), ...(ordnerAktionen(o) || [])] : ordnerAktionen(o), einheit: "Quiz" })
+        : pfadTeile({ alleText: "Alle Quiz", alleAttr: "data-alle-sessions", pfad, geheZu,
           alleTt: ordnerOffen ? "Zurück zu allen Quiz – Quiz hierher ziehen legt sie auf die oberste Ebene; lang drücken: neues Quiz, fällige wiederholen, neuer Ordner"
             : `Alle Quiz – lang drücken: ${statistik ? "alle Listen anzeigen" : "neues Quiz aus Listen"}, fällige wiederholen, neuer Ordner`,
           alleAktionen, ordnerAktionen, einheit: "Quiz" })}
@@ -592,6 +606,57 @@ export function wahlLeiste(app, art, stil) {
       </div>
     );
   }
+
+// 517: Menü eines Schulordners unter Schule (Kachel der Übersicht, Pfad): umbenennen, kein Schulordner mehr (→ wieder bei den Quiz), löschen
+function schulOrdnerAktionen(app, o) {
+  const d = app.getSlotsData();
+  const kinder = eintraegeImOrdner(d, o.id), unter = (d.ordner || []).filter(x => x.id !== o.id && ordnerPfad(d.ordner, x.id).some(p => p.id === o.id)).length;
+  return [
+    { label: "✎ Umbenennen", fn: () => app.setOrdnerUmbenennen({ id: o.id, name: o.name }) },
+    { label: "🎓 Kein Schulordner mehr", fn: () => { const d2 = app.getSlotsData();
+      app.setSlotsData({ ...d2, ordner: (d2.ordner || []).map(x => x.id !== o.id ? x : (({ schule: _s, ...rest }) => rest)(x)) }); app.zeigeSlotOrdner(o.id); } },
+    kinder.length || unter
+      ? { label: "🗑 Schulordner mit Inhalt löschen", gefahr: true, fn: () => app.setAuswahlLoeschen({ art: "slot", ids: kinder.map(k => k.id), ordner: [o.id], komplett: true, name: o.name, unterN: unter }) }
+      : { label: "🗑 Schulordner löschen", gefahr: true, fn: () => app.loeseOrdnerAuf(o.id) },
+  ];
+}
+
+// 517: Rubrik Schule – alle Schulordner untereinander (mit Pfad, Aufgaben, nächster Schulaufgabe), darunter ein neuer
+function schulUebersicht(app) {
+  const { slots, setSlotOrdner, schulNeu, setSchulNeu, legeSchulordnerAn, tt } = app;
+  const heute = tagIso();
+  const alle = (slots.ordner || []).filter(istSchulordner).sort((a, b) => a.name.localeCompare(b.name, "de"));
+  const name = (schulNeu || "").trim();
+  const anlegen = () => { if (!name) return; const id = legeSchulordnerAn(name); setSchulNeu(null); if (id) setSlotOrdner(id); };
+  return (
+    <div data-schul-uebersicht style={{display:"flex", flexDirection:"column", gap:6, marginBottom:12}}>
+      {alle.map(o => {
+        const drin = slots.gespeichert.filter(x => x.ordner === o.id);
+        const aufgaben = drin.filter(x => x.schule?.art === "aufgabe").length;
+        const naechste = drin.filter(x => istTest(x) && (x.schule.termin || "") >= heute).sort((a, b) => a.schule.termin.localeCompare(b.schule.termin))[0];
+        const pfad = ordnerPfad(slots.ordner, o.id).slice(0, -1).map(x => x.name).join(" › ");
+        return (
+          <button key={o.id} className="neue-session-wahl" data-schul-ordner={o.id} onClick={() => setSlotOrdner(o.id)}
+            {...tt(`Schulordner „${o.name}“ öffnen – Tagesplan, Aufgaben und Schulaufgaben; lang drücken: umbenennen, löschen`, schulOrdnerAktionen(app, o))}>
+            <b>🎓 {o.name}</b>
+            <span>{aufgaben} {aufgaben === 1 ? "Aufgabe" : "Aufgaben"}{naechste ? ` · ${testArtName(naechste.schule.art)} ${datumKurz(naechste.schule.termin)} ${relativTag(naechste.schule.termin)}` : ""}{pfad ? ` · ${pfad}` : ""}</span>
+          </button>
+        );
+      })}
+      {schulNeu == null ? (
+        <button className="schul-neu" data-schul-ordner-neu onClick={() => setSchulNeu("")} {...tt("Neuen Schulordner anlegen, z. B. für ein Fach")}>＋ Neuer Schulordner</button>
+      ) : (
+        <div style={{display:"flex", gap:6}}>
+          <input className="inp" style={{flex:1, minWidth:0}} autoFocus data-schul-ordner-name value={schulNeu} placeholder="Neuer Schulordner"
+            onChange={e => setSchulNeu(e.target.value)} onKeyDown={e => { if (e.key === "Enter") anlegen(); if (e.key === "Escape") setSchulNeu(null); }}
+            {...tt("Name für den neuen Schulordner, z. B. Fach und Klasse")} />
+          <button className="btn btn-primary" data-schul-ordner-anlegen disabled={!name} onClick={anlegen} {...tt("Schulordner anlegen und öffnen")}>＋</button>
+          <button className="btn btn-ghost" onClick={() => setSchulNeu(null)} {...tt("Doch keinen neuen Schulordner")}>✕</button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 // 238: Vokabeln und Lernstand je Quiz-Kachel über das Neuzeichnen hinweg (Ziehen/Einsammeln zeichnet oft neu) –
 // neu berechnet nur, wenn sich die Konfiguration oder eine ihrer Listen (lsLesen: dasselbe Objekt, solange unverändert) ändert
@@ -628,15 +693,19 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     const groesse = rasterGroesse(einstellungen);
     // Ebene: oberste (Gruppen + Quiz ohne Gruppe) oder die geöffnete Gruppe
     const ordnerOffen = (slots.ordner || []).find(o => o.id === slotOrdner) || null;
+    // 517: Rubrik Schule ohne offenen Schulordner – die Schulordner untereinander
+    if (app.schulRubrik && !schulordnerVon(slots.ordner, slotOrdner)) { slotSichtbarRef.current = []; return schulUebersicht(app); }
     const schule = istSchulordner(ordnerOffen) && !slotSortModus;   // 503: Zeitleiste statt Raster (beim Verschieben das Raster)
     const raster = ordneRaster(ebeneVon(slots, ordnerOffen?.id || null), groesse);
+    // 517: in der Quiz-Rubrik (Quiz-Tab) keine Schulordner – die stehen unter Schule (ihr Platz bleibt belegt)
+    const schulWeg = x => tab === "quiz" && !app.schulRubrik && x.istOrdner && istSchulordner(x);
     const kinderVon = id => eintraegeImOrdner(slots, id);   // 193: Quiz samt Unterordnern
     const hoch = ordnerOffen ? ordnerOffen.ordner || null : null;   // eine Ebene hinauf
     // 181: komplett gelernte Kacheln ausblenden (Ordner: wenn alles darin gelernt ist); gewählte bleiben sichtbar
     const gelerntVoll = x => x.istOrdner ? (kinderVon(x.id).length > 0 && kinderVon(x.id).every(k => lernstand(k).uebersetzung.pct >= 100)) : lernstand(x).uebersetzung.pct >= 100;
     const gewaehltE = x => multiAuswahl?.includes(x.id) || (slotVorschau?.typ === "gespeichert" && slotVorschau.id === x.id) || (slotRef?.typ === "gespeichert" && slotRef.id === x.id);
     const ansS = ansichtVon(einstellungen, slots.ordner, "slot", ordnerOffen?.id || null);   // 359
-    const sichtbarE = x => (x.istOrdner ? (sprachFilter === "alle" || kinderVon(x.id).length === 0 || kinderVon(x.id).some(slotSichtbar)) : slotSichtbar(x))
+    const sichtbarE = x => !schulWeg(x) && (x.istOrdner ? (sprachFilter === "alle" || kinderVon(x.id).length === 0 || kinderVon(x.id).some(slotSichtbar)) : slotSichtbar(x))
       && !(einstellungen.gelernteAusblenden && !(slotSortModus && !ansS.lueckenlos) && !gewaehltE(x) && gelerntVoll(x));   // 392: lückenlos bleiben sie auch beim Verschieben weg
     const sichtbar = raster.gespeichert.filter(x => sichtbarE(x) && !x.istOrdner);
     slotSichtbarRef.current = sichtbar.map(x => x.id);
@@ -675,7 +744,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
       ...(kinder.length >= 2 ? [{ label: `🧩 Multiquiz des Ordners (${kinder.length})`, fn: () => tab === "quiz" ? starteMultiquiz(kinder.map(k => k.id)) : stelleMultiquizEin(kinder.map(k => k.id)) }] : []),
       ...gruppe(GRUPPE.ablage, [
         { label: "✎ Umbenennen", fn: () => setOrdnerUmbenennen({ id: x.id, name: x.name }) },
-        istSchulordner(x) ? { label: "🎓 Kein Schulordner mehr", fn: () => setzeSchule(x.id, false) } : { label: "🎓 Schulordner", fn: () => setzeSchule(x.id, true) },   // 503
+        istSchulordner(x) ? { label: "🎓 Kein Schulordner mehr", fn: () => setzeSchule(x.id, false) } : { label: "🎓 Schulordner", fn: () => { setzeSchule(x.id, true); if (tab === "quiz") app.zeigeSlotOrdner(x.id); } },   // 503; 517: gleich unter Schule
         { label: "⇄ Verschieben", fn: () => { setMultiAuswahl(null); setSlotSortModus(true); setSlotAuswahl([x.id]); } },
         { label: "📁 In Ordner…", fn: () => setInGruppe({ ids: [x.id], name: "" }) },
         ordnerOffen && { label: "↑ Aus dem Ordner", fn: () => verschiebeInOrdner([x.id], hoch) },
@@ -702,7 +771,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     const wahlNamen = ids => ids.map(id => { const o = (slots.ordner || []).find(y => y.id === id); return o ? `📁 ${o.name}` : slots.gespeichert.find(g => g.id === id)?.name; }).filter(Boolean).join(", ");
     const einzelMenue = x => [   // 235: Lernen (Fällige) und Inhalt (Listen/Vokabeln ändern) haben je einen Punkt → direkt; Ablage gruppiert
       ...gruppe(GRUPPE.inhalt, [istSchulordner((slots.ordner || []).find(o => o.id === x.ordner))
-        ? { label: istTest(x) ? "📝 Schulaufgabe ändern" : "📝 Wörter ändern", fn: () => app.setSchulFenster({ ordnerId: x.ordner, id: x.id }) }   // 503
+        ? { label: istTest(x) ? "📝 Schulaufgabe ändern" : "📝 Wörter ändern", fn: () => istTest(x) ? app.setSchulFenster({ ordnerId: x.ordner, id: x.id }) : app.starteAufgabe({ ordnerId: x.ordner, id: x.id }) }   // 503; 516: Aufgabe im Quiz-Tab
         : { label: "📝 Vokabeln ändern", fn: () => aendereQuizVokabeln(x.id) }]),
       ...gruppe(GRUPPE.ablage, [
         { label: "✎ Umbenennen", fn: () => setSlotUmbenennen({ id: x.id, name: x.name }) },
@@ -852,7 +921,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
         ));
       } else if (x) {
         // Eintrag einer anderen Sprache: Platz belegt, aber hier nicht bedienbar
-        zellen.push(<div key={key} className="raster-leer" style={{opacity: slotSortModus ? 0.6 : 0, fontSize:"0.65rem", color:"var(--text3)"}}>andere Sprache</div>);
+        zellen.push(<div key={key} className="raster-leer" style={{opacity: slotSortModus ? 0.6 : 0, fontSize:"0.65rem", color:"var(--text3)"}}>{schulWeg(x) ? "🎓 Schule" : "andere Sprache"}</div>);
       } else if (slotSortModus) {
         zellen.push(<div key={key} data-raster-zelle={key} className="raster-leer"
           style={{borderStyle:"dashed", cursor: slotAuswahl.length ? "pointer" : "default",
@@ -871,8 +940,8 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
         {schule && tab === "quiz" && SchulPlan(app, ordnerOffen)}
         {schule && tab === "quiz" && (
           <div className="schul-aktionen" data-schul-aktionen>
-            <button className="schul-neu" data-schul-neu="aufgabe" onClick={() => app.setSchulFenster({ ordnerId: ordnerOffen.id })}
-              {...tt("Neue Aufgabe: die Wörter, die heute aufgegeben wurden – Datum ist eingetragen, Wörter antippen")}>＋ Aufgegeben</button>
+            <button className="schul-neu" data-schul-neu="aufgabe" onClick={() => app.starteAufgabe({ ordnerId: ordnerOffen.id })}
+              {...tt("Neue Aufgabe: die Wörter, die heute aufgegeben wurden – Datum ist eingetragen; Wörter antippen, lang drücken für Von–Bis")}>＋ Aufgegeben</button>
             <button className="schul-neu schul-neu-test" data-schul-neu="test" onClick={() => app.setSchulFenster({ ordnerId: ordnerOffen.id, typ: "test" })}
               {...tt("Neue Schulaufgabe, Ex oder Test: Termin und Schwerpunkt – davor wird gezielt geübt")}>＋ Schulaufgabe</button>
           </div>

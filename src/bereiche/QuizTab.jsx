@@ -6,14 +6,17 @@ import { istNebula } from "../farben.js";
 import { SK, TYPEN, WAHL_ZU_MS, blinke, lsGet } from "../speicher.js";
 import { SPRACH_KUERZEL, sprachInfo } from "../sprache.js";
 import { farbeImMenueAn, farbeHier } from "../infoEreignisse.js";
+import { datumKurz, datumName, woerterMitDatum } from "../logik/schule.js";
 
 // Phase 2 (Aufteilung): Bereich aus dem Haupt-return von App.jsx (tab === "quiz")
 // app = Zustände, Setter und Funktionen der Komponente (siehe „const app“ in App.jsx)
 export function QuizTab(app) {
-  const { brecheErstellenAb, weiterZuOrt, quizMengeFuer, quizMengeJetzt, quizAkzentVoks, quizFeldJetzt, quizLernFilter, setQuizLernFilter, quizLernTeileAufgeklappt, setQuizLernTeileAufgeklappt, vonBisAbschliessen, vokWahlGeaendert, vokAuswahlZurueck, vokAuswahlAbbrechen, umfangAuf, setUmfangAuf, vokAuswahlZurTafel, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, faelligJeSprache, faelligePool, quizFaellig, setQuizFaellig, starteNurFaellige, istPaketQuiz, abfrageModusContainerRef, abfrageModusRef, abfrageZielAnzahl, abfrageZielModus, abfrageZielScore, abfrageZielScoreTyp, abfrageZielWiederholung, aktiverSlot, alleBereichH, alleBereichRef, antwortMehrfach, artenMehrfach, aufteilen, aufteilenStand, auswahlListen, auswahlOrdnerZelle, begrenzeOhneAkzent, blitzt, einstellungen, einzelauswahlRef, fokusZeigt, headerH, ladeSlot, lernEinstellungen, lernResetFrage, lernStandVon, lernstandJeArt, leuchte, leuchtet, listenAuswahlPfad, listenContainerRef, listenFlagge, listenIndex, listenNavi, listenOrdner, listenRasterPlaetze, listenSortModus, listenWahl, listenauswahlHeaderH, listenauswahlHeaderRef, loescheSessionSlot, maxFenster, maxSpalte, offenText, ordnerNavi, quizAbfrageArt, quizAbfrageModusAufgeklappt, quizAntwortTypenGeordnet, quizArt, quizAusgewaehlt, quizBasisVoks, quizBereichTyp, quizCheckboxAuswahl, quizDiktatSpalte, quizDiktatUebersetzung, quizFokus, quizFrageTyp, quizGefilterteVoks, quizGelerntEinschliessen, quizHeuteEinschliessen, quizInfoTypenSession, quizKombiListe, quizListeAufgeklappt, quizModus, quizModusInfoAufgeklappt, quizPaketGroesse, quizReihenfolge, quizReihenfolgeAufgeklappt, quizSchlechtesteMaxScore, quizSessionAufgeklappt, quizSessionModus, quizSpalteModus, quizStufeAufgeklappt, quizTabListen, quizUnbeantwortetZuerst, quizVokMax, quizVonBisErster, quizVonBisModus, quizZeigeInfo, reihenfolgeContainerRef, renderAufteilenKasten, renderListeInfo, renderListenRaster, renderModusKnoepfe, renderSlotBereiche, renderSlotInfo, renderSlotKopf, renderSuchleiste, resetImport, schliesseQuizBereiche, sessionContainerRef, sessionRef, sessionResetFrage, sessionSlotAktiv, sessionSlotKonflikt, sessionSpeicherAktionen, setAbfrageZielAnzahl, setAbfrageZielModus, setAbfrageZielScore, setAbfrageZielScoreTyp, setAbfrageZielWiederholung, setAnsicht, setLernResetFrage, setModal, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizDiktatSpalte, setQuizDiktatUebersetzung, setQuizGelerntEinschliessen, setQuizHeuteEinschliessen, setQuizListeAufgeklappt, setQuizModus, setQuizModusInfoAufgeklappt, setQuizPaketGroesse, setQuizReihenfolge, setQuizReihenfolgeAufgeklappt, setQuizSchlechtesteMaxScore, setQuizSessionAufgeklappt, setQuizSessionModus, setQuizStufeAufgeklappt, setQuizTabListen, setQuizUnbeantwortetZuerst, setQuizVonBisErster, setQuizVonBisModus, setSessionResetFrage, setStartLeerHinweis, setSucheQuiz, setTab, setzeLernStand, sicherungErinnerungUI, sichtbareListen, slotContainerRef, slotH, slotSektionAufgeklappt, slotVorschau, speichereEinst, spracheVonListe, sprungKnopf, startLeerHinweis, starteLernen, starteQuiz, suchInfo, suchMarke, sucheQuiz, toggleAbfrageModus, toggleEinzelauswahl, toggleInfoSpalte, toggleQuizSpalte, toggleQuizTabListe, toggleReihenfolge, toggleSessionBereich, toggleSpalteRolle, toggleVokCheckbox, tt, ttFeld, vonBisLangDruck, wahlLeiste, wechsleQuizArt, zeileImBlick } = app;
+  const { renderAufgabeKasten, brecheErstellenAb, weiterZuOrt, quizMengeFuer, quizMengeJetzt, quizAkzentVoks, quizFeldJetzt, quizLernFilter, setQuizLernFilter, quizLernTeileAufgeklappt, setQuizLernTeileAufgeklappt, vonBisAbschliessen, vokWahlGeaendert, vokAuswahlZurueck, vokAuswahlAbbrechen, umfangAuf, setUmfangAuf, vokAuswahlZurTafel, quizGrund, setQuizGrund, quizNegativ, setQuizNegativ, faelligJeSprache, faelligePool, quizFaellig, setQuizFaellig, starteNurFaellige, istPaketQuiz, abfrageModusContainerRef, abfrageModusRef, abfrageZielAnzahl, abfrageZielModus, abfrageZielScore, abfrageZielScoreTyp, abfrageZielWiederholung, aktiverSlot, alleBereichH, alleBereichRef, antwortMehrfach, artenMehrfach, aufteilen, aufteilenStand, auswahlListen, auswahlOrdnerZelle, begrenzeOhneAkzent, blitzt, einstellungen, einzelauswahlRef, fokusZeigt, headerH, ladeSlot, lernEinstellungen, lernResetFrage, lernStandVon, lernstandJeArt, leuchte, leuchtet, listenAuswahlPfad, listenContainerRef, listenFlagge, listenIndex, listenNavi, listenOrdner, listenRasterPlaetze, listenSortModus, listenWahl, listenauswahlHeaderH, listenauswahlHeaderRef, loescheSessionSlot, maxFenster, maxSpalte, offenText, ordnerNavi, quizAbfrageArt, quizAbfrageModusAufgeklappt, quizAntwortTypenGeordnet, quizArt, quizAusgewaehlt, quizBasisVoks, quizBereichTyp, quizCheckboxAuswahl, quizDiktatSpalte, quizDiktatUebersetzung, quizFokus, quizFrageTyp, quizGefilterteVoks, quizGelerntEinschliessen, quizHeuteEinschliessen, quizInfoTypenSession, quizKombiListe, quizListeAufgeklappt, quizModus, quizModusInfoAufgeklappt, quizPaketGroesse, quizReihenfolge, quizReihenfolgeAufgeklappt, quizSchlechtesteMaxScore, quizSessionAufgeklappt, quizSessionModus, quizSpalteModus, quizStufeAufgeklappt, quizTabListen, quizUnbeantwortetZuerst, quizVokMax, quizVonBisErster, quizVonBisModus, quizZeigeInfo, reihenfolgeContainerRef, renderAufteilenKasten, renderListeInfo, renderListenRaster, renderModusKnoepfe, renderSlotBereiche, renderSlotInfo, renderSlotKopf, renderSuchleiste, resetImport, schliesseQuizBereiche, sessionContainerRef, sessionRef, sessionResetFrage, sessionSlotAktiv, sessionSlotKonflikt, sessionSpeicherAktionen, setAbfrageZielAnzahl, setAbfrageZielModus, setAbfrageZielScore, setAbfrageZielScoreTyp, setAbfrageZielWiederholung, setAnsicht, setLernResetFrage, setModal, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizDiktatSpalte, setQuizDiktatUebersetzung, setQuizGelerntEinschliessen, setQuizHeuteEinschliessen, setQuizListeAufgeklappt, setQuizModus, setQuizModusInfoAufgeklappt, setQuizPaketGroesse, setQuizReihenfolge, setQuizReihenfolgeAufgeklappt, setQuizSchlechtesteMaxScore, setQuizSessionAufgeklappt, setQuizSessionModus, setQuizStufeAufgeklappt, setQuizTabListen, setQuizUnbeantwortetZuerst, setQuizVonBisErster, setQuizVonBisModus, setSessionResetFrage, setStartLeerHinweis, setSucheQuiz, setTab, setzeLernStand, sicherungErinnerungUI, sichtbareListen, slotContainerRef, slotH, slotSektionAufgeklappt, slotVorschau, speichereEinst, spracheVonListe, sprungKnopf, startLeerHinweis, starteLernen, starteQuiz, suchInfo, suchMarke, sucheQuiz, toggleAbfrageModus, toggleEinzelauswahl, toggleInfoSpalte, toggleQuizSpalte, toggleQuizTabListe, toggleReihenfolge, toggleSessionBereich, toggleSpalteRolle, toggleVokCheckbox, tt, ttFeld, vonBisLangDruck, wahlLeiste, wechsleQuizArt, zeileImBlick } = app;
   return (
 (() => {
           const kombiListe = quizKombiListe;
+          const aufgabe = aufteilen?.art === "aufgabe";   // 516: Aufgabe im Schulordner – Kasten statt Einstellungen
+          const aufgabeFrueher = aufgabe ? woerterMitDatum(app.getSlotsData().gespeichert, aufteilen.ordner, aufteilen.eintragId) : null;
           const basisVoks = quizBasisVoks;
           const gefilterteVoks = quizGefilterteVoks;
           const abfragbar = kombiListe ? TYPEN.filter(t => !t.startsWith('i') && kombiListe.spalten[t].aktiv) : [];
@@ -158,10 +161,10 @@ export function QuizTab(app) {
 
                 {!slotSektionAufgeklappt && (<>
                 {/* Alle/Bereich – sticky direkt unter Haupt-Header */}
-                {kombiListe && fokusZeigt("einzel") && (aufteilen || (quizBereichTyp === "bereich" && quizListeAufgeklappt)) && (   /* 298: nur Bereichswahl / Aufteilen */
+                {kombiListe && fokusZeigt("einzel") && ((aufteilen && !aufgabe) || (quizBereichTyp === "bereich" && quizListeAufgeklappt)) && (   /* 298: nur Bereichswahl / Aufteilen */
                   <div ref={alleBereichRef} style={{position:"relative", top:0, zIndex:8, background:"var(--kopfzeile)", borderBottom:"1px solid var(--rahmen)", padding:"10px 16px", display:"flex", alignItems:"center", gap:8, marginLeft:"-16px", marginRight:"-16px",
                     ...(maxFenster ? { position:"fixed", top:maxFenster.top, ...maxSpalte } : {})}}>
-                    {aufteilen && aufteilen.art !== "eins" ? (<>   {/* 514: Ein Quiz – die normale Zeile Alle | Bereich */}
+                    {aufteilen && aufteilen.art !== "eins" && !aufgabe ? (<>   {/* 514: Ein Quiz – die normale Zeile Alle | Bereich (516: auch die Aufgabe) */}
                       <span style={{flex:1, fontWeight:700, fontSize:"0.85rem", color:"var(--gelb-dunkel)"}}>▦ Aufteilen</span>
                       <span data-anzahl="auswahl" style={{fontSize:"0.8rem", color:"var(--text3)"}}>({quizGefilterteVoks.length} V.)</span>
                       <span style={{flex:1, display:"flex", justifyContent:"flex-end"}}>
@@ -235,7 +238,7 @@ export function QuizTab(app) {
                   </div>
                 )}
 
-                {aufteilen && kombiListe && !quizVokMax && renderAufteilenKasten()}
+                {aufteilen && kombiListe && !quizVokMax && (aufgabe ? renderAufgabeKasten() : renderAufteilenKasten())}
 
                 {/* Einzelauswahl (Bereich-Modus) */}
                 {quizListeAufgeklappt && quizBereichTyp === "bereich" && kombiListe && (() => {
@@ -269,6 +272,8 @@ export function QuizTab(app) {
                             <span className="vok-nr">{idx+1}</span>
                             <span style={{fontSize:"0.88rem", flex:1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>{sp1?vok[sp1]?.wert||'':''}</span>
                             <span style={{fontSize:"0.82rem", color:"var(--text2)", flex:1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", textAlign:"right"}}>{sp2?vok[sp2]?.wert||'':''}</span>
+                            {aufgabeFrueher?.get(vok.id) && <span className="schul-frueher" data-schul-frueher={aufgabeFrueher.get(vok.id)}
+                              title={`schon in der Aufgabe vom ${datumName(aufgabeFrueher.get(vok.id))}`}>{datumKurz(aufgabeFrueher.get(vok.id)).slice(3)}</span>}
                           </div>
                         );
                       })
@@ -276,7 +281,7 @@ export function QuizTab(app) {
                   </div>
                   ); })()}
 
-                {!quizVokMax && (<>
+                {!quizVokMax && !aufgabe && (<>
                 {/* 301: Filter-Zeile direkt unter dem Kopf (274: feste Plätze, an gefüllt, aus invertiert, nicht verfügbar ausgegraut); 351: immer offen */}
                 {kombiListe && fokusZeigt("zeile1") && (
                   <div className="quiz-zeile schalter-zeile" data-schalter-zeile style={{position:"relative", top:0, zIndex:5}}>

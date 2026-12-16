@@ -45,7 +45,7 @@ const lade = async (neb, termin = null) => {
   await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(300);
   for (let i = 0; i < 3 && await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]")?.dataset.auswahlUmschalter !== "quiz"); i++) {
     await page.evaluate(() => (document.querySelector('[data-auswahl-stufe="quiz"]') || document.querySelector("[data-auswahl-umschalter]"))?.click()); await sleep(250); }
-  await page.click('[data-ordner-id="o1"]'); await sleep(500);
+  await page.evaluate(() => document.querySelector('[data-auswahl-stufe="schule"]')?.click()); await sleep(400); await page.evaluate(() => document.querySelector('[data-schul-ordner="o1"]')?.click()); await sleep(500);   // 517: Schulordner unter Schule
 };
 const slots = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots")));
 const karte = () => page.evaluate(() => {
@@ -178,7 +178,7 @@ await page.evaluate((heute, morgen) => {
 }, HEUTE, MORGEN);
 await page.reload(); await sleep(700);
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(300);
-if (!(await page.$("[data-plan-weiter]"))) { await page.click('[data-ordner-id="o1"]').catch(() => {}); await sleep(500); }
+if (!(await page.$("[data-plan-weiter]"))) { await page.evaluate(() => document.querySelector('[data-auswahl-stufe="schule"]')?.click()); await sleep(400); await page.evaluate(() => document.querySelector('[data-schul-ordner="o1"]')?.click()); await sleep(500); }
 ok((await karte())?.zahl === "1/2", `512: vorgezogenes Übe-Wort zählt heute zweimal (${(await karte())?.zahl})`);
 frageWoerter.length = 0;
 await page.click("[data-plan-weiter]"); await sleep(1200);
@@ -191,7 +191,7 @@ await lade(false);
 await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("vokabel_einstellungen")); e.lernRegeln = { planNeuZufall: true }; localStorage.setItem("vokabel_einstellungen", JSON.stringify(e)); });
 await page.reload(); await sleep(700);
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(300);
-if (!(await page.$("[data-plan-weiter]"))) { await page.click('[data-ordner-id="o1"]').catch(() => {}); await sleep(500); }
+if (!(await page.$("[data-plan-weiter]"))) { await page.evaluate(() => document.querySelector('[data-auswahl-stufe="schule"]')?.click()); await sleep(400); await page.evaluate(() => document.querySelector('[data-schul-ordner="o1"]')?.click()); await sleep(500); }
 await page.click("[data-plan-weiter]"); await sleep(1200);
 const gemKeys = (await slots()).ordner[0].plan?.tag?.keys || [];
 ok(gemKeys.length === 2 && gemKeys.join() !== "l_en__1,l_en__2", `511: gemischt – heute andere neue Wörter als die ersten der Liste (${gemKeys})`);

@@ -2,8 +2,11 @@
 // Darin die Aufgegeben-Quiz (gespeicherte Quiz mit schule: { art: "aufgabe", datum: "JJJJ-MM-TT" }).
 // Keine Kopien: die Quiz verweisen wie jedes Quiz auf Vokabeln der Listen („listeId__vokId“).
 import { standardArtEinstellungen } from "../quiz.jsx";
+import { ordnerPfad } from "../raster.js";
 
 export const istSchulordner = o => !!o?.schule;
+// 517: der Schulordner, in dem ein Ordner liegt (oder der es selbst ist) – null außerhalb
+export const schulordnerVon = (ordner, id) => id ? ordnerPfad(ordner || [], id).find(istSchulordner) || null : null;
 
 const zwei = n => String(n).padStart(2, "0");
 // Tag als „JJJJ-MM-TT“ (Ortszeit)

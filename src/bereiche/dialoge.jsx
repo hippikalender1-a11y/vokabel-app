@@ -2,6 +2,7 @@ import { istNebula } from "../farben.js";
 import { Schalter } from "../symbole.jsx";
 import { generierePrompt } from "../importexport.js";
 import { sprachInfo } from "../sprache.js";
+import { istSchulordner } from "../logik/schule.js";
 import { IcoX } from "../komponenten.jsx";
 import { SK, TYPEN, formatSlotDatum, lsGet } from "../speicher.js";
 import { ORDNER_TIEFE_MAX, eintraegeImOrdner, nameVergleich, ordnerPasst, ordnerPfad } from "../raster.js";
@@ -201,10 +202,21 @@ export function DialogErstellenFenster(app) {
 // aus App.jsx: {modal === "neue-session" && …}
 // 514: Quiz erstellen – 1. Ein Quiz oder in mehrere aufteilen, 2. (ohne vorgegebene Listen) aus welchen Listen; dann der Quiz-Tab
 // (Vokabeln und Einstellungen), „Weiter“ → Ort und Name
+// 515: dritte Wahl „Aufgabe im Schulordner“ – nur Schulordner (flach, mit Pfad), auch ein neuer; dann die Aufgabe im Quiz-Tab mit den Listen
 export function DialogNeueSession(app) {
-  const { neueSessionSchritt, neuQuiz, setModal, setNeuQuiz, setNeueSessionSchritt, sichtbareListen, starteAufteilen, tt } = app;
+  const { neueSessionSchritt, neuQuiz, setModal, setNeuQuiz, setNeueSessionSchritt, sichtbareListen, starteAufteilen, tt, getSlotsData, starteAufgabe } = app;
   const q = neuQuiz || { listen: null, wahl: [] };
   const vorgabe = q.listen?.length ? q.listen : null;
+  const alleOrdner = getSlotsData().ordner || [];
+  const schulordner = alleOrdner.filter(istSchulordner).map(o => ({ o, pfad: ordnerPfad(alleOrdner, o.id).slice(0, -1).map(x => x.name).join(" › ") }))
+    .sort((a, b) => nameVergleich(a.o.name, b.o.name));
+  const zumSchulordner = ordnerId => { setModal(null); starteAufgabe({ ordnerId, listen: vorgabe }); };   // 516: im Quiz-Tab
+  const neuerSchulordner = () => {
+    const name = (q.ordnerName || "").trim();
+    if (!name) return;
+    const id = app.legeSchulordnerAn(name);   // 517
+    if (id) zumSchulordner(id);
+  };
   const waehleArt = art => {
     if (vorgabe) { setModal(null); starteAufteilen(vorgabe, art); return; }
     setNeuQuiz({ ...q, art, wahl: [] }); setNeueSessionSchritt("liste");
@@ -225,6 +237,27 @@ export function DialogNeueSession(app) {
                 {...tt("In Pakete aufteilen (Größe, Bereich von–bis, Rest) – je Paket ein gespeichertes Quiz; mehrere Listen gelten wie eine")}>
                 <b>In mehrere Quiz aufteilen</b>
               </button>
+              <button className="neue-session-wahl" data-neue-session-art="aufgabe" onClick={() => { setNeuQuiz({ ...q, ordnerName: "" }); setNeueSessionSchritt("schule"); }}
+                {...tt("Aufgabe im Schulordner: Datum und Wörter der Hausaufgabe – sie wird vor Schulaufgaben gezielt geübt")}>
+                <b>🎓 Aufgabe im Schulordner</b>
+              </button>
+            </>) : neueSessionSchritt === "schule" ? (<>
+              {namen && <div data-neu-listen style={{fontSize:"0.85rem", color:"var(--text2)", marginBottom:10}}>{namen}</div>}
+              <div style={{display:"flex", flexDirection:"column", gap:6, maxHeight:"45vh", overflowY:"auto"}} data-neu-schulordner-liste>
+                {schulordner.map(({ o, pfad }) => (
+                  <button key={o.id} className="neue-session-wahl" data-neu-schulordner={o.id} onClick={() => zumSchulordner(o.id)}
+                    {...tt(`Neue Aufgabe in „${o.name}“`)}>
+                    <b>🎓 {o.name}</b>{pfad && <span>{pfad}</span>}
+                  </button>
+                ))}
+              </div>
+              <div style={{display:"flex", gap:6, marginTop:10}}>
+                <input className="inp" style={{flex:1, minWidth:0}} data-neu-schulordner-name value={q.ordnerName || ""} placeholder="Neuer Schulordner"
+                  onChange={e => setNeuQuiz({ ...q, ordnerName: e.target.value })} onKeyDown={e => { if (e.key === "Enter") neuerSchulordner(); }}
+                  {...tt("Name für einen neuen Schulordner, z. B. Fach und Klasse")} />
+                <button className="btn btn-primary" data-neu-schulordner-anlegen disabled={!(q.ordnerName || "").trim()} onClick={neuerSchulordner}
+                  {...tt("Neuen Schulordner anlegen und die Aufgabe darin erstellen")}>＋</button>
+              </div>
             </>) : (<>
               <div style={{display:"flex", flexDirection:"column", gap:6, maxHeight:"50vh", overflowY:"auto"}} data-neu-listenwahl>
                 {sichtbareListen.map(l => { const an = q.wahl.includes(l.id); return (
@@ -236,7 +269,7 @@ export function DialogNeueSession(app) {
               </div>
             </>)}
             <div className="modal-actions">
-              {neueSessionSchritt === "liste" && <button className="btn btn-ghost" onClick={() => setNeueSessionSchritt("art")} {...tt("Zurück zur Auswahl Ein Quiz / aufteilen")}>Zurück</button>}
+              {(neueSessionSchritt === "liste" || neueSessionSchritt === "schule") && <button className="btn btn-ghost" onClick={() => setNeueSessionSchritt("art")} {...tt("Zurück zur Auswahl Ein Quiz / aufteilen / Aufgabe")}>Zurück</button>}
               <button className="btn btn-ghost" onClick={() => setModal(null)} {...tt("Schließen, ohne etwas anzulegen")}>Abbrechen</button>
               {neueSessionSchritt === "liste" && <button className="btn btn-primary" data-neu-weiter disabled={!q.wahl.length}
                 onClick={() => { setModal(null); starteAufteilen(sichtbareListen.map(l => l.id).filter(id => q.wahl.includes(id)), q.art || "eins"); }}

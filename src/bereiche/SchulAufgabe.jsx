@@ -1,125 +1,125 @@
-// 503 Schritt 2: „＋ Aufgegeben“ im Schulordner – einfache Wortauswahl (auch für Kinder): Datum ist eingetragen,
-// Buch-Liste wählen, Wörter antippen (oder von–bis, ganze Liste). Wörter aus früheren Aufgaben tragen deren Datum.
+// 503 Schritt 2: „＋ Aufgegeben“ im Schulordner – 516: im Quiz-Tab mit der normalen Vokabel-Auswahl; Datum ist eingetragen,
+// Wörter aus früheren Aufgaben tragen dort deren Datum.
 // Ergebnis: ein gewöhnliches gespeichertes Quiz im Schulordner (Name = Datum), schule: { art: "aufgabe", datum }.
-import { SK, TYPEN, lsLesen, neuerSlotId } from "../speicher.js";
+import { SK, lsDel, lsLesen, neuerSlotId } from "../speicher.js";
 import { AUFFRISCHEN_TAGE, SCHULAUFGABE_STANDARD, TEST_ARTEN, aktualisiereTests, aufgabeKonfiguration, datumKurz, datumLang, datumName, eintragDatum, istAufgabe, istTest, naechsteSchultage, relativTag, schulSprache, schwerpunktKeys, schwerpunktVorgabe, tagIso, tagVerschieben, testName, woerterMitDatum } from "../logik/schule.js";
 import { sprachInfo } from "../sprache.js";
 import { PlanTagFenster } from "./SchulPlan.jsx";
-
-const spalteVon = (spalten, art) => TYPEN.find(t => t.startsWith(art) && spalten?.[t]?.aktiv) || `${art}1`;
 
 // Fenster je nach Art: Schulaufgabe (typ "test") bzw. Aufgegeben
 export function SchulAufgabeFenster(app) {
   const roh = app.schulFenster, x = roh.id ? app.getSlotsData().gespeichert.find(y => y.id === roh.id) : null;
   if (roh.typ === "tag") return PlanTagFenster(app);   // Schritt 3: Tag des Plans einstellen
-  return roh.typ === "test" || istTest(x) ? SchulTestFenster(app) : AufgabeFenster(app);
+  return roh.typ === "test" || istTest(x) ? SchulTestFenster(app) : null;   // 516: Aufgaben im Quiz-Tab (starteAufgabe)
 }
 
-function AufgabeFenster(app) {
-  const { schulFenster, setSchulFenster, getSlotsData, setSlotsData, rasterEinordnen, listenIndex, leuchte, tt, aktiverSlot, ladeSlot } = app;
+// 516: Aufgabe im Quiz-Tab – dieselbe Vokabel-Auswahl wie beim Quiz (Antippen, lang drücken = Von–Bis, Suche, Nummern),
+// dazu oben ein Kasten mit Schulordner, Datum, Listen und „Fertig“; die Einstellungen des Quiz sind ausgeblendet.
+// aufteilen = { art: "aufgabe", listenIds, ordner, datum, eintragId, vorher }
+export function starteAufgabe(app, { ordnerId, listen = null, id = null }) {
+  const { aktiverSlot, auswahlTafelRef, getSlotsData, listenIndex, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, schliesseQuizBereiche, setAktiverSlot, setAufteilen,
+    setGespeicherteVokabelgruppe, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizListeAufgeklappt, setQuizTabListen, setQuizVonBisErster, setQuizVonBisModus,
+    setSlotSektionAufgeklappt, setTab, zurUebersetzung } = app;
   const data = getSlotsData();
-  const roh = schulFenster;
-  const eintrag = roh.id ? data.gespeichert.find(x => x.id === roh.id) : null;
-  const sprache = schulSprache(data.gespeichert, roh.ordnerId, listenIndex);
-  // Listen: die der Ordner-Sprache zuerst
-  const listen = [...listenIndex].sort((a, b) => (sprache ? ((b.sprache || "en") === sprache) - ((a.sprache || "en") === sprache) : 0));
-  // zuletzt benutzte Liste des Ordners (neueste Aufgabe), sonst die erste passende
-  const letzte = data.gespeichert.filter(x => x.ordner === roh.ordnerId).sort((a, b) => eintragDatum(b).localeCompare(eintragDatum(a)))[0];
-  const f = {
-    datum: eintrag ? eintragDatum(eintrag) : tagIso(),
-    auswahl: eintrag?.konfiguration?.vokabelAuswahl || [],
-    listeId: (eintrag || letzte)?.konfiguration?.listenIds?.find(id => listenIndex.some(l => l.id === id)) || listen[0]?.id || null,
-    modus: "tippen", start: null,
-    ...roh,
-  };
-  const setze = aenderung => setSchulFenster(x => ({ ...f, ...x, ...aenderung }));
-  const gewaehlt = new Set(f.auswahl);
-  const liste = f.listeId ? lsLesen(SK.liste(f.listeId)) : null;
-  const e = spalteVon(liste?.spalten, "E"), d = spalteVon(liste?.spalten, "D");
-  const voks = (liste?.vokabeln || []).map(v => ({ key: `${f.listeId}__${v.id}`, w: v[e]?.wert || "", u: v[d]?.wert || "" }));
-  const frueher = woerterMitDatum(data.gespeichert, roh.ordnerId, roh.id || null);
-  const alleHier = voks.length > 0 && voks.every(v => gewaehlt.has(v.key));
-
-  const schalte = keys => {
-    const an = !keys.every(k => gewaehlt.has(k));
-    const neu = an ? [...f.auswahl, ...keys.filter(k => !gewaehlt.has(k))] : f.auswahl.filter(k => !keys.includes(k));
-    setze({ auswahl: neu });
-  };
-  const tippe = (v, i) => {
-    if (f.modus !== "vonbis") { schalte([v.key]); return; }
-    if (f.start == null) { setze({ start: i }); return; }
-    const [a, b] = [Math.min(f.start, i), Math.max(f.start, i)];
-    const keys = voks.slice(a, b + 1).map(x => x.key);
-    setze({ auswahl: [...f.auswahl, ...keys.filter(k => !gewaehlt.has(k))], start: null });
-  };
-
-  function fertig() {
-    if (!f.auswahl.length) return;
-    const d0 = getSlotsData();
-    const spalten = lsLesen(SK.liste(f.auswahl[0].split("__")[0]))?.spalten;
-    const name = datumName(f.datum);
-    let id = roh.id, neu;
-    if (eintrag) {
-      const alt = eintragDatum(eintrag);
-      const konf = { ...eintrag.konfiguration, ...(({ listenIds, vokabelAuswahl }) => ({ listenIds, vokabelAuswahl }))(aufgabeKonfiguration(f.auswahl, spalten)), bereichTyp: "bereich", quizBereichTyp: "bereich" };
-      // Rundenstand passt nicht mehr zu den Wörtern – neu beginnen (der Lernstand der Wörter bleibt)
-      neu = { ...d0, gespeichert: d0.gespeichert.map(x => x.id !== id ? x : (({ sessionFortschritt: _a, sessionFortschritte: _b, ...rest }) => ({
-        ...rest, konfiguration: konf, name: x.name === datumName(alt) ? name : x.name, schule: { ...(x.schule || {}), art: x.schule?.art || "aufgabe", datum: f.datum } }))(x)) };
-    } else {
-      id = neuerSlotId("g");
-      const x = { id, name, timestamp: Date.now(), konfiguration: aufgabeKonfiguration(f.auswahl, spalten), sessionFortschritt: null, ordner: roh.ordnerId, schule: { art: "aufgabe", datum: f.datum } };
-      neu = rasterEinordnen({ ...d0, gespeichert: [...rasterEinordnen(d0).gespeichert, x] });
-    }
-    setSlotsData(aktualisiereTests(neu, roh.ordnerId));   // Schulaufgaben mit Schwerpunkt „seit der letzten“ nehmen neue Aufgaben auf
-    setSchulFenster(null);
-    if (eintrag && aktiverSlot?.typ === "gespeichert" && aktiverSlot.id === id) setTimeout(() => ladeSlot("gespeichert", id), 0);
-    leuchte(`slot:${id}`);
+  const eintrag = id ? data.gespeichert.find(x => x.id === id) : null;
+  const gibt = l => listenIndex.some(x => x.id === l);
+  let ids = (eintrag?.konfiguration?.listenIds || listen || []).filter(gibt);
+  if (!ids.length) {   // zuletzt benutzte Liste des Ordners (neueste Aufgabe), sonst die erste in der Sprache des Ordners
+    const sprache = schulSprache(data.gespeichert, ordnerId, listenIndex);
+    const letzte = data.gespeichert.filter(x => x.ordner === ordnerId).sort((a, b) => eintragDatum(b).localeCompare(eintragDatum(a)))[0];
+    const l = letzte?.konfiguration?.listenIds?.find(gibt) || (sprache && listenIndex.find(x => (x.sprache || "en") === sprache)?.id) || listenIndex[0]?.id;
+    ids = l ? [l] : [];
   }
+  if (!ids.length) return;
+  const vorher = { slot: aktiverSlot || null, stand: { quizTabListen, quizBereichTyp, quizCheckboxAuswahl } };
+  if (auswahlTafelRef) auswahlTafelRef.current = null;
+  setAktiverSlot(null); setGespeicherteVokabelgruppe(null); lsDel(SK.letzterSlot); zurUebersetzung();
+  setQuizTabListen(ids);
+  setQuizBereichTyp("bereich"); setQuizCheckboxAuswahl(new Set(eintrag?.konfiguration?.vokabelAuswahl || []));
+  setQuizVonBisModus(false); setQuizVonBisErster(null);
+  setSlotSektionAufgeklappt(false);
+  schliesseQuizBereiche("einzel"); setQuizListeAufgeklappt(true);   // gleich die Wörter
+  setAufteilen({ art: "aufgabe", listenIds: ids, ordner: ordnerId, datum: eintrag ? eintragDatum(eintrag) : tagIso(), eintragId: eintrag?.id || null, vorher });
+  setTab("quiz");
+  window.scrollTo(0, 0);
+}
 
-  const knopf = (an, extra = {}) => ({ className: `toggle-opt${an ? " aktiv" : ""}`, style: { flex: 1, ...extra.style }, ...extra });
+// gewählte Wörter in der Reihenfolge der Listen
+const aufgabeKeys = app => {
+  const { getKombinierteListe, quizCheckboxAuswahl, quizTabListen } = app;
+  return (getKombinierteListe(quizTabListen)?.vokabeln || []).map(v => v.id).filter(k => quizCheckboxAuswahl.has(k));
+};
+
+// „Fertig“: ein gewöhnliches gespeichertes Quiz im Schulordner (Name = Datum), schule: { art: "aufgabe", datum }
+export function legeAufgabeAn(app) {
+  const { aufteilen: a, brecheErstellenAb, getSlotsData, leuchte, rasterEinordnen, setSlotsData, zeigeSlotOrdner } = app;
+  const keys = aufgabeKeys(app);
+  if (!a || !keys.length) return;
+  const d0 = getSlotsData();
+  const eintrag = a.eintragId ? d0.gespeichert.find(x => x.id === a.eintragId) : null;
+  const spalten = lsLesen(SK.liste(keys[0].split("__")[0]))?.spalten;
+  const name = datumName(a.datum);
+  let id = eintrag?.id, neu;
+  if (eintrag) {
+    const alt = eintragDatum(eintrag);
+    const konf = { ...eintrag.konfiguration, ...(({ listenIds, vokabelAuswahl }) => ({ listenIds, vokabelAuswahl }))(aufgabeKonfiguration(keys, spalten)), bereichTyp: "bereich", quizBereichTyp: "bereich" };
+    // Rundenstand passt nicht mehr zu den Wörtern – neu beginnen (der Lernstand der Wörter bleibt)
+    neu = { ...d0, gespeichert: d0.gespeichert.map(x => x.id !== id ? x : (({ sessionFortschritt: _a, sessionFortschritte: _b, ...rest }) => ({
+      ...rest, konfiguration: konf, name: x.name === datumName(alt) ? name : x.name, schule: { ...(x.schule || {}), art: x.schule?.art || "aufgabe", datum: a.datum } }))(x)) };
+  } else {
+    id = neuerSlotId("g");
+    const x = { id, name, timestamp: Date.now(), konfiguration: aufgabeKonfiguration(keys, spalten), sessionFortschritt: null, ordner: a.ordner, schule: { art: "aufgabe", datum: a.datum } };
+    neu = rasterEinordnen({ ...d0, gespeichert: [...rasterEinordnen(d0).gespeichert, x] });
+  }
+  setSlotsData(aktualisiereTests(neu, a.ordner));   // Schulaufgaben mit Schwerpunkt „seit der letzten“ nehmen neue Aufgaben auf
+  // das vorher Geladene zurück (war es diese Aufgabe: mit den neuen Wörtern), dann den Schulordner zeigen
+  setTimeout(() => { brecheErstellenAb(); zeigeSlotOrdner(a.ordner); leuchte(`slot:${id}`); }, 0);
+}
+
+// Kasten oben im Quiz-Tab (statt der Einstellungen): Schulordner, Datum ‹ ›, Listen, Wörter wählen, Abbrechen, Fertig
+export function renderAufgabeKasten(app) {
+  const { aufteilen: a, brecheErstellenAb, getSlotsData, listenIndex, quizTabListen, schliesseQuizBereiche, setAufteilen, setQuizBereichTyp, setQuizListeAufgeklappt, toggleQuizTabListe, tt } = app;
+  const data = getSlotsData();
+  const ordner = (data.ordner || []).find(o => o.id === a.ordner);
+  const n = aufgabeKeys(app).length;
+  const sprache = schulSprache(data.gespeichert, a.ordner, listenIndex);
+  const andere = listenIndex.filter(l => !quizTabListen.includes(l.id))
+    .sort((x, y) => (sprache ? ((y.sprache || "en") === sprache) - ((x.sprache || "en") === sprache) : 0));
+  const setzeDatum = d => setAufteilen(x => ({ ...x, datum: d }));
+  const woerter = () => { setQuizBereichTyp("bereich"); schliesseQuizBereiche("einzel"); setQuizListeAufgeklappt(true); };
   return (
-    <div className="overlay" onClick={() => setSchulFenster(null)}>
-      <div className="modal schul-fenster" data-schul-fenster={eintrag ? "aendern" : "neu"} onClick={ev => ev.stopPropagation()}>
-        <div className="schul-fenster-kopf">
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="modal-titel" style={{ marginBottom: 2 }}>{eintrag ? "Aufgabe ändern" : "Neue Aufgabe"}</div>
-          </div>
-          <select className="inp schul-liste" data-schul-liste value={f.listeId || ""} onChange={ev => setze({ listeId: ev.target.value, start: null })}
-            {...tt("Buch-Liste wählen – Wörter aus mehreren Listen sind möglich")}>
-            {listen.map(l => <option key={l.id} value={l.id}>{sprachInfo(l.sprache || "en").flagge} {l.name}</option>)}
+    <div data-aufgabe-kasten={a.eintragId ? "aendern" : "neu"} style={{background:"var(--gelb-flaeche)", border:"1.5px solid var(--gelb-zart)", borderRadius:12, padding:"12px 14px", margin:"12px 0 4px"}}>
+      <div style={{fontWeight:700, color:"var(--gelb-dunkel)", marginBottom:8}} data-aufgabe-ordner={a.ordner}
+        {...tt("Hausaufgabe für diesen Schulordner – vor Schulaufgaben wird sie gezielt geübt")}>🎓 {a.eintragId ? "Aufgabe ändern" : "Neue Aufgabe"} · {ordner?.name || ""}</div>
+      <div className="schul-datum" data-schul-datum-wahl={a.datum}>
+        <button className="typ-btn" data-schul-tag="-1" onClick={() => setzeDatum(tagVerschieben(a.datum, -1))} {...tt("Einen Tag früher")}>‹</button>
+        <span style={{ flex: 1, textAlign: "center" }}><b>{datumLang(a.datum)}</b> <span className="schul-relativ">{relativTag(a.datum)}</span></span>
+        <button className="typ-btn" data-schul-tag="+1" onClick={() => setzeDatum(tagVerschieben(a.datum, 1))} {...tt("Einen Tag später")}>›</button>
+      </div>
+      <div data-aufgabe-listen style={{display:"flex", flexWrap:"wrap", gap:6, alignItems:"center", margin:"8px 0 10px"}}>
+        {quizTabListen.map(id => { const l = listenIndex.find(x => x.id === id); return (
+          <span key={id} data-aufgabe-liste={id} style={{display:"inline-flex", alignItems:"center", gap:4, padding:"3px 8px", border:"1.5px solid var(--rahmen)", borderRadius:8, fontSize:"0.85rem"}}>
+            {sprachInfo(l?.sprache || "en").flagge} {l?.name}
+            {quizTabListen.length > 1 && <button className="btn btn-ghost btn-sm" style={{padding:"0 4px", minHeight:0}} data-aufgabe-liste-weg={id} onClick={() => toggleQuizTabListe(id)}
+              {...tt(`„${l?.name}“ nicht mehr verwenden – ihre gewählten Wörter fallen weg`)}>✕</button>}
+          </span>
+        ); })}
+        {andere.length > 0 && (
+          <select className="inp" data-aufgabe-liste-dazu value="" style={{width:"auto", padding:"4px 8px"}} onChange={e => { if (e.target.value) toggleQuizTabListe(e.target.value); }}
+            {...tt("Weitere Buch-Liste dazunehmen – Wörter aus mehreren Listen sind möglich")}>
+            <option value="">＋ Liste</option>
+            {andere.map(l => <option key={l.id} value={l.id}>{sprachInfo(l.sprache || "en").flagge} {l.name}</option>)}
           </select>
-        </div>
-        <div className="schul-datum" data-schul-datum-wahl={f.datum}>
-          <button className="typ-btn" data-schul-tag="-1" onClick={() => setze({ datum: tagVerschieben(f.datum, -1) })} {...tt("Einen Tag früher")}>‹</button>
-          <span style={{ flex: 1, textAlign: "center" }}><b>{datumLang(f.datum)}</b> <span className="schul-relativ">{relativTag(f.datum)}</span></span>
-          <button className="typ-btn" data-schul-tag="+1" onClick={() => setze({ datum: tagVerschieben(f.datum, 1) })} {...tt("Einen Tag später")}>›</button>
-        </div>
-        <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
-          <button {...knopf(f.modus === "tippen", { "data-schul-modus": "tippen", onClick: () => setze({ modus: "tippen", start: null }) })} {...tt("Wörter einzeln antippen")}>Antippen</button>
-          <button {...knopf(f.modus === "vonbis", { "data-schul-modus": "vonbis", onClick: () => setze({ modus: "vonbis", start: null }) })} {...tt("Erstes und letztes Wort antippen – alles dazwischen kommt dazu")}>Von – bis</button>
-          <button {...knopf(alleHier, { "data-schul-modus": "alle", onClick: () => schalte(voks.map(v => v.key)) })} {...tt("Alle Wörter dieser Liste an bzw. aus")}>Ganze Liste</button>
-        </div>
-        <div className="schul-woerter" data-schul-woerter>
-          {voks.length === 0 && <div style={{ padding: 12, color: "var(--text3)" }}>Keine Wörter in dieser Liste.</div>}
-          {voks.map((v, i) => {
-            const an = gewaehlt.has(v.key), dat = frueher.get(v.key);
-            return (
-              <button key={v.key} className={`schul-wort${an ? " an" : ""}${f.start === i ? " start" : ""}`} data-schul-wort={v.key} data-an={an ? "" : undefined} onClick={() => tippe(v, i)}>
-                <span className="schul-haken" aria-hidden="true">{an ? "✓" : ""}</span>
-                <span className="schul-w">{v.w}</span><span className="schul-u">{v.u}</span>
-                {dat && <span className="schul-frueher" data-schul-frueher={dat} title={`schon in der Aufgabe vom ${datumName(dat)}`}>{datumKurz(dat).slice(3)}</span>}
-              </button>
-            );
-          })}
-        </div>
-        <div className="schul-fenster-fuss">
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <b data-schul-anzahl={f.auswahl.length}>{f.auswahl.length} {f.auswahl.length === 1 ? "Wort" : "Wörter"}</b>
-            <div style={{ fontSize: "0.78rem", opacity: 0.75 }}>Name: {eintrag && eintrag.name !== datumName(eintragDatum(eintrag)) ? eintrag.name : datumName(f.datum)}</div>
-          </div>
-          <button className="btn btn-ghost" data-schul-abbrechen onClick={() => setSchulFenster(null)}>Abbrechen</button>
-          <button className="btn btn-primary" data-schul-fertig disabled={!f.auswahl.length} onClick={fertig}>Fertig</button>
-        </div>
+        )}
+      </div>
+      <div style={{display:"flex", alignItems:"center", gap:8}}>
+        <button className="btn btn-ghost" data-aufgabe-woerter={n} onClick={woerter} {...tt("Wörter wählen: antippen, lang drücken für Von–Bis")}>
+          {n} {n === 1 ? "Wort" : "Wörter"} ›
+        </button>
+        <span style={{flex:1}}/>
+        <button className="btn btn-ghost btn-sm" data-aufgabe-abbrechen onClick={brecheErstellenAb} {...tt("Nichts speichern – das vorher Geladene kommt zurück")}>Abbrechen</button>
+        <button className="btn btn-primary" data-aufgabe-fertig disabled={!n} onClick={() => legeAufgabeAn(app)}
+          {...tt(`Aufgabe „${datumName(a.datum)}“ im Schulordner speichern`)}>Fertig</button>
       </div>
     </div>
   );

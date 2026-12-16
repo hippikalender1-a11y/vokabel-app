@@ -7,7 +7,7 @@ export async function zuListen(page) {
   const imQuiz = await page.evaluate(() => document.querySelector(".tab.aktiv")?.textContent.includes("Quiz") && !!document.querySelector("[data-slot-kopf]"));
   if (!imQuiz) { await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Quiz"))?.click()); await s(300); }
   await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await s(400);
-  await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter !== "listen") { const zwei = b.dataset.auswahlUmschalter === "heute"; b.click(); if (zwei) b.click(); } }); await s(300);
+  await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter !== "listen") { const zwei = b.dataset.auswahlUmschalter === "heute" || b.dataset.auswahlUmschalter === "schule"; b.click(); if (zwei) b.click(); } }); await s(300);
 }
 // Quiz-Tab: Ist die Quiz-Auswahl offen, Kopf antippen → Einstellungen (Listen-Auswahl usw.) sichtbar
 export async function quizEinstellungen(page) {
@@ -21,7 +21,7 @@ export async function neueEineSession(page) {
   await new Promise(r => setTimeout(r, 300));
   await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); });
   await new Promise(r => setTimeout(r, 300));
-  await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter !== "listen") { const zwei = b.dataset.auswahlUmschalter === "heute"; b.click(); if (zwei) b.click(); } });
+  await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter !== "listen") { const zwei = b.dataset.auswahlUmschalter === "heute" || b.dataset.auswahlUmschalter === "schule"; b.click(); if (zwei) b.click(); } });
   await new Promise(r => setTimeout(r, 400));
 }
 // 160: „＋ Neues Quiz aus Listen“ über lang drücken auf „Alle Quiz“ (bzw. die Gruppe in der Pfad-Zeile)
@@ -254,7 +254,7 @@ export async function auswahlEnde(page) {
 export async function listeWaehlen(page, name) {   // 298: Liste in der Auswahl (Listen) antippen – lädt sie (ganze Liste)
   const s = ms => new Promise(r => setTimeout(r, ms));
   await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await s(400);
-  await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter !== "listen") { const zwei = b.dataset.auswahlUmschalter === "heute"; b.click(); if (zwei) b.click(); } }); await s(300);
+  await page.evaluate(() => { const b = document.querySelector("[data-auswahl-umschalter]"); if (b && b.dataset.auswahlUmschalter !== "listen") { const zwei = b.dataset.auswahlUmschalter === "heute" || b.dataset.auswahlUmschalter === "schule"; b.click(); if (zwei) b.click(); } }); await s(300);
   const finde = n => page.evaluate(n => { const el = [...document.querySelectorAll('[data-kachel-geste="liste"][data-liste-id]')].find(e => e.textContent.includes(n)); el?.scrollIntoView({ block: "center" }); return !!el; }, n);
   if (!(await finde(name))) {   // in einem Ordner? → zurück zu „Alle Listen“
     await page.evaluate(() => document.querySelector("[data-alle-listen]")?.click()); await s(300);

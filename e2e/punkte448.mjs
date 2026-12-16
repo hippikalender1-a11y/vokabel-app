@@ -40,7 +40,7 @@ const tippe = async stufe => { await page.evaluate(s => document.querySelector(`
 
 // ── 448 ──
 let u = await umschalter();
-ok(u && u.teile.split(",").length === 3, `448: drei Stufen in der Info-Zeile (${u?.teile})`);
+ok(u && u.teile.replace(/\*/g, "") === "quiz,listen,heute,schule", `448/517: vier Stufen in der Info-Zeile – Schule im Quiz-Tab (${u?.teile})`);
 ok(u && u.teile.split(",").filter(x => x.endsWith("*")).length === 1 && u.teile.includes(`${u.stufe}*`), `448: genau die aktuelle Stufe hervorgehoben (${u?.stufe})`);
 const gross = u.groesse[u.teile.split(",").findIndex(x => x.endsWith("*"))], klein = Math.max(...u.groesse.filter(g => g !== gross));
 ok(gross > klein, `448: die aktuelle größer als die anderen (${gross} > ${klein})`);

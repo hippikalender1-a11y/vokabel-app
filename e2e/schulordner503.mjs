@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 import { auswahlZu, menueShim } from "./hilfen.mjs";
 
 // 503 Schritt 2: Schulordner – Ordner lang drücken › „🎓 Schulordner“; darin Zeitleiste (neueste oben) und „＋ Aufgegeben“
-// mit einfacher Wortauswahl (Antippen, Von–bis, Ganze Liste; frühere Aufgaben tragen ihr Datum); „📝 Wörter ändern“.
+// 516: im Quiz-Tab mit der normalen Vokabel-Auswahl (antippen, lang drücken = Von–Bis; frühere Aufgaben tragen ihr Datum), oben Kasten mit Datum; „📝 Wörter ändern“.
 const URL = process.env.URL || "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -45,46 +45,55 @@ const menue = async (sel, aktion) => {
   await sleep(400);
   return da;
 };
-const wort = i => page.click(`[data-schul-wort="l_en__${i}"]`);
+const wort = i => page.click(`.vok-zeile[data-such-id="l_en__${i}"]`);
+const lang = async sel => { await page.evaluate(s => { const el = document.querySelector(s); const r = el.getBoundingClientRect();
+  el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 10, clientY: r.y + 10 })); }, sel); await sleep(350); };
+const listeZu = async () => { if (await page.evaluate(() => !!document.querySelector("[data-vok-bestaetigen]"))) { await page.click("[data-vok-bestaetigen]"); await sleep(300); } };
+const fertig = async () => { await listeZu(); await page.click("[data-aufgabe-fertig]"); await sleep(700); };
 
 for (const neb of [false, true]) {
   const wo = neb ? "Nebula" : "Klassisch";
   await lade(neb);
   ok(await menue('[data-ordner-id="o1"]', "🎓 Schulordner"), `${wo}: Ordner-Menü hat „🎓 Schulordner“`);
   ok(!!(await slots()).ordner[0].schule, `${wo}: Ordner ist Schulordner`);
-  ok(await page.evaluate(() => document.querySelector('[data-ordner-id="o1"]')?.textContent.includes("🎓")), `${wo}: Kachel zeigt 🎓`);
-  await page.click('[data-ordner-id="o1"]'); await sleep(500);
+  ok(await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]")?.dataset.auswahlUmschalter) === "schule" && !(await page.evaluate(() => !!document.querySelector('[data-ordner-id="o1"]'))),
+    `${wo}: 517 – gleich unter Schule geöffnet, nicht mehr bei den Quiz`);
   ok(await page.evaluate(() => !!document.querySelector("[data-schul-aktionen]")), `${wo}: im Schulordner „＋ Aufgegeben“`);
 
   // ── erste Aufgabe: heute, 2 antippen + von–bis 3…5 ──
   await page.click('[data-schul-neu="aufgabe"]'); await sleep(400);
-  const f = await page.evaluate(() => ({ datum: document.querySelector("[data-schul-datum-wahl]")?.dataset.schulDatumWahl, liste: document.querySelector("[data-schul-liste]")?.value, n: document.querySelectorAll("[data-schul-wort]").length }));
-  ok(f.datum === iso(heute) && f.liste === "l_en" && f.n === 6, `${wo}: Fenster – Datum heute, Liste vorgewählt, 6 Wörter (${JSON.stringify(f)})`);
+  ok(await page.evaluate(() => document.querySelectorAll('.vok-zeile[data-such-ziel="quiz"]').length) === 6 && !(await page.evaluate(() => !!document.querySelector("[data-start-knopf]"))),
+    `${wo}: Quiz-Tab mit der normalen Vokabel-Auswahl (6 Wörter), ohne Start`);
   await wort(1); await wort(2); await sleep(150);
-  await page.click('[data-schul-modus="vonbis"]'); await sleep(150);
-  await wort(3); await wort(5); await sleep(200);
-  ok(await page.evaluate(() => document.querySelector("[data-schul-anzahl]")?.dataset.schulAnzahl) === "5", `${wo}: 2 angetippt + von–bis 3…5 = 5 Wörter`);
-  await page.click("[data-schul-fertig]"); await sleep(500);
+  await lang('.vok-zeile[data-such-id="l_en__3"]'); await wort(5); await sleep(250);
+  await listeZu();
+  const f = await page.evaluate(() => ({ datum: document.querySelector("[data-schul-datum-wahl]")?.dataset.schulDatumWahl, liste: !!document.querySelector('[data-aufgabe-liste="l_en"]'), n: document.querySelector("[data-aufgabe-woerter]")?.dataset.aufgabeWoerter,
+    einst: !!document.querySelector("[data-start-knopf], [data-erstellen-weiter]") }));
+  ok(f.datum === iso(heute) && f.liste && f.n === "5" && !f.einst, `${wo}: Kasten – Datum heute, Liste, 2 angetippt + lang 3…5 = 5 Wörter, keine Einstellungen (${JSON.stringify(f)})`);
+  await fertig();
   let d = await slots();
   const a1 = d.gespeichert.find(x => x.ordner === "o1");
   ok(a1 && a1.name === name(heute) && a1.schule?.datum === iso(heute) && a1.konfiguration.vokabelAuswahl.length === 5, `${wo}: Quiz „${a1?.name}“ im Schulordner mit 5 Wörtern`);
 
   // ── zweite Aufgabe: gestern, Wort 6 und 1 (1 trägt das Datum von heute) ──
   await page.click('[data-schul-neu="aufgabe"]'); await sleep(400);
-  await page.click('[data-schul-tag="-1"]'); await sleep(150);
-  const badge = await page.evaluate(() => document.querySelector('[data-schul-wort="l_en__1"] [data-schul-frueher]')?.dataset.schulFrueher);
+  const badge = await page.evaluate(() => document.querySelector('.vok-zeile[data-such-id="l_en__1"] [data-schul-frueher]')?.dataset.schulFrueher);
   ok(badge === iso(heute), `${wo}: Wort aus früherer Aufgabe trägt ihr Datum (${badge})`);
   await wort(6); await wort(1); await sleep(150);
-  await page.click("[data-schul-fertig]"); await sleep(500);
+  await listeZu();
+  await page.click('[data-schul-tag="-1"]'); await sleep(150);
+  await fertig();
   const reihe = await page.evaluate(() => [...document.querySelectorAll("[data-zeitleiste] [data-schul-datum]")].map(e => e.dataset.schulDatum));
   ok(reihe.join() === [iso(heute), iso(gestern)].join(), `${wo}: Zeitleiste neueste oben (${reihe.join(" | ")})`);
 
   // ── Wörter ändern: Wort 2 heraus ──
   const id1 = a1.id;
   ok(await menue(`[data-slot-id="${id1}"]`, "📝 Wörter ändern"), `${wo}: Menü der Aufgabe hat „📝 Wörter ändern“`);
-  ok(await page.evaluate(() => document.querySelector("[data-schul-fenster]")?.dataset.schulFenster) === "aendern", `${wo}: Fenster „Aufgabe ändern“`);
+  ok(await page.evaluate(() => document.querySelectorAll('.vok-zeile[data-such-ziel="quiz"] .checkbox.checked').length) === 5, `${wo}: Wörter ändern – die 5 Wörter sind gewählt`);
   await wort(2); await sleep(150);
-  await page.click("[data-schul-fertig]"); await sleep(500);
+  await listeZu();
+  ok(await page.evaluate(() => document.querySelector("[data-aufgabe-kasten]")?.dataset.aufgabeKasten) === "aendern", `${wo}: Kasten „Aufgabe ändern“`);
+  await fertig();
   d = await slots();
   ok(d.gespeichert.find(x => x.id === id1).konfiguration.vokabelAuswahl.length === 4, `${wo}: nach dem Ändern 4 Wörter`);
 
@@ -101,7 +110,7 @@ for (const neb of [false, true]) {
     `${wo}: Schulaufgabe angelegt (${t?.name}, ${t?.konfiguration.vokabelAuswahl.length} V.)`);
   ok(await page.evaluate(() => document.querySelector("[data-zeitleiste] [data-schul-datum]")?.dataset.schulTest) === "sa", `${wo}: Schulaufgabe steht oben in der Zeitleiste`);
   // neue Aufgabe vor dem Termin kommt von selbst in den Schwerpunkt
-  await page.click('[data-schul-neu="aufgabe"]'); await sleep(400); await wort(2); await page.click("[data-schul-fertig]"); await sleep(500);
+  await page.click('[data-schul-neu="aufgabe"]'); await sleep(400); await wort(2); await fertig();
   t = (await slots()).gespeichert.find(x => x.id === t.id);
   ok(t.schule.aufgaben.length === 3 && t.konfiguration.vokabelAuswahl.length === 6, `${wo}: neue Aufgabe ergänzt den Schwerpunkt (${t.konfiguration.vokabelAuswahl.length} V.)`);
   // ändern: Schwerpunkt selbst wählen – die Aufgabe von gestern heraus
