@@ -941,7 +941,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
         {schule && tab === "quiz" && (
           <div className="schul-aktionen" data-schul-aktionen>
             <button className="schul-neu" data-schul-neu="aufgabe" onClick={() => app.starteAufgabe({ ordnerId: ordnerOffen.id })}
-              {...tt("Neue Aufgabe: die Wörter, die heute aufgegeben wurden – Datum ist eingetragen; Wörter antippen, lang drücken für Von–Bis")}>＋ Aufgegeben</button>
+              {...tt("Neue Aufgabe: erst die Listen (die der letzten Aufgabe sind angehakt), dann die Wörter, die heute aufgegeben wurden – Datum ist eingetragen; Wörter antippen, lang drücken für Von–Bis")}>＋ Aufgegeben</button>
             <button className="schul-neu schul-neu-test" data-schul-neu="test" onClick={() => app.setSchulFenster({ ordnerId: ordnerOffen.id, typ: "test" })}
               {...tt("Neue Schulaufgabe, Ex oder Test: Termin und Schwerpunkt – davor wird gezielt geübt")}>＋ Schulaufgabe</button>
           </div>

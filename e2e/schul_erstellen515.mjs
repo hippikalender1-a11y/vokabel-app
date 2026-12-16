@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { menueShim, zuListen } from "./hilfen.mjs";
+import { menueShim, neueSessionMenue, zuListen } from "./hilfen.mjs";
 
 // 515: „Quiz erstellen“ → „🎓 Aufgabe im Schulordner“: nur Schulordner (flach, mit Pfad, auch tief verschachtelt),
 // Wahl öffnet (516) die Aufgabe im Quiz-Tab mit der normalen Vokabel-Auswahl; nach „Fertig“ ist der Schulordner offen. Neuer Schulordner direkt im Schritt.
@@ -96,6 +96,32 @@ await page.click('[data-neue-session-art="aufgabe"]'); await sleep(300);
 ok((await page.evaluate(() => document.querySelectorAll("[data-neu-schulordner]").length)) === 2, "jetzt zwei Schulordner zur Wahl");
 await page.evaluate(() => [...document.querySelectorAll(".modal-actions button")].find(b => b.textContent === "Zurück").click()); await sleep(300);
 ok(await da('[data-neue-session-dialog="art"]'), "Zurück: wieder Ein Quiz / aufteilen / Aufgabe");
+await page.evaluate(() => [...document.querySelectorAll(".modal-actions button")].find(b => b.textContent === "Abbrechen").click()); await sleep(300);
+
+// ── D (518): ohne vorgegebene Liste („＋ Neues Quiz aus Listen“) – nach dem Schulordner die Listenauswahl ──
+await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Quiz"))?.click()); await sleep(400);
+await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(300);
+await page.evaluate(() => document.querySelector('[data-auswahl-stufe="quiz"]')?.click()); await sleep(300);
+await neueSessionMenue(page);
+await page.click('[data-neue-session-art="aufgabe"]'); await sleep(300);
+await page.click('[data-neu-schulordner="s1"]'); await sleep(400);
+const an = () => page.evaluate(() => [...document.querySelectorAll('[data-neu-liste][data-an="an"]')].map(b => b.dataset.neuListe).sort().join());
+ok(await da('[data-neue-session-dialog="liste"]') && /Eng 6a/.test(await text(".modal-titel") || "") && await an() === "l_a,l_b",
+  `Listenauswahl mit den Listen der letzten Aufgabe angehakt (${await an()}, ${await text(".modal-titel")})`);
+await page.evaluate(() => [...document.querySelectorAll(".modal-actions button")].find(b => b.textContent === "Zurück").click()); await sleep(300);
+ok(await da('[data-neue-session-dialog="schule"]'), "Zurück: wieder die Schulordner");
+await page.click('[data-neu-schulordner="s1"]'); await sleep(400);
+await page.click('[data-neu-liste="l_a"]'); await sleep(150);
+await page.click("[data-neu-weiter]"); await sleep(600);
+const zD = await zeilen();
+await listeZu();
+ok(zD === 10 && await da('[data-aufgabe-liste="l_b"]') && !(await da('[data-aufgabe-liste="l_a"]')), `Weiter: Aufgabe nur mit Unit 2 (${zD} Wörter)`);
+await page.click("[data-aufgabe-abbrechen]"); await sleep(400);
+// leerer Schulordner „Franz 7“: nichts angehakt, Weiter gesperrt
+await neueSessionMenue(page);
+await page.click('[data-neue-session-art="aufgabe"]'); await sleep(300);
+await page.click(`[data-neu-schulordner="${neu.id}"]`); await sleep(400);
+ok(await an() === "" && await page.evaluate(() => document.querySelector("[data-neu-weiter]")?.disabled) === true, "leerer Schulordner: keine Liste angehakt, Weiter gesperrt");
 
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

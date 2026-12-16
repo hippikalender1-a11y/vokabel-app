@@ -3,6 +3,7 @@ import { Schalter } from "../symbole.jsx";
 import { generierePrompt } from "../importexport.js";
 import { sprachInfo } from "../sprache.js";
 import { istSchulordner } from "../logik/schule.js";
+import { aufgabeListenVorschlag, oeffneAufgabeListen } from "./SchulAufgabe.jsx";
 import { IcoX } from "../komponenten.jsx";
 import { SK, TYPEN, formatSlotDatum, lsGet } from "../speicher.js";
 import { ORDNER_TIEFE_MAX, eintraegeImOrdner, nameVergleich, ordnerPasst, ordnerPfad } from "../raster.js";
@@ -210,7 +211,9 @@ export function DialogNeueSession(app) {
   const alleOrdner = getSlotsData().ordner || [];
   const schulordner = alleOrdner.filter(istSchulordner).map(o => ({ o, pfad: ordnerPfad(alleOrdner, o.id).slice(0, -1).map(x => x.name).join(" › ") }))
     .sort((a, b) => nameVergleich(a.o.name, b.o.name));
-  const zumSchulordner = ordnerId => { setModal(null); starteAufgabe({ ordnerId, listen: vorgabe }); };   // 516: im Quiz-Tab
+  const zumSchulordner = ordnerId => {   // 516: im Quiz-Tab; 518: ohne vorgegebene Listen erst die Listenauswahl
+    if (vorgabe) { setModal(null); starteAufgabe({ ordnerId, listen: vorgabe }); } else oeffneAufgabeListen(app, ordnerId, "schule");
+  };
   const neuerSchulordner = () => {
     const name = (q.ordnerName || "").trim();
     if (!name) return;
@@ -222,11 +225,16 @@ export function DialogNeueSession(app) {
     setNeuQuiz({ ...q, art, wahl: [] }); setNeueSessionSchritt("liste");
   };
   const schalte = id => setNeuQuiz({ ...q, wahl: q.wahl.includes(id) ? q.wahl.filter(x => x !== id) : [...q.wahl, id] });
+  // 518: Listenauswahl einer Aufgabe – Listen in der Sprache des Schulordners zuerst
+  const aufgabe = neueSessionSchritt === "liste" && q.art === "aufgabe";
+  const aufgabeOrdner = aufgabe ? alleOrdner.find(o => o.id === q.ordnerId) : null;
+  const sprache = aufgabe ? aufgabeListenVorschlag(app, q.ordnerId).sprache : null;
+  const wahlListen = sprache ? [...sichtbareListen].sort((x, y) => ((y.sprache || "en") === sprache) - ((x.sprache || "en") === sprache)) : sichtbareListen;
   const namen = vorgabe ? vorgabe.map(id => sichtbareListen.find(l => l.id === id)?.name || lsGet(SK.liste(id))?.name).filter(Boolean).join(" + ") : "";
   return (
 <div className="overlay" onClick={() => setModal(null)}>
           <div className="modal" data-neue-session-dialog={neueSessionSchritt} onClick={e => e.stopPropagation()}>
-            <div className="modal-titel">Quiz erstellen</div>
+            <div className="modal-titel">{aufgabe ? `🎓 Neue Aufgabe · ${aufgabeOrdner?.name || ""}` : "Quiz erstellen"}</div>
             {neueSessionSchritt === "art" ? (<>
               {namen && <div data-neu-listen style={{fontSize:"0.85rem", color:"var(--text2)", marginBottom:10}}>{namen}</div>}
               <button className="neue-session-wahl" data-neue-session-art="eine" onClick={() => waehleArt("eins")}
@@ -260,7 +268,7 @@ export function DialogNeueSession(app) {
               </div>
             </>) : (<>
               <div style={{display:"flex", flexDirection:"column", gap:6, maxHeight:"50vh", overflowY:"auto"}} data-neu-listenwahl>
-                {sichtbareListen.map(l => { const an = q.wahl.includes(l.id); return (
+                {wahlListen.map(l => { const an = q.wahl.includes(l.id); return (
                   <button key={l.id} className={`neue-session-wahl${an ? " gewaehlt" : ""}`} data-neu-liste={l.id} data-an={an ? "an" : "aus"} onClick={() => schalte(l.id)}
                     {...tt(an ? `„${l.name}“ nicht mehr verwenden` : `Vokabeln aus „${l.name}“ verwenden – mehrere möglich`)}>
                     <b>{an ? "✓ " : ""}{l.name}</b><span>{lsGet(SK.liste(l.id))?.vokabeln.length || 0} Vokabeln</span>
@@ -269,11 +277,12 @@ export function DialogNeueSession(app) {
               </div>
             </>)}
             <div className="modal-actions">
-              {(neueSessionSchritt === "liste" || neueSessionSchritt === "schule") && <button className="btn btn-ghost" onClick={() => setNeueSessionSchritt("art")} {...tt("Zurück zur Auswahl Ein Quiz / aufteilen / Aufgabe")}>Zurück</button>}
+              {(neueSessionSchritt === "liste" || neueSessionSchritt === "schule") && !(aufgabe && !q.zurueck) && <button className="btn btn-ghost" onClick={() => setNeueSessionSchritt(aufgabe ? q.zurueck : "art")} {...tt("Zurück zur Auswahl Ein Quiz / aufteilen / Aufgabe")}>Zurück</button>}
               <button className="btn btn-ghost" onClick={() => setModal(null)} {...tt("Schließen, ohne etwas anzulegen")}>Abbrechen</button>
               {neueSessionSchritt === "liste" && <button className="btn btn-primary" data-neu-weiter disabled={!q.wahl.length}
-                onClick={() => { setModal(null); starteAufteilen(sichtbareListen.map(l => l.id).filter(id => q.wahl.includes(id)), q.art || "eins"); }}
-                {...tt("Weiter: Vokabeln und Einstellungen")}>Weiter</button>}
+                onClick={() => { const ids = wahlListen.map(l => l.id).filter(id => q.wahl.includes(id)); setModal(null);
+                  if (aufgabe) starteAufgabe({ ordnerId: q.ordnerId, listen: ids }); else starteAufteilen(ids, q.art || "eins"); }}
+                {...tt(aufgabe ? "Weiter: die aufgegebenen Wörter wählen" : "Weiter: Vokabeln und Einstellungen")}>Weiter</button>}
             </div>
           </div>
         </div>

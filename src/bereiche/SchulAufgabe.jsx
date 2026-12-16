@@ -23,14 +23,8 @@ export function starteAufgabe(app, { ordnerId, listen = null, id = null }) {
   const data = getSlotsData();
   const eintrag = id ? data.gespeichert.find(x => x.id === id) : null;
   const gibt = l => listenIndex.some(x => x.id === l);
-  let ids = (eintrag?.konfiguration?.listenIds || listen || []).filter(gibt);
-  if (!ids.length) {   // zuletzt benutzte Liste des Ordners (neueste Aufgabe), sonst die erste in der Sprache des Ordners
-    const sprache = schulSprache(data.gespeichert, ordnerId, listenIndex);
-    const letzte = data.gespeichert.filter(x => x.ordner === ordnerId).sort((a, b) => eintragDatum(b).localeCompare(eintragDatum(a)))[0];
-    const l = letzte?.konfiguration?.listenIds?.find(gibt) || (sprache && listenIndex.find(x => (x.sprache || "en") === sprache)?.id) || listenIndex[0]?.id;
-    ids = l ? [l] : [];
-  }
-  if (!ids.length) return;
+  const ids = (eintrag?.konfiguration?.listenIds || listen || []).filter(gibt);
+  if (!ids.length) { oeffneAufgabeListen(app, ordnerId); return; }   // 518: ohne Listen erst die Listenauswahl
   const vorher = { slot: aktiverSlot || null, stand: { quizTabListen, quizBereichTyp, quizCheckboxAuswahl } };
   if (auswahlTafelRef) auswahlTafelRef.current = null;
   setAktiverSlot(null); setGespeicherteVokabelgruppe(null); lsDel(SK.letzterSlot); zurUebersetzung();
@@ -42,6 +36,21 @@ export function starteAufgabe(app, { ordnerId, listen = null, id = null }) {
   setAufteilen({ art: "aufgabe", listenIds: ids, ordner: ordnerId, datum: eintrag ? eintragDatum(eintrag) : tagIso(), eintragId: eintrag?.id || null, vorher });
   setTab("quiz");
   window.scrollTo(0, 0);
+}
+
+// 518: Listenauswahl vor einer neuen Aufgabe (Dialog „Quiz erstellen“, Schritt „liste“) – die Listen der letzten Aufgabe
+// des Ordners sind angehakt; ein leerer Ordner beginnt ohne Haken. zurueck: Schritt für „Zurück“ (null = keiner)
+export function aufgabeListenVorschlag(app, ordnerId) {
+  const { getSlotsData, listenIndex } = app;
+  const data = getSlotsData();
+  const gibt = l => listenIndex.some(x => x.id === l);
+  const letzte = data.gespeichert.filter(x => x.ordner === ordnerId && istAufgabe(x)).sort((a, b) => eintragDatum(b).localeCompare(eintragDatum(a)))[0];
+  return { wahl: (letzte?.konfiguration?.listenIds || []).filter(gibt), sprache: schulSprache(data.gespeichert, ordnerId, listenIndex) };
+}
+export function oeffneAufgabeListen(app, ordnerId, zurueck = null) {
+  const { setModal, setNeuQuiz, setNeueSessionSchritt } = app;
+  setNeuQuiz({ listen: null, art: "aufgabe", ordnerId, wahl: aufgabeListenVorschlag(app, ordnerId).wahl, zurueck });
+  setNeueSessionSchritt("liste"); setModal("neue-session");
 }
 
 // gewählte Wörter in der Reihenfolge der Listen

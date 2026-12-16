@@ -50,6 +50,16 @@ const lang = async sel => { await page.evaluate(s => { const el = document.query
   el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 10, clientY: r.y + 10 })); }, sel); await sleep(350); };
 const listeZu = async () => { if (await page.evaluate(() => !!document.querySelector("[data-vok-bestaetigen]"))) { await page.click("[data-vok-bestaetigen]"); await sleep(300); } };
 const fertig = async () => { await listeZu(); await page.click("[data-aufgabe-fertig]"); await sleep(700); };
+// 518: „＋ Aufgegeben“ beginnt mit der Listenauswahl (Listen der letzten Aufgabe angehakt), „Weiter“ → Wörter
+const aufgegeben = async () => {
+  await page.click('[data-schul-neu="aufgabe"]'); await sleep(400);
+  const z = await page.evaluate(() => ({ schritt: document.querySelector("[data-neue-session-dialog]")?.dataset.neueSessionDialog,
+    an: [...document.querySelectorAll('[data-neu-liste][data-an="an"]')].map(b => b.dataset.neuListe).join(),
+    weiter: !document.querySelector("[data-neu-weiter]")?.disabled, titel: document.querySelector(".modal-titel")?.textContent || "" }));
+  if (!z.an) await page.click('[data-neu-liste="l_en"]');
+  await sleep(150); await page.click("[data-neu-weiter]"); await sleep(500);
+  return z;
+};
 
 for (const neb of [false, true]) {
   const wo = neb ? "Nebula" : "Klassisch";
@@ -61,7 +71,8 @@ for (const neb of [false, true]) {
   ok(await page.evaluate(() => !!document.querySelector("[data-schul-aktionen]")), `${wo}: im Schulordner „＋ Aufgegeben“`);
 
   // ── erste Aufgabe: heute, 2 antippen + von–bis 3…5 ──
-  await page.click('[data-schul-neu="aufgabe"]'); await sleep(400);
+  const z1 = await aufgegeben();
+  ok(z1.schritt === "liste" && z1.an === "" && !z1.weiter && z1.titel.includes("Englisch"), `${wo}: 518 – leerer Schulordner beginnt mit der Listenauswahl, nichts angehakt (${JSON.stringify(z1)})`);
   ok(await page.evaluate(() => document.querySelectorAll('.vok-zeile[data-such-ziel="quiz"]').length) === 6 && !(await page.evaluate(() => !!document.querySelector("[data-start-knopf]"))),
     `${wo}: Quiz-Tab mit der normalen Vokabel-Auswahl (6 Wörter), ohne Start`);
   await wort(1); await wort(2); await sleep(150);
@@ -76,7 +87,8 @@ for (const neb of [false, true]) {
   ok(a1 && a1.name === name(heute) && a1.schule?.datum === iso(heute) && a1.konfiguration.vokabelAuswahl.length === 5, `${wo}: Quiz „${a1?.name}“ im Schulordner mit 5 Wörtern`);
 
   // ── zweite Aufgabe: gestern, Wort 6 und 1 (1 trägt das Datum von heute) ──
-  await page.click('[data-schul-neu="aufgabe"]'); await sleep(400);
+  const z2 = await aufgegeben();
+  ok(z2.schritt === "liste" && z2.an === "l_en" && z2.weiter, `${wo}: 518 – Liste der letzten Aufgabe ist angehakt (${JSON.stringify(z2)})`);
   const badge = await page.evaluate(() => document.querySelector('.vok-zeile[data-such-id="l_en__1"] [data-schul-frueher]')?.dataset.schulFrueher);
   ok(badge === iso(heute), `${wo}: Wort aus früherer Aufgabe trägt ihr Datum (${badge})`);
   await wort(6); await wort(1); await sleep(150);
@@ -110,7 +122,7 @@ for (const neb of [false, true]) {
     `${wo}: Schulaufgabe angelegt (${t?.name}, ${t?.konfiguration.vokabelAuswahl.length} V.)`);
   ok(await page.evaluate(() => document.querySelector("[data-zeitleiste] [data-schul-datum]")?.dataset.schulTest) === "sa", `${wo}: Schulaufgabe steht oben in der Zeitleiste`);
   // neue Aufgabe vor dem Termin kommt von selbst in den Schwerpunkt
-  await page.click('[data-schul-neu="aufgabe"]'); await sleep(400); await wort(2); await fertig();
+  await aufgegeben(); await wort(2); await fertig();
   t = (await slots()).gespeichert.find(x => x.id === t.id);
   ok(t.schule.aufgaben.length === 3 && t.konfiguration.vokabelAuswahl.length === 6, `${wo}: neue Aufgabe ergänzt den Schwerpunkt (${t.konfiguration.vokabelAuswahl.length} V.)`);
   // ändern: Schwerpunkt selbst wählen – die Aufgabe von gestern heraus
