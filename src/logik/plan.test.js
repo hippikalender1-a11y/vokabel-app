@@ -119,3 +119,51 @@ describe("503 Tagesplan", () => {
     expect([...a.map(x => x.key)].sort()).toEqual([...w.map(x => x.key)].sort());
   });
 });
+
+describe("518 Ziel fest, Wunschmenge", () => {
+  const mitDatum = (n, datum, ab = 1) => Array.from({ length: n }, (_, i) => ({ key: `l__${ab + i}`, f: undefined, datum }));
+  const summe = (p, bis) => p.tage.filter(t => t.datum <= bis).reduce((a, t) => a + t.n.neu, 0);
+  it("Ziel bleibt am Tag der Aufgabe + 7 Lerntage – zwei Tage später kommen mehr neue, nicht weniger", () => {
+    const w = mitDatum(14, "2026-12-14");
+    expect(planBerechnen({ woerter: w, heute: "2026-12-14", regeln: R }).tage[0].n.neu).toBe(2);
+    const p = planBerechnen({ woerter: w, heute: "2026-12-16", regeln: R });   // Ziel 20.12.: 5 Lerntage übrig
+    expect(p.tage[0].n.neu).toBe(3);
+    expect(summe(p, "2026-12-20")).toBe(14);
+  });
+  it("vergangenes Ziel: alle noch neuen Wörter heute", () => {
+    const p = planBerechnen({ woerter: mitDatum(5, "2026-12-01"), heute: "2026-12-14", regeln: R });
+    expect(p.tage[0].n.neu).toBe(5);
+  });
+  it("zwei Aufgaben: jede hält ihr eigenes Ziel", () => {
+    const w = [...mitDatum(7, "2026-12-14"), ...mitDatum(7, "2026-12-17", 8)];
+    const p = planBerechnen({ woerter: w, heute: "2026-12-14", regeln: R });
+    expect(summe(p, "2026-12-20")).toBeGreaterThanOrEqual(7);
+    expect(summe(p, "2026-12-23")).toBe(14);
+  });
+  it("Wunschmenge ohne Schulaufgabe: neue füllen auf (höchstens ⅓ neu am Tag), flach ohne Spitzen, das Ende ergibt sich", () => {
+    const p = planBerechnen({ woerter: mitDatum(40, "2026-12-14"), heute: "2026-12-14", plan: { menge: 9 }, regeln: R });
+    expect(p.menge).toBe(9);
+    expect(p.tage.slice(0, 3).map(t => t.gesamt)).toEqual([3, 6, 9]);   // Anlauf: jedes neue Wort braucht drei Übe-Tage
+    expect(p.tage.every(t => t.gesamt <= 9)).toBe(true);
+    expect(p.tage.slice(2, 11).filter(t => t.gesamt === 9).length).toBeGreaterThanOrEqual(7);   // danach meist genau die Menge
+    expect(p.neuBis).toBeTruthy();
+    expect(p.neuBis > p.tage[p.tage.length - 1].datum).toBe(true);   // 40 Wörter: Ende hinter den gezeigten Tagen
+    const klein = planBerechnen({ woerter: mitDatum(20, "2026-12-14"), heute: "2026-12-14", plan: { menge: 3 }, regeln: R });
+    expect(klein.neuBis > p.neuBis).toBe(true);   // kleinere Menge – späteres Ende (auch hinter den gezeigten Tagen)
+  });
+  it("Wunschmenge mit Schulaufgabe: der Termin gewinnt, der Tag zeigt ueber", () => {
+    const tests = [{ art: "ex", termin: "2026-12-24", auffrischen: 3, generalprobe: false, keys: [] }];
+    const p = planBerechnen({ woerter: mitDatum(20, "2026-12-14"), heute: "2026-12-14", plan: { menge: 3 }, tests, regeln: R });
+    expect(summe(p, "2026-12-19")).toBe(20);
+    expect(p.tage.some(t => t.ueber)).toBe(true);
+    const gross = planBerechnen({ woerter: mitDatum(20, "2026-12-14"), heute: "2026-12-14", plan: { menge: 30 }, tests, regeln: R });
+    expect(gross.tage[0].n.neu).toBe(10);   // genug Platz: ⅓ von 30 am ersten Tag – früher fertig
+    expect(summe(gross, "2026-12-15")).toBe(20);
+    expect(gross.tage.some(t => t.ueber)).toBe(false);
+  });
+  it("ohne Wunschmenge bleibt alles wie vorher (keine ueber-Marke)", () => {
+    const p = planBerechnen({ woerter: neu(14), heute: "2026-12-14", regeln: R });
+    expect(p.menge).toBe(null);
+    expect(p.tage.some(t => t.ueber)).toBe(false);
+  });
+});

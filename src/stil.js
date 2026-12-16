@@ -436,6 +436,8 @@ export const CSS_BASIS = `
   .plan-kopf{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:1rem;}
   .plan-phase{font-size:0.72rem;font-weight:700;padding:1px 8px;border-radius:9px;background:var(--langzeit);color:var(--karte);}
   .plan-test{font-size:0.78rem;font-weight:700;color:var(--langzeit);white-space:nowrap;}
+  .plan-menge{font-size:0.78rem;font-weight:700;padding:1px 8px;border:1.5px solid var(--haupt);border-radius:9px;background:transparent;color:inherit;white-space:nowrap;cursor:pointer;}   /* 518: Wunschmenge */
+  .plan-tag.ueber .plan-zahl{color:var(--orange);opacity:1;}
   .plan-fortschritt{display:flex;align-items:center;gap:10px;}
   .plan-balken{height:10px;border-radius:5px;}
   .plan-balken > span{background:var(--gelernt);border-radius:5px;}
