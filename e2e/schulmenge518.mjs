@@ -19,9 +19,9 @@ const tagPlus = n => { const d = new Date(); d.setDate(d.getDate() + n); return 
 const HEUTE = tagPlus(0);
 const W = Array.from({ length: 30 }, (_, i) => [`word${i + 1}`, `Wort${i + 1}`]);
 
-const lade = async (neb, { datum, termin = null, menge = null }) => {
+const lade = async (neb, { datum, termin = null, menge = null, tag = null }) => {
   await page.goto(URL);
-  await page.evaluate((W, datum, neb, termin, menge) => {
+  await page.evaluate((W, datum, neb, termin, menge, tag) => {
     localStorage.clear();
     localStorage.setItem("vokabel_einstellungen", JSON.stringify({ sprache: "alle", gelerntSchwelle: 3, ...(neb ? { oberflaeche: "nebula" } : {}) }));
     const sp = Object.fromEntries(["E1","E2","E3","D1","D2","i1","i2"].map(t => [t, { name: {E1:"Englisch",D1:"Deutsch"}[t] || "", aktiv: ["E1","D1"].includes(t) }]));
@@ -35,8 +35,8 @@ const lade = async (neb, { datum, termin = null, menge = null }) => {
     if (termin) g.push({ id: "t1", name: "Ex", timestamp: 2, konfiguration: { ...k }, sessionFortschritt: null, ordner: "o1", platz: { z: 1, s: 0 },
       schule: { art: "ex", termin, auffrischen: 2, generalprobe: false, schwerpunkt: "seit", aufgaben: ["a1"] } });
     localStorage.setItem("vokabel_slots", JSON.stringify({ verlauf:[], gespeichert: g,
-      ordner:[{ id:"o1", name:"Englisch", platz:{z:0,s:0}, schule:{ seit: 1 }, ...(menge ? { plan: { menge } } : {}) }] }));
-  }, W, datum, neb, termin, menge);
+      ordner:[{ id:"o1", name:"Englisch", platz:{z:0,s:0}, schule:{ seit: 1 }, plan: { ...(menge ? { menge } : {}), ...(tag ? { tag } : {}) } }] }));
+  }, W, datum, neb, termin, menge, tag);
   await page.reload(); await sleep(600);
   await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Quiz"))?.click()); await sleep(300);
   await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(300);
@@ -81,6 +81,24 @@ for (const neb of [false, true]) {
   await page.click("[data-plan-uebernehmen]"); await sleep(500);
   k = await karte();
   ok(!(await ordnerPlan()).menge && !k.menge && k.neuHeute === 6, `${wo}: Aus – kein Knopf, wieder 6 neue (${JSON.stringify(k)})`);
+
+  // ── 519: heute schon begonnen (Tagesaufgabe festgehalten) – die Vorschau zieht beim Ändern sofort mit ──
+  const sechs = Array.from({ length: 6 }, (_, i) => `l_en__${i + 1}`);
+  await lade(neb, { datum: tagPlus(-2), tag: { datum: HEUTE, keys: sechs, neu: sechs } });
+  await page.click(`[data-plan-heute] [data-plan-tag="${HEUTE}"]`); await sleep(400);
+  const vorHeute = () => page.evaluate(h => { const t = document.querySelector(`[data-plan-fenster] [data-plan-tag="${h}"]`); return { neu: +t.dataset.planNeu, gesamt: +t.dataset.planGesamt }; }, HEUTE);
+  ok((await vorHeute()).neu === 6, `${wo}: 519 – Vorschau zeigt die festgehaltenen 6`);
+  await page.click('[data-plan-neu-schritt="+1"]'); await sleep(250);
+  ok((await vorHeute()).neu === 7 && await page.evaluate(() => document.querySelector("[data-plan-neu-wert]").dataset.planNeuWert) === "7", `${wo}: 519 – ＋ bei neuen Wörtern: heutige Säule gleich 7`);
+  await page.click("[data-plan-zuruecksetzen]"); await sleep(200);
+  await page.click('[data-plan-menge-schritt="+1"]'); await sleep(150);
+  for (let i = 0; i < 10; i++) { await page.click('[data-plan-menge-schritt="-1"]'); await sleep(80); }
+  const v = await vorHeute();
+  ok(v.gesamt <= 3 && await page.evaluate(() => document.querySelector("[data-plan-menge-wert]").dataset.planMengeWert) === "1"
+    || v.gesamt <= +(await page.evaluate(() => document.querySelector("[data-plan-menge-wert]").dataset.planMengeWert)),
+    `${wo}: 519 – Wunschmenge kleiner: heutige Säule zieht gleich mit (${JSON.stringify(v)})`);
+  await page.click("[data-plan-abbrechen]"); await sleep(300);
+  ok((await karte()).neuHeute === 6, `${wo}: 519 – Abbrechen: heute bleibt bei 6`);
 
   // ── mit Schulaufgabe gewinnt der Termin: Menge 3 reicht nicht ──
   await lade(neb, { datum: HEUTE, termin: tagPlus(8), menge: 3 });

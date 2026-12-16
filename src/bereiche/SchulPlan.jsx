@@ -193,10 +193,18 @@ export function PlanTagFenster(app) {
   const { schulFenster: roh, setSchulFenster, getSlotsData, tt } = app;
   const ordner = (getSlotsData().ordner || []).find(o => o.id === roh.ordnerId);
   if (!ordner) return null;
-  const p = roh.entwurf || ordner.plan || {};
-  const { heute, erg, tests } = planFuer(app, ordner, p);
+  const p = roh.entwurf || ordner.plan || {}, datum = roh.datum;
+  // so wird der Plan gespeichert: heute bzw. die Wunschmenge geändert – die festgehaltene Tagesaufgabe wird neu bestimmt
+  const alsGespeichert = q => {
+    const mengeNeu = (q.menge || null) !== (ordner.plan?.menge || null);   // 518
+    let neu = datum === tagIso() || mengeNeu ? (({ tag: _t, ...r }) => r)(q) : q;
+    if (roh.entwurf && neu.tag?.vorher) { const { vorher: _v, vor: _w, ...rest } = neu.tag; neu = { ...neu, tag: rest }; }   // 510: Plan geändert – Vorher-Stand gilt nicht mehr
+    return neu;
+  };
+  // 519: die Vorschau zeigt gleich, was „Übernehmen“ speichert (auch wenn heute schon begonnen ist)
+  const { heute, erg, tests } = planFuer(app, ordner, roh.entwurf ? alsGespeichert(p) : p);
   if (!erg) return null;
-  const datum = roh.datum, wd = isoZuDatum(datum).getDay();
+  const wd = isoZuDatum(datum).getDay();
   const tag = erg.tage.find(x => x.datum === datum) || { n: { neu: 0 }, gesamt: 0, lerntag: istLerntag(datum, p) };
   const eintrag = p.tage?.[datum];
   const wtFrei = (p.freiWochentage || []).includes(wd);
@@ -208,12 +216,7 @@ export function PlanTagFenster(app) {
     const tage = { ...(p.tage || {}) }; delete tage[datum];
     setze({ ...p, freiWochentage: fw, tage });
   };
-  const uebernehmen = () => {
-    const mengeNeu = (p.menge || null) !== (ordner.plan?.menge || null);   // 518: Wunschmenge geändert – auch heute neu
-    let neu = datum === heute || mengeNeu ? (({ tag: _t, ...r }) => r)(p) : p;   // heute geändert: die Tagesaufgabe wird neu bestimmt
-    if (roh.entwurf && neu.tag?.vorher) { const { vorher: _v, vor: _w, ...rest } = neu.tag; neu = { ...neu, tag: rest }; }   // 510: Plan geändert – Vorher-Stand gilt nicht mehr
-    speicherePlan(app, ordner.id, neu); setSchulFenster(null);
-  };
+  const uebernehmen = () => { speicherePlan(app, ordner.id, alsGespeichert(p)); setSchulFenster(null); };
   return (
     <div className="overlay" onClick={() => setSchulFenster(null)}>
       <div className="modal schul-fenster plan-fenster" data-plan-fenster={datum} onClick={ev => ev.stopPropagation()}>
