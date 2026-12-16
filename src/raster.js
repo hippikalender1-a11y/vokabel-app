@@ -91,7 +91,8 @@ export function ebeneVon(data, ordnerId) {
   const ordner = data.ordner || [];
   const gibt = new Set(ordner.map(o => o.id));
   const hier = p => ordnerId ? p === ordnerId : !p || !gibt.has(p);
-  return [...ordner.filter(o => o.id !== ordnerId && hier(o.ordner)).map(o => ({ ...o, istOrdner: true })), ...data.gespeichert.filter(x => hier(x.ordner))];
+  // 524: Schulordner stehen auf keiner Ebene (feste, unsichtbare Stelle – nur unter „Schule“)
+  return [...ordner.filter(o => o.id !== ordnerId && hier(o.ordner) && !o.schule).map(o => ({ ...o, istOrdner: true })), ...data.gespeichert.filter(x => hier(x.ordner))];
 }
 // 208: Ebene automatisch anordnen – Ordner zuerst, dann die Einträge (je nach wert sortiert; ohne wert: bisherige
 // Reihenfolge spaltenweise = Lücken schließen); spaltenweise füllen: erst nach unten, dann die nächste Spalte

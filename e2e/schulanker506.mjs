@@ -99,10 +99,10 @@ for (const neb of [false, true]) {
   const kopfOffen = await page.evaluate(() => document.querySelector("[data-slot-kopf]")?.dataset.slotKopf === "offen");
   ok(kopfOffen && await imSchulordner(), `${wo}: Neustart mit geladenem Quiz → Auswahl bleibt offen im Schulordner (offen ${kopfOffen})`);
 
-  // oberste Ebene → Anker gelöst; Tabwechsel bleibt oben
-  await page.evaluate(() => document.querySelector("[data-alle-schule]")?.click()); await sleep(500);   // 517: Übersicht der Schulordner
-  const oben = !(await page.$("[data-plan-heute]")) && !!(await page.$('[data-schul-ordner="o1"]'));
-  ok(oben && (await anker()) === null, `${wo}: oberste Ebene gewählt → Anker gelöst (oben ${oben}, Anker ${await anker()})`);
+  // 524: zu den Quiz (oberste Ebene) → Anker gelöst; Tabwechsel bleibt dort
+  await page.evaluate(() => document.querySelector('[data-auswahl-stufe="quiz"]')?.click()); await sleep(500);
+  const oben = !(await page.$("[data-plan-heute]")) && !!(await page.$("[data-alle-sessions]"));
+  ok(oben && (await anker()) === null, `${wo}: Quiz gewählt → Anker gelöst (oben ${oben}, Anker ${await anker()})`);
   await tab("Listen"); await sleep(400); await tab("Quiz"); await sleep(700);
   ok(!(await page.$("[data-plan-heute]")), `${wo}: danach kein Sprung mehr in den Schulordner`);
   // gewöhnlicher Ordner setzt keinen Anker

@@ -75,19 +75,22 @@ await page.click('[data-ordner-id="p1"]'); await sleep(400);
 ok(!(await da('[data-ordner-id="s1"]')), "auch tiefer kein Schulordner");
 await page.evaluate(() => document.querySelector("[data-alle-sessions]")?.click()); await sleep(300);
 
-// ── Schule: Übersicht nur ansehen ──
+// ── Schule: gleich ein Schulordner (524), nur ansehen ──
 await zu("schule");
-ok(await rubrik() === "schule" && await da("[data-schul-uebersicht]"), "Rubrik Schule: Übersicht");
-ok((await page.evaluate(() => [...document.querySelectorAll("[data-schul-ordner]")].map(b => b.dataset.schulOrdner).join())) === "s1,s2", "beide Schulordner");
-ok(!(await da("[data-schul-ordner-neu]")), "kein „＋ Neuer Schulordner“ in der Statistik");
-await page.click('[data-schul-ordner="s1"]'); await sleep(600);
+const kopfSchul = () => page.evaluate(() => document.querySelector("[data-schul-kopf]")?.dataset.schulKopf || null);
+ok(await rubrik() === "schule" && !(await da("[data-schul-uebersicht]")) && await kopfSchul() === "s1", `Rubrik Schule: Eng 6a offen, Kopf mit Name (${await kopfSchul()})`);
+const punkte = await page.evaluate(async () => { document.querySelector("[data-schul-wechsel]")?.click(); await new Promise(r => setTimeout(r, 350));
+  return window.__aktionen().map(b => b.dataset.infoAktion); });
+ok(punkte.join("|") === "✓ 🎓 Eng 6a|🎓 Franz 6", `▾ in der Statistik: nur wechseln (${punkte.join(" | ")})`);
+await page.evaluate(async () => { await window.__aktion("🎓 Franz 6")?.click(); }); await sleep(500);
+ok(await kopfSchul() === "s2", `gewechselt zu Franz 6 (${await kopfSchul()})`);
+await page.evaluate(async () => { document.querySelector("[data-schul-wechsel]")?.click(); await new Promise(r => setTimeout(r, 350)); await window.__aktion("🎓 Eng 6a")?.click(); }); await sleep(500);
 ok(await da("[data-plan-nur-ansehen]") && await da("[data-plan-tag]"), "Schulordner offen: Tagesplan mit Säulen");
 ok(!(await da("[data-plan-weiter]")) && !(await da("[data-schul-aktionen]")), "ohne Los und ohne ＋ Aufgegeben / ＋ Schulaufgabe");
 ok(await da("[data-zeitleiste]") && await da('[data-slot-id="a1"]'), "Zeitleiste mit der Aufgabe");
 await page.evaluate(() => document.querySelector("[data-plan-tag]")?.click()); await sleep(400);
 ok(!(await da("[data-plan-fenster]")), "Säule antippen öffnet kein Tag-Fenster");
-const pfad = await page.evaluate(() => [...document.querySelectorAll("[data-ordner-navi] [data-ordner-pfad] button")].map(b => b.textContent.trim()));
-ok(pfad.join(" | ") === "← 🎓 Schule | 🎓 Eng 6a", `Pfad ab dem Schulordner (${pfad.join(" | ")})`);
+ok(!(await da("[data-ordner-navi]")), "523: keine Pfad-Zeile unter Schule");
 
 // ── Aufgabe laden → Statistik, zugeklappt „Schule“ ──
 await page.click('[data-slot-id="a1"]'); await sleep(800);
@@ -100,9 +103,19 @@ ok(await offen() && await rubrik() === "schule" && await da("[data-plan-nur-anse
 // ── zurück zu Quiz, dann Quiz-Tab: dort wieder mit Los ──
 await zu("quiz");
 ok(await rubrik() === "quiz" && !(await da("[data-plan-nur-ansehen]")) && await da('[data-ordner-id="o1"]'), "Statistik: zurück bei den Quiz");
-await zu("schule"); await page.click('[data-schul-ordner="s1"]').catch(() => {}); await sleep(500);
+await zu("schule");
 await tab("Quiz"); await kopf(true);
 ok(await rubrik() === "schule" && await da("[data-plan-weiter]") && !(await da("[data-plan-nur-ansehen]")), "Quiz-Tab: Schulordner mit Los wie bisher");
+
+// ── 523: Statistik zeigt ein gewöhnliches Quiz; im Quiz-Tab Schule gewählt → in der Statistik auch Schule ──
+await tab("Statistik"); await kopf(true); await zu("quiz");
+await page.click('[data-ordner-id="o1"]'); await sleep(400); await page.click('[data-slot-id="g1"]'); await sleep(800); await kopf(false);
+ok(await aktuell() === "quiz", `Statistik mit „Mein Quiz“: hervorgehoben Quiz (${await aktuell()})`);
+await tab("Quiz"); await kopf(true); await zu("schule");
+await tab("Statistik");
+ok(await aktuell() === "schule", `523: Quiz-Tab bei Schule → Statistik zeigt Schule gewählt (${await aktuell()})`);
+await page.evaluate(() => document.querySelector('[data-auswahl-stufe="schule"]')?.click()); await sleep(600);
+ok(await offen() && await da("[data-plan-nur-ansehen]") && await kopfSchul() === "s1", `antippen: Auswahl offen im zuletzt benutzten Schulordner (${await kopfSchul()})`);
 
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

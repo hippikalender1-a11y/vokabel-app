@@ -5,6 +5,7 @@ import { listeSprache, mitKuerzel, sprachInfo, sprachKuerzelFuer } from "../spra
 import { listenInhalt } from "../saetze.js";
 import { mitSymbolen, FAELLIG_ZEICHEN, GELERNT_ZEICHEN, NSym } from "../symbole.jsx";
 import { istNebula } from "../farben.js";
+import { schulKopf } from "./kacheln.jsx";
 
 // Phase 2 (Aufteilung): Zeichen-Funktionen aus App.jsx. app = die Namen der Komponente, die sie brauchen.
 
@@ -143,6 +144,7 @@ export function renderSlotKopf(app, statistik) {
       if (statistik) return `${ids.length} ausgewählt · ${multiZusammenstellung(ids)?.anzahl || 0} Vokabeln`;
       const z = schalterZaehlung(wahlQuizIds(ids)); return `${ids.length} ausgewählt · ${z.regulaer} Vokabeln${z.faellig ? ` + ${FAELLIG_ZEICHEN} ${z.faellig}` : ""}`; })() : null;
     const name = bw ? `🎯 ${bw.ids.map(id => listenIndex.find(l => l.id === id)?.name).filter(Boolean).join(" + ")}` : gespeichert ? (getSlotEintrag("gespeichert", slot.id)?.name || slot.id) : alsListe ? (listeE?.name || "Liste") : multi ? (multiOffen || "Multiquiz") : statistik && !statistikListenIds ? "▦ Alle Listen" : nichtsGeladen && slotSektionAufgeklappt ? "Liste oder Quiz wählen" : (einListenName() || (quizTabListen.length >= 2 ? `📋 ${mitKuerzel(sprachKuerzelFuer(quizTabListen), `${quizTabListen.length} Listen`)}` : "Neues Quiz"));   // 216/217; 249
+    const schulK = bw ? null : schulKopf(app, statistik, slot, zu);   // 524: unter Schule – Name des Schulordners mit ▾ (wechseln)
     const ungespeichert = !statistik && !bw && !kommtAusListen && !gespeichert && !multi && !alsListe && !(nichtsGeladen && slotSektionAufgeklappt);   // 289
     // Vokabeln der Auswahl (für die Kreise) und Info-Zeile
     let voks = [], listenIds = [];
@@ -286,7 +288,7 @@ export function renderSlotKopf(app, statistik) {
                 : "Nichts ausgewählt"}</span>
               : wahl ? <span data-wahl-anzahl={multiAuswahl.length}>{mitSymbolen(wahlText)}</span> : vorschauE ? <span data-bestaetigen>{vorschauName} laden</span> : aendern ? <span data-bestaetigen>Bestätigen</span>
               : erstellen && zu ? <span data-bestaetigen>＋ Quiz erstellen</span>
-              : <>{alsListe && listeE && <span aria-hidden="true" data-kopf-liste>{listenFlagge(listeE)} </span>}{multiOffen ? mitSymbolen(name) : name}{heuteMarke && !bw && heuteVermerk(heuteMarke)}{markiertMarke && !bw && heuteVermerk("markiert", "🚩")}{ungespeichert && !heuteMarke && !markiertMarke && <span data-nicht-gespeichert style={{fontSize:"0.72em", fontWeight:500, opacity:0.8, marginLeft:8}}>nicht gespeichert</span>}</>}</span>
+              : schulK || <>{alsListe && listeE && <span aria-hidden="true" data-kopf-liste>{listenFlagge(listeE)} </span>}{multiOffen ? mitSymbolen(name) : name}{heuteMarke && !bw && heuteVermerk(heuteMarke)}{markiertMarke && !bw && heuteVermerk("markiert", "🚩")}{ungespeichert && !heuteMarke && !markiertMarke && <span data-nicht-gespeichert style={{fontSize:"0.72em", fontWeight:500, opacity:0.8, marginLeft:8}}>nicht gespeichert</span>}</>}</span>
           </button>
           {anzahlSeg && (
             <button className={`toggle-opt aktiv slot-kopf-anzahl${eckigKopf ? " eckig" : ""}${anzahlSeg.text === "Auswahl" ? " mit-auswahl" : ""}`} data-auswahl-durchlass data-kopf-anzahl={anzahlSeg.n} data-kopf-bereich={anzahlSeg.text} onClick={anzahlSeg.tipp || undefined}

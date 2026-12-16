@@ -47,7 +47,7 @@ ok(await da('[data-neue-session-art="aufgabe"]'), "Schritt 1 bietet „Aufgabe i
 await page.click('[data-neue-session-art="aufgabe"]'); await sleep(400);
 const wahl = await page.evaluate(() => [...document.querySelectorAll("[data-neu-schulordner]")].map(b => [b.dataset.neuSchulordner, b.textContent.trim()]));
 ok(await da('[data-neue-session-dialog="schule"]') && wahl.length === 1 && wahl[0][0] === "s1", `nur der Schulordner steht zur Wahl (${JSON.stringify(wahl)})`);
-ok(/Eng 6a/.test(wahl[0]?.[1] || "") && /Schule › Klasse 6/.test(wahl[0]?.[1] || ""), "mit Pfad, ohne durch die Ordner zu gehen");
+ok(/Eng 6a/.test(wahl[0]?.[1] || "") && !/›/.test(wahl[0]?.[1] || ""), `524: ohne Pfad – Schulordner liegen an fester Stelle (${wahl[0]?.[1]})`);
 ok(await text("[data-neu-listen]") === "Unit 2", "die Liste wird genannt");
 await page.click('[data-neu-schulordner="s1"]'); await sleep(500);
 ok(await zeilen() === 10, `Quiz-Tab: normale Vokabel-Auswahl mit den 10 Wörtern von Unit 2 (${await zeilen()})`);

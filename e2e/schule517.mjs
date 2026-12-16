@@ -67,25 +67,36 @@ await page.click('[data-ordner-id="p1"]'); await sleep(400);
 ok(!(await da('[data-ordner-id="s1"]')), "auch tiefer kein Schulordner (Eng 6a in „Schule“)");
 await page.evaluate(() => document.querySelector("[data-alle-sessions]")?.click()); await sleep(300);
 
-// ── Schule: Übersicht ──
+// ── 524: Schule öffnet gleich einen Schulordner (keine Übersicht); Kopf mit Name und ▾ ──
+const kopfSchul = () => page.evaluate(() => document.querySelector("[data-schul-kopf]")?.dataset.schulKopf || null);
+const wechselMenue = async aktion => {
+  await page.evaluate(() => document.querySelector("[data-schul-wechsel]")?.click()); await sleep(350);
+  const gibt = await page.evaluate(async a => { const b = window.__aktion(a); if (!b) return false; await b.click(); return true; }, aktion);
+  await sleep(500); return gibt;
+};
+const roh = (await slots()).ordner.find(o => o.id === "s1");
+ok(roh && !roh.ordner && !roh.platz, `524: Schulordner an fester Stelle – ohne Eltern-Ordner und Platz (${JSON.stringify(roh)})`);
 await zu("schule");
-ok(await rubrik() === "schule" && await da("[data-schul-uebersicht]"), "Rubrik Schule: Übersicht der Schulordner");
-const liste = await page.evaluate(() => [...document.querySelectorAll("[data-schul-ordner]")].map(b => [b.dataset.schulOrdner, b.textContent]));
-ok(liste.map(x => x[0]).join() === "s1,s2", `beide Schulordner flach (${liste.map(x => x[0]).join()})`);
-ok(/1 Aufgabe/.test(liste[0]?.[1]) && /Ex /.test(liste[0]?.[1]) && /Schule/.test(liste[0]?.[1]), `Eng 6a: Aufgaben, nächste Ex, Pfad (${liste[0]?.[1]})`);
-await page.click('[data-schul-ordner="s1"]'); await sleep(500);
+ok(await rubrik() === "schule" && !(await da("[data-schul-uebersicht]")) && await kopfSchul() === "s1", `Schule öffnet Eng 6a direkt, Kopf „🎓 Eng 6a“ (${await kopfSchul()})`);
 ok(await da("[data-schul-aktionen]") && await da("[data-zeitleiste]"), "Schulordner offen: Plan-Knöpfe und Zeitleiste");
-const pfad = await page.evaluate(() => [...document.querySelectorAll("[data-ordner-navi] [data-ordner-pfad] button")].map(b => b.textContent.trim()));
-ok(pfad.join(" | ") === "← 🎓 Schule | 🎓 Eng 6a", `Pfad ab dem Schulordner (${pfad.join(" | ")})`);
-await page.click("[data-alle-schule]"); await sleep(400);
-ok(await da("[data-schul-uebersicht]"), "„← 🎓 Schule“ führt zur Übersicht");
+ok(!(await da("[data-ordner-navi]")), "523: unter Schule keine Pfad-Zeile");
+const punkte = await page.evaluate(async () => { document.querySelector("[data-schul-wechsel]")?.click(); await new Promise(r => setTimeout(r, 350));
+  return window.__aktionen().map(b => b.dataset.infoAktion); });
+ok(punkte.includes("✓ 🎓 Eng 6a") && punkte.includes("🎓 Franz 6") && punkte.includes("＋ Neuer Schulordner") && punkte.some(x => /Umbenennen/.test(x)), `▾-Menü: Schulordner, neu, verwalten (${punkte.join(" | ")})`);
+await page.evaluate(async () => { await window.__aktion("🎓 Franz 6")?.click(); }); await sleep(500);   // im offenen Menü
+ok(await kopfSchul() === "s2", `wechseln zu Franz 6 (${await kopfSchul()})`);
+await zu("quiz"); await zu("schule");
+ok(await kopfSchul() === "s2", `Schule merkt sich den zuletzt benutzten (${await kopfSchul()})`);
+await page.evaluate(() => (document.querySelector('[data-auswahl-stufe="schule"]') || document.querySelector("[data-auswahl-umschalter]"))?.click()); await sleep(400);
+ok(await rubrik() === "quiz", `„Schule“ antippen (schon gewählt): wieder Quiz (${await rubrik()})`);
+await zu("schule");
 
-// ── neuer Schulordner ──
-await page.click("[data-schul-ordner-neu]"); await sleep(200);
+// ── neuer Schulordner (über ▾) ──
+ok(await wechselMenue("＋ Neuer Schulordner") && await da("[data-schul-ordner-name]"), "▾ › „＋ Neuer Schulordner“: Namensfeld");
 ok(await page.evaluate(() => document.querySelector("[data-schul-ordner-anlegen]")?.disabled) === true, "＋ ohne Namen gesperrt");
 await page.type("[data-schul-ordner-name]", "Latein 6"); await page.click("[data-schul-ordner-anlegen]"); await sleep(500);
 const neu = (await slots()).ordner.find(o => o.name === "Latein 6");
-ok(neu?.schule && !neu.ordner && await da("[data-schul-aktionen]") && /Latein 6/.test(await text("[data-ordner-navi]") || ""), "Latein 6 angelegt und geöffnet");
+ok(neu?.schule && !neu.ordner && !neu.platz && await da("[data-schul-aktionen]") && await kopfSchul() === neu?.id, "Latein 6 angelegt (ohne Platz) und geöffnet");
 
 // ── zurück zu Quiz ──
 await zu("quiz");
@@ -93,11 +104,13 @@ ok(await rubrik() === "quiz" && !(await da("[data-schul-aktionen]")) && await da
 
 // ── Ordner zum Schulordner machen → unter Schule ──
 ok(await menue('[data-ordner-id="o1"]', "🎓 Schulordner"), "Menü „🎓 Schulordner“");
-ok(await rubrik() === "schule" && await da("[data-schul-aktionen]") && /Englisch/.test(await text("[data-ordner-navi]") || ""), `Englisch jetzt unter Schule geöffnet (${await rubrik()})`);
-await page.evaluate(() => [...document.querySelectorAll("[data-ordner-navi] button")].find(b => b.textContent.includes("Englisch"))
-  ?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 50, clientY: 50 }))); await sleep(350);
-await page.evaluate(async () => { const b = window.__aktion("🎓 Kein Schulordner mehr"); if (b) await b.click(); }); await sleep(500);
-ok(await rubrik() === "quiz" && !(await da("[data-schul-aktionen]")), `„Kein Schulordner mehr“: wieder unter Quiz (${await rubrik()})`);
+ok(await rubrik() === "schule" && await da("[data-schul-aktionen]") && await da('[data-slot-id="g1"]') && await kopfSchul() === "o1", `Englisch jetzt unter Schule geöffnet (${await rubrik()}, ${await kopfSchul()})`);
+const o1 = (await slots()).ordner.find(o => o.id === "o1");
+ok(o1?.schule && !o1.platz, "Englisch ohne Platz im Raster");
+ok(await wechselMenue("🎓 Kein Schulordner mehr"), "▾ › „Kein Schulordner mehr“");
+ok(await rubrik() === "quiz" && !(await da("[data-schul-aktionen]")) && await da('[data-slot-id="g1"]'), `wieder unter Quiz, Englisch offen (${await rubrik()})`);
+await page.evaluate(() => document.querySelector("[data-alle-sessions]")?.click()); await sleep(500);
+ok(await da('[data-ordner-id="o1"]'), "Englisch wieder als Kachel bei den Quiz");
 
 // ── Statistik: 522 – auch dort Schule (eigener Test statistik522) ──
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Statistik"))?.click()); await sleep(600);
