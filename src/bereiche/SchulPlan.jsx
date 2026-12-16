@@ -1,6 +1,6 @@
 // 503 Schritt 3: Tagesplan im Schulordner – Heute-Karte („Los ▶“ / „Weiter ▶“, danach „Morgen vorziehen“),
 // Säulen der kommenden Tage (Höhe = Menge; frei gestrichelt, 🔒 festgelegt, ★ Schulaufgabe) und das Tag-Fenster
-// (Lerntag/frei, Wochentag immer frei, Höchstmenge je Schulordner (526), Vorschau der Verteilung).
+// (Lerntag/frei, Wochentag immer frei, Wunschmenge „Wörter am Tag“ je Schulordner (526/529), Vorschau der Verteilung).
 // Plan-Daten am Schulordner (ordner.plan) – siehe logik/plan.js.
 import { SK, lsLesen } from "../speicher.js";
 import { heuteAbgefragt, lernRegeln, wiederholTage } from "../quiz.jsx";
@@ -63,7 +63,7 @@ function saeulenDaten(erg, heute, tag, fVon) {
 // Höhen in px: Säule 4 … 46 nach der Menge; Teile [unten, Höhe]
 function saeulenMasse(daten, menge = null) {
   const max = Math.max(1, menge || 0, ...daten.map(d => d.gesamt)), geo = {};
-  if (menge) geo._deckel = 4 + Math.round(menge / max * 42);   // 526: Höhe der Linie „höchstens“
+  if (menge) geo._deckel = 4 + Math.round(menge / max * 42);   // 526: Höhe der Linie (Wunschmenge)
   for (const d of daten) {
     if (d.t.frei) { geo[d.t.datum] = { h: 46, g: 0, teile: {} }; continue; }
     const h = 4 + Math.round(d.gesamt / max * 42), teile = {};
@@ -101,7 +101,7 @@ export function planSaeulen(erg, heute, onTag, markiert = null, tt = () => ({}),
         const delta = a && !t.frei ? g.g - a.g : 0;
         const titel = `${datumKurz(t.datum)} – ${t.frei ? "frei" : istHeute
           ? `${t.gesamt} Wörter (${t.erledigt} erledigt, ${t.gesamt - t.erledigt} offen) – Säule: unten erledigt, oben offen`
-          : `${dt.gesamt} Wörter (${dt.n.neu} neu, ${dt.n.arbeit} üben, ${dt.n.wdh} wiederholen)${dt.vorgelernt ? ` · ${dt.vorgelernt} schon heute vorgelernt` : ""} – Säule: ${dt.vorgelernt ? "ganz unten vorgelernt, darüber " : "unten "}neu und üben, oben wiederholen`}${t.test ? ` · ${testArtName(t.test)}` : ""}${t.fest ? " · festgelegt" : ""}${t.ueber && !t.frei ? ` · mehr als höchstens ${erg.menge} – sonst reicht es nicht bis zur Schulaufgabe` : ""}${erg.menge && !t.frei && !t.ueber && dt.gesamt < erg.menge && !istHeute ? ` · höchstens ${erg.menge} (Linie) – mehr ist an diesem Tag nicht sinnvoll` : ""}`;
+          : `${dt.gesamt} Wörter (${dt.n.neu} neu, ${dt.n.arbeit} üben, ${dt.n.wdh} wiederholen)${dt.vorgelernt ? ` · ${dt.vorgelernt} schon heute vorgelernt` : ""} – Säule: ${dt.vorgelernt ? "ganz unten vorgelernt, darüber " : "unten "}neu und üben, oben wiederholen`}${t.test ? ` · ${testArtName(t.test)}` : ""}${t.fest ? " · festgelegt" : ""}${t.ueber && !t.frei ? ` · mehr als ${erg.menge} – sonst reicht es nicht bis zur Schulaufgabe` : ""}${erg.menge && !t.frei && !t.ueber && dt.gesamt < erg.menge && !istHeute ? ` · weniger als ${erg.menge} (Linie) – mehr Wörter gibt es an diesem Tag nicht` : ""}`;
         const teile = t.frei ? [] : TEIL_ORDNUNG.filter(k => g.teile[k] || a?.teile[k]);
         return (
           <button key={t.datum} className={`plan-tag${t.frei ? " frei" : ""}${istHeute ? " heute" : ""}${t.datum === markiert ? " markiert" : ""}${t.test ? " testtag" : ""}${t.ueber && !t.frei ? " ueber" : ""}${a && (delta || JSON.stringify(a) !== JSON.stringify(g)) ? " geaendert" : ""}`}
@@ -159,10 +159,9 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
         {t.probe ? <span className="plan-phase" data-plan-phase="probe" {...tt("Generalprobe: heute kommen alle Wörter der Schulaufgabe dran")}>Generalprobe</span>
           : t.phase ? <span className="plan-phase" data-plan-phase="auffrischen" {...tt("Auffrischen: vor der Schulaufgabe kommen die gelernten Wörter des Schwerpunkts noch einmal dran")}>Auffrischen</span> : null}
         <span style={{ flex: 1 }} />
-        {erg.menge && (() => {   // 526: Höchstmenge; reicht sie nicht für den Termin – „braucht n“ orange
-          const bis = erg.neuBis ? ` · bis ${WOCHENTAG[isoZuDatum(erg.neuBis).getDay()]} ${isoZuDatum(erg.neuBis).getDate()}.` : "";
-          const text = `Höchstens ${erg.menge} Wörter am Tag – neu, üben und wiederholen teilt der Plan selbst auf; ${erg.braucht ? `für die Schulaufgabe braucht es an manchen Tagen bis zu ${erg.braucht} (der Termin geht vor)` : erg.neuBis ? `alle neuen Wörter bis ${datumKurz(erg.neuBis)}` : woerter.some(w => w.f?.score == null) ? `die neuen Wörter reichen über ${datumKurz(erg.tage[erg.tage.length - 1].datum)} hinaus` : "keine neuen Wörter offen"}`;
-          const inhalt = <>{erg.menge}/Tag{erg.braucht ? <span className="plan-braucht" data-plan-braucht={erg.braucht}> · braucht {erg.braucht}</span> : bis}</>;
+        {erg.menge && (() => {   // 526/529: Wunschmenge; reicht sie nicht für den Termin – „braucht n“ orange (529: ohne „bis …“, nur im Langdruck)
+          const text = `${erg.menge} Wörter am Tag (möglichst jeden Lerntag) – neu, üben und wiederholen mischt der Plan nach Anteil; ${erg.braucht ? `für die Schulaufgabe braucht es an manchen Tagen bis zu ${erg.braucht} (der Termin geht vor)` : erg.neuBis ? `alle neuen Wörter bis ${datumKurz(erg.neuBis)}` : woerter.some(w => w.f?.score == null) ? `die neuen Wörter reichen über ${datumKurz(erg.tage[erg.tage.length - 1].datum)} hinaus` : "keine neuen Wörter offen"}`;
+          const inhalt = <>{erg.menge}/Tag{erg.braucht ? <span className="plan-braucht" data-plan-braucht={erg.braucht}> · braucht {erg.braucht}</span> : null}</>;
           return nurAnsehen ? <span className="plan-menge" data-plan-menge={erg.menge} data-plan-neu-bis={erg.neuBis || undefined} {...tt(`${text} – ändern im Quiz-Tab`)}>{inhalt}</span>
             : <button className="plan-menge" data-plan-menge={erg.menge} data-plan-neu-bis={erg.neuBis || undefined} onClick={() => oeffneTag(heute)} {...tt(`${text} – antippen: ändern`)}>{inhalt}</button>;
         })()}
@@ -245,17 +244,17 @@ export function PlanTagFenster(app) {
             </div>
           </div>
           <div className="schul-feld" data-plan-menge-feld>
-            <div className="schul-feld-name">Höchstens am Tag</div>
+            <div className="schul-feld-name">Wörter am Tag</div>
             <div className="schul-datum" style={{ marginBottom: 0 }}>
               <button className="typ-btn" data-plan-menge-schritt="-1" disabled={!p.menge} onClick={() => setze({ ...p, menge: Math.max(1, p.menge - 1) })}
                 {...tt("Weniger Wörter am Tag – die neuen Wörter verteilen sich auf mehr Tage")}>−</button>
               <b style={{ flex: 1, textAlign: "center" }} data-plan-menge-wert={p.menge || 0}
-                {...tt(p.menge ? `Höchstens ${p.menge} Wörter am Tag (gilt für diesen Schulordner, nicht nur für diesen Tag) – wie viele davon neu sind und wie viele wiederholt werden, entscheidet der Plan: zuerst die Wörter der nächsten Schulaufgabe, die übrigen bei Platz${erg.braucht ? `; für die Schulaufgabe braucht es an manchen Tagen bis zu ${erg.braucht} – der Termin geht vor` : erg.neuBis ? ` – alle neuen bis ${datumKurz(erg.neuBis)}` : ""}` : "Ohne Höchstmenge: die neuen Wörter einer Aufgabe verteilen sich auf 7 Lerntage (mit Schulaufgabe bis kurz davor), alles Fällige kommt dran")}>
-                {p.menge ? <>{p.menge}{erg.braucht ? <span className="plan-braucht" data-plan-braucht={erg.braucht}> · braucht {erg.braucht}</span> : erg.neuBis && <span className="schul-relativ"> · bis {datumKurz(erg.neuBis)}</span>}</> : "–"}</b>
+                {...tt(p.menge ? `${p.menge} Wörter am Tag (gilt für diesen Schulordner an allen Lerntagen) – möglichst jeden Tag so viele: zuerst die Wörter der nächsten Schulaufgabe, die übrigen nach Anteil gemischt (neu, üben, wiederholen); bleibt Platz, kommen gelernte Wörter früher dran${erg.braucht ? `; für die Schulaufgabe braucht es an manchen Tagen bis zu ${erg.braucht} – der Termin geht vor` : erg.neuBis ? ` – alle neuen bis ${datumKurz(erg.neuBis)}` : ""}` : "Ohne Wunschmenge: die neuen Wörter einer Aufgabe verteilen sich auf 7 Lerntage (mit Schulaufgabe bis kurz davor), alles Fällige kommt dran")}>
+                {p.menge ? <>{p.menge}{erg.braucht ? <span className="plan-braucht" data-plan-braucht={erg.braucht}> · braucht {erg.braucht}</span> : null}</> : "–"}</b>
               <button className="typ-btn" data-plan-menge-schritt="+1" onClick={() => setze({ ...p, menge: p.menge ? p.menge + 1 : Math.max(3, tag.gesamt || 9) })}
                 {...tt("Mehr Wörter am Tag – die neuen Wörter sind früher gelernt")}>＋</button>
               {p.menge > 0 && <button className="typ-btn" data-plan-menge-aus onClick={() => setze((({ menge: _m, ...r }) => r)(p))}
-                {...tt("Ohne Höchstmenge: wieder 7 Lerntage je Aufgabe")}>Aus</button>}
+                {...tt("Ohne Wunschmenge: wieder 7 Lerntage je Aufgabe")}>Aus</button>}
             </div>
           </div>
           <div className="schul-feld">

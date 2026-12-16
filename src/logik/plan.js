@@ -8,11 +8,12 @@
 // Die kommenden Tage sind eine Schätzung: angenommen, jede Tagesaufgabe wird erledigt und richtig beantwortet
 // (neu → 1, jeden Lerntag +1, ab 3 gelernt; fällig → eine Stufe höher). Ein Wort zählt je Tag einmal (Tagessperre).
 // 518: Ziel der neuen Wörter je Aufgabe fest – Datum der Aufgabe + 7 Lerntage (nicht jeden Tag neu ab heute).
-// 526: Höchstmenge (plan.menge): höchstens so viele Wörter am Tag (neu + üben + wiederholen) – die Aufteilung entscheidet der Plan:
-//  1. Wörter der nächsten Schulaufgabe (bis zum Termin): üben, fällige, auffrischen, Generalprobe und so viele neue, wie der
-//     Termin braucht – der Termin gewinnt (mehr als die Höchstmenge → ueber, erg.braucht)
-//  2. die übrigen Wörter des Ordners: üben und fällige (vor einer Schulaufgabe mindestens ⅕ der Höchstmenge, sonst nur bei Platz)
-//  3. neue Wörter nur bei Platz (Schulaufgabe zuerst; höchstens ⅓ neu, nur wenn sie an ihren Übe-Tagen auch Platz haben)
+// 526/529: Wunschmenge (plan.menge): so viele Wörter am Tag (neu + üben + wiederholen) – möglichst jeden Lerntag erreicht:
+//  1. bis zum Termin zuerst die Wörter der nächsten Schulaufgabe: üben, fällige, auffrischen, Generalprobe und so viele neue, wie
+//     Platz ist – mindestens so viele, wie der Termin braucht (Termin gewinnt: mehr als die Menge → ueber, erg.braucht)
+//  2. die übrigen nach Anteil gemischt: üben, fällig und neu je etwa so viel, wie ansteht (keine Gruppe hat Vorrang, Übe-Tage
+//     müssen nicht zusammenhängen – der Rest kommt an den nächsten Tagen)
+//  3. bleibt Platz, kommen gelernte, noch nicht fällige Wörter früher dran (ohne Stufenaufstieg, wie auffrischen)
 // Ohne Schulaufgabe sind alle Wörter gleich wichtig (ältere Aufgaben zuerst). Ohne Höchstmenge: alles, neue nach ihrem Ziel.
 // Plan-Daten am Schulordner: plan: { menge?, freiWochentage: [0 … 6], tage: { "JJJJ-MM-TT": { frei } | { lern } }, tag: { datum, keys, neu, fertig?, vorgezogen?, vor?: [{ datum, keys, ueben?, zeit? }], vorher?: [{ datum, neu, arbeit, wdh }] } }
 import { eintragDatum, istAufgabe, istTest, isoZuDatum, schwerpunktKeys, tagIso, tagVerschieben } from "./schule.js";
@@ -75,6 +76,15 @@ export const nochmalOffen = (f, zeit) => !(f?.letzteAbfrage && f.letzteAbfrage >
  * → { tage: [{ datum, lerntag, fest, frei, test, phase, probe, n: { faellig, arbeit, neu, auffrischen, probe }, gesamt, erledigt, keys?, ueber? }], heute,
  *     menge, neuBis (letzter Tag mit neuen Wörtern, null = keine bzw. später als PLAN_SICHT_MAX) }
  */
+// 529: platz nach Anteil auf die Gruppen verteilen (größte Reste zuerst); passt alles, bekommt jede Gruppe alles
+export function anteile(platz, zahlen) {
+  const summe = zahlen.reduce((x, y) => x + y, 0);
+  if (summe <= platz) return [...zahlen];
+  const roh = zahlen.map(n => n * platz / summe), erg = roh.map(Math.floor);
+  let rest = platz - erg.reduce((x, y) => x + y, 0);
+  roh.map((r, i) => [r - erg[i], i]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).forEach(([, i]) => { if (rest > 0 && erg[i] < zahlen[i]) { erg[i]++; rest--; } });
+  return erg;
+}
 export function planBerechnen({ woerter, heute, plan = {}, tests = [], regeln, bis = null }) {
   const I = regeln?.intervalle?.length ? regeln.intervalle : [3, 10, 30, 60], fak = regeln?.faktor || 1;
   const faelligAb = z => z.seit ? tagVerschieben(z.seit, Math.max(1, Math.ceil(I[Math.min(z.stufe, I.length) - 1] * fak))) : null;
@@ -102,6 +112,7 @@ export function planBerechnen({ woerter, heute, plan = {}, tests = [], regeln, b
 
   const zust = new Map(woerter.map(w => [w.key, zustandAus(w.f)]));
   const fVon = new Map(woerter.map(w => [w.key, w.f]));
+  for (const w of woerter) zust.get(w.key).zuletzt = w.f?.letzteAbfrage ? tagIso(Date.parse(w.f.letzteAbfrage)) : "";   // 529: zuletzt abgefragt
   const gespeichert = plan?.tag?.datum === heute ? plan.tag : null;   // heute festgehaltene Tagesaufgabe
   const neuPool = woerter.filter(w => zust.get(w.key).score == null && !(gespeichert?.neu || []).includes(w.key)).map(w => w.key)
     .sort((a, b) => (test ? +fokus.has(b) - +fokus.has(a) : 0) || zielVon.get(a).localeCompare(zielVon.get(b)));   // 526: Schulaufgabe zuerst; früheres Ziel zuerst (stabil: sonst Reihenfolge der Aufgaben)
@@ -114,7 +125,8 @@ export function planBerechnen({ woerter, heute, plan = {}, tests = [], regeln, b
       if (D < d) { q = Math.max(q, rest); continue; }
       let lt = 0;
       for (let x = d; x <= D; x = tagVerschieben(x, 1)) if (istLerntag(x, plan)) lt++;
-      q = Math.max(q, Math.ceil(rest / Math.max(1, lt)));
+      // 529: mit Wunschmenge nur so viele, wie die übrigen Lerntage bis zum Ziel (je höchstens die Menge) nicht mehr schaffen
+      q = Math.max(q, menge ? rest - (lt - 1) * menge : Math.ceil(rest / Math.max(1, lt)));
     }
     return Math.max(0, q);
   };
@@ -124,33 +136,6 @@ export function planBerechnen({ woerter, heute, plan = {}, tests = [], regeln, b
 
   // mit Wunschmenge weiter rechnen, bis alle neuen Wörter eingeführt sind (gezeigt werden die Tage bis ende)
   const rechenEnde = menge ? tagVerschieben(heute, PLAN_SICHT_MAX) : ende;
-  // Wunschmenge: Vorausschau, an welchen Tagen die Wörter (angenommen richtig) wiederkommen – ein neues Wort kommt nur dazu,
-  // wenn es auch an seinen nächsten Übe- und Wiederholtagen in die Menge passt (sonst Schübe: 9 neu, 0, 0, 9 … und Spitzen)
-  const kal = new Map(), plus = (x, n = 1) => kal.set(x, (kal.get(x) || 0) + n);
-  const erstLerntag = x => { for (let i = 0; i < 400; i++, x = tagVerschieben(x, 1)) if (istLerntag(x, plan)) return x; return null; };
-  const lernTage = (ab, n) => { const t = []; for (let x = erstLerntag(ab); x && x <= rechenEnde && t.length < n; x = erstLerntag(tagVerschieben(x, 1))) t.push(x); return t; };
-  const kette = (stufe, seit, out) => {   // Wiederholungen eines gelernten Wortes
-    for (let st = stufe, s = seit; ;) {
-      let ab = tagVerschieben(s, Math.max(1, Math.ceil(I[Math.min(st, I.length) - 1] * fak)));
-      ab = erstLerntag(ab < heute ? heute : ab);
-      if (!ab || ab > rechenEnde) return out;
-      out.push(ab); st = Math.min(MAX_STUFE, st + 1); s = ab;
-    }
-  };
-  const neuMuster = d => { const t = lernTage(d, 3); return t.length === 3 ? kette(1, t[2], t) : t; };
-  const warNeu = new Set(woerter.filter(w => zust.get(w.key).score == null).map(w => w.key));
-  if (menge) for (const w of woerter) {
-    const z = zust.get(w.key);
-    if (z.score == null) continue;
-    let tage;
-    if (z.score >= SCHWELLE) tage = kette(z.stufe || 1, z.seit || heute, []);
-    else {
-      const n = z.score < 0 ? 4 : SCHWELLE - z.score;
-      tage = lernTage(heuteAbgefragt(w.f, heute) ? tagVerschieben(heute, 1) : heute, n);
-      if (tage.length === n) kette(1, tage[n - 1], tage);
-    }
-    tage.forEach(x => { if (x > heute) plus(x); });
-  }
   for (let d = heute; d <= ende || (d <= rechenEnde && neuPool.length); d = tagVerschieben(d, 1)) {
     const tag = { datum: d, lerntag: istLerntag(d, plan), fest: festTag(d, plan), frei: !istLerntag(d, plan), test: tests.find(t => t.termin === d)?.art || null,
       phase: phase.includes(d), probe: d === probeTag, n: { faellig: 0, arbeit: 0, neu: 0, auffrischen: 0, probe: 0 }, gesamt: 0, erledigt: 0 };
@@ -158,46 +143,67 @@ export function planBerechnen({ woerter, heute, plan = {}, tests = [], regeln, b
     if (!tag.lerntag) continue;
     const art = new Map();   // key → Kategorie (je Wort eine)
     const istHeute = d === heute;
-    // Grundlage: gespeicherte Tagesaufgabe (heute) bzw. Schätzung
-    // 526: mit Höchstmenge kommen die übrigen Wörter (nicht der Schulaufgabe) erst unten nach Platz dazu
-    const andere = [];
+    // 529: Wunschmenge – jeder Lerntag möglichst bis zur Menge; bis zum Termin zuerst die Wörter der Schulaufgabe, die übrigen
+    // nach Anteil gemischt (üben, fällig, neu je etwa so viel, wie ansteht – keine Gruppe hat Vorrang), Rest mit früheren Wiederholungen
+    const gruppen = { arbeit: [], faellig: [] }, fokusG = { arbeit: [], faellig: [] };   // übrige bzw. Wörter der Schulaufgabe
     for (const [k, z] of zust) {
       if (z.score == null) continue;
       let a = null, ab = "";
       if (z.score >= SCHWELLE) { ab = faelligAb(z); if (ab && ab <= d) a = "faellig"; }
       else a = "arbeit";
       if (!a) continue;
-      if (!menge || (vorTest(d) && fokus.has(k))) art.set(k, a);
-      else andere.push({ k, a, ab: a === "arbeit" ? "" : ab });
+      if (!menge) art.set(k, a);
+      else (vorTest(d) && fokus.has(k) ? fokusG : gruppen)[a].push({ k, s: a === "arbeit" ? z.zuletzt : ab });
     }
-    andere.sort((x, y) => (x.a === "arbeit" ? 0 : 1) - (y.a === "arbeit" ? 0 : 1) || x.ab.localeCompare(y.ab));   // begonnene zuerst, dann am längsten fällige
-    const nimmAndere = n => andere.splice(0, Math.max(0, n)).forEach(x => art.set(x.k, x.a));
+    for (const g of [gruppen, fokusG]) { g.arbeit.sort((x, y) => x.s.localeCompare(y.s)); g.faellig.sort((x, y) => x.s.localeCompare(y.s)); }   // am längsten nicht geübte bzw. fällige zuerst
+    if (tag.probe) for (const a of ["arbeit", "faellig"]) fokusG[a].splice(0).forEach(x => art.set(x.k, a));   // Generalprobe: alle Wörter der Schulaufgabe
+    const inFokusG = new Set([...fokusG.arbeit, ...fokusG.faellig].map(x => x.k));
     // Auffrischen (Schwerpunkt, gelernt, nicht fällig) – vor den neuen, damit die Wunschmenge sie mitzählt
     if (tag.phase) {
-      const offen = [...fokus].filter(k => !art.has(k) && !aufgefrischt.has(k) && (zust.get(k)?.score ?? -1) >= SCHWELLE);
+      const offen = [...fokus].filter(k => !art.has(k) && !inFokusG.has(k) && !aufgefrischt.has(k) && (zust.get(k)?.score ?? -1) >= SCHWELLE);
       const rest = phase.filter(x => x >= d).length;
       offen.slice(0, Math.ceil(offen.length / Math.max(1, rest))).forEach(k => art.set(k, "auffrischen"));
     }
+    const probeN = menge && tag.probe ? [...fokus].filter(k => !art.has(k) && zust.has(k) && zust.get(k).score != null).length : 0;
     // neue Wörter
     let neuHeute;
     if (istHeute && gespeichert) neuHeute = gespeichert.neu || [];
-    else {
-      let quote;
-      if (menge) {
-        const probeN = tag.probe ? [...fokus].filter(k => !art.has(k) && zust.has(k) && zust.get(k).score != null).length : 0;
-        const noetig = vorTest(d) ? noetigAm(d, true) : 0;   // Termin gewinnt: so viele neue der Schulaufgabe wie nötig
-        if (vorTest(d)) nimmAndere(Math.ceil(menge / 5));   // die übrigen behalten vor der Schulaufgabe ⅕
-        nimmAndere(menge - art.size - probeN - noetig);   // dann nach Platz
-        let frei = menge - art.size - probeN;
-        for (const x of neuMuster(d).slice(1, 4)) frei = Math.min(frei, menge - (kal.get(x) || 0));   // zwei Übe-Tage, erste Wiederholung
-        frei = Math.max(0, Math.min(frei, Math.ceil(menge / SCHWELLE)));   // je neues Wort drei Übe-Tage: höchstens ⅓ neu – flach ohne Lücken
-        quote = Math.max(noetig, frei);
-      } else quote = noetigAm(d);
-      neuHeute = neuPool.splice(0, Math.max(0, quote));
-    }
+    else if (menge) {
+      let platz = menge - art.size - probeN;
+      neuHeute = [];
+      const mische = (g, neuListe, mind = 0) => {   // nach Anteil; neue mindestens mind (Termin gewinnt)
+        const [nA, nF, nN] = anteile(Math.max(0, platz), [g.arbeit.length, g.faellig.length, neuListe.length]);
+        const nNeu = Math.min(neuListe.length, Math.max(nN, mind));
+        g.arbeit.slice(0, nA).forEach(x => art.set(x.k, "arbeit"));
+        g.faellig.slice(0, nF).forEach(x => art.set(x.k, "faellig"));
+        neuHeute.push(...neuListe.slice(0, nNeu));
+        platz -= nA + nF + nNeu;
+      };
+      // Schulaufgabe zuerst (die Generalprobe fragt ohnehin alle ihre Wörter ab), dann die übrigen
+      if (vorTest(d) && !tag.probe) {
+        // Termin gewinnt: angefangene Wörter der Schulaufgabe, deren Übe-Schritte die Lerntage bis zum Termin sonst nicht mehr schaffen
+        let lt = 0;
+        for (let x = d; x < test.termin; x = tagVerschieben(x, 1)) if (istLerntag(x, plan)) lt++;
+        fokusG.arbeit = fokusG.arbeit.filter(x => {
+          const z = zust.get(x.k), schritte = z.score < 0 ? SCHWELLE + 1 : SCHWELLE - z.score;
+          if (schritte < lt) return true;
+          art.set(x.k, "arbeit"); platz--; return false;
+        });
+        mische(fokusG, neuPool.filter(k => fokus.has(k)), noetigAm(d, true));
+      }
+      mische(gruppen, neuPool.filter(k => !(vorTest(d) && fokus.has(k))));
+      const weg = new Set(neuHeute);
+      for (let i = neuPool.length - 1; i >= 0; i--) if (weg.has(neuPool[i])) neuPool.splice(i, 1);
+    } else neuHeute = neuPool.splice(0, Math.max(0, noetigAm(d)));
     neuHeute.forEach(k => { if (!art.has(k)) art.set(k, "neu"); });
     if (neuHeute.length) neuBis = d;
-    if (menge) { const n = neuHeute.filter(k => warNeu.has(k)).length; if (n) neuMuster(d).slice(1).forEach(x => plus(x, n)); }
+    // 529: bleibt Platz, kommen gelernte, noch nicht fällige Wörter früher dran (am längsten nicht abgefragte zuerst)
+    if (menge && !(istHeute && gespeichert)) {
+      const rest = menge - art.size - probeN;
+      if (rest > 0) [...zust].filter(([k, z]) => z.score != null && z.score >= SCHWELLE && !art.has(k) && !(istHeute && heuteAbgefragt(fVon.get(k), heute)))
+        .sort(([, x], [, y]) => x.zuletzt.localeCompare(y.zuletzt) || (faelligAb(x) || "").localeCompare(faelligAb(y) || ""))
+        .slice(0, rest).forEach(([k]) => art.set(k, "auffrischen"));
+    }
     // Generalprobe
     if (tag.probe) [...fokus].forEach(k => { if (!art.has(k) && zust.has(k)) art.set(k, "probe"); });
     // heute: festgehaltene Liste gilt (zusätzliche Wörter der Schätzung nur, wenn noch nichts festgehalten ist)
@@ -222,6 +228,7 @@ export function planBerechnen({ woerter, heute, plan = {}, tests = [], regeln, b
     for (const k of keys) {
       if (istHeute && heuteAbgefragt(fVon.get(k), heute)) continue;
       const z = zust.get(k), a = art.get(k);
+      z.zuletzt = d;
       if (a === "neu" || a === "arbeit") {
         z.score = z.score == null || z.score < 0 ? (z.score == null ? 1 : 0) : z.score + 1;
         if (z.score >= SCHWELLE) { z.score = SCHWELLE; z.stufe = 1; z.seit = d; }

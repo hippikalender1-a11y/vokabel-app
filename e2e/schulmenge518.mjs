@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 import { menueShim } from "./hilfen.mjs";
 
 // 518: Tagesplan – Ziel der neuen Wörter fest ab dem Tag der Aufgabe (+ 7 Lerntage, nicht jeden Tag neu ab heute);
-// Wunschmenge „Wörter pro Tag“ im Tag-Fenster: Säulen höchstens so hoch, Knopf „9/Tag · bis …“ in der Heute-Karte, „Aus“;
+// Wunschmenge „Wörter pro Tag“ im Tag-Fenster: Säulen höchstens so hoch, Knopf „9/Tag“ in der Heute-Karte (529: ohne „bis …“), „Aus“;
 // mit Schulaufgabe gewinnt der Termin (Tage über der Menge sind markiert).
 const URL = process.env.URL || "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
@@ -70,12 +70,14 @@ for (const neb of [false, true]) {
   const vorschau = await page.evaluate(() => [...document.querySelectorAll("[data-plan-fenster] [data-plan-tag]")].map(t => +t.dataset.planGesamt));
   ok(await page.evaluate(() => document.querySelector("[data-plan-menge-wert]").dataset.planMengeWert) === "9" && vorschau.every(n => n <= 9),
     `${wo}: Wunschmenge 9 – Vorschau höchstens 9 (${vorschau.join(",")}, Start ${start})`);
+  ok(await page.evaluate(() => document.querySelector("[data-plan-menge-wert]").textContent.trim() === "9" && document.querySelector("[data-plan-menge-feld] .schul-feld-name").textContent === "Wörter am Tag"),
+    `${wo}: 529 – Feld „Wörter am Tag“ zeigt nur die Zahl`);
   await page.click("[data-plan-uebernehmen]"); await sleep(500);
   k = await karte();
-  ok((await ordnerPlan()).menge === 9 && k.menge === "9" && k.bis && /9\/Tag · bis/.test(k.text), `${wo}: Heute-Karte zeigt „${k.text}“`);
+  ok((await ordnerPlan()).menge === 9 && k.menge === "9" && k.text.trim() === "9/Tag", `${wo}: 529 – Heute-Karte zeigt nur „${k.text}“ (ohne „bis …“)`);
   ok(k.deckel >= 5, `${wo}: 526 – Linie „höchstens 9“ in den Säulen (${k.deckel})`);
-  ok(k.gesamt.every(n => n <= 9) && k.gesamt.slice(0, 3).join() === "3,6,9" && k.gesamt.filter(n => n === 9).length >= 6,
-    `${wo}: Säulen flach bei 9 nach dem Anlauf (${k.gesamt.join(",")})`);
+  ok(k.gesamt.filter(n => n > 0).every(n => n === 9) && k.gesamt[0] === 9,
+    `${wo}: 529 – jeder Lerntag genau 9, ohne Anlauf (${k.gesamt.join(",")})`);
   // Knopf öffnet das Fenster von heute, „Aus“ → wieder 7 Lerntage
   await page.click("[data-plan-heute] [data-plan-menge]"); await sleep(400);
   ok(await page.evaluate(h => document.querySelector("[data-plan-fenster]")?.dataset.planFenster === h, HEUTE), `${wo}: Knopf öffnet den heutigen Tag`);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gemischt, istLerntag, planBerechnen, schulwissen, tagFesthalten, uebenVorziehbar, vorziehZiel, vorziehen } from "./plan.js";
+import { anteile, gemischt, istLerntag, planBerechnen, schulwissen, tagFesthalten, uebenVorziehbar, vorziehZiel, vorziehen } from "./plan.js";
 
 const R = { intervalle: [3, 10, 30, 60], faktor: 1, neustart: false };
 const neu = n => Array.from({ length: n }, (_, i) => ({ key: `l__${i + 1}`, f: undefined }));
@@ -140,16 +140,14 @@ describe("518 Ziel fest, Wunschmenge", () => {
     expect(summe(p, "2026-12-20")).toBeGreaterThanOrEqual(7);
     expect(summe(p, "2026-12-23")).toBe(14);
   });
-  it("Wunschmenge ohne Schulaufgabe: neue füllen auf (höchstens ⅓ neu am Tag), flach ohne Spitzen, das Ende ergibt sich", () => {
+  it("529: Wunschmenge ohne Schulaufgabe – jeder Tag genau die Menge, gleich am ersten Tag (keine ⅓-Regel, kein Anlauf)", () => {
     const p = planBerechnen({ woerter: mitDatum(40, "2026-12-14"), heute: "2026-12-14", plan: { menge: 9 }, regeln: R });
     expect(p.menge).toBe(9);
-    expect(p.tage.slice(0, 3).map(t => t.gesamt)).toEqual([3, 6, 9]);   // Anlauf: jedes neue Wort braucht drei Übe-Tage
-    expect(p.tage.every(t => t.gesamt <= 9)).toBe(true);
-    expect(p.tage.slice(2, 11).filter(t => t.gesamt === 9).length).toBeGreaterThanOrEqual(7);   // danach meist genau die Menge
+    expect(p.tage[0].n.neu).toBe(9);
+    expect(p.tage.every(t => t.gesamt === 9)).toBe(true);
     expect(p.neuBis).toBeTruthy();
-    expect(p.neuBis > p.tage[p.tage.length - 1].datum).toBe(true);   // 40 Wörter: Ende hinter den gezeigten Tagen
-    const klein = planBerechnen({ woerter: mitDatum(20, "2026-12-14"), heute: "2026-12-14", plan: { menge: 3 }, regeln: R });
-    expect(klein.neuBis > p.neuBis).toBe(true);   // kleinere Menge – späteres Ende (auch hinter den gezeigten Tagen)
+    const klein = planBerechnen({ woerter: mitDatum(40, "2026-12-14"), heute: "2026-12-14", plan: { menge: 3 }, regeln: R });
+    expect(klein.neuBis === null || klein.neuBis > p.neuBis).toBe(true);   // kleinere Menge – späteres Ende
   });
   it("Wunschmenge mit Schulaufgabe: der Termin gewinnt, der Tag zeigt ueber", () => {
     const tests = [{ art: "ex", termin: "2026-12-24", auffrischen: 3, generalprobe: false, keys: mitDatum(20, "2026-12-14").map(w => w.key) }];
@@ -157,8 +155,7 @@ describe("518 Ziel fest, Wunschmenge", () => {
     expect(summe(p, "2026-12-19")).toBe(20);
     expect(p.tage.some(t => t.ueber)).toBe(true);
     const gross = planBerechnen({ woerter: mitDatum(20, "2026-12-14"), heute: "2026-12-14", plan: { menge: 30 }, tests, regeln: R });
-    expect(gross.tage[0].n.neu).toBe(10);   // genug Platz: ⅓ von 30 am ersten Tag – früher fertig
-    expect(summe(gross, "2026-12-15")).toBe(20);
+    expect(gross.tage[0].n.neu).toBe(20);   // 529: genug Platz – alle am ersten Tag
     expect(gross.tage.some(t => t.ueber)).toBe(false);
   });
   it("ohne Wunschmenge bleibt alles wie vorher (keine ueber-Marke)", () => {
@@ -179,16 +176,37 @@ describe("526 Höchstmenge", () => {
     expect(p.tage.some(t => t.ueber)).toBe(false);
     expect(p.braucht).toBe(null);
   });
-  it("mit Schulaufgabe: deren Wörter zuerst, neue übrige nur bei Platz, übrige Wiederholungen behalten ⅕", () => {
+  it("529: mit Schulaufgabe – deren Wörter zuerst, die übrigen nur bei Platz (kein ⅕ mehr), nie über die Menge, wenn sie reicht", () => {
     const fokus = neuAb(12, 1), andereNeu = neuAb(10, 101), andereAlt = gelernt(10, 201);
     const tests = [{ art: "ex", termin: "2026-12-24", auffrischen: 3, generalprobe: false, keys: fokus.map(w => w.key) }];
     const p = planBerechnen({ woerter: [...fokus, ...andereNeu, ...andereAlt], heute: H, plan: { menge: 10 }, tests, regeln: R });
     expect(summe(p, "2026-12-19")).toBeGreaterThanOrEqual(12);   // der Termin bekommt seine Wörter rechtzeitig
     const t0 = p.tage[0];
-    expect(t0.n.faellig).toBeGreaterThanOrEqual(2);   // ⅕ von 10 für die übrigen Wiederholungen
-    expect(t0.gesamt).toBeLessThanOrEqual(10);
-    const ersteAndereNeu = p.tage.findIndex((t, i) => i > 0 && summe({ tage: p.tage.slice(0, i + 1) }, "9999", "neu") > 12);
-    expect(ersteAndereNeu).toBeGreaterThan(0);   // neue übrige erst, wenn die der Schulaufgabe eingeführt sind
+    expect(t0.n.neu).toBe(10);   // nur Wörter der Schulaufgabe
+    expect(t0.n.faellig).toBe(0);   // die übrigen fälligen warten
+    expect(p.tage.every(t => t.gesamt === 10)).toBe(true);
+    expect(p.tage.some(t => t.ueber)).toBe(false);
+    expect(p.braucht).toBe(null);
+  });
+  it("529: nach Anteil gemischt – keine Gruppe hat Vorrang", () => {
+    expect(anteile(24, [0, 20, 25])).toEqual([0, 11, 13]);
+    expect(anteile(30, [3, 4, 5])).toEqual([3, 4, 5]);
+    expect(anteile(5, [10, 0, 0])).toEqual([5, 0, 0]);
+    const p = planBerechnen({ woerter: [...gelernt(20, 1, "2026-12-08"), ...neuAb(25, 101)], heute: H, plan: { menge: 24 }, regeln: R });
+    expect([p.tage[0].n.faellig, p.tage[0].n.neu]).toEqual([11, 13]);
+    expect(p.tage.every(t => t.gesamt === 24)).toBe(true);
+  });
+  it("529: bleibt Platz, kommen gelernte Wörter früher dran – die Menge wird erreicht", () => {
+    const p = planBerechnen({ woerter: gelernt(25, 1, "2026-12-13"), heute: H, plan: { menge: 10 }, regeln: R });
+    expect(p.tage[0].n.auffrischen).toBe(10);
+    expect(p.tage.every(t => t.gesamt === 10)).toBe(true);
+    const ohne = planBerechnen({ woerter: gelernt(25, 1, "2026-12-13"), heute: H, regeln: R });
+    expect(ohne.tage[0].gesamt).toBe(0);   // ohne Menge wie bisher
+  });
+  it("529: 25 neue, Menge 24 – am ersten Tag 24 neue", () => {
+    const p = planBerechnen({ woerter: neuAb(25, 1), heute: H, plan: { menge: 24 }, regeln: R });
+    expect(p.tage[0].n.neu).toBe(24);
+    expect(p.tage.slice(0, 5).map(t => t.gesamt)).toEqual([24, 24, 24, 24, 24]);
   });
   it("mit Schulaufgabe: reicht X nicht, gewinnt der Termin – ueber und braucht", () => {
     const fokus = neuAb(30, 1);
@@ -197,6 +215,8 @@ describe("526 Höchstmenge", () => {
     expect(summe(p, p.ziel)).toBe(30);
     expect(p.tage.some(t => t.ueber)).toBe(true);
     expect(p.braucht).toBeGreaterThan(5);
+    const vorTermin = p.tage.filter(t => t.datum < "2026-12-18").reduce((a, t) => a + t.n.neu + t.n.arbeit, 0);
+    expect(vorTermin).toBe(90);   // jedes Wort dreimal geübt – vor dem Termin gelernt
   });
   it("nach dem Termin sind alle Wörter wieder gleich wichtig", () => {
     const fokus = neuAb(3, 1), andere = neuAb(30, 101);
