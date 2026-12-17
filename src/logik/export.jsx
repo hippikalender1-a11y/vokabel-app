@@ -72,13 +72,8 @@ export function bestaetigeDateiExport(app) {
 // eslint-disable-line react-hooks/exhaustive-deps
 export function handleTabWechsel(app, neuerTab) {
   const { listenWahl, ladeTafelListen, aktiverSlot, ansicht, auswahlTafelRef, beendeMultiAuswahl, getSlotEintrag, ladeSlot, ladeSlotStatistik, multiAuswahl, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, setAktiverSlot, setEinstBereich, setEinstUnter, setFarbTab, setGespeicherteVokabelgruppe, setListenWahl, setMultiAuswahl, setMultiStart, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizTabListen, setSessionSlotAktiv, setSlotSektionAufgeklappt, setSlotVorschau, setStatistikVollbild, setTab, sichtbareListen, slotSektionAufgeklappt, slotVorschau, statistikAktiverSlot, statistikBereichTyp, statistikCheckboxAuswahl, statistikListenIds, tab, toggleSlotSektion, zurUebersetzung } = app;
-    // 215: schon im Quiz-Tab (Übersicht) – Tab öffnet die Quiz-Auswahl; offen und nichts geändert → wieder zu;
-    // geändert (grüner Kopf) → nichts (übernehmen nur über den Kopf)
-    if (neuerTab === "quiz" && tab === "quiz" && ansicht === "uebersicht") {
-      if (!slotSektionAufgeklappt) { toggleSlotSektion(); return; }
-      if (!slotVorschau && !multiAuswahl) toggleSlotSektion();
-      return;
-    }
+    // 579: schon im Quiz-Tab (Übersicht) – erneutes Antippen tut nichts (215 entfällt; die Auswahl öffnet nur der Kopf)
+    if (neuerTab === "quiz" && tab === "quiz" && ansicht === "uebersicht") return;
     // 525: offene Schule (Schulordner) zwischen Quiz und Statistik – bleibt offen, beide Tabs zeigen denselben Schulordner mit Tagesplan
     const schuleBleibt = app.schulOffen && (neuerTab === "quiz" || neuerTab === "statistik") && !multiAuswahl?.length && !slotVorschau && !listenWahl?.length;
     if (slotSektionAufgeklappt && neuerTab !== tab && (tab === "quiz" || tab === "statistik") && !schuleBleibt) {

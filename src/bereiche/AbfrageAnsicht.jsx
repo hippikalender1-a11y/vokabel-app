@@ -523,6 +523,9 @@ export function AbfrageAnsicht(app) {
                 : <span data-kopf-zaehler style={{whiteSpace:"nowrap"}}>{quiz.index + 1} / {quiz.vokabeln.length}</span>}   {/* 381: „15 / 15“ nie umbrechen */}
               {quiz.spielZaehler == null && renderKopfFortschritt(quiz)}
             </span>
+            {quiz.ausPlan && !quiz.wiederholungDurchgang && (   /* 571: Runde aus der Tagesansicht beenden – der Tag bleibt offen */
+              <button className="topbar-back" data-quiz-beenden onClick={() => verlasseRunde()}
+                {...tt("Quiz beenden – Beantwortetes zählt, zurück zur Tagesansicht; der Tag bleibt offen, „Weiter ▶“ startet später eine neue Runde mit den offenen Wörtern")}>{neb && <NSym name="abbrechen"/>}Beenden</button>)}
             {/* 465 (Nutzer): kein „Score: +3“ mehr oben – den Stand zeigen Punkte und Rauten auf der Karte */}
           </div>
           {quiz.spielZaehler == null && renderPaketLeiste(quiz)}

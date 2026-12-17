@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef, useMemo, Fragment } from "react";
+﻿import { useState, useEffect, useLayoutEffect, useRef, useMemo, Fragment } from "react";
 import { createPortal } from "react-dom";
 import { GRUPPE, gruppe, zeigeInfo, schliesseInfo, schalteInfoModus, setzeFarbeImMenue } from "./infoEreignisse.js";
 import { F, FARB_BASIS, FARB_ROLLEN, FLAECHEN, STUFE_VON, TEXT_FLAECHEN, flaecheVon, flaechenRegeln, kontrast, kontrastText, FARB_VORLAGEN, TEIL_EIGENSCHAFT, elementCSS, elementName, elementSchluessel, farbVariablen, farbeZuHex, farbenAus, fv, hervorgehoben, istNebula, mische, mitFestenSchriften, schemaVon, setzeSystemLeiste, teilName, zufallsFarben, setzeF } from "./farben.js";
@@ -375,7 +375,7 @@ export default function VokabelApp() {
     && (!aufteilen || aufteilen.art === "eins" || aufteilen.art === "aufgabe") && !slotSektionAufgeklappt;   // 514: Ein Quiz – die normale Bereichsauswahl (516: auch die Aufgabe)
   // sichtbarer Ausschnitt (iOS: mit Tastatur kleiner und ggf. verschoben) – die maximierte Liste liegt fest darin
   const [sichtFenster, setSichtFenster] = useState(null);
-  useEffect(() => {
+  useLayoutEffect(() => {   // 577: vor dem Zeichnen – kein Zwischenbild
     if (!quizVokMax) { setSichtFenster(null); return; }
     const vv = window.visualViewport;
     const neu = () => setSichtFenster({ top: vv ? vv.offsetTop : 0, h: vv ? vv.height : window.innerHeight });
@@ -384,7 +384,8 @@ export default function VokabelApp() {
     vv?.addEventListener("resize", neu); vv?.addEventListener("scroll", neu); window.addEventListener("resize", neu);
     return () => { vv?.removeEventListener("resize", neu); vv?.removeEventListener("scroll", neu); window.removeEventListener("resize", neu); };
   }, [quizVokMax]);
-  const maxFenster = quizVokMax && sichtFenster;
+  // 577: schon beim ersten Zeichnen fest (sonst erscheint die Liste kurz in der Seite und springt dann)
+  const maxFenster = quizVokMax && (sichtFenster || { top: window.visualViewport ? window.visualViewport.offsetTop : 0, h: window.visualViewport ? window.visualViewport.height : window.innerHeight });
   const maxSpalte = { left: "max(0px, calc(50% - 300px))", width: "min(100%, 600px)", margin: 0, boxSizing: "border-box" };   // wie .app (max. 600 px, mittig)
   // Listen-Auswahl: ohne gewählte Liste immer offen (rechts nur ein Hinweis statt Knopf)
   // Quiz-Fokus: ein offener Bereich zeigt nur seine Überschrift (klebt unter des Quiz-Leiste) und seinen Inhalt;
@@ -1670,7 +1671,7 @@ export default function VokabelApp() {
     setQuizTabListen(ids); setQuizBereichTyp("bereich"); setQuizCheckboxAuswahl(new Set(vorher || []));
     setQuizVonBisModus(false); setQuizVonBisErster(null);
     schliesseQuizBereiche("einzel"); setQuizListeAufgeklappt(true);
-    window.scrollTo(0, 0);
+    requestAnimationFrame(() => window.scrollTo(0, 0));   // 577: erst unter der geöffneten Liste – kein Sprung davor
   }
   const stelleStandHer = st => { setQuizTabListen(st.quizTabListen); setQuizBereichTyp(st.quizBereichTyp); setQuizCheckboxAuswahl(st.quizCheckboxAuswahl); };
   // 299: Bereich des Geladenen wählen (lang auf „Vokabeln“ im Quiz-Tab bzw. auf die Anzahl in der Statistik)
@@ -1680,7 +1681,7 @@ export default function VokabelApp() {
     setSlotSektionAufgeklappt(false); setTab("quiz"); setAnsicht("uebersicht");
     setQuizBereichTyp("bereich"); setQuizVonBisModus(false); setQuizVonBisErster(null);
     schliesseQuizBereiche("einzel"); setQuizListeAufgeklappt(true);
-    window.scrollTo(0, 0);
+    requestAnimationFrame(() => window.scrollTo(0, 0));   // 577: erst unter der geöffneten Liste – kein Sprung davor
   }
   // 299: Listen der Tafel laden (mit Bereich) – die Schalter der Tafel gelten weiter, Zeile eingeklappt
   function ladeTafelListen(wahl, tb) {

@@ -444,10 +444,14 @@ export const CSS_BASIS = `
   .plan-balken{height:10px;border-radius:5px;}
   .plan-balken > span{background:var(--gelernt);border-radius:5px;}
   .plan-teile{font-size:0.82rem;opacity:0.8;}
-  .plan-weiter{display:flex;align-items:baseline;justify-content:center;gap:10px;width:100%;margin-top:8px;padding:11px 12px;border:none;border-radius:12px;background:var(--haupt);color:var(--auf-haupt);font:800 1.05rem system-ui,sans-serif;cursor:pointer;}
   .plan-los-zeile{display:flex;align-items:center;gap:10px;margin-top:8px;}   /* 557: Lernen links neben Los */
-  .plan-los-zeile .plan-weiter{margin-top:0;flex:1;}
-  .plan-los-zeile .lernen-knopf{width:46px;height:46px;}
+  .plan-los-zeile .start-knopf{margin:0;}   /* 564: wie der Start im Quiz */
+  .lernen-knopf.mit-text{flex-direction:column;gap:2px;width:62px;height:62px;font-size:1.15rem;}   /* 572: „N neu“ im Lernknopf */
+  .ziffern-feld{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}   /* 561 */
+  .ziffern-feld .ziffer{min-height:46px;font-size:1.2rem;font-weight:800;justify-content:center;}
+  .ziffern-feld .ziffer.ok{background:var(--bestaetigen);color:var(--auf-bestaetigen);border-color:var(--bestaetigen);}
+  .lernen-nur-neu{text-align:center;padding:10px 16px 0;font-weight:800;font-size:0.95rem;color:var(--haupt);}   /* 570 */
+  .lernen-knopf-text{font-size:0.66rem;font-weight:800;line-height:1;white-space:nowrap;font-family:system-ui,sans-serif;}
   .plan-min{font-size:0.78rem;font-weight:600;opacity:0.85;}
   .plan-geschafft{margin-top:6px;font-weight:800;color:var(--gelernt);}
   .plan-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;}
@@ -497,7 +501,7 @@ export const CSS_BASIS = `
   @media (prefers-reduced-motion: reduce){.plan-anim .plan-saeule,.plan-anim .plan-teil{animation:none;}.plan-anim .plan-tag.geaendert .plan-saeule{animation:none;}}
   .kachel-balken{flex:1;height:6px;border-radius:3px;background:var(--rahmen);overflow:hidden;}
   .kachel-balken > span{display:block;height:100%;background:var(--haupt);border-radius:3px;}   /* 181: Fortschritt immer dunkel */
-  .kachel-balken.voll > span{background:var(--gelernt);}
+  .kachel-balken.voll > span:not(.kachel-faellig){background:var(--gelernt);}   /* 565: Fällige bleiben sichtbar */
   .kachel-balken > .kachel-faellig{display:none;}   /* 491: nur Nebula (Klassisch: hohl per Maske) */
   .kachel-voll{font-size:0.7rem;font-weight:900;color:var(--auf-gelernt);background:var(--gelernt);border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
   [data-kachel-geste="liste"]{--heute-farbe:color-mix(in srgb, var(--haupt) 26%, transparent);}   /* 412: Listen-Kacheln wie die Quiz */
@@ -838,7 +842,8 @@ export const CSS_NEBULA = `
   .ober-nebula .kopf-balken > span{background:var(--balken-voll);border-radius:var(--ecke-rund);box-shadow:0 0 8px color-mix(in srgb,var(--balken-voll) 55%,transparent);}
   .ober-nebula .start-balken,.ober-nebula .kachel-balken{height:8px;background:var(--balken-leer);border-radius:var(--ecke-rund);}
   .ober-nebula .start-balken-fuellung,.ober-nebula .kachel-balken > span{background:var(--balken-voll);border-radius:var(--ecke-rund);box-shadow:0 0 8px color-mix(in srgb,var(--balken-voll) 55%,transparent);}
-  .ober-nebula .kachel-balken.voll > span{background:var(--gelernt);}
+  .ober-nebula .kachel-balken.voll > span:not(.kachel-faellig){background:var(--gelernt);}
+  .ober-nebula .plan-balken{background:var(--balken-leer);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--haupt) 35%,transparent);}   /* 563: leere Spur deutlich */
   /* 491: fällige am Anfang der Füllung als innerer lila Balken (statt hohl) */
   .ober-nebula .kachel-balken{position:relative;-webkit-mask-image:none !important;mask-image:none !important;}
   .ober-nebula .kachel-balken > .kachel-faellig{display:block;position:absolute;left:2px;top:2px;bottom:2px;width:max(3px, calc(var(--f) - 4px));height:auto;background:var(--langzeit);box-shadow:none;border-radius:var(--ecke-rund);}
@@ -1139,7 +1144,8 @@ export const CSS_NEBULA = `
   /* 488: Lernen-Knopf in Nebula – rund mit Verlauf, Lichtrand und Leuchten in der Hauptfarbe */
   .ober-nebula .lernen-knopf{width:58px;height:58px;background:linear-gradient(180deg,color-mix(in srgb,var(--haupt) 24%,var(--karte)),color-mix(in srgb,var(--karte) 70%,var(--hintergrund)));
     box-shadow:var(--licht),0 0 18px color-mix(in srgb,var(--haupt) 45%,transparent);}
-  .ober-nebula .plan-los-zeile .lernen-knopf{width:48px;height:48px;}
+  .ober-nebula .plan-los-zeile .lernen-knopf{width:64px;height:64px;}
+  .ober-nebula .lernen-knopf.mit-text svg.nsym{width:22px;height:22px;}
   .ober-nebula .lernen-knopf svg.nsym{width:26px;height:26px;}
   /* neben dem Lernen-Knopf: Starttext darf umbrechen (nichts abschneiden), etwas kleiner – vorläufig, der Start wird noch neu gestaltet */
   .ober-nebula .lernen-knopf ~ .start-knopf{column-gap:10px;padding-left:10px;}

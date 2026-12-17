@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anteile, gemischt, istLerntag, planBerechnen, schulwissen, tagFesthalten, uebenVorziehbar, vorziehZiel, vorziehen } from "./plan.js";
+import { anteile, gemischt, istLerntag, offeneKeys, planBerechnen, schulwissen, tagFesthalten, tagNorm, vorziehWahl, vorziehen } from "./plan.js";
 
 const R = { intervalle: [3, 10, 30, 60], faktor: 1, neustart: false };
 const neu = n => Array.from({ length: n }, (_, i) => ({ key: `l__${i + 1}`, f: undefined }));
@@ -61,54 +61,68 @@ describe("503 Tagesplan", () => {
     expect(p.ziel).toBe("2026-12-19");   // Auffrischen ab 21., zwei Lerntage davor
     expect(p.tage.filter(t => t.datum <= "2026-12-19").reduce((a, t) => a + t.n.neu, 0)).toBe(10);
   });
-  it("heute festgehalten: Liste bleibt, erledigt zählt; vorziehen nimmt die neuen von morgen dazu", () => {
-    const w = neu(14);
+  it("heute festgehalten: Liste bleibt, erledigt zählt; 568: vorziehen holt morgen komplett dazu (ohne heute noch Offenes)", () => {
+    const w = neu(14), Z = "2026-12-14T15:00:00.000Z";
     const p = planBerechnen({ woerter: w, heute: "2026-12-14", regeln: R });
     const tag = tagFesthalten(p, w, "2026-12-14");
     expect(tag.keys).toEqual(["l__1", "l__2"]);
     w[0].f = { score: 1, letzteAbfrage: iso("2026-12-14") };   // eins erledigt
     const p2 = planBerechnen({ woerter: w, heute: "2026-12-14", plan: { tag }, regeln: R });
     expect(p2.tage[0]).toMatchObject({ gesamt: 2, erledigt: 1 });
-    const mehr = vorziehen(p2, w, tag);
-    expect(mehr.keys).toEqual(["l__1", "l__2", "l__3", "l__4"]);
+    const mehr = vorziehen(p2, w, tag, "2026-12-14", Z);
+    expect(mehr.keys).toEqual(["l__1", "l__2"]);   // die festgehaltene Liste bleibt
+    expect(mehr.vor).toEqual([{ datum: "2026-12-15", keys: ["l__1", "l__3", "l__4"], zeit: Z }]);   // l__2 ist heute noch offen
     const p3 = planBerechnen({ woerter: w, heute: "2026-12-14", plan: { tag: mehr }, regeln: R });
-    expect(p3.tage[0].gesamt).toBe(4);
+    expect(p3.tage[0]).toMatchObject({ gesamt: 5, erledigt: 1, offen: { neu: 3, arbeit: 1, wdh: 0 } });
     expect(p3.tage.slice(1, 7).reduce((a, t) => a + t.n.neu, 0)).toBe(10);   // morgen und danach werden leichter
+    expect(offeneKeys(mehr, w, "2026-12-14")).toEqual(["l__2", "l__1", "l__3", "l__4"]);
   });
-  it("510/509/512: Vorziehen holt neue + Übe-Wörter des Tages, merkt Vorher-Stand und Herkunft; das zweite Mal kommt übermorgen", () => {
+  it("568: Vorziehen holt den ganzen Tag, merkt Vorher-Stand; das zweite Mal kommt übermorgen; „Fertig“ rechnet Offenes zurück", () => {
     const w = neu(14), H = "2026-12-14", Z = "2026-12-14T15:00:00.000Z";
     const p = planBerechnen({ woerter: w, heute: H, regeln: R });
     const tag = tagFesthalten(p, w, H);
     w[0].f = { score: 1, letzteAbfrage: iso(H) }; w[1].f = { score: 1, letzteAbfrage: iso(H) };   // heute beide gelernt (neu → 1)
     const p1 = planBerechnen({ woerter: w, heute: H, plan: { tag }, regeln: R });
-    expect(uebenVorziehbar(w, tag, H)).toEqual(["l__1", "l__2"]);
-    expect(vorziehZiel(p1, tag, 2)).toEqual({ datum: "2026-12-15", n: 2 });
+    const wahl = vorziehWahl(p1, w, tag, H);
+    expect([wahl.datum, wahl.keys]).toEqual(["2026-12-15", ["l__1", "l__2", "l__3", "l__4"]]);   // genau die Säule von morgen
+    expect(wahl.keys.length).toBe(p1.tage[1].gesamt);
     const t1 = vorziehen(p1, w, tag, H, Z);
-    expect(t1.vor).toEqual([{ datum: "2026-12-15", keys: ["l__3", "l__4"], ueben: ["l__1", "l__2"], zeit: Z }]);
-    expect(t1.vorher.slice(0, 3).map(v => [v.datum, v.neu, v.arbeit])).toEqual([["2026-12-15", 2, 2], ["2026-12-16", 2, 4], ["2026-12-17", 2, 4]]);
+    expect(t1.vor).toEqual([{ datum: "2026-12-15", keys: ["l__1", "l__2", "l__3", "l__4"], zeit: Z }]);
+    expect(t1.vorher.slice(0, 2).map(v => [v.datum, v.neu, v.arbeit, v.keys.length])).toEqual([["2026-12-15", 2, 2, 4], ["2026-12-16", 2, 4, 6]]);
     const p2 = planBerechnen({ woerter: w, heute: H, plan: { tag: t1 }, regeln: R });
-    expect(p2.tage[0]).toMatchObject({ gesamt: 6, erledigt: 2 });   // 4 Wörter + 2 Übe-Wörter ein zweites Mal
-    expect(uebenVorziehbar(w, t1, H)).toEqual([]);   // noch offen vorgezogen
-    // Runde: alle vier richtig – Übe-Wörter 1 → 2, neue → 1
+    expect(p2.tage[0]).toMatchObject({ gesamt: 6, erledigt: 2, offen: { neu: 2, arbeit: 2, wdh: 0 } });
+    expect(p2.braucht).toBe(null);
+    // Runde: alle vier richtig
     const spaeter = "2026-12-14T15:30:00.000Z";
     w[0].f = { score: 2, letzteAbfrage: spaeter }; w[1].f = { score: 2, letzteAbfrage: spaeter };
     w[2].f = { score: 1, letzteAbfrage: spaeter }; w[3].f = { score: 1, letzteAbfrage: spaeter };
     const p3 = planBerechnen({ woerter: w, heute: H, plan: { tag: t1 }, regeln: R });
     expect(p3.tage[0]).toMatchObject({ gesamt: 6, erledigt: 6 });
-    const ue = uebenVorziehbar(w, t1, H);
-    expect(ue).toEqual(["l__1", "l__2", "l__3", "l__4"]);   // 513: auch l__1/l__2 (Stand 2) – dürfen heute gelernt werden
-    expect(vorziehZiel(p3, t1, ue.length)).toEqual({ datum: "2026-12-16", n: 2 });   // nach dem Vorher-Stand: übermorgen
     const t2 = vorziehen(p3, w, t1, H, spaeter);
-    expect(t2.keys).toEqual(["l__1", "l__2", "l__3", "l__4", "l__5", "l__6"]);
-    expect(t2.vor.map(v => [v.datum, v.ueben])).toEqual([["2026-12-15", ["l__1", "l__2"]], ["2026-12-16", ["l__1", "l__2", "l__3", "l__4"]]]);
+    expect(t2.vor.map(v => [v.datum, v.keys])).toEqual([["2026-12-15", ["l__1", "l__2", "l__3", "l__4"]], ["2026-12-16", ["l__5", "l__6"]]]);
     expect(t2.vorher).toBe(t1.vorher);   // Vorher-Stand bleibt der vom ersten Vorziehen
+    // Fertig für heute: l__5/l__6 offen – sie kommen an den nächsten Tagen wieder
+    const t3 = { ...t2, fertig: true };
+    const p4 = planBerechnen({ woerter: w, heute: H, plan: { tag: t3 }, regeln: R });
+    expect(p4.tage[0].fertig).toBe(true);
+    expect(p4.tage.slice(1).flatMap(t => t.keys).filter(k => k === "l__5" || k === "l__6").length).toBeGreaterThan(0);
+    expect(p4.tage.slice(1).reduce((a, t) => a + t.n.neu, 0)).toBe(10);
+    // danach vorziehen geht wieder – neuer Vorher-Stand, der Tag ist wieder offen
+    const t4 = vorziehen(p4, w, t3, H, "2026-12-14T16:00:00.000Z");
+    expect(t4.fertig).toBeUndefined();
+    expect(t4.vorher).not.toBe(t3.vorher);
+    expect(t4.vor.slice(0, 2).every(v => v.alt)).toBe(true);
+    expect(t4.vor[2].keys.length).toBeGreaterThan(0);
   });
-  it("vorziehen ohne neue Wörter ändert nichts", () => {
+  it("vorziehen ohne weitere Wörter ändert nichts; 568: altes Format wird umgestellt", () => {
     const w = neu(1);   // heute 1 neues, danach keine mehr
     const p = planBerechnen({ woerter: w, heute: "2026-12-14", regeln: R });
     const tag = tagFesthalten(p, w, "2026-12-14");
-    expect(vorziehZiel(p, tag)).toBe(null);
+    expect(vorziehWahl(p, w, tag, "2026-12-14")).toBe(null);
     expect(vorziehen(p, w, tag, "2026-12-14")).toBe(tag);
+    const alt = { datum: "2026-12-14", keys: ["a", "b", "c"], neu: ["c"], vorgezogen: 1, vorher: [{ datum: "2026-12-15", neu: 1, arbeit: 1, wdh: 0 }],
+      vor: [{ datum: "2026-12-15", keys: ["c"], ueben: ["a"], zeit: "Z" }] };
+    expect(tagNorm(alt)).toEqual({ datum: "2026-12-14", keys: ["a", "b"], neu: [], vor: [{ datum: "2026-12-15", keys: ["c", "a"], zeit: "Z" }] });
   });
   it("511: gemischt – feste Reihenfolge je Startwert, alle Wörter bleiben", () => {
     const w = neu(30);

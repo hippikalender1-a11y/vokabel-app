@@ -20,7 +20,7 @@ const lade = async (neb, { termin = null, verlauf = null, frei = null, menge = n
   await page.goto(URL);
   await page.evaluate((W, heute, neb, termin, verlauf, frei, menge) => {
     localStorage.clear();
-    localStorage.setItem("vokabel_einstellungen", JSON.stringify({ sprache: "alle", gelerntSchwelle: 3, ...(neb ? { oberflaeche: "nebula" } : {}) }));
+    localStorage.setItem("vokabel_einstellungen", JSON.stringify({ sprache: "alle", gelerntSchwelle: 3, tastatur: "immer", ...(neb ? { oberflaeche: "nebula" } : {}) }));
     const sp = Object.fromEntries(["E1","E2","E3","D1","D2","i1","i2"].map(t => [t, { name: {E1:"Englisch",D1:"Deutsch"}[t] || "", aktiv: ["E1","D1"].includes(t) }]));
     const jetzt = Date.now();
     localStorage.setItem("vokabel_liste_l_en", JSON.stringify({ id:"l_en", name:"Unit 2", sprache:"en", spalten: sp, naechste_id: 31,
@@ -64,13 +64,16 @@ for (const neb of [false, true]) {
   await lade(neb, { verlauf, menge: 8, frei: tagPlus(2) });
   let i = await info();
   ok(i.titel === "Heute" && /^8\/Tag/.test(i.menge || ""), `${wo}: 544 Zeile 1 – „Heute“ und „8/Tag“ (${i.titel} | ${i.menge})`);
-  ok(/üben/.test(i.zeile2) && /wiederholen/.test(i.zeile2) && !/neu/.test(i.zeile2), `${wo}: 544 Zeile 2 ohne Schulaufgabe – Aufteilung üben · wiederholen (${i.zeile2})`);
-  ok(/^Los ▶ \d+ (neu|Wörter)$/.test(i.los) && !/Min/.test(i.los), `${wo}: 544 – „Los ▶ N …“ ohne Minuten (${i.los})`);
+  const zs = (i.zeile2.match(/\d+/g) || []).reduce((a, x) => a + +x, 0), losN = +((i.los || "").match(/(\d+) (neu|Wörter)$/) || [])[1];
+  ok(/üben/.test(i.zeile2) && /wiederholen/.test(i.zeile2) && zs === losN, `${wo}: 544/567 Zeile 2 – Offenes aufgeteilt, Summe = Los (${i.zeile2} | ${i.los})`);
+  ok(/^Los( ▶)? ?\d+ (neu|Wörter)$/.test(i.los) && !/Min/.test(i.los), `${wo}: 544 – „Los ▶ N …“ ohne Minuten (${i.los})`);
   ok(i.zahl && /^0\//.test(i.zahl), `${wo}: 544 Zeile 3 – Fortschritt ${i.zahl}`);
   ok(i.teile.includes("neu") && i.teile.includes("ueben") && i.teile.includes("wdh") && !i.teile.includes("lernen"), `${wo}: 537 – Säulen mit neu, üben, wiederholen (${i.teile})`);
   ok(await farbe('[data-plan-teil="neu"]', "backgroundColor") === await rolle("arbeit"), `${wo}: 537 – neu in der Farbe „Gewusst“`);
   ok(JSON.stringify(i.vergangen) === "[0,7,0,12]" || JSON.stringify(i.vergangen.slice(-3)) === "[7,0,12]", `${wo}: 541 – vergangene Tage mit der Zahl der abgefragten Wörter (${i.vergangen})`);
   ok(await farbe('[data-plan-vergangen="7"] .plan-teil', "backgroundColor") === await rolle("haupt-hell"), `${wo}: 541 – vergangene Säulen blau (heute geübt)`);
+  const hv = await page.evaluate(() => ["7", "12"].map(n => Math.round(document.querySelector(`[data-plan-vergangen="${n}"] .plan-teil`)?.getBoundingClientRect().height || 0)));
+  ok(hv[0] >= 4 && hv[1] > hv[0], `${wo}: 562 – vergangene Säulen sichtbar hoch, mehr Wörter = höher (${hv})`);
   ok(i.delta === 0 && !i.plusKnoepfe, `${wo}: 531/548 – keine +n, Tagesansicht ohne ＋-Knöpfe`);
   ok(await page.evaluate(d => !!document.querySelector(`[data-plan-tag="${d}"] [data-nsym="frei"]`) && !document.querySelector(`[data-plan-tag="${d}"]`).textContent.includes("🔒"), tagPlus(2)), `${wo}: 540 – freier Tag mit zzz, kein Schloss`);
   ok(await farbe(`[data-plan-tag="${tagPlus(2)}"] .plan-zzz`, "color") === await rolle("orange"), `${wo}: 540 – zzz orange`);
@@ -105,6 +108,15 @@ for (const neb of [false, true]) {
   await foto(`tag_${wo}_einstellen`);
   await page.click(`[data-plan-heute] [data-plan-tag="${d3}"]`); await sleep(300);
   ok(await page.evaluate(d => "planFrei" in document.querySelector(`[data-plan-heute] [data-plan-tag="${d}"]`).dataset, d3) && /frei/.test((await info()).zeile2), `${wo}: 539 – nochmal antippen: frei`);
+  // 561: eigenes Zahlenfeld für „Wörter pro Tag“ (keine Handy-Tastatur)
+  await page.click("[data-plan-menge-wert]"); await sleep(250);
+  const zf = await page.evaluate(() => ({ feld: !!document.querySelector("[data-ziffern-feld]"), mode: document.querySelector("[data-plan-menge-wert]").inputMode }));
+  for (const z of ["1", "5"]) { await page.click(`[data-ziffer="${z}"]`); await sleep(120); }
+  const w15 = await page.evaluate(() => document.querySelector("[data-plan-menge-wert]").dataset.planMengeWert);
+  await page.click('[data-ziffer="⌫"]'); await sleep(120);
+  const w1 = await page.evaluate(() => document.querySelector("[data-plan-menge-wert]").dataset.planMengeWert);
+  await page.click('[data-ziffer="OK"]'); await sleep(200);
+  ok(zf.feld && zf.mode === "none" && w15 === "15" && w1 === "1" && !(await page.$("[data-ziffern-feld]")), `${wo}: 561 – Zahlenfeld der App: 1 5 → 15, ⌫ → 1, OK schließt (${JSON.stringify(zf)} ${w15} ${w1})`);
   await page.click(`[data-plan-heute] [data-plan-tag="${d3}"]`); await sleep(300);
   ok(await page.evaluate(d => !("planFrei" in document.querySelector(`[data-plan-heute] [data-plan-tag="${d}"]`).dataset), d3), `${wo}: 539 – noch einmal: wieder Lerntag`);
   ok(await saeulenOben() === y0, `${wo}: 552 – auch nach Frei/Lerntag an derselben Stelle`);
@@ -131,13 +143,17 @@ for (const neb of [false, true]) {
   const vorLernen = await page.evaluate(() => ({ n: +document.querySelector("[data-plan-lernen]")?.dataset.planLernen || 0, offen: +document.querySelector("[data-plan-offen]")?.dataset.planOffen || 0 }));
   ok(vorLernen.n > 0 && vorLernen.n <= vorLernen.offen, `${wo}: 557 – Lernen-Knopf links neben Los (${JSON.stringify(vorLernen)})`);
   await foto(`tag_${wo}_lernknopf`);
+  ok(await page.evaluate(() => document.querySelector("[data-plan-lernen] .lernen-knopf-text")?.textContent.trim()) === `${vorLernen.n} neu`, `${wo}: 572 – Lernknopf zeigt „${vorLernen.n} neu“`);
+  let nurNeu = null;
   const lerneDurch = async () => {
     await page.click("[data-plan-lernen]"); await sleep(900);
     const gesamt = await page.evaluate(() => document.querySelector("[data-lernen-stand]")?.textContent.trim());
+    nurNeu = await page.evaluate(() => document.querySelector("[data-lernen-nur-neu]")?.textContent.trim());
     for (let j = 0; j < 200 && !(await page.$("[data-lernen-fertig]")); j++) { await page.evaluate(() => document.querySelector("[data-lernen-vor]")?.click()); await sleep(30); }
     return gesamt;
   };
   const stand1 = await lerneDurch();
+  ok(nurNeu === `Nur neue Wörter · ${vorLernen.n}`, `${wo}: 570 – oben „Nur neue Wörter · N“ (${nurNeu})`);
   ok(stand1 === `1 / ${vorLernen.n}` && await page.$("[data-lernen-fertig]") && await page.$("[data-lernen-plan-weiter]") && !(await page.$("[data-lernen-quiz]")),
     `${wo}: 557 – Lernen mit genau den ${vorLernen.n} neuen, am Ende „Weiter ▶“ statt „Quiz mit diesen“ (${stand1})`);
   await page.evaluate(() => [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Zur Übersicht")?.click()); await sleep(900);

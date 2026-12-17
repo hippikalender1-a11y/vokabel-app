@@ -54,7 +54,7 @@ const karte = () => page.evaluate(() => {
     vorziehen: h.querySelector("[data-plan-vorziehen]")?.dataset.planVorziehen || null, fertig: !!h.querySelector("[data-plan-fertig]"),
     vorTag: h.querySelector("[data-plan-vorziehen]")?.dataset.planVorziehenTag || null, vorText: h.querySelector("[data-plan-vorziehen]")?.textContent.trim() || null,
     anim: h.querySelector("[data-plan-anim]")?.dataset.planAnim || null, deltas: [...h.querySelectorAll("[data-plan-delta]")].map(x => +x.dataset.planDelta),
-    tage: Object.fromEntries([...h.querySelectorAll("[data-plan-tag]")].map(t => [t.dataset.planTag, { g: +t.dataset.planGesamt, neu: +t.dataset.planNeu, vg: +(t.dataset.planVorgelernt || 0), frei: "planFrei" in t.dataset, fest: "planFest" in t.dataset, oben: t.querySelector(".plan-oben").textContent }])) };
+    tage: Object.fromEntries([...h.querySelectorAll("[data-plan-tag]")].map(t => [t.dataset.planTag, { g: +t.dataset.planGesamt, neu: +t.dataset.planNeu, vg: +(t.dataset.planVorgezogen || 0), frei: "planFrei" in t.dataset, fest: "planFest" in t.dataset, oben: t.querySelector(".plan-oben").textContent }])) };
 });
 const titel = () => page.evaluate(() => document.querySelector(".topbar-title")?.textContent.trim());
 const frageWoerter = [];
@@ -91,30 +91,33 @@ for (const neb of [false, true]) {
   ok(frageWoerter.sort().join() === "Wort1,Wort2", `${wo}: abgefragt wurden Wort1, Wort2 (${frageWoerter.join()})`);
   k = await karte();
   ok(k?.zustand === "geschafft" && k.zahl === "2/2", `${wo}: zurück im Schulordner – Tagesziel geschafft 2/2 (${k?.zustand} ${k?.zahl})`);
-  ok(k?.vorziehen === "4" && k.fertig && k.vorText === "Morgen vorziehen (+4)" && k.vorTag === MORGEN, `${wo}: „Morgen vorziehen (+4)“ (2 neue + 2 Übe-Wörter) und „Fertig für heute“ (${k?.vorText})`);
+  ok(k?.vorziehen === "4" && k.fertig && k.vorText === "Morgen vorziehen (+4)" && k.vorTag === MORGEN && k.vorziehen == k.tage[MORGEN].g, `${wo}: „Morgen vorziehen (+4)“ = Säule von morgen, und „Fertig für heute“ (${k?.vorText})`);
   const vorherG = Object.fromEntries(Object.entries(k.tage).map(([d, x]) => [d, x.g]));
 
-  // ── Morgen vorziehen: 2 weitere neue heute, die folgenden Tage werden leichter ──
+  // ── 568: Morgen vorziehen holt den ganzen Tag – die Säulen ändern sich sofort, morgen ist leer, abgefragt wird mit „Weiter ▶“ ──
   frageWoerter.length = 0;
   await page.click("[data-plan-vorziehen]"); await sleep(1200);
-  ok(await titel() === "1 / 4", `${wo}: Vorziehen startet eine Runde mit 2 neuen + 2 Übe-Wörtern (${await titel()})`);
+  k = await karte();
+  ok(k.zahl === "2/6" && k.tage[HEUTE].g === 6 && k.tage[MORGEN].g === 0 && k.tage[MORGEN].vg === 4 && k.tage[UEBERMORGEN].g === vorherG[UEBERMORGEN],
+    `${wo}: 568 – vorgezogen: heute 6 (2/6), morgen leer, übermorgen unverändert (${k.zahl} ${k.tage[HEUTE].g} ${k.tage[MORGEN].g}/${k.tage[MORGEN].vg} ${k.tage[UEBERMORGEN].g})`);
+  ok(k.los === "4 Wörter" && k.teile === "2 neu · 2 üben", `${wo}: 567 – Los nennt 4, Zeile nur das Offene (${k.los} | ${k.teile})`);
+  ok(await titel() !== "1 / 4", `${wo}: Vorziehen startet keine Runde`);
+  await page.click("[data-plan-weiter]"); await sleep(1200);
+  ok(await titel() === "1 / 4", `${wo}: „Weiter ▶“ fragt 2 neue + 2 Übe-Wörter ab (${await titel()})`);
   await rundeDurch();
   ok(frageWoerter.sort().join() === "Wort1,Wort2,Wort3,Wort4", `${wo}: vorgezogen: Wort3, Wort4 neu, Wort1, Wort2 noch einmal (${frageWoerter.join()})`);
   const sc12 = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_liste_l_en")).vokabeln.slice(0, 4).map(v => v.fortschritt?.score));
   ok(sc12.join() === "2,2,1,1", `${wo}: Übe-Wörter heute ein zweites Mal gestiegen (1 → 2), neue auf 1 (${sc12})`);
   k = await karte();
-  ok(k?.zahl === "6/6", `${wo}: 6/6 heute (${k?.zahl})`);
-  // 560: sind die vorgezogenen Wörter abgefragt, wächst heute und die kommenden Tage schrumpfen gleich (nicht erst nach „Fertig für heute“)
-  const neuDanach = Object.entries(k.tage).filter(([t]) => t > HEUTE).reduce((a, [, x]) => a + x.neu, 0);
-  ok(k.tage[HEUTE].g === 6 && !k.tage[MORGEN].vg && neuDanach === 8, `${wo}: 560 – heute 6, kommende Tage gleich neu verteilt (noch ${neuDanach} neue, morgen vg ${k.tage[MORGEN].vg})`);
+  ok(k?.zahl === "6/6" && k.tage[HEUTE].g === 6 && k.tage[MORGEN].g === 0, `${wo}: 6/6 heute, morgen bleibt bis „Fertig“ leer (${k?.zahl} ${k.tage[MORGEN].g})`);
   ok(k.anim && !k.deltas.length, `${wo}: Säulen animiert, ohne +n (531) (${k.anim} ${k.deltas})`);
-  ok(k.vorText === "Übermorgen vorziehen (+6)" && k.vorTag === UEBERMORGEN, `${wo}: 509 – nächster Knopf heißt „Übermorgen vorziehen“ (${k.vorText})`);
+  ok(k.vorText === "Übermorgen vorziehen (+2)" && k.vorTag === UEBERMORGEN, `${wo}: 509 – nächster Knopf heißt „Übermorgen vorziehen“ (ohne die heute schon zweimal abgefragten) (${k.vorText})`);
   await page.click("[data-plan-fertig]"); await sleep(400);
   k = await karte();
   const rest = Array.from({ length: 6 }, (_, i) => k.tage[tagPlus(1 + i)]?.neu || 0);
   ok(rest.reduce((a, b) => a + b, 0) === 8 && Math.max(...rest) <= 2 && !k.tage[MORGEN].vg, `${wo}: nach „Fertig für heute“ restliche 8 neue neu verteilt (${rest.join(",")})`);
   ok(k.anim && !k.deltas.length, `${wo}: Neuverteilung animiert, ohne −n (531) (${k.anim})`);
-  ok(!k.vorziehen && !k.fertig && (await slots()).ordner[0].plan.tag.fertig === true, `${wo}: „Fertig für heute“ – keine Knöpfe mehr`);
+  ok(k.vorziehen && !k.fertig && (await slots()).ordner[0].plan.tag.fertig === true, `${wo}: 571 – nach „Fertig für heute“ kein Fertig-Knopf mehr, Vorziehen geht weiter (${k.vorText})`);
 
   // ── Tag-Fenster: morgen frei ──
   await page.click(`[data-plan-heute] [data-plan-tag="${MORGEN}"]`); await sleep(400);
@@ -166,11 +169,11 @@ ok(neuBisPhase.reduce((a, b) => a + b, 0) === 12 && letzterNeu === 5, `neue Wör
 await lade(false);
 await page.evaluate((heute, morgen) => {
   const jetzt = Date.now(), l = JSON.parse(localStorage.getItem("vokabel_liste_l_en"));
-  l.vokabeln[0].fortschritt = { score: 2, letzteAbfrage: new Date(jetzt - 120000).toISOString() };
+  l.vokabeln[0].fortschritt = { score: 2, letzteAbfrage: new Date(jetzt - 20000).toISOString() };   // kurz vor jetzt (nicht über Mitternacht)
   localStorage.setItem("vokabel_liste_l_en", JSON.stringify(l));
   const sl = JSON.parse(localStorage.getItem("vokabel_slots"));
   sl.ordner[0].plan = { tag: { datum: heute, keys: ["l_en__1"], neu: [], vorher: [{ datum: morgen, neu: 2, arbeit: 1, wdh: 0 }],
-    vor: [{ datum: morgen, keys: [], ueben: ["l_en__1"], zeit: new Date(jetzt - 60000).toISOString() }] } };
+    vor: [{ datum: morgen, keys: [], ueben: ["l_en__1"], zeit: new Date(jetzt - 10000).toISOString() }] } };
   localStorage.setItem("vokabel_slots", JSON.stringify(sl));
 }, HEUTE, MORGEN);
 await page.reload(); await sleep(700);

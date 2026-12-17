@@ -153,11 +153,19 @@ export function sichtbarHalten(app, art, id) {
     (scroller || window).scrollBy({ top: dy, behavior: "smooth" });
   }
 
+// 578: wischt oder berührt der Nutzer inzwischen selbst, entfallen die noch ausstehenden Nachführungen (er gewinnt immer)
+let blickTimer = [], blickWeg = null;
+const BLICK_EREIGNISSE = ["touchstart", "wheel", "pointerdown"];   // neue Berührung bzw. Mausrad (nicht das Zittern des noch liegenden Fingers)
 export function zeileImBlick(app, art, id) {
   const { sichtbarHalten } = app;
     const f = document.activeElement;
     if (f?.matches?.("[data-such-feld]")) f.blur();
-    [0, 150, 400, 800].forEach(ms => setTimeout(() => requestAnimationFrame(() => sichtbarHalten(art, id)), ms));
+    blickWeg?.();
+    const abbruch = () => blickWeg?.();
+    blickWeg = () => { blickTimer.forEach(clearTimeout); blickTimer = []; BLICK_EREIGNISSE.forEach(e => window.removeEventListener(e, abbruch, true)); blickWeg = null; };
+    BLICK_EREIGNISSE.forEach(e => window.addEventListener(e, abbruch, { capture: true, passive: true }));
+    blickTimer = [0, 150, 400, 800].map(ms => setTimeout(() => requestAnimationFrame(() => sichtbarHalten(art, id)), ms));
+    blickTimer.push(setTimeout(() => blickWeg?.(), 850));
   }
 
 // Lang-Druck auf eine Vokabelzeile: Von–Bis mit dieser Vokabel als Anfang

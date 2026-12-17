@@ -30,6 +30,7 @@ export function LernenAnsicht(app) {
       <>
         <style>{CSS}</style>{farbModusUI}{farbRadUI}
         <div className="app">
+          {lernen.ausPlan && <div className="lernen-nur-neu" data-lernen-nur-neu={gesamt}>Nur neue Wörter · {gesamt}</div>}   {/* 570 */}
           <div className="topbar">
             <button className="topbar-back" data-lernen-beenden onClick={beendeLernen} {...tt("Lernen schließen – der Lernstand bleibt gespeichert; „Weiter lernen“ im Quiz-Tab macht hier weiter (Scores bleiben unverändert)")}>Schließen</button>
             <span className="topbar-title">🎬 Lernen<span className="kopf-balken"><span style={{width:`${pct}%`}}/></span></span>

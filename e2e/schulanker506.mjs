@@ -72,12 +72,20 @@ for (const neb of [false, true]) {
   ok(await imSchulordner(), `${wo}: nach der Plan-Runde wieder im Schulordner`);
 
   // „Pausieren“ oben in der Abfrage (nach einer Karte) → ggf. Auswertung schließen → Schulordner
-  await page.evaluate(() => document.querySelector("[data-plan-weiter], [data-plan-vorziehen], [data-plan-doch]")?.click()); await sleep(900);
+  if (!(await page.$("[data-plan-weiter]"))) { await page.evaluate(() => document.querySelector("[data-plan-vorziehen]")?.click()); await sleep(700); }   // 568: Vorziehen holt nur, „Weiter ▶“ fragt ab
+  await page.evaluate(() => document.querySelector("[data-plan-weiter], [data-plan-doch]")?.click()); await sleep(900);
   const laeuft = !!(await page.$("[data-karte-verdeckt]"));
   await karten(1);
   const pz = await page.evaluate(() => { const b = document.querySelector("[data-quiz-pause]"); b?.click(); return !!b; }); await sleep(800);
   const uebersicht = await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find(x => x.textContent.trim() === "Zur Übersicht"); b?.click(); return !!b; }); await sleep(900);
   ok(laeuft && pz && await imSchulordner(), `${wo}: „Pausieren“ in der Abfrage → „Zur Übersicht“ → wieder im Schulordner (Runde ${laeuft}, Knopf ${pz}, „Zur Übersicht“ ${uebersicht})`);
+  // 571: „Beenden“ – nur die Runde endet, direkt zurück in die Tagesansicht, der Tag bleibt offen
+  await page.evaluate(() => document.querySelector("[data-plan-weiter]")?.click()); await sleep(900);
+  await karten(1);
+  const bd = await page.evaluate(() => { const b = document.querySelector("[data-quiz-beenden]"); b?.click(); return !!b; }); await sleep(900);
+  const offen = await page.evaluate(() => !!document.querySelector("[data-plan-weiter]") && !!document.querySelector("[data-plan-fertig]"));
+  ok(bd && await imSchulordner() && offen && !(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots")).ordner.find(o => o.plan?.tag)?.plan.tag.fertig)),
+    `${wo}: 571 – „Beenden“ → Tagesansicht, Tag offen (Weiter ▶ und „Fertig für heute“ da) (Knopf ${bd}, offen ${offen})`);
 
   // Neu laden → Quiz-Tab startet im Schulordner
   await page.reload(); await sleep(2500);   // Quiz-Tab ist Starttab; erneutes Antippen würde die offene Auswahl zuklappen

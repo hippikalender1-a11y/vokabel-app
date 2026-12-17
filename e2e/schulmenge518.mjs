@@ -70,7 +70,7 @@ for (const neb of [false, true]) {
   const vorschau = await page.evaluate(() => [...document.querySelectorAll("[data-plan-heute] button[data-plan-tag]")].map(t => +t.dataset.planGesamt));
   ok(await page.evaluate(() => document.querySelector("[data-plan-menge-wert]").dataset.planMengeWert) === "9" && vorschau.every(n => n <= 9),
     `${wo}: Wunschmenge 9 – Vorschau höchstens 9 (${vorschau.join(",")}, Start ${start})`);
-  ok(await page.evaluate(() => document.querySelector("[data-plan-menge-wert]").value === "9" && document.querySelector("[data-plan-menge-wert]").inputMode === "numeric" && document.querySelector("[data-plan-menge-feld] .schul-feld-name").textContent === "Wörter pro Tag"),
+  ok(await page.evaluate(() => document.querySelector("[data-plan-menge-wert]").value === "9" && ["numeric", "none"].includes(document.querySelector("[data-plan-menge-wert]").inputMode) && document.querySelector("[data-plan-menge-feld] .schul-feld-name").textContent === "Wörter pro Tag"),
     `${wo}: 539 – Feld „Wörter pro Tag“ zeigt nur die Zahl, Zahlentastatur`);
   await page.click("[data-plan-menge-wert]", { clickCount: 3 }); await page.keyboard.type("12"); await sleep(250);
   ok(await page.evaluate(() => document.querySelector("[data-plan-menge-wert]").dataset.planMengeWert) === "12", `${wo}: 539 – Zahl direkt eingeben (12)`);
