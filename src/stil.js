@@ -451,6 +451,7 @@ export const CSS_BASIS = `
   .plan-zeile .typ-btn{font-size:0.85rem;padding:5px 10px;}
   .plan-frei-text{display:inline-flex;align-items:center;gap:4px;font-weight:700;}
   .plan-zzz{color:var(--orange);}   /* 540: freier Tag */
+  .plan-heute-teil[data-plan-verdeckt]{visibility:hidden;}   /* 552: Platz bleibt, die Balken springen nicht */
   .plan-tage-rahmen{position:relative;margin-top:10px;}
   .plan-tage{position:relative;display:flex;gap:2px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;}   /* 541: rollbar – Vergangenheit links, bis 45 Tage voraus */
   .plan-tage::-webkit-scrollbar{display:none;}
@@ -980,6 +981,7 @@ export const CSS_NEBULA = `
   .ober-nebula .slot-kopf.gruen .slot-kopf-name,.ober-nebula .slot-kopf.gruen .slot-kopf-anzahl{border:none !important;box-shadow:none !important;background:transparent !important;color:var(--text-stark) !important;}
   .ober-nebula .slot-kopf.gruen .slot-kopf-anzahl{border-left:1.5px solid color-mix(in srgb,var(--haupt) 45%,transparent) !important;border-radius:0 !important;align-self:stretch;margin:6px 0;}
   .ober-nebula .slot-kopf.gruen .slot-kopf-anzahl b{font-size:1.25rem;}
+  .ober-nebula .schul-ansicht-knopf{border-right:1.5px solid color-mix(in srgb,var(--haupt) 45%,transparent);align-self:stretch;margin:6px 2px 6px 0;}   /* 553: wie der Strich vor der Vokabelzahl */
   .ober-nebula .slot-kopf.gruen .slot-kopf-anzahl span{display:inline-flex !important;align-items:center;gap:3px;font-size:0.8rem;color:var(--text2);}
   .ober-nebula .slot-kopf-kachel svg.kopf-symbol{width:34px;height:34px;color:var(--text-stark);flex-shrink:0;}
   .ober-nebula svg.kopf-pfeil{width:13px;height:13px;color:var(--haupt);}

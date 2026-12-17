@@ -221,6 +221,20 @@ describe("526 Höchstmenge", () => {
     const vorTermin = p.tage.filter(t => t.datum < "2026-12-18").reduce((a, t) => a + t.n.neu + t.n.arbeit, 0);
     expect(vorTermin).toBe(90);   // jedes Wort dreimal geübt – vor dem Termin gelernt
   });
+  it("556: reicht X nicht – gleichmäßige Menge bis zum Termin statt alles am ersten Tag", () => {
+    const w = Array.from({ length: 143 }, (_, i) => ({ key: `l__${i}`, f: undefined, datum: "2027-01-02" }));
+    const tests = [{ art: "ex", termin: "2027-01-08", auffrischen: 5, generalprobe: true, keys: w.map(x => x.key) }];
+    const p = planBerechnen({ woerter: w, heute: "2027-01-02", plan: { menge: 20 }, tests, regeln: R });
+    expect(p.menge).toBe(20);
+    expect(p.braucht).toBeGreaterThan(20);
+    expect(p.braucht).toBeLessThan(143);
+    const vor = p.tage.filter(t => t.datum < "2027-01-08" && t.lerntag && !t.probe);
+    expect(vor.every(t => t.gesamt <= p.braucht)).toBe(true);
+    expect(vor.slice(0, 4).every(t => t.gesamt === p.braucht)).toBe(true);   // gleich hohe Balken
+    expect(p.tage[0].n.neu).toBeLessThan(143);
+    expect(p.tage.filter(t => t.datum >= "2027-01-08").every(t => t.gesamt <= 20)).toBe(true);   // danach wieder die Wunschmenge
+    expect(vor.reduce((a, t) => a + t.n.neu, 0)).toBe(143);
+  });
   it("nach dem Termin sind alle Wörter wieder gleich wichtig", () => {
     const fokus = neuAb(3, 1), andere = neuAb(30, 101);
     const tests = [{ art: "ex", termin: "2026-12-16", auffrischen: 1, generalprobe: false, keys: fokus.map(w => w.key) }];

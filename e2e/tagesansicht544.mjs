@@ -51,7 +51,7 @@ const info = () => page.evaluate(() => {
   const k = document.querySelector("[data-plan-heute]");
   const tage = [...k.querySelectorAll("[data-plan-tag]")];
   return { titel: k.querySelector("[data-plan-tag-titel]")?.textContent, menge: k.querySelector("[data-plan-menge]")?.textContent, zeile2: k.querySelector(".plan-zeile2")?.textContent,
-    los: k.querySelector("[data-plan-weiter]")?.textContent.replace(/\s+/g, " ").trim(), zahl: k.querySelector("[data-plan-zahl]")?.dataset.planZahl,
+    los: k.querySelector(".plan-heute-teil:not([data-plan-verdeckt]) [data-plan-weiter]")?.textContent.replace(/\s+/g, " ").trim(), zahl: k.querySelector("[data-plan-zahl]")?.dataset.planZahl,
     vergangen: tage.filter(t => "planVergangen" in t.dataset).map(t => +t.dataset.planVergangen), teile: [...new Set([...k.querySelectorAll("[data-plan-teil]")].map(t => t.dataset.planTeil))],
     plusKnoepfe: !!k.closest("body").querySelector("[data-schul-aktionen]"), delta: k.querySelectorAll("[data-plan-delta]").length };
 });
@@ -91,7 +91,11 @@ for (const neb of [false, true]) {
   ok(kopf.ansicht && /30/.test(kopf.gesamt) && /gesamt/.test(kopf.gesamt), `${wo}: 549 – Kopf: Umschalter links, „30 … gesamt“ rechts (${kopf.gesamt})`);
   // 530/539: Tag antippen → Karte zeigt den Tag, Einstellen unter den Säulen; nochmal → frei; Abbrechen
   const d3 = tagPlus(3);
+  const saeulenOben = () => page.evaluate(() => Math.round(document.querySelector("[data-plan-heute] .plan-tage-rahmen").getBoundingClientRect().top));
+  const y0 = await saeulenOben();
   await page.click(`[data-plan-heute] [data-plan-tag="${d3}"]`); await sleep(400);
+  const y1 = await saeulenOben();
+  ok(y0 === y1, `${wo}: 552 – Balken bleiben beim Antippen an derselben Stelle (${y0} → ${y1})`);
   i = await info();
   ok(i.titel !== "Heute" && !i.los && await page.evaluate(() => !!document.querySelector(".plan-karte [data-plan-fenster]") && !document.querySelector(".modal [data-plan-fenster]")), `${wo}: 530 – gewählter Tag oben, Einstellen in der Karte (${i.titel})`);
   ok(!(await page.$("[data-plan-tagart]")) && !(await page.$("[data-plan-wochentag]")), `${wo}: 539 – keine Knöpfe Lerntag/Frei/Jeden … frei`);
@@ -100,8 +104,11 @@ for (const neb of [false, true]) {
   ok(await page.evaluate(d => "planFrei" in document.querySelector(`[data-plan-heute] [data-plan-tag="${d}"]`).dataset, d3) && /frei/.test((await info()).zeile2), `${wo}: 539 – nochmal antippen: frei`);
   await page.click(`[data-plan-heute] [data-plan-tag="${d3}"]`); await sleep(300);
   ok(await page.evaluate(d => !("planFrei" in document.querySelector(`[data-plan-heute] [data-plan-tag="${d}"]`).dataset), d3), `${wo}: 539 – noch einmal: wieder Lerntag`);
+  ok(await saeulenOben() === y0, `${wo}: 552 – auch nach Frei/Lerntag an derselben Stelle`);
+  await page.click(`[data-plan-heute] [data-plan-tag="${d3}"]`); await sleep(300);
   await page.click("[data-plan-abbrechen]"); await sleep(300);
-  ok((await info()).titel === "Heute" && !(await page.$("[data-plan-fenster]")), `${wo}: Abbrechen – zurück zu heute`);
+  ok((await info()).titel === "Heute" && !(await page.$("[data-plan-fenster]")) && await saeulenOben() === y0, `${wo}: Abbrechen – zurück zu heute, Balken an derselben Stelle`);
+  ok(await page.evaluate(d => "planFrei" in document.querySelector(`[data-plan-heute] [data-plan-tag="${d}"]`).dataset, d3), `${wo}: 555 – freier Tag gilt sofort, bleibt nach Abbrechen`);
 
   // 543/544: mit Schulaufgabe – blau, Termin-Tag umrahmt, Zeile 2 rechts „★ Ex in …“
   await lade(neb, { termin: tagPlus(6) });

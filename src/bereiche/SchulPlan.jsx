@@ -236,11 +236,18 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
   // Einstellen (530/539): Entwurf im schulFenster; antippen = Tag wählen, nochmal antippen = Lerntag/frei, lang = jede Woche
   const setze = entwurf => app.setSchulFenster(x => ({ ...x, entwurf }));
   const oeffne = datum => app.setSchulFenster(x => x?.typ === "tag" && x.ordnerId === ordner.id ? { ...x, datum } : { typ: "tag", ordnerId: ordner.id, datum });
+  // 555: freie Tage gelten sofort (gespeichert, nicht erst mit „Übernehmen“) – sonst gingen sie verloren, wenn vorher etwas anderes geöffnet wird
+  const setzeTage = (tage, freiWochentage = p.freiWochentage) => {
+    const fw = freiWochentage ? { freiWochentage } : {};
+    setze({ ...p, tage, ...fw });
+    const g = { ...gespeichertPlan, tage, ...fw };
+    speicherePlan(app, ordner.id, fen?.datum === heute0 ? (({ tag: _t, ...r }) => r)(g) : g);
+  };
   const schalteTag = datum => {
     const wtFrei = (p.freiWochentage || []).includes(isoZuDatum(datum).getDay()), tage = { ...(p.tage || {}) };
     if (istLerntag(datum, p)) { if (wtFrei) delete tage[datum]; else tage[datum] = { frei: true }; }
     else if (wtFrei) tage[datum] = { lern: true }; else delete tage[datum];
-    setze({ ...p, tage });
+    setzeTage(tage);
   };
   const onTag = nurAnsehen ? () => app.zeigeSchulStatistik(ordner.id) : datum => (fen?.datum === datum ? schalteTag(datum) : oeffne(datum));
   const tagAktionen = nurAnsehen || !fen ? null : datum => {
@@ -248,7 +255,7 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
     const wd = isoZuDatum(datum).getDay(), wtFrei = (p.freiWochentage || []).includes(wd);
     return [{ label: wtFrei ? `Jeden ${WOCHENTAG[wd]} wieder Lerntag` : `Jeden ${WOCHENTAG[wd]} frei`, fn: () => {
       const tage = { ...(p.tage || {}) }; delete tage[datum];
-      setze({ ...p, freiWochentage: wtFrei ? (p.freiWochentage || []).filter(x => x !== wd) : [...(p.freiWochentage || []), wd], tage });
+      setzeTage(tage, wtFrei ? (p.freiWochentage || []).filter(x => x !== wd) : [...(p.freiWochentage || []), wd]);
     } }];
   };
   const uebernehmen = () => { speicherePlan(app, ordner.id, alsGespeichert(p)); app.setSchulFenster(null); };
@@ -258,7 +265,7 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
   const tz = erg.tage.find(x => x.datum === datum) || { datum, n: { neu: 0, arbeit: 0, faellig: 0, auffrischen: 0, probe: 0 }, gesamt: 0, erledigt: 0, lerntag: istLerntag(datum, p), frei: !istLerntag(datum, p) };
   const wdh = tz.n.faellig + tz.n.auffrischen + tz.n.probe;
   const aufteilung = [...(datum !== heute || fen ? [[tz.n.neu, "neu"]] : []), [tz.n.arbeit, "üben"], [wdh, "wiederholen"]].filter(([n]) => n > 0).map(([n, w]) => `${n} ${w}`).join(" · ");
-  const mengeText = `${erg.menge} Wörter pro Tag (möglichst jeden Lerntag) – neu, üben und wiederholen mischt der Plan nach Anteil; steht weniger an, bleibt es weniger; ${erg.braucht ? `für die Schulaufgabe braucht es an manchen Tagen bis zu ${erg.braucht} (der Termin geht vor)` : erg.neuBis ? `alle neuen Wörter bis ${datumKurz(erg.neuBis)}` : woerter.some(w => w.f?.score == null) ? `die neuen Wörter reichen über ${datumKurz(erg.tage[erg.tage.length - 1].datum)} hinaus` : "keine neuen Wörter offen"}`;
+  const mengeText = `${erg.menge} Wörter pro Tag (möglichst jeden Lerntag) – neu, üben und wiederholen mischt der Plan nach Anteil; steht weniger an, bleibt es weniger; ${erg.braucht ? `bis zur Schulaufgabe reicht das nicht – der Plan nimmt dann gleichmäßig ${erg.braucht} pro Lerntag (der Termin geht vor)` : erg.neuBis ? `alle neuen Wörter bis ${datumKurz(erg.neuBis)}` : woerter.some(w => w.f?.score == null) ? `die neuen Wörter reichen über ${datumKurz(erg.tage[erg.tage.length - 1].datum)} hinaus` : "keine neuen Wörter offen"}`;
   const mengeInhalt = <>{erg.menge}/Tag{erg.braucht ? <span className="plan-braucht" data-plan-braucht={erg.braucht}> · braucht {erg.braucht}</span> : null}</>;
   const offenNeu = t.erledigt === 0 && t.n.neu === offen;
   return (
@@ -278,7 +285,8 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
         <span style={{ flex: 1 }} />
         {test && <span className="plan-test" data-plan-test={test.termin} {...tt(`Nächste Schulaufgabe: ${datumKurz(test.termin)}`)}>★ {testArtName(test.art)} {relativTag(test.termin, heute)}</span>}
       </div>
-      {!fen && t.lerntag && (<>
+      {/* 552: der Heute-Teil behält beim Einstellen seinen Platz (unsichtbar) – die Balken springen nicht */}
+      {t.lerntag && (<div className="plan-heute-teil" data-plan-verdeckt={fen ? "" : undefined} aria-hidden={fen ? "true" : undefined}>
         {t.gesamt > 0 && (
           <div className="plan-fortschritt">
             <div className="kachel-balken plan-balken"><span style={{ width: `${Math.round(t.erledigt / t.gesamt * 100)}%` }} /></div>
@@ -299,7 +307,7 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
                 {...tt("Für heute ist Schluss – vorgezogene Wörter verteilen den Plan der kommenden Tage neu")}>Fertig für heute</button>
             </div>)}
         </>)}
-      </>)}
+      </div>)}
       {planSaeulen(erg, heute, onTag, fen?.datum || null, tt, { tag, fVon, animId: ordner.id, statistik: nurAnsehen, verlauf: gespeichertPlan.verlauf, tagAktionen })}
       {fen && (
         <div className="plan-einstellen" data-plan-fenster={fen.datum}>
@@ -317,7 +325,7 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
               {...tt("Ohne Wörter pro Tag: wieder 7 Lerntage je Aufgabe")}>Aus</button>}
           </div>
           <div className="plan-einstellen-fuss">
-            {p.tage?.[fen.datum] && <button className="typ-btn" data-plan-zuruecksetzen onClick={() => { const tage = { ...(p.tage || {}) }; delete tage[fen.datum]; setze({ ...p, tage }); }} {...tt("Der Tag folgt wieder dem Plan")}>Zurücksetzen</button>}
+            {p.tage?.[fen.datum] && <button className="typ-btn" data-plan-zuruecksetzen onClick={() => { const tage = { ...(p.tage || {}) }; delete tage[fen.datum]; setzeTage(tage); }} {...tt("Der Tag folgt wieder dem Plan")}>Zurücksetzen</button>}
             <span style={{ flex: 1 }} />
             <button className="typ-btn" data-plan-abbrechen onClick={() => app.setSchulFenster(null)}>Abbrechen</button>
             <button className="typ-btn aktiv" data-plan-uebernehmen onClick={uebernehmen}>Übernehmen</button>

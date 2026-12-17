@@ -13,6 +13,8 @@
 //     Platz ist – mindestens so viele, wie der Termin braucht (Termin gewinnt: mehr als die Menge → ueber, erg.braucht)
 //  2. die übrigen nach Anteil gemischt: üben, fällig und neu je etwa so viel, wie ansteht (keine Gruppe hat Vorrang, Übe-Tage
 //     müssen nicht zusammenhängen – der Rest kommt an den nächsten Tagen)
+// 556: reicht die Menge bis zum Termin nicht, rechnet der Plan mit der kleinsten gleichmäßigen Menge, die reicht (erg.braucht) –
+//     statt alles auf den ersten Tag zu legen; die übrigen Wörter bekommen bis zum Termin weiter nur die Wunschmenge
 //  3. 550: steht nichts mehr an, bleibt der Tag unter der Menge – keine früheren Wiederholungen zum Auffüllen
 // Ohne Schulaufgabe sind alle Wörter gleich wichtig (ältere Aufgaben zuerst). Ohne Höchstmenge: alles, neue nach ihrem Ziel.
 // Plan-Daten am Schulordner: plan: { menge?, freiWochentage: [0 … 6], tage: { "JJJJ-MM-TT": { frei } | { lern } }, tag: { datum, keys, neu, fertig?, vorgezogen?, vor?: [{ datum, keys, ueben?, zeit? }], vorher?: [{ datum, neu, arbeit, wdh }] } }
@@ -85,7 +87,19 @@ export function anteile(platz, zahlen) {
   roh.map((r, i) => [r - erg[i], i]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).forEach(([, i]) => { if (rest > 0 && erg[i] < zahlen[i]) { erg[i]++; rest--; } });
   return erg;
 }
-export function planBerechnen({ woerter, heute, plan = {}, tests = [], regeln, bis = null }) {
+export function planBerechnen(args) {
+  const erg = planKern(args, null), test = args.tests?.[0];
+  if (!erg.menge || !test) return erg;
+  // 556: zu voll = ein Lerntag vor dem Termin über m (Generalprobe zählt nicht, heute festgehaltene Aufgabe auch nicht)
+  const fest = args.plan?.tag?.datum === args.heute;
+  const zuViel = (e, m) => e.tage.some(t => t.lerntag && !t.probe && t.datum < test.termin && !(fest && t.datum === args.heute) && t.gesamt > m);
+  if (!zuViel(erg, erg.menge)) return erg;
+  let lo = erg.menge, hi = Math.max(erg.menge + 1, args.woerter.length * (SCHWELLE + 1)), best = null;
+  while (lo + 1 < hi) { const m = (lo + hi) >> 1, e = planKern(args, m); if (zuViel(e, m)) lo = m; else { hi = m; best = e; } }
+  best = best || planKern(args, hi);
+  return { ...best, braucht: hi, mengeVorTermin: hi };
+}
+function planKern({ woerter, heute, plan = {}, tests = [], regeln, bis = null }, mVor) {
   const I = regeln?.intervalle?.length ? regeln.intervalle : [3, 10, 30, 60], fak = regeln?.faktor || 1;
   const faelligAb = z => z.seit ? tagVerschieben(z.seit, Math.max(1, Math.ceil(I[Math.min(z.stufe, I.length) - 1] * fak))) : null;
   const test = tests[0] || null;
@@ -93,6 +107,7 @@ export function planBerechnen({ woerter, heute, plan = {}, tests = [], regeln, b
   if (ende < tagVerschieben(heute, 6)) ende = tagVerschieben(heute, 6);
   if (ende > tagVerschieben(heute, PLAN_SICHT_MAX)) ende = tagVerschieben(heute, PLAN_SICHT_MAX);
   const menge = plan?.menge > 0 ? plan.menge : null;
+  const mengeAm = d => mVor && test && d < test.termin ? mVor : menge;   // 556: bis zum Termin ggf. die gleichmäßige Menge
   // Auffrisch-Phase und Generalprobe der nächsten Schulaufgabe; Zieltag für neue Wörter: 2 Lerntage vor der Phase (damit sie bis dahin gelernt sind)
   const phase = test ? lerntageVor(test.termin, test.auffrischen, plan, heute) : [];
   const probeTag = test?.generalprobe ? lerntageVor(test.termin, 1, plan, heute)[0] || null : null;
@@ -101,6 +116,11 @@ export function planBerechnen({ woerter, heute, plan = {}, tests = [], regeln, b
     const vor = lerntageVor(phase[0] || test.termin, 2, plan, heute);
     ziel = vor.length === 2 ? vor[0] : vor[0] || (phase[0] || heute);
     if (ziel < heute) ziel = heute;
+    // 556: lässt die Auffrisch-Phase kaum Zeit (weniger als 3 Lerntage für die neuen), dürfen sie bis zum drittletzten Lerntag vor dem Termin beginnen
+    const spaetest = lerntageVor(test.termin, SCHWELLE, plan, heute)[0];
+    let bisZiel = 0;
+    for (let x = heute; x <= ziel; x = tagVerschieben(x, 1)) if (istLerntag(x, plan)) bisZiel++;
+    if (bisZiel < SCHWELLE && spaetest && spaetest > ziel) ziel = spaetest;
   } else ziel = nterLerntag(heute, PLAN_OHNE_TEST_LERNTAGE, plan);
   const fokus = new Set(test?.keys || []);
   const vorTest = d => !!test && d < test.termin;   // 526: bis zum Termin haben die Wörter der Schulaufgabe Vorrang
@@ -126,7 +146,8 @@ export function planBerechnen({ woerter, heute, plan = {}, tests = [], regeln, b
       let lt = 0;
       for (let x = d; x <= D; x = tagVerschieben(x, 1)) if (istLerntag(x, plan)) lt++;
       // 529: mit Wunschmenge nur so viele, wie die übrigen Lerntage bis zum Ziel (je höchstens die Menge) nicht mehr schaffen
-      q = Math.max(q, menge ? rest - (lt - 1) * menge : Math.ceil(rest / Math.max(1, lt)));
+      const m = mengeAm(d);
+      q = Math.max(q, m ? rest - (lt - 1) * m : Math.ceil(rest / Math.max(1, lt)));
     }
     return Math.max(0, q);
   };
@@ -169,7 +190,7 @@ export function planBerechnen({ woerter, heute, plan = {}, tests = [], regeln, b
     let neuHeute;
     if (istHeute && gespeichert) neuHeute = gespeichert.neu || [];
     else if (menge) {
-      let platz = menge - art.size - probeN;
+      let platz = mengeAm(d) - art.size - probeN;
       neuHeute = [];
       const mische = (g, neuListe, mind = 0) => {   // nach Anteil; neue mindestens mind (Termin gewinnt)
         const [nA, nF, nN] = anteile(Math.max(0, platz), [g.arbeit.length, g.faellig.length, neuListe.length]);
@@ -190,6 +211,7 @@ export function planBerechnen({ woerter, heute, plan = {}, tests = [], regeln, b
           art.set(x.k, "arbeit"); platz--; return false;
         });
         mische(fokusG, neuPool.filter(k => fokus.has(k)), noetigAm(d, true));
+        if (mengeAm(d) > menge) platz = Math.max(0, platz - (mengeAm(d) - menge));   // 556: die übrigen nur im Rahmen der Wunschmenge
       }
       mische(gruppen, neuPool.filter(k => !(vorTest(d) && fokus.has(k))));
       const weg = new Set(neuHeute);
