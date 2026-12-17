@@ -6,6 +6,7 @@ import { listenInhalt } from "../saetze.js";
 import { mitSymbolen, FAELLIG_ZEICHEN, GELERNT_ZEICHEN, NSym } from "../symbole.jsx";
 import { istNebula } from "../farben.js";
 import { schulKopf } from "./kacheln.jsx";
+import { schulwissen } from "../logik/plan.js";
 
 // Phase 2 (Aufteilung): Zeichen-Funktionen aus App.jsx. app = die Namen der Komponente, die sie brauchen.
 
@@ -143,8 +144,10 @@ export function renderSlotKopf(app, statistik) {
     const multiOffen = !bw && !gespeichert && !alsListe && multi?.length ? (() => { const ids = multi.map(m => m.id);
       if (statistik) return `${ids.length} ausgewählt · ${multiZusammenstellung(ids)?.anzahl || 0} Vokabeln`;
       const z = schalterZaehlung(wahlQuizIds(ids)); return `${ids.length} ausgewählt · ${z.regulaer} Vokabeln${z.faellig ? ` + ${FAELLIG_ZEICHEN} ${z.faellig}` : ""}`; })() : null;
-    const name = bw ? `🎯 ${bw.ids.map(id => listenIndex.find(l => l.id === id)?.name).filter(Boolean).join(" + ")}` : gespeichert ? (getSlotEintrag("gespeichert", slot.id)?.name || slot.id) : alsListe ? (listeE?.name || "Liste") : multi ? (multiOffen || "Multiquiz") : statistik && !statistikListenIds ? "▦ Alle Listen" : nichtsGeladen && slotSektionAufgeklappt ? "Liste oder Quiz wählen" : (einListenName() || (quizTabListen.length >= 2 ? `📋 ${mitKuerzel(sprachKuerzelFuer(quizTabListen), `${quizTabListen.length} Listen`)}` : "Neues Quiz"));   // 216/217; 249
-    const schulK = bw ? null : schulKopf(app, statistik, slot, zu);   // 524: unter Schule – Name des Schulordners mit ▾ (wechseln)
+    const schulStatE = !bw && slot?.typ === "verlauf" ? getSlotEintrag("verlauf", slot.id) : null;   // 536/534: Statistik des Schulordners – Kopf „🎓 Name“
+    const name = schulStatE?.schulStat ? schulStatE.name : bw ? `🎯 ${bw.ids.map(id => listenIndex.find(l => l.id === id)?.name).filter(Boolean).join(" + ")}` : gespeichert ? (getSlotEintrag("gespeichert", slot.id)?.name || slot.id) : alsListe ? (listeE?.name || "Liste") : multi ? (multiOffen || "Multiquiz") : statistik && !statistikListenIds ? "▦ Alle Listen" : nichtsGeladen && slotSektionAufgeklappt ? "Liste oder Quiz wählen" : (einListenName() || (quizTabListen.length >= 2 ? `📋 ${mitKuerzel(sprachKuerzelFuer(quizTabListen), `${quizTabListen.length} Listen`)}` : "Neues Quiz"));   // 216/217; 249
+    const schulInfo = bw ? null : schulKopf(app, statistik, slot, zu);   // 524/535: unter Schule – Name des Schulordners (antippen: wechseln)
+    const schulK = schulInfo?.inhalt || null, schulOffen = !!schulInfo && !zu;   // 549: offener Schulordner – links Ansicht-Umschalter, rechts Gesamtzahl
     const ungespeichert = !statistik && !bw && !kommtAusListen && !gespeichert && !multi && !alsListe && !(nichtsGeladen && slotSektionAufgeklappt);   // 289
     // Vokabeln der Auswahl (für die Kreise) und Info-Zeile
     let voks = [], listenIds = [];
@@ -185,6 +188,7 @@ export function renderSlotKopf(app, statistik) {
     const lwahl = !zu && auswahlListen && listenWahl;   // 294: auch in der Statistik   // 226: Listen-Mehrfach-Auswahl im Quiz-Tab
     // Angetippte Quiz: der Name wird zum grünen „✓ ‹Name› laden“
     const vorschauE = !zu && !wahl && slotVorschau ? getSlotEintrag(slotVorschau.typ, slotVorschau.id) : null;
+    const schulFrei = schulOffen && !wahl && !lwahl && !vorschauE && !aendern;   // 535/549: nur, wenn der Kopf den Schulordner zeigt (keine Auswahl, nichts angetippt)
     const vorschauName = vorschauE ? (vorschauE.multi ? `🧩 ${vorschauE.name}` : vorschauE.istListe ? vorschauE.name : vorschauE.name || "Abfrage") : "";
     // 234: genau ein Element ausgewählt → „‹Name› laden“ (Ordner: mit seinem ganzen Inhalt)
     const einzelName = id => { const o = (getSlotsData().ordner || []).find(x => x.id === id); return o ? `📁 ${o.name}` : getSlotEintrag("gespeichert", id)?.name || "Quiz"; };
@@ -229,6 +233,10 @@ export function renderSlotKopf(app, statistik) {
     const eckigKopf = lwahl || ((alsListe || (!statistik && kommtAusListen && !geaendert)) && !wahl && !vorschauE) || vorschauE?.istListe || vorschauE?.paket;   // 263: Listen eckig, Quiz abgerundet
     const anzahlSeg = (() => {
       if (bw || vorschauE || aendern) return null;
+      if (schulFrei) {   // 549: Gesamtzahl der Wörter des Schulordners – nur Anzeige
+        const n = schulwissen(app.getSlotsData().gespeichert, schulInfo.so.id).length;
+        return { n, text: "gesamt", fest: true, lang: null, tipp: null, aktionen: null, erklaerung: `${n} Wörter im Schulordner „${schulInfo.so.name}“ – alle Wörter seiner Aufgaben` };
+      }
       // 427: auch in der Auswahl rechts die Anzahl (351 zurückgenommen)
       if (statistik) return null;   // 358: Statistik – statt des Knopfs die Pfeile ‹ ›; 383: auch in der Auswahl kein Bereichsknopf
       const klapp = null;
@@ -267,20 +275,24 @@ export function renderSlotKopf(app, statistik) {
         style={{top:headerH, ...(statistik && !istNebula(app.einstellungen) ? {} : {marginLeft:"-16px", marginRight:"-16px"}),   /* 490: Nebula – Statistik im Kasten wie das Quiz */
         ...(!statistik && quizVokMax ? {display:"none"} : {})}}>
         <div className="slot-kopf-kachel" style={{display:"flex", alignItems:"stretch", gap:8}}>
-          {istNebula(app.einstellungen) && gruen && <NSym name="vokabeln" className="kopf-symbol"/>}   {/* 485: im Quiz-Tab auch in der Auswahl */}
-          <button onClick={kopfKlick} className={`toggle-opt aktiv slot-kopf-name${wahl || lwahl || aendern || vorschauE || (erstellen && zu) ? " bestaetigen-knopf" : ""}${nichtsGeladen && !zu && !wahl && !lwahl && !vorschauE ? " ohne-haken" : ""}${eckigKopf ? " eckig" : ""}${blitzt("slotkopf")}${lwahl ? blitzt("wahl") : ""}`} data-slot-kopf-name data-geaendert={geaendert ? "" : undefined} data-multi-offen={multiOffen ? "" : undefined}
+          {schulFrei ? (   // 548/549: Umschalter Tagesansicht ↔ Aufgabenliste
+            <button className="schul-ansicht-knopf" data-schul-ansicht={app.schulListe ? "liste" : "plan"} onClick={() => app.setSchulListe(v => !v)}
+              {...tt(app.schulListe ? "Aufgabenliste – antippen: zurück zur Tagesansicht mit den Balken" : "Tagesansicht – antippen: Aufgabenliste mit „＋ Aufgegeben“ und „＋ Schulaufgabe“")}>
+              <NSym name={app.schulListe ? "tagesplan" : "aufgabenliste"}/></button>
+          ) : istNebula(app.einstellungen) && gruen && <NSym name="vokabeln" className="kopf-symbol"/>}   {/* 485: im Quiz-Tab auch in der Auswahl */}
+          <button onClick={schulFrei ? schulInfo.wechsel : kopfKlick} className={`toggle-opt aktiv slot-kopf-name${wahl || lwahl || aendern || vorschauE || (erstellen && zu) ? " bestaetigen-knopf" : ""}${nichtsGeladen && !zu && !wahl && !lwahl && !vorschauE ? " ohne-haken" : ""}${eckigKopf ? " eckig" : ""}${blitzt("slotkopf")}${lwahl ? blitzt("wahl") : ""}`} data-slot-kopf-name data-geaendert={geaendert ? "" : undefined} data-multi-offen={multiOffen ? "" : undefined}
             data-kopf-art={alsListe ? "liste" : erstellen ? "erstellen" : gespeichert ? "quiz" : undefined}
             {...(wahl || lwahl ? { "data-wahl-fertig": true, "data-wahl-hinweis": true, "data-auswahl-durchlass": true } : {})} {...(aendern ? { "data-aendern-bestaetigen": true } : {})}
             {...(vorschauE ? { "data-slot-laden": `${slotVorschau.typ}:${slotVorschau.id}` }
               : wahl && multiAuswahl.length === 1 ? { "data-slot-laden": `gespeichert:${multiAuswahl[0]}` }   // 234: eines ausgewählt = laden
               : lwahl && listenWahl.length === 1 ? { "data-slot-laden": `listen:${listenWahl[0]}` } : {})}
             style={geaendert && zu && !aendern ? {background:"var(--falsch)", color:"var(--auf-falsch)"} : multiOffen && !wahl && !lwahl && !vorschauE && !aendern ? {background:"var(--bestaetigen)", color:"var(--auf-bestaetigen)", borderColor:"var(--bestaetigen)"} : undefined}
-            {...tt(wahl || lwahl ? "Auswahl übernehmen: eines → laden, mehrere → ein Quiz aus allen (Einstellungen von Nr. 1); ein Ordner zählt mit seinem ganzen Inhalt"
+            {...(schulFrei ? tt(`🎓 ${schulInfo.so.name} – antippen: Schulordner wechseln${schulInfo.verwaltung ? "; lang drücken: neuer Schulordner, umbenennen, kein Schulordner mehr, löschen" : ""}`, schulInfo.verwaltung, { langText: schulInfo.so.name }) : tt(wahl || lwahl ? "Auswahl übernehmen: eines → laden, mehrere → ein Quiz aus allen (Einstellungen von Nr. 1); ein Ordner zählt mit seinem ganzen Inhalt"
               : vorschauE ? `„${vorschauName}“ laden (Listen, Vokabelauswahl, Einstellungen, Fortschritt)`
               : aendern ? "Ändern beenden – Listen und Vokabeln übernehmen"
               : geaendert ? `${name} – Vokabelauswahl geändert, noch nicht gespeichert; lang drücken: überspeichern, als neues Quiz speichern, verwerfen, umbenennen, duplizieren, Vokabeln ändern oder löschen`
               : gespeichert ? `${name} – antippen: gespeicherte Konfigurationen anzeigen${aktionen ? "; lang drücken: speichern, umbenennen, duplizieren, Vokabeln ändern, löschen" : ""}` : `Verlauf und Gespeichert anzeigen${aktionen ? "; lang drücken: speichern" : ""}`, (lwahl ? (listenWahl.length ? [listenWahl.length === 1 && listenIndex.some(l => l.id === listenWahl[0]) && { label: "📂 Liste bearbeiten", fn: () => oeffneListeDetail(listenWahl[0]) },
-                { label: "💾 Als Quiz speichern", fn: () => alsQuizSpeichern() }].filter(Boolean) : null) : wahl ? (auswahlTafelDaten.current.slot?.()?.aktionen || null) : aktionen), { langText: name })}>
+                { label: "💾 Als Quiz speichern", fn: () => alsQuizSpeichern() }].filter(Boolean) : null) : wahl ? (auswahlTafelDaten.current.slot?.()?.aktionen || null) : aktionen), { langText: name }))}>
             {balkenPct !== null && <span className="kopf-balken" data-kopf-balken={balkenPct}><span style={{width:`${balkenPct}%`}}/></span>}
             <span className="slot-kopf-text">{lwahl ? <span data-wahl-anzahl={listenWahl.length} data-listen-wahl-kopf>{listenWahl.length === 1 ? <>{`${lEinzelName(listenWahl[0])}${tafelGeladen ? "" : " laden"}`}{auswahlHeute && heuteVermerk("heute")}</> : listenWahl.length
                 ? statistik ? `${listenWahl.length} ausgewählt · ${wahlListenIds(listenWahl).reduce((s, id) => s + (lsLesen(SK.liste(id))?.vokabeln?.length || 0), 0)} Vokabeln`
@@ -291,9 +303,9 @@ export function renderSlotKopf(app, statistik) {
               : schulK || <>{alsListe && listeE && <span aria-hidden="true" data-kopf-liste>{listenFlagge(listeE)} </span>}{multiOffen ? mitSymbolen(name) : name}{heuteMarke && !bw && heuteVermerk(heuteMarke)}{markiertMarke && !bw && heuteVermerk("markiert", "🚩")}{ungespeichert && !heuteMarke && !markiertMarke && <span data-nicht-gespeichert style={{fontSize:"0.72em", fontWeight:500, opacity:0.8, marginLeft:8}}>nicht gespeichert</span>}</>}</span>
           </button>
           {anzahlSeg && (
-            <button className={`toggle-opt aktiv slot-kopf-anzahl${eckigKopf ? " eckig" : ""}${anzahlSeg.text === "Auswahl" ? " mit-auswahl" : ""}`} data-auswahl-durchlass data-kopf-anzahl={anzahlSeg.n} data-kopf-bereich={anzahlSeg.text} onClick={anzahlSeg.tipp || undefined}
+            <button className={`toggle-opt aktiv slot-kopf-anzahl${eckigKopf ? " eckig" : ""}${anzahlSeg.text === "Auswahl" ? " mit-auswahl" : ""}${anzahlSeg.fest ? " fest" : ""}`} data-auswahl-durchlass data-kopf-anzahl={anzahlSeg.n} data-schul-gesamt={anzahlSeg.fest ? anzahlSeg.n : undefined} data-kopf-bereich={anzahlSeg.text} onClick={anzahlSeg.tipp || undefined}
               {...tt(anzahlSeg.erklaerung, anzahlSeg.aktionen || null, anzahlSeg.lang ? { lang: anzahlSeg.lang } : {})}>
-              <b>{anzahlSeg.n} V</b><span>{anzahlSeg.text}{istNebula(app.einstellungen) && <NSym name="klappe" className="kopf-pfeil"/>}</span>
+              <b>{anzahlSeg.n} V</b><span>{anzahlSeg.text}{istNebula(app.einstellungen) && !anzahlSeg.fest && <NSym name="klappe" className="kopf-pfeil"/>}</span>
             </button>
           )}
           {/* 370: keine Kreise Ü / D / A im Statistik-Kopf – die Art wählt der Knopf „Übersetzung ⇄“ in der Statistik */}

@@ -2,7 +2,7 @@ import { istNebula } from "../farben.js";
 import { TASTATUR_WAHL } from "../Tastatur.jsx";
 import { NSym, Schalter } from "../symbole.jsx";
 import { APP_VERSION, SICHERUNG_TAGE, SK, SPEICHER_GRENZE, formatTag, listenAusSicherung, lsGet, speicherBelegt, speicherMB } from "../speicher.js";
-import { ANTWORT_MODUS_NAMEN, FAELLIG_ANTEIL_WAHL, MAX_STUFE, MODI_REIHENFOLGE, STANDARD_ANTWORT_GEWICHTE, WIEDERHOL_TAGE_WAHL, faelligAnteil, lernArten, lernRegeln, wiederholTage } from "../quiz.jsx";
+import { ANTWORT_MODUS_NAMEN, FAELLIG_ANTEIL_WAHL, LERN_ARTEN_STANDARD, MAX_STUFE, MODI_REIHENFOLGE, STANDARD_ANTWORT_GEWICHTE, WIEDERHOL_TAGE_WAHL, faelligAnteil, lernArten, lernRegeln, wiederholTage } from "../quiz.jsx";
 import { IcoX } from "../komponenten.jsx";
 import { AutoplayKarte } from "./dialoge.jsx";
 import { HALTEN_HAPTIK, MISCH_ARTEN, haltenHaptik } from "../raster.js";
@@ -343,7 +343,7 @@ export function EinstellungenTab(app) {
               const anAus = (aus, an) => [[false, "Aus", aus], [true, "An", an]];
               const arten = lernArten(r);
               const schalteArt = m => { const neu = arten.includes(m) ? arten.filter(x => x !== m) : MODI_REIHENFOLGE.filter(x => x === m || arten.includes(x));
-                if (neu.length) setze("arten", neu.length === MODI_REIHENFOLGE.length ? null : neu); };
+                if (neu.length) setze("arten", neu.join() === LERN_ARTEN_STANDARD.join() ? null : neu); };   // 538: null = Vorgabe (alle außer Tastatur)
               return (
                 <div className="karte" data-lernregeln-einst style={{padding:"10px 16px"}}>
                   {zeile("an", "Lernmodus", anAus("Antwortarten wie im Quiz gewählt, jede richtige Antwort zählt gleich",
@@ -358,27 +358,18 @@ export function EinstellungenTab(app) {
                             onClick={() => schalteArt(m)} {...tt(`${ANTWORT_MODUS_NAMEN[m]} – ${an ? (arten.length > 1 ? "antippen nimmt die Art heraus" : "die letzte Art bleibt an") : "antippen nimmt die Art dazu"}; gezogen wird nur, was zur Vokabel passt`)}>{ANTWORT_MODUS_NAMEN[m]}</button>); })}
                       </div>
                     </div>
-                    {zeile("pruefform", "Prüffrage", [["karte", "Karte/Tastatur", "Karte oder Tastatur"],
+                    {zeile("pruefform", "Prüffrage", [["nurkarte", "Karte", "nur Karte"], ["karte", "Karte/Tastatur", "Karte oder Tastatur"],
                       ["tastatur", "Tastatur", "nur Tastatur (bei deutscher Antwort Karte)"]],
                       "Nur die Prüffrage macht eine Vokabel gelernt bzw. hebt sie eine Stufe höher – andere richtige Antworten zählen als gewusst, heben aber nicht")}
-                    {zeile("leichtMittel", "Leicht vor mittel", anAus("vor der Prüffrage alle angehakten Arten gemischt",
+                    {zeile("leichtMittel", "Antwortarten nach Lernstand", anAus("vor der Prüffrage alle angehakten Arten gemischt",
                       "Neu und Vergessen: leichte Arten (MC, Hören, Puzzle …), Gewusst: mittlere (Lücken, Sätze …)"),
                       "Antwortarten vor der Prüffrage nach dem Stand der Vokabel staffeln")}
-                    {zeile("neustart", "Abstand neu starten", anAus("eine richtige Antwort vor der Fälligkeit ändert nichts, der Abstand läuft weiter",
-                      "Stufe bleibt, der Abstand bis zur nächsten Wiederholung beginnt neu"),
-                      "Gelernte Vokabel richtig beantwortet, obwohl sie noch nicht fällig ist")}
-                    {zeile("fastFaellig", "Fällig ab ⅔", anAus("fällig erst, wenn der ganze Abstand vorbei ist",
-                      "schon fällig, wenn zwei Drittel des Abstands vorbei sind – steigt bei richtiger Antwort normal auf"),
-                      "Wann eine gelernte Vokabel fällig wird")}
                   </>)}
                   {/* 511: Tagesplan im Schulordner */}
                   <div data-plan-einst style={{borderTop:"1px solid var(--rahmen)", paddingTop:10, marginTop:4}}>
                     {zeile("planNeuZufall", "Tagesplan: neue Wörter", [[false, "Listen-Reihenfolge", "Lektion für Lektion, wie in den Listen"],
                       [true, "Gemischt", "aus allen noch neuen Wörtern gemischt (je Schulordner feste Mischung)"]],
                       "Welche neuen Wörter der Tagesplan im Schulordner zuerst nimmt")}
-                    {zeile("planReihenfolge", "Tagesplan: Reihenfolge der Runde", [["schlechteste", "Schlechteste zuerst", "unsicherste Wörter zuerst"],
-                      ["quiz", "Wie im Quiz", "wie unter Quiz › Reihenfolge eingestellt (z. B. zufällig)"]],
-                      "In welcher Reihenfolge „Los ▶“ / „Weiter ▶“ im Schulordner abfragt")}
                   </div>
                 </div>
               );

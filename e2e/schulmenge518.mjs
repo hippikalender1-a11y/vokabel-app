@@ -45,7 +45,7 @@ const lade = async (neb, { datum, termin = null, menge = null, tag = null }) => 
 };
 const karte = () => page.evaluate(h => {
   const k = document.querySelector("[data-plan-heute]"), m = k?.querySelector("[data-plan-menge]");
-  const tage = [...(k?.querySelectorAll("[data-plan-tag]") || [])];
+  const tage = [...(k?.querySelectorAll("button[data-plan-tag]") || [])];
   return k && { menge: m?.dataset.planMenge || null, bis: m?.dataset.planNeuBis || null, text: m?.textContent.trim() || null,
     neuHeute: +(tage.find(t => t.dataset.planTag === h)?.dataset.planNeu ?? -1), gesamt: tage.map(t => +t.dataset.planGesamt), ueber: tage.filter(t => t.dataset.planUeber != null).length,
     deckel: k?.querySelectorAll("[data-plan-deckel]").length || 0, braucht: m?.querySelector("[data-plan-braucht]")?.dataset.planBraucht || null };
@@ -67,17 +67,20 @@ for (const neb of [false, true]) {
   const start = await page.evaluate(() => +document.querySelector("[data-plan-menge-wert]").dataset.planMengeWert);
   for (let i = start; i < 9; i++) { await page.click('[data-plan-menge-schritt="+1"]'); await sleep(120); }
   for (let i = start; i > 9; i--) { await page.click('[data-plan-menge-schritt="-1"]'); await sleep(120); }
-  const vorschau = await page.evaluate(() => [...document.querySelectorAll("[data-plan-fenster] [data-plan-tag]")].map(t => +t.dataset.planGesamt));
+  const vorschau = await page.evaluate(() => [...document.querySelectorAll("[data-plan-heute] button[data-plan-tag]")].map(t => +t.dataset.planGesamt));
   ok(await page.evaluate(() => document.querySelector("[data-plan-menge-wert]").dataset.planMengeWert) === "9" && vorschau.every(n => n <= 9),
     `${wo}: Wunschmenge 9 – Vorschau höchstens 9 (${vorschau.join(",")}, Start ${start})`);
-  ok(await page.evaluate(() => document.querySelector("[data-plan-menge-wert]").textContent.trim() === "9" && document.querySelector("[data-plan-menge-feld] .schul-feld-name").textContent === "Wörter am Tag"),
-    `${wo}: 529 – Feld „Wörter am Tag“ zeigt nur die Zahl`);
+  ok(await page.evaluate(() => document.querySelector("[data-plan-menge-wert]").value === "9" && document.querySelector("[data-plan-menge-wert]").inputMode === "numeric" && document.querySelector("[data-plan-menge-feld] .schul-feld-name").textContent === "Wörter pro Tag"),
+    `${wo}: 539 – Feld „Wörter pro Tag“ zeigt nur die Zahl, Zahlentastatur`);
+  await page.click("[data-plan-menge-wert]", { clickCount: 3 }); await page.keyboard.type("12"); await sleep(250);
+  ok(await page.evaluate(() => document.querySelector("[data-plan-menge-wert]").dataset.planMengeWert) === "12", `${wo}: 539 – Zahl direkt eingeben (12)`);
+  await page.click("[data-plan-menge-wert]", { clickCount: 3 }); await page.keyboard.type("9"); await sleep(250);
   await page.click("[data-plan-uebernehmen]"); await sleep(500);
   k = await karte();
   ok((await ordnerPlan()).menge === 9 && k.menge === "9" && k.text.trim() === "9/Tag", `${wo}: 529 – Heute-Karte zeigt nur „${k.text}“ (ohne „bis …“)`);
   ok(k.deckel >= 5, `${wo}: 526 – Linie „höchstens 9“ in den Säulen (${k.deckel})`);
-  ok(k.gesamt.filter(n => n > 0).every(n => n === 9) && k.gesamt[0] === 9,
-    `${wo}: 529 – jeder Lerntag genau 9, ohne Anlauf (${k.gesamt.join(",")})`);
+  ok(k.gesamt.every(n => n <= 9) && k.gesamt.slice(0, 5).every(n => n === 9),
+    `${wo}: 529/550 – Lerntage mit 9, ohne Anlauf; steht weniger an, bleibt es weniger (${k.gesamt.join(",")})`);
   // Knopf öffnet das Fenster von heute, „Aus“ → wieder 7 Lerntage
   await page.click("[data-plan-heute] [data-plan-menge]"); await sleep(400);
   ok(await page.evaluate(h => document.querySelector("[data-plan-fenster]")?.dataset.planFenster === h, HEUTE), `${wo}: Knopf öffnet den heutigen Tag`);
@@ -90,7 +93,7 @@ for (const neb of [false, true]) {
   const sechs = Array.from({ length: 6 }, (_, i) => `l_en__${i + 1}`);
   await lade(neb, { datum: tagPlus(-2), tag: { datum: HEUTE, keys: sechs, neu: sechs } });
   await page.click(`[data-plan-heute] [data-plan-tag="${HEUTE}"]`); await sleep(400);
-  const vorHeute = () => page.evaluate(h => { const t = document.querySelector(`[data-plan-fenster] [data-plan-tag="${h}"]`); return { neu: +t.dataset.planNeu, gesamt: +t.dataset.planGesamt }; }, HEUTE);
+  const vorHeute = () => page.evaluate(h => { const t = document.querySelector(`[data-plan-heute] button[data-plan-tag="${h}"]`); return { neu: +t.dataset.planNeu, gesamt: +t.dataset.planGesamt }; }, HEUTE);
   ok((await vorHeute()).neu === 6, `${wo}: 519 – Vorschau zeigt die festgehaltenen 6`);
   ok(!(await page.evaluate(() => !!document.querySelector("[data-plan-neu-schritt]"))), `${wo}: 526 – keine eigene Zahl „Neue Wörter“ mehr im Tag-Fenster`);
   await page.click('[data-plan-menge-schritt="+1"]'); await sleep(150);

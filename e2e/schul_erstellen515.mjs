@@ -67,8 +67,11 @@ await page.click("[data-aufgabe-fertig]"); await sleep(700);
 let s = await slots();
 const auf = s.gespeichert.find(x => x.schule?.art === "aufgabe");
 ok(auf && auf.ordner === "s1" && auf.konfiguration.vokabelAuswahl.length === 11 && auf.konfiguration.listenIds.join() === "l_b,l_a", `Aufgabe im Schulordner s1 mit 11 Wörtern (${auf?.ordner}, ${auf?.konfiguration?.vokabelAuswahl?.length}, ${auf?.konfiguration?.listenIds})`);
+// 527/548: danach im Schulordner – Tagesansicht mit den neuen Wörtern; die Aufgabe steht in der Aufgabenliste
+const planDa = await page.evaluate(() => !!document.querySelector("[data-plan-heute]") && document.querySelector("[data-schul-kopf]")?.dataset.schulKopf === "s1");
+if (!(await page.$("[data-schul-aktionen]"))) { await page.evaluate(() => document.querySelector("[data-schul-ansicht]")?.click()); await sleep(400); }
 const sichtbar = await page.evaluate(n => [...document.querySelectorAll(".slot-chip")].some(c => c.textContent.includes(n.slice(0, 6)) && c.getBoundingClientRect().height > 0), auf?.name || "?");
-ok(sichtbar, `danach ist der Schulordner offen, die Aufgabe „${auf?.name}“ zu sehen`);
+ok(planDa && sichtbar, `danach ist der Schulordner offen (Tagesansicht ${planDa}), in der Aufgabenliste die Aufgabe „${auf?.name}“`);
 
 // ── B: neuer Schulordner direkt im Schritt ──
 await zuListen(page);

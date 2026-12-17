@@ -1,6 +1,6 @@
 // 503 Schritt 1: Lernmodus (Antwortarten, Prüffrage, Leicht vor mittel, Neustart des Abstands, Fällig ab ⅔) – Vorgabe aus = bisheriges Verhalten
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MODI_REIHENFOLGE, aufstiegGesperrt, berechneNeuenScore, istFaellig, istPruefform, lernArten, lernModusSpalten, lernRegeln, loeseSpaltenModusAuf, steigendStufe, wiederholTage } from "../quiz.jsx";
+import { LERN_ARTEN_STANDARD, MODI_REIHENFOLGE, aufstiegGesperrt, berechneNeuenScore, istFaellig, istPruefform, lernArten, lernModusSpalten, lernRegeln, loeseSpaltenModusAuf, steigendStufe, wiederholTage } from "../quiz.jsx";
 
 // Node ohne Browser-Speicher: einfacher Ersatz
 const speicher = new Map();
@@ -13,22 +13,25 @@ const regeln = r => localStorage.setItem("vokabel_einstellungen", JSON.stringify
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(JETZT); localStorage.clear(); });
 afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
 
-describe("Vorgabe: Lernmodus aus", () => {
-  it("lernRegeln ohne Einstellung = aus", () => {
-    expect(lernRegeln()).toEqual({ an: false, arten: null, pruefform: "karte", leichtMittel: false, neustart: false, fastFaellig: false, planNeuZufall: false, planReihenfolge: "schlechteste" });
+describe("538 Vorgabe: Lernmodus an, Prüffrage nur Karte, Tastatur aus", () => {
+  it("lernRegeln ohne Einstellung", () => {
+    expect(lernRegeln()).toEqual({ an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false });
+    expect(lernArten()).toEqual(MODI_REIHENFOLGE.filter(m => m !== "tippen"));
   });
-  it("richtig vor der Fälligkeit: Abstand läuft weiter (stufeSeit bleibt)", () => {
-    const seit = vorTagen(1);
-    expect(berechneNeuenScore({ score: 3, stufeSeit: seit }, "richtig", "schwer").stufeSeit).toBe(seit);
+  it("richtig vor der Fälligkeit: der Abstand beginnt immer neu – auch ohne Lernmodus", () => {
+    expect(Date.parse(berechneNeuenScore({ score: 3, stufeSeit: vorTagen(1) }, "richtig", "schwer").stufeSeit)).toBe(JETZT);
+    regeln({ an: false });
+    expect(Date.parse(berechneNeuenScore({ score: 3, stufeSeit: vorTagen(1) }, "richtig", "schwer").stufeSeit)).toBe(JETZT);
   });
-  it("aus: jede Antwort hebt; Unterschalter wirken nicht ohne Lernmodus", () => {
+  it("aus: jede Antwort hebt; ein altes „fällig ab ⅔“ wirkt nicht mehr", () => {
+    regeln({ an: false, fastFaellig: true });
     expect(aufstiegGesperrt([["E1", "mc"]])).toBe(false);
-    regeln({ neustart: true, fastFaellig: true });
-    const seit = vorTagen(1);
-    expect(berechneNeuenScore({ score: 3, stufeSeit: seit }, "richtig", "schwer").stufeSeit).toBe(seit);
+    expect(istFaellig({ score: 5, stufeSeit: vorTagen(wiederholTage()[2] * 2 / 3) })).toBe(false);
+    regeln({ an: true, fastFaellig: true });
     expect(istFaellig({ score: 5, stufeSeit: vorTagen(wiederholTage()[2] * 2 / 3) })).toBe(false);
   });
   it("Quiz-Start: ohne Lernmodus bleibt die Auswahl des Quiz", () => {
+    regeln({ an: false });
     expect(lernModusSpalten({ E1: "mc" }, ["E1"], false)).toEqual({ E1: "mc" });
   });
 });
@@ -36,10 +39,10 @@ describe("Vorgabe: Lernmodus aus", () => {
 describe("Lernmodus: Antwortarten", () => {
   it("an: jede Spalte bekommt alle Arten (Vorgabe) bzw. die angehakten", () => {
     regeln({ an: true });
-    expect(lernModusSpalten({ E1: "mc" }, ["E1", "D1"], false)).toEqual({ E1: MODI_REIHENFOLGE, D1: MODI_REIHENFOLGE });
+    expect(lernModusSpalten({ E1: "mc" }, ["E1", "D1"], false)).toEqual({ E1: LERN_ARTEN_STANDARD, D1: LERN_ARTEN_STANDARD });
     regeln({ an: true, arten: ["tippen", "mc"] });
     expect(lernModusSpalten({ E1: "karte" }, ["E1"], false)).toEqual({ E1: ["mc", "tippen"] });
-    expect(lernArten({ arten: [] })).toEqual(MODI_REIHENFOLGE);
+    expect(lernArten({ arten: [] })).toEqual(MODI_REIHENFOLGE);   // leer angehakt: alle (Notbremse)
   });
   it("reines Akzent-Quiz bleibt unverändert", () => {
     regeln({ an: true });
@@ -61,12 +64,11 @@ describe("Abstand neu starten (im Lernmodus)", () => {
   });
 });
 
-describe("Fällig ab ⅔ (im Lernmodus)", () => {
-  it("Stufe 3 (30 Tage): nach 20 Tagen fällig, nach 19 nicht", () => {
-    regeln({ an: true, fastFaellig: true });
+describe("538: fällig erst nach dem ganzen Abstand", () => {
+  it("Stufe 3 (30 Tage): nach 30 Tagen fällig, nach 20 nicht", () => {
     const t = wiederholTage()[2];
-    expect(istFaellig({ score: 5, stufeSeit: vorTagen(t * 2 / 3) })).toBe(true);
-    expect(istFaellig({ score: 5, stufeSeit: vorTagen(t * 2 / 3 - 1) })).toBe(false);
+    expect(istFaellig({ score: 5, stufeSeit: vorTagen(t) })).toBe(true);
+    expect(istFaellig({ score: 5, stufeSeit: vorTagen(t * 2 / 3) })).toBe(false);
   });
 });
 
@@ -75,6 +77,10 @@ describe("Prüffrage", () => {
     expect(istPruefform([["E1", "karte"]], "karte")).toBe(true);
     expect(istPruefform([["E1", "tippen"]], "karte")).toBe(true);
     expect(istPruefform([["E1", "mc"]], "karte")).toBe(false);
+  });
+  it("538 nur Karte: Tastatur zählt nicht", () => {
+    expect(istPruefform([["E1", "karte"]], "nurkarte")).toBe(true);
+    expect(istPruefform([["E1", "tippen"]], "nurkarte")).toBe(false);
   });
   it("Tastatur: Karte nur bei deutscher Antwort", () => {
     expect(istPruefform([["E1", "karte"]], "tastatur")).toBe(false);
@@ -120,6 +126,10 @@ describe("Auswahl der Antwortart im Lernmodus", () => {
     expect([...ziehe(null)].every(m => ["mc", "puzzle"].includes(m))).toBe(true);
     expect([...ziehe({ score: 1 })].every(m => ["puzzle", "luecke"].includes(m))).toBe(true);
   });
+  it("538 Vorgabe nur Karte: letzter Schritt nur Karte", () => {
+    regeln({ an: true });
+    expect([...ziehe({ score: 2 })]).toEqual(["karte"]);
+  });
   it("Prüffrage Tastatur: letzter Schritt nur Tastatur", () => {
     regeln({ an: true, pruefform: "tastatur" });
     expect([...ziehe({ score: 2 })]).toEqual(["tippen"]);
@@ -129,6 +139,7 @@ describe("Auswahl der Antwortart im Lernmodus", () => {
     expect(loeseSpaltenModusAuf({ E1: ["mc", "puzzle"] }, vok({ score: 2 }), "D1").E1).toBe("karte");
   });
   it("aus: freie Auswahl wie bisher", () => {
+    regeln({ an: false });
     expect(ziehe({ score: 2 }, ALLE, 200).size).toBeGreaterThan(3);
   });
 });

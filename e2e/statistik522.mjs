@@ -79,18 +79,17 @@ await page.evaluate(() => document.querySelector("[data-alle-sessions]")?.click(
 await zu("schule");
 const kopfSchul = () => page.evaluate(() => document.querySelector("[data-schul-kopf]")?.dataset.schulKopf || null);
 ok(await rubrik() === "schule" && !(await da("[data-schul-uebersicht]")) && await kopfSchul() === "s1", `Rubrik Schule: Eng 6a offen, Kopf mit Name (${await kopfSchul()})`);
-const punkte = await page.evaluate(async () => { document.querySelector("[data-schul-wechsel]")?.click(); await new Promise(r => setTimeout(r, 350));
+const punkte = await page.evaluate(async () => { document.querySelector("[data-schul-kopf]")?.closest("button")?.click(); await new Promise(r => setTimeout(r, 350));
   return window.__aktionen().map(b => b.dataset.infoAktion); });
-ok(punkte.join("|") === "✓ 🎓 Eng 6a|🎓 Franz 6", `▾ in der Statistik: nur wechseln (${punkte.join(" | ")})`);
+ok(punkte.join("|") === "✓ 🎓 Eng 6a|🎓 Franz 6", `535: Name antippen in der Statistik – nur wechseln (${punkte.join(" | ")})`);
 await page.evaluate(async () => { await window.__aktion("🎓 Franz 6")?.click(); }); await sleep(500);
 ok(await kopfSchul() === "s2", `gewechselt zu Franz 6 (${await kopfSchul()})`);
-await page.evaluate(async () => { document.querySelector("[data-schul-wechsel]")?.click(); await new Promise(r => setTimeout(r, 350)); await window.__aktion("🎓 Eng 6a")?.click(); }); await sleep(500);
+await page.evaluate(async () => { document.querySelector("[data-schul-kopf]")?.closest("button")?.click(); await new Promise(r => setTimeout(r, 350)); await window.__aktion("🎓 Eng 6a")?.click(); }); await sleep(500);
 ok(await da("[data-plan-nur-ansehen]") && await da("[data-plan-tag]"), "Schulordner offen: Tagesplan mit Säulen");
 ok(!(await da("[data-plan-weiter]")) && !(await da("[data-schul-aktionen]")), "ohne Los und ohne ＋ Aufgegeben / ＋ Schulaufgabe");
-ok(await da("[data-zeitleiste]") && await da('[data-slot-id="a1"]'), "Zeitleiste mit der Aufgabe");
-await page.evaluate(() => document.querySelector("[data-plan-tag]")?.click()); await sleep(400);
-ok(!(await da("[data-plan-fenster]")), "Säule antippen öffnet kein Tag-Fenster");
 ok(!(await da("[data-ordner-navi]")), "523: keine Pfad-Zeile unter Schule");
+await page.evaluate(() => document.querySelector("[data-schul-ansicht]")?.click()); await sleep(400);   // 548/549: Umschalter links im Kopf
+ok(await da("[data-zeitleiste]") && await da('[data-slot-id="a1"]') && !(await da("[data-plan-tag]")), "Aufgabenliste: Zeitleiste mit der Aufgabe, ohne Säulen");
 
 // ── Aufgabe laden → Statistik, zugeklappt „Schule“ ──
 await page.click('[data-slot-id="a1"]'); await sleep(800);
@@ -98,7 +97,16 @@ await kopf(false);
 ok(await da("[data-st-lernstand]") && await page.evaluate(() => document.querySelector("[data-st-anzahl]")?.textContent) === "4", `Statistik der Aufgabe: 4 Vokabeln (${await page.evaluate(() => document.querySelector("[data-st-anzahl]")?.textContent)})`);
 ok(await aktuell() === "schule", `zugeklappt: hervorgehoben „Schule“ (${await aktuell()})`);
 await page.evaluate(() => document.querySelector('[data-auswahl-stufe="schule"]')?.click()); await sleep(600);
-ok(await offen() && await rubrik() === "schule" && await da("[data-plan-nur-ansehen]"), "„Schule“ antippen: Auswahl offen im Schulordner der Aufgabe");
+ok(await offen() && await rubrik() === "schule" && await da("[data-zeitleiste]"), "„Schule“ antippen: Auswahl offen im Schulordner der Aufgabe (Aufgabenliste bleibt)");
+await page.evaluate(() => document.querySelector("[data-schul-ansicht]")?.click()); await sleep(400);
+ok(await da("[data-plan-nur-ansehen]") && !(await da("[data-zeitleiste]")), "Umschalter zurück: Tagesansicht");
+// 536: Säulen antippen → Auswertung des ganzen Schulordners
+await page.evaluate(() => document.querySelector("[data-plan-heute] button[data-plan-tag]")?.click()); await sleep(900);
+const schulSt = await page.evaluate(() => ({ n: document.querySelector("[data-st-anzahl]")?.textContent, fenster: !!document.querySelector("[data-plan-fenster]"),
+  name: [...document.querySelectorAll("[data-slot-kopf] *")].some(e => e.textContent.includes("🎓 Eng 6a")) }));
+ok(schulSt.n && +schulSt.n >= 4 && !schulSt.fenster && schulSt.name, `536: Säule antippen – Statistik des ganzen Schulordners (${JSON.stringify(schulSt)})`);
+await page.evaluate(() => document.querySelector('[data-auswahl-stufe="schule"]')?.click()); await sleep(600);
+if (!(await offen())) { await kopf(true); }
 
 // ── zurück zu Quiz, dann Quiz-Tab: dort wieder mit Los ──
 await zu("quiz");

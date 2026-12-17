@@ -243,8 +243,10 @@ export const NUR_FREMD = ["tippen", "akzent", "puzzle", "luecke", "artikel", "sa
 export const NUR_DEUTSCH = ["hoeren"];
 export const modusErlaubt = (antwortTyp, m) => antwortTyp.startsWith("E") ? !NUR_DEUTSCH.includes(m) : !NUR_FREMD.includes(m);
 // 503 Lernmodus: Antwortarten des Modus (angehakt, Vorgabe alle) – ersetzen beim Start eines Übersetzungs-Quiz die Auswahl des Quiz
+// 538: Vorgabe (arten null) = alle außer Tastatur
+export const LERN_ARTEN_STANDARD = MODI_REIHENFOLGE.filter(m => m !== "tippen");
 export function lernArten(r = lernRegeln()) {
-  const a = Array.isArray(r.arten) ? MODI_REIHENFOLGE.filter(m => r.arten.includes(m)) : MODI_REIHENFOLGE;
+  const a = Array.isArray(r.arten) ? MODI_REIHENFOLGE.filter(m => r.arten.includes(m)) : LERN_ARTEN_STANDARD;
   return a.length ? a : MODI_REIHENFOLGE;
 }
 /** Spalten-Modi für den Quiz-Start: im Lernmodus jede Spalte mit allen Arten des Modus (nicht bei reinen Akzent-Quiz) */
@@ -267,7 +269,7 @@ export function steigendStufe(f) {
 function steigendKandidaten(kand, stufe, t, regeln) {
   if (!stufe) return kand;
   if (stufe === "pruef") {
-    const tippenOk = modusErlaubt(t, "tippen"), nurTippen = regeln.pruefform === "tastatur" && tippenOk;
+    const tippenOk = modusErlaubt(t, "tippen") && regeln.pruefform !== "nurkarte", nurTippen = regeln.pruefform === "tastatur" && tippenOk;   // 538: nur Karte
     const pruef = nurTippen ? ["tippen"] : tippenOk ? ["karte", "tippen"] : ["karte"];
     const k = kand.filter(x => pruef.includes(x));
     return k.length ? k : [nurTippen ? "tippen" : "karte"];

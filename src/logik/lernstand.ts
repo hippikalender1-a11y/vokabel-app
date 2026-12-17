@@ -32,35 +32,34 @@ export function wiederholTage(einst: Einst = lsGet(SK.einstellungen) as Einst): 
 }
 
 // ── Lernmodus (503, Schritt 1) – ein Schalter; aus = bisheriges Verhalten. Darunter die Einstellungen des Modus ──
-export type PruefForm = "karte" | "tastatur";
+export type PruefForm = "nurkarte" | "karte" | "tastatur";
 export interface LernRegeln {
   /** Lernmodus an: Antwortarten kommen aus dem Modus (alle angehakten gemischt), der letzte Schritt zu „gelernt“ und fällige Wiederholungen
    *  als Prüffrage; nur die Prüffrage hebt über die Gelernt-Schwelle bzw. eine Stufe höher */
   an: boolean;
   /** angehakte Antwortarten des Modus; null = alle */
   arten: string[] | null;
-  /** Prüffrage: karte = Karte oder Tastatur, tastatur = nur Tastatur (bei deutscher Antwort Karte) */
+  /** Prüffrage: nurkarte = nur Karte (538: Vorgabe), karte = Karte oder Tastatur, tastatur = nur Tastatur (bei deutscher Antwort Karte) */
   pruefform: PruefForm;
-  /** vor der Prüffrage gestaffelt: Neu/Vergessen leichte Arten, Gewusst mittlere (sonst alle gemischt) */
+  /** „Antwortarten nach Lernstand“ (538): vor der Prüffrage gestaffelt: Neu/Vergessen leichte Arten, Gewusst mittlere (sonst alle gemischt) */
   leichtMittel: boolean;
-  /** richtig, aber nicht fällig: Stufe bleibt, der Abstand der Stufe beginnt neu (sonst läuft er weiter) */
-  neustart: boolean;
-  /** fällig schon, wenn ⅔ des Abstands vorbei sind */
-  fastFaellig: boolean;
+  /** 538: entfallen – richtig, aber nicht fällig: der Abstand beginnt immer neu; „fällig ab ⅔“ gibt es nicht mehr (alte Werte werden ignoriert) */
+  neustart?: boolean;
+  fastFaellig?: boolean;
   /** 511 Tagesplan: neue Wörter gemischt statt in Listen-Reihenfolge */
   planNeuZufall: boolean;
-  /** 511 Tagesplan: Reihenfolge der Runde – schlechteste zuerst oder wie im Quiz eingestellt */
-  planReihenfolge: "schlechteste" | "quiz";
+  /** 538: entfallen – die Runde im Schulordner fragt immer zufällig ab */
+  planReihenfolge?: string;
 }
-export const LERN_REGELN_STANDARD: LernRegeln = { an: false, arten: null, pruefform: "karte", leichtMittel: false, neustart: false, fastFaellig: false, planNeuZufall: false, planReihenfolge: "schlechteste" };
-export const FAST_FAELLIG_ANTEIL = 2 / 3;
+// 538: Lernmodus von Anfang an an, Prüffrage nur Karte (Tastatur ist bei den Antwortarten von Anfang an aus – siehe lernArten)
+export const LERN_REGELN_STANDARD: LernRegeln = { an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false };
 export function lernRegeln(einst: Einst = lsGet(SK.einstellungen) as Einst): LernRegeln {
   const r = einst?.lernRegeln;
   return { ...LERN_REGELN_STANDARD, ...(r && typeof r === "object" ? r : {}) };
 }
-/** Prüffrage erfüllt? spalten = [Antwort-Spalte, Antwortart] der gewerteten Spalten. Tastatur: bei deutscher Antwort genügt die Karte (Deutsch wird nie getippt) */
+/** Prüffrage erfüllt? spalten = [Antwort-Spalte, Antwortart] der gewerteten Spalten. Tastatur: bei deutscher Antwort genügt die Karte (Deutsch wird nie getippt); nur Karte: die Karte */
 export function istPruefform(spalten: [string, string][], form: PruefForm): boolean {
-  return spalten.some(([t, m]) => m === "tippen" || (m === "karte" && (form === "karte" || !t.startsWith("E"))));
+  return spalten.some(([t, m]) => (m === "tippen" && form !== "nurkarte") || (m === "karte" && (form !== "tastatur" || !t.startsWith("E"))));
 }
 /** darf diese Antwort NICHT über die Schwelle bzw. eine Stufe höher heben? (nur im Lernmodus) */
 export function aufstiegGesperrt(spalten: [string, string][], r: LernRegeln = lernRegeln()): boolean {
@@ -77,8 +76,8 @@ export function istFaellig(f: F, jetzt: number = Date.now()): boolean {
   if (!st || !f) return false;
   const seit = Date.parse(f.stufeSeit || f.letzteAbfrage || "");
   if (!seit) return false;
-  const einst = lsGet(SK.einstellungen) as Einst, r = lernRegeln(einst);
-  return jetzt - seit >= wiederholTage(einst)[st - 1] * TAG_MS * (r.an && r.fastFaellig ? FAST_FAELLIG_ANTEIL : 1);
+  const einst = lsGet(SK.einstellungen) as Einst;
+  return jetzt - seit >= wiederholTage(einst)[st - 1] * TAG_MS;   // 538: „fällig ab ⅔“ entfällt
 }
 /** Stufen-Regel nach einer Antwort (verändert und liefert neu). ohneAufstieg (503): Antwort nicht in der Prüfform – hebt weder über die
  *  Gelernt-Schwelle noch eine Stufe höher (fällig bleibt fällig) */
@@ -90,7 +89,7 @@ export function stufenRegel(alt: F, neu: Fortschritt, ereignis: Ereignis, jetzt:
       if (faellig && !ohneAufstieg) { neu.score = Math.min(GELERNT_SCHWELLE + MAX_STUFE - 1, vorher + 1); neu.stufeSeit = iso; }
       else {
         neu.score = vorher; neu.extraGewusst = (alt?.extraGewusst || 0) + 1;
-        if (!faellig) { const r = lernRegeln(); if (r.an && r.neustart) neu.stufeSeit = iso; }   // 503: Abstand der Stufe beginnt neu
+        if (!faellig) neu.stufeSeit = iso;   // 503/538: richtig, aber nicht fällig – der Abstand der Stufe beginnt immer neu
       }
     } else if (neu.score >= GELERNT_SCHWELLE) {
       if (ohneAufstieg) neu.score = GELERNT_SCHWELLE - 1;

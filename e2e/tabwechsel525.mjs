@@ -83,11 +83,11 @@ ok(await rubrik() === "schule" && await kopfSchul() === "s1", `Statistik: Schule
 ok(await da("[data-plan-nur-ansehen]") && await da("[data-plan-tag]"), "Statistik: Tagesplan mit Säulen (nur ansehen)");
 
 // ── anderer Schulordner in der Statistik → zurück im Quiz-Tab derselbe, offen ──
-await page.evaluate(async () => { document.querySelector("[data-schul-wechsel]")?.click(); await new Promise(r => setTimeout(r, 350)); await window.__aktion("🎓 Franz 6")?.click(); }); await sleep(500);
+await page.evaluate(async () => { document.querySelector("[data-schul-kopf]")?.closest("button")?.click(); await new Promise(r => setTimeout(r, 350)); await window.__aktion("🎓 Franz 6")?.click(); }); await sleep(500);
 await kopf(true);
 ok(await kopfSchul() === "s2", `Statistik: zu Franz 6 gewechselt (${await kopfSchul()})`);
 await tab("Quiz");
-ok(await offen() && await rubrik() === "schule" && await kopfSchul() === "s2" && await da("[data-schul-aktionen]"), `Quiz-Tab: offen bei Franz 6 mit ＋ Aufgegeben / ＋ Schulaufgabe (${await kopfSchul()})`);
+ok(await offen() && await rubrik() === "schule" && await kopfSchul() === "s2" && await da("[data-schul-ansicht]") && !(await da("[data-plan-nur-ansehen]")), `Quiz-Tab: offen bei Franz 6 (Schulordner zum Bearbeiten) (${await kopfSchul()})`);
 
 // ── andere Tabs und andere Rubriken: wie bisher zu ──
 await tab("Einstellungen"); await tab("Quiz");

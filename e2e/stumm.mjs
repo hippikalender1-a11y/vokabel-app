@@ -12,10 +12,21 @@ const STUMM = `(() => {
   } catch {}
 })();`;
 
+// 538: in der App ist der Lernmodus von Anfang an an (Prüffrage nur Karte, ohne Tastatur). Ältere Tests ohne eigene Lernmodus-Einstellung
+// laufen weiter mit der früheren Vorgabe (Lernmodus aus); ein Test mit localStorage „e2e_vorgabe“ = „echt“ bekommt die echte Vorgabe.
+const ALTE_VORGABE = `(() => {
+  try {
+    if (localStorage.getItem("e2e_vorgabe") === "echt") return;
+    const k = "vokabel_einstellungen", e = JSON.parse(localStorage.getItem(k) || "{}") || {};
+    if (e.lernRegeln && typeof e.lernRegeln === "object") return;
+    localStorage.setItem(k, JSON.stringify({ ...e, lernRegeln: { an: false, pruefform: "karte" } }));
+  } catch {}
+})();`;
+
 const launch = puppeteer.launch.bind(puppeteer);
 puppeteer.launch = async (opts = {}) => {
   const browser = await launch({ ...opts, args: [...(opts.args || []), "--mute-audio"] });
   const neueSeite = browser.newPage.bind(browser);
-  browser.newPage = async (...a) => { const p = await neueSeite(...a); await p.evaluateOnNewDocument(STUMM); return p; };
+  browser.newPage = async (...a) => { const p = await neueSeite(...a); await p.evaluateOnNewDocument(STUMM); await p.evaluateOnNewDocument(ALTE_VORGABE); return p; };
   return browser;
 };

@@ -4,12 +4,11 @@
 import { SK, lsDel, lsLesen, neuerSlotId } from "../speicher.js";
 import { AUFFRISCHEN_TAGE, SCHULAUFGABE_STANDARD, TEST_ARTEN, aktualisiereTests, aufgabeKonfiguration, datumKurz, datumLang, datumName, eintragDatum, istAufgabe, istTest, naechsteSchultage, relativTag, schulSprache, schwerpunktKeys, schwerpunktVorgabe, tagIso, tagVerschieben, testName, woerterMitDatum } from "../logik/schule.js";
 import { sprachInfo } from "../sprache.js";
-import { PlanTagFenster } from "./SchulPlan.jsx";
 
 // Fenster je nach Art: Schulaufgabe (typ "test") bzw. Aufgegeben
 export function SchulAufgabeFenster(app) {
   const roh = app.schulFenster, x = roh.id ? app.getSlotsData().gespeichert.find(y => y.id === roh.id) : null;
-  if (roh.typ === "tag") return PlanTagFenster(app);   // Schritt 3: Tag des Plans einstellen
+  if (roh.typ === "tag") return null;   // 530: der Tag wird direkt unter den Säulen eingestellt (SchulPlan)
   return roh.typ === "test" || istTest(x) ? SchulTestFenster(app) : null;   // 516: Aufgaben im Quiz-Tab (starteAufgabe)
 }
 
@@ -17,7 +16,7 @@ export function SchulAufgabeFenster(app) {
 // dazu oben ein Kasten mit Schulordner, Datum, Listen und „Fertig“; die Einstellungen des Quiz sind ausgeblendet.
 // aufteilen = { art: "aufgabe", listenIds, ordner, datum, eintragId, vorher }
 export function starteAufgabe(app, { ordnerId, listen = null, id = null }) {
-  const { aktiverSlot, auswahlTafelRef, getSlotsData, listenIndex, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, schliesseQuizBereiche, setAktiverSlot, setAufteilen,
+  const { aktiverSlot, auswahlStufe, slotSektionAufgeklappt, auswahlTafelRef, getSlotsData, listenIndex, quizBereichTyp, quizCheckboxAuswahl, quizTabListen, schliesseQuizBereiche, setAktiverSlot, setAufteilen,
     setGespeicherteVokabelgruppe, setQuizBereichTyp, setQuizCheckboxAuswahl, setQuizListeAufgeklappt, setQuizTabListen, setQuizVonBisErster, setQuizVonBisModus,
     setSlotSektionAufgeklappt, setTab, zurUebersetzung } = app;
   const data = getSlotsData();
@@ -25,7 +24,7 @@ export function starteAufgabe(app, { ordnerId, listen = null, id = null }) {
   const gibt = l => listenIndex.some(x => x.id === l);
   const ids = (eintrag?.konfiguration?.listenIds || listen || []).filter(gibt);
   if (!ids.length) { oeffneAufgabeListen(app, ordnerId); return; }   // 518: ohne Listen erst die Listenauswahl
-  const vorher = { slot: aktiverSlot || null, stand: { quizTabListen, quizBereichTyp, quizCheckboxAuswahl } };
+  const vorher = { slot: aktiverSlot || null, stand: { quizTabListen, quizBereichTyp, quizCheckboxAuswahl }, ausSchule: auswahlStufe === 3 && !!slotSektionAufgeklappt };   // 527
   if (auswahlTafelRef) auswahlTafelRef.current = null;
   setAktiverSlot(null); setGespeicherteVokabelgruppe(null); lsDel(SK.letzterSlot); zurUebersetzung();
   setQuizTabListen(ids);
@@ -82,7 +81,8 @@ export function legeAufgabeAn(app) {
   }
   setSlotsData(aktualisiereTests(neu, a.ordner));   // Schulaufgaben mit Schwerpunkt „seit der letzten“ nehmen neue Aufgaben auf
   // das vorher Geladene zurück (war es diese Aufgabe: mit den neuen Wörtern), dann den Schulordner zeigen
-  setTimeout(() => { brecheErstellenAb(); zeigeSlotOrdner(a.ordner); leuchte(`slot:${id}`); }, 0);
+  // 527: das vorher Geladene klappt die Auswahl sonst verzögert zu – der Schulordner mit Tagesplan bleibt sichtbar
+  setTimeout(() => { brecheErstellenAb(); clearTimeout(app.slotZuTimerRef?.current); zeigeSlotOrdner(a.ordner); leuchte(`slot:${id}`); }, 0);
 }
 
 // Kasten oben im Quiz-Tab (statt der Einstellungen): Schulordner, Datum ‹ ›, Listen, Wörter wählen, Abbrechen, Fertig
@@ -114,7 +114,7 @@ export function renderAufgabeKasten(app) {
           </span>
         ); })}
         {andere.length > 0 && (
-          <select className="inp" data-aufgabe-liste-dazu value="" style={{width:"auto", padding:"4px 8px"}} onChange={e => { if (e.target.value) toggleQuizTabListe(e.target.value); }}
+          <select className="inp" data-aufgabe-liste-dazu value="" style={{width:"auto", maxWidth:"100%", minWidth:0, textOverflow:"ellipsis", padding:"4px 8px"}} onChange={e => { if (e.target.value) toggleQuizTabListe(e.target.value); }}
             {...tt("Weitere Buch-Liste dazunehmen – Wörter aus mehreren Listen sind möglich")}>
             <option value="">＋ Liste</option>
             {andere.map(l => <option key={l.id} value={l.id}>{sprachInfo(l.sprache || "en").flagge} {l.name}</option>)}
@@ -126,7 +126,7 @@ export function renderAufgabeKasten(app) {
           {n} {n === 1 ? "Wort" : "Wörter"} ›
         </button>
         <span style={{flex:1}}/>
-        <button className="btn btn-ghost btn-sm" data-aufgabe-abbrechen onClick={brecheErstellenAb} {...tt("Nichts speichern – das vorher Geladene kommt zurück")}>Abbrechen</button>
+        <button className="btn btn-ghost btn-sm" data-aufgabe-abbrechen onClick={() => { const aus = a.vorher?.ausSchule, o = a.ordner; brecheErstellenAb(); if (aus) setTimeout(() => { clearTimeout(app.slotZuTimerRef?.current); app.zeigeSlotOrdner(o); }, 0); }} {...tt("Nichts speichern – das vorher Geladene kommt zurück")}>Abbrechen</button>
         <button className="btn btn-primary" data-aufgabe-fertig disabled={!n} onClick={() => legeAufgabeAn(app)}
           {...tt(`Aufgabe „${datumName(a.datum)}“ im Schulordner speichern`)}>Fertig</button>
       </div>

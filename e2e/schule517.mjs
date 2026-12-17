@@ -69,8 +69,13 @@ await page.evaluate(() => document.querySelector("[data-alle-sessions]")?.click(
 
 // ── 524: Schule öffnet gleich einen Schulordner (keine Übersicht); Kopf mit Name und ▾ ──
 const kopfSchul = () => page.evaluate(() => document.querySelector("[data-schul-kopf]")?.dataset.schulKopf || null);
+// 535: kurz tippen auf den Namen = Schulordner wechseln, lang drücken = verwalten (neu, umbenennen, kein Schulordner mehr, löschen)
+const kopfKnopf = 'document.querySelector("[data-schul-kopf]")?.closest("button")';
+const tippeKopf = () => page.evaluate(k => eval(k)?.click(), kopfKnopf);
+const drueckeKopf = () => page.evaluate(k => { const b = eval(k); if (!b) return; const r = b.getBoundingClientRect(); b.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }, kopfKnopf);
 const wechselMenue = async aktion => {
-  await page.evaluate(() => document.querySelector("[data-schul-wechsel]")?.click()); await sleep(350);
+  if (/^(✓ )?🎓 (?!Kein)/.test(aktion)) await tippeKopf(); else await drueckeKopf();
+  await sleep(350);
   const gibt = await page.evaluate(async a => { const b = window.__aktion(a); if (!b) return false; await b.click(); return true; }, aktion);
   await sleep(500); return gibt;
 };
@@ -78,11 +83,18 @@ const roh = (await slots()).ordner.find(o => o.id === "s1");
 ok(roh && !roh.ordner && !roh.platz, `524: Schulordner an fester Stelle – ohne Eltern-Ordner und Platz (${JSON.stringify(roh)})`);
 await zu("schule");
 ok(await rubrik() === "schule" && !(await da("[data-schul-uebersicht]")) && await kopfSchul() === "s1", `Schule öffnet Eng 6a direkt, Kopf „🎓 Eng 6a“ (${await kopfSchul()})`);
-ok(await da("[data-schul-aktionen]") && await da("[data-zeitleiste]"), "Schulordner offen: Plan-Knöpfe und Zeitleiste");
+ok(!(await da("[data-schul-aktionen]")) && await da("[data-schul-ansicht]"), "548/549: Schulordner offen – Tagesansicht ohne Plan-Knöpfe, links im Kopf der Umschalter");
+await page.evaluate(() => document.querySelector("[data-schul-ansicht]")?.click()); await sleep(400);
+ok(await da("[data-schul-aktionen]") && await da("[data-zeitleiste]") && !(await da("[data-plan-heute]")), "548: Umschalter – Aufgabenliste mit Plan-Knöpfen und Zeitleiste, ohne Tagesansicht");
+ok(await page.evaluate(() => document.querySelector("[data-schul-gesamt]")?.textContent.includes("gesamt")), "549: rechts im Kopf die Gesamtzahl „gesamt“");
 ok(!(await da("[data-ordner-navi]")), "523: unter Schule keine Pfad-Zeile");
-const punkte = await page.evaluate(async () => { document.querySelector("[data-schul-wechsel]")?.click(); await new Promise(r => setTimeout(r, 350));
-  return window.__aktionen().map(b => b.dataset.infoAktion); });
-ok(punkte.includes("✓ 🎓 Eng 6a") && punkte.includes("🎓 Franz 6") && punkte.includes("＋ Neuer Schulordner") && punkte.some(x => /Umbenennen/.test(x)), `▾-Menü: Schulordner, neu, verwalten (${punkte.join(" | ")})`);
+await drueckeKopf(); await sleep(350);
+const verw = await page.evaluate(() => window.__aktionen().map(b => b.dataset.infoAktion));
+ok(verw.includes("＋ Neuer Schulordner") && verw.some(x => /Umbenennen/.test(x)) && !verw.includes("🎓 Franz 6"), `535: lang drücken – verwalten (${verw.join(" | ")})`);
+await page.keyboard.press("Escape"); await page.evaluate(() => document.querySelector("[data-info-schliessen]")?.click()); await sleep(300);
+await tippeKopf(); await sleep(350);
+const punkte = await page.evaluate(() => window.__aktionen().map(b => b.dataset.infoAktion));
+ok(punkte.includes("✓ 🎓 Eng 6a") && punkte.includes("🎓 Franz 6") && !punkte.includes("＋ Neuer Schulordner"), `535: kurz tippen – Schulordner wechseln (${punkte.join(" | ")})`);
 await page.evaluate(async () => { await window.__aktion("🎓 Franz 6")?.click(); }); await sleep(500);   // im offenen Menü
 ok(await kopfSchul() === "s2", `wechseln zu Franz 6 (${await kopfSchul()})`);
 await zu("quiz"); await zu("schule");

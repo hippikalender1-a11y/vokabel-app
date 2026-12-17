@@ -184,7 +184,8 @@ describe("526 Höchstmenge", () => {
     const t0 = p.tage[0];
     expect(t0.n.neu).toBe(10);   // nur Wörter der Schulaufgabe
     expect(t0.n.faellig).toBe(0);   // die übrigen fälligen warten
-    expect(p.tage.every(t => t.gesamt === 10)).toBe(true);
+    expect(p.tage.every(t => t.gesamt <= 10)).toBe(true);   // 550: nie über die Menge; steht nichts an, auch weniger
+    expect(p.tage.slice(0, 3).every(t => t.gesamt === 10)).toBe(true);
     expect(p.tage.some(t => t.ueber)).toBe(false);
     expect(p.braucht).toBe(null);
   });
@@ -194,19 +195,21 @@ describe("526 Höchstmenge", () => {
     expect(anteile(5, [10, 0, 0])).toEqual([5, 0, 0]);
     const p = planBerechnen({ woerter: [...gelernt(20, 1, "2026-12-08"), ...neuAb(25, 101)], heute: H, plan: { menge: 24 }, regeln: R });
     expect([p.tage[0].n.faellig, p.tage[0].n.neu]).toEqual([11, 13]);
-    expect(p.tage.every(t => t.gesamt === 24)).toBe(true);
+    expect(p.tage.every(t => t.gesamt <= 24)).toBe(true);
   });
-  it("529: bleibt Platz, kommen gelernte Wörter früher dran – die Menge wird erreicht", () => {
+  it("550: bleibt Platz, wird nicht mit früheren Wiederholungen aufgefüllt", () => {
     const p = planBerechnen({ woerter: gelernt(25, 1, "2026-12-13"), heute: H, plan: { menge: 10 }, regeln: R });
-    expect(p.tage[0].n.auffrischen).toBe(10);
-    expect(p.tage.every(t => t.gesamt === 10)).toBe(true);
+    expect(p.tage[0].n.auffrischen).toBe(0);
+    expect(p.tage[0].gesamt).toBe(0);   // nichts fällig – der Tag bleibt leer
+    expect(p.tage.every(t => t.gesamt <= 10)).toBe(true);
     const ohne = planBerechnen({ woerter: gelernt(25, 1, "2026-12-13"), heute: H, regeln: R });
     expect(ohne.tage[0].gesamt).toBe(0);   // ohne Menge wie bisher
   });
   it("529: 25 neue, Menge 24 – am ersten Tag 24 neue", () => {
     const p = planBerechnen({ woerter: neuAb(25, 1), heute: H, plan: { menge: 24 }, regeln: R });
     expect(p.tage[0].n.neu).toBe(24);
-    expect(p.tage.slice(0, 5).map(t => t.gesamt)).toEqual([24, 24, 24, 24, 24]);
+    expect(p.tage.slice(0, 3).map(t => t.gesamt)).toEqual([24, 24, 24]);   // danach steht weniger an (550: kein Auffüllen)
+    expect(p.tage.every(t => t.gesamt <= 24)).toBe(true);
   });
   it("mit Schulaufgabe: reicht X nicht, gewinnt der Termin – ueber und braucht", () => {
     const fokus = neuAb(30, 1);

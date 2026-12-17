@@ -50,7 +50,7 @@ const lade = async (neb, termin = null) => {
 const slots = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots")));
 const karte = () => page.evaluate(() => {
   const h = document.querySelector("[data-plan-heute]");
-  return h && { zustand: h.dataset.planHeute, zahl: h.querySelector("[data-plan-zahl]")?.dataset.planZahl, teile: h.querySelector("[data-plan-teile]")?.textContent,
+  return h && { zustand: h.dataset.planHeute, zahl: h.querySelector("[data-plan-zahl]")?.dataset.planZahl, teile: h.querySelector("[data-plan-teile]")?.textContent, los: h.querySelector("[data-plan-weiter] [data-plan-offen]")?.textContent,
     vorziehen: h.querySelector("[data-plan-vorziehen]")?.dataset.planVorziehen || null, fertig: !!h.querySelector("[data-plan-fertig]"),
     vorTag: h.querySelector("[data-plan-vorziehen]")?.dataset.planVorziehenTag || null, vorText: h.querySelector("[data-plan-vorziehen]")?.textContent.trim() || null,
     anim: h.querySelector("[data-plan-anim]")?.dataset.planAnim || null, deltas: [...h.querySelectorAll("[data-plan-delta]")].map(x => +x.dataset.planDelta),
@@ -77,7 +77,7 @@ for (const neb of [false, true]) {
   const wo = neb ? "Nebula" : "Klassisch";
   await lade(neb);
   let k = await karte();
-  ok(k?.zustand === "offen" && k.zahl === "0/2" && k.teile === "2 neu", `${wo}: Heute-Karte – 0/2, „2 neu“ (${JSON.stringify(k && { z: k.zustand, zahl: k.zahl, t: k.teile })})`);
+  ok(k?.zustand === "offen" && k.zahl === "0/2" && k.los === "2 neu", `${wo}: Heute-Karte – 0/2, „Los ▶ 2 neu“ (544) (${JSON.stringify(k && { z: k.zustand, zahl: k.zahl, los: k.los })})`);
   ok(neuReihe(k, 0, 7) === "2,2,2,2,2,1,1", `${wo}: 12 neue Wörter ohne Schulaufgabe auf 7 Lerntage (${neuReihe(k, 0, 7)})`);
   ok(Object.keys(k.tage).length >= 7 && k.tage[HEUTE], `${wo}: Säulen ab heute (${Object.keys(k.tage).length} Tage)`);
 
@@ -107,22 +107,23 @@ for (const neb of [false, true]) {
   // 510: bis „Fertig für heute“ bleiben die kommenden Tage im Vorher-Stand, morgen ist zum Teil schon vorgelernt
   const gleich = Object.keys(vorherG).filter(d => d !== HEUTE).every(d => k.tage[d]?.g === vorherG[d]);
   ok(gleich && k.tage[MORGEN].vg === 4 && k.tage[MORGEN].g === 4, `${wo}: kommende Tage unverändert, morgen ganz vorgelernt (morgen ${k.tage[MORGEN].g}, vg ${k.tage[MORGEN].vg})`);
-  ok(k.anim && k.deltas.includes(4) && await page.evaluate(d => !!document.querySelector(`[data-plan-heute] [data-plan-tag="${d}"] [data-plan-teil="vorgelernt"]`), MORGEN),
-    `${wo}: Säulen animiert (heute +4, morgen füllt sich) (${k.anim} ${k.deltas})`);
+  ok(k.anim && !k.deltas.length && await page.evaluate(d => !!document.querySelector(`[data-plan-heute] [data-plan-tag="${d}"] [data-plan-teil="vorgelernt"]`), MORGEN),
+    `${wo}: Säulen animiert (morgen füllt sich), ohne +n (531) (${k.anim} ${k.deltas})`);
   ok(k.vorText === "Übermorgen vorziehen (+6)" && k.vorTag === UEBERMORGEN, `${wo}: 509 – nächster Knopf heißt „Übermorgen vorziehen“ (${k.vorText})`);
   await page.click("[data-plan-fertig]"); await sleep(400);
   k = await karte();
   const rest = Array.from({ length: 6 }, (_, i) => k.tage[tagPlus(1 + i)]?.neu || 0);
   ok(rest.reduce((a, b) => a + b, 0) === 8 && Math.max(...rest) <= 2 && !k.tage[MORGEN].vg, `${wo}: nach „Fertig für heute“ restliche 8 neue neu verteilt (${rest.join(",")})`);
-  ok(k.anim && k.deltas.some(x => x < 0), `${wo}: Neuverteilung animiert, kleinere Tage mit −n (${k.deltas})`);
+  ok(k.anim && !k.deltas.length, `${wo}: Neuverteilung animiert, ohne −n (531) (${k.anim})`);
   ok(!k.vorziehen && !k.fertig && (await slots()).ordner[0].plan.tag.fertig === true, `${wo}: „Fertig für heute“ – keine Knöpfe mehr`);
 
   // ── Tag-Fenster: morgen frei ──
   await page.click(`[data-plan-heute] [data-plan-tag="${MORGEN}"]`); await sleep(400);
-  ok(await page.evaluate(() => document.querySelector("[data-plan-fenster]")?.dataset.planFenster) === MORGEN, `${wo}: Säule antippen öffnet das Tag-Fenster`);
-  await page.click('[data-plan-tagart="frei"]'); await sleep(300);
-  const vorschau = await page.evaluate(d => ({ frei: "planFrei" in (document.querySelector(`[data-plan-fenster] [data-plan-tag="${d}"]`)?.dataset || {}) }), MORGEN);
-  ok(vorschau.frei, `${wo}: Vorschau zeigt morgen frei`);
+  ok(await page.evaluate(() => document.querySelector("[data-plan-fenster]")?.dataset.planFenster) === MORGEN && !(await page.$(".modal [data-plan-tag]")), `${wo}: 530 – Säule antippen: Einstellen direkt unter den Säulen (kein Fenster)`);
+  ok(await page.evaluate(() => document.querySelector("[data-plan-tag-titel]")?.dataset.planTagTitel) === MORGEN, `${wo}: Karte zeigt den gewählten Tag`);
+  await page.click(`[data-plan-heute] [data-plan-tag="${MORGEN}"]`); await sleep(300);
+  const vorschau = await page.evaluate(d => ({ frei: "planFrei" in (document.querySelector(`[data-plan-heute] [data-plan-tag="${d}"]`)?.dataset || {}), zzz: !!document.querySelector(`[data-plan-heute] [data-plan-tag="${d}"] [data-nsym="frei"]`), text: !!document.querySelector("[data-plan-frei-text]") }), MORGEN);
+  ok(vorschau.frei && vorschau.zzz && vorschau.text, `${wo}: 539 – nochmal antippen: morgen frei (zzz, „frei“) (${JSON.stringify(vorschau)})`);
   await page.click("[data-plan-uebernehmen]"); await sleep(400);
   k = await karte(); d = await slots();
   ok(k.tage[MORGEN].frei && d.ordner[0].plan.tage[MORGEN]?.frei === true && k.tage[MORGEN].g === 0, `${wo}: morgen frei gespeichert, Säule gestrichelt`);
@@ -137,7 +138,9 @@ for (const neb of [false, true]) {
   // ── Wochentag immer frei, Zurücksetzen ──
   const wdUeber = new Date(UEBERMORGEN + "T12:00").getDay();
   await page.click(`[data-plan-heute] [data-plan-tag="${UEBERMORGEN}"]`); await sleep(400);
-  await page.click("[data-plan-wochentag]"); await sleep(250);
+  await page.evaluate(d => { const b = document.querySelector(`[data-plan-heute] [data-plan-tag="${d}"]`), r = b.getBoundingClientRect(); b.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); }, UEBERMORGEN); await sleep(400);
+  ok(await page.evaluate(() => [...document.querySelectorAll("[data-info-aktion]")].some(b => b.dataset.infoAktion.startsWith("Jeden "))), `${wo}: 539 – langer Druck auf den gewählten Tag bietet „Jeden … frei“`);
+  await page.evaluate(() => [...document.querySelectorAll("[data-info-aktion]")].find(b => b.dataset.infoAktion.startsWith("Jeden "))?.click()); await sleep(300);
   await page.click("[data-plan-uebernehmen]"); await sleep(400);
   k = await karte(); d = await slots();
   ok(d.ordner[0].plan.freiWochentage?.includes(wdUeber) && k.tage[UEBERMORGEN].frei && k.tage[tagPlus(9)].frei, `${wo}: „Jeden … frei“ – übermorgen und eine Woche später frei`);

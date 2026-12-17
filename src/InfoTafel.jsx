@@ -176,7 +176,7 @@ export default function InfoTafel() {
             {grp && <button className="panel-rand" data-info-aktion="‹ zurück" data-info-zurueck onClick={() => setGruppeOffen(null)} title="Zurück">‹ zurück</button>}
             <div style={{ flex: 1, minWidth: 0, alignSelf: "center" }}>
               {titel && <div data-panel-titel style={{ fontWeight: 700, fontSize: "0.85rem", color: "var(--text2)" }}>{mitSymbolen(titel)}</div>}
-              {!grp && !info.auswahl?.ohneText && <div role="status" data-info-blase style={{ fontSize: "0.95rem", fontWeight: 700, lineHeight: 1.4, overflowWrap: "anywhere", cursor: unten ? "pointer" : undefined }}>{mitSymbolen(info.text)}</div>}
+              {!grp && !info.auswahl?.ohneText && <div role="status" data-info-blase style={{ fontSize: "0.85rem", fontWeight: 600, lineHeight: 1.4, color: "var(--text2)", overflowWrap: "anywhere", cursor: unten ? "pointer" : undefined }}>{mitSymbolen(info.text)}</div>}
               {!grp && info.zusatz && <div data-info-zusatz style={{ marginTop: 4, fontSize: "0.85rem", lineHeight: 1.45, color: "var(--text2)" }}>{info.zusatz}</div>}
             </div>
             {farbe && <button className="panel-rand" data-info-farbe="" title="Farbe ändern" onClick={() => ausfuehren(farbe)}>🎨</button>}

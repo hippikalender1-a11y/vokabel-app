@@ -647,8 +647,8 @@ function schulUebersicht(app) {
   );
 }
 
-// 524: Kopf unter Schule – Name des offenen Schulordners, ▾ öffnet das Menü: Schulordner wechseln, neuer Schulordner,
-// umbenennen / kein Schulordner mehr / löschen (Statistik: nur wechseln). null, wenn der Kopf etwas anderes zeigt.
+// 524/535: Kopf unter Schule – Name des offenen Schulordners. Antippen (offen): Schulordner wechseln; lang drücken (nur Quiz-Tab):
+// neuer Schulordner, umbenennen / kein Schulordner mehr / löschen. → { inhalt, so, wechsel(e), verwaltung } oder null.
 export function schulKopf(app, statistik, slot, zu) {
   const { slots, slotOrdner, getSlotsData, getSlotEintrag, setSlotOrdner, setSlotSektionAufgeklappt, setSchulNeu } = app;
   if (!app.schulRubrik) return null;
@@ -658,21 +658,15 @@ export function schulKopf(app, statistik, slot, zu) {
   if (zu && geladenIn?.id !== so.id && (statistik || slot)) return null;   // zu: nur, wenn von hier geladen (oder die Tagesrunde des Plans)
   const alle = ordner.filter(istSchulordner).sort((a, b) => a.name.localeCompare(b.name, "de"));
   const oeffne = id => { setSlotOrdner(id); setSlotSektionAufgeklappt(true); };
-  const menue = e => {
-    e.stopPropagation(); e.preventDefault();
-    const d = getSlotsData(), o = (d.ordner || []).find(x => x.id === so.id) || so;
-    const aktionen = [
-      ...alle.map(x => ({ label: `${x.id === so.id ? "✓ " : ""}🎓 ${x.name}`, fn: () => oeffne(x.id) })),
-      ...(statistik ? [] : [{ label: "＋ Neuer Schulordner", fn: () => { setSchulNeu(""); setSlotOrdner(null); setSlotSektionAufgeklappt(true); } },
-        ...schulOrdnerAktionen(app, o)]),
-    ];
-    const r = e.currentTarget.getBoundingClientRect();
-    zeigeInfo(statistik ? "Schulordner wechseln" : "Schulordner wechseln oder verwalten", r.left + r.width / 2, r.bottom, aktionen, { quelle: e.currentTarget });
+  const wechsel = e => {
+    e?.stopPropagation?.(); e?.preventDefault?.();
+    const aktionen = alle.map(x => ({ label: `${x.id === so.id ? "✓ " : ""}🎓 ${x.name}`, fn: () => oeffne(x.id) }));
+    const r = e?.currentTarget?.getBoundingClientRect?.() || { left: 0, width: 0, bottom: 0 };
+    zeigeInfo("Schulordner wechseln", r.left + r.width / 2, r.bottom, aktionen, { quelle: e?.currentTarget });
   };
-  return (<>
-    <span data-schul-kopf={so.id}>🎓 {so.name}</span>
-    <span className="schul-wechsel" data-schul-wechsel role="button" onClick={menue} onContextMenu={menue} title="Schulordner wechseln"> ▾</span>
-  </>);
+  const o = (getSlotsData().ordner || []).find(x => x.id === so.id) || so;
+  const verwaltung = statistik ? null : [{ label: "＋ Neuer Schulordner", fn: () => { setSchulNeu(""); setSlotOrdner(null); setSlotSektionAufgeklappt(true); } }, ...schulOrdnerAktionen(app, o)];
+  return { so, wechsel, verwaltung, inhalt: <span data-schul-kopf={so.id}>🎓 {so.name}</span> };
 }
 
 // 238: Vokabeln und Lernstand je Quiz-Kachel über das Neuzeichnen hinweg (Ziehen/Einsammeln zeichnet oft neu) –
@@ -704,7 +698,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     const heuteProzent = x => heuteAnteil(kachelVoks(x).filter(y => !y.herausgenommen), heuteFeld, einstellungen.gelerntSchwelle ?? 0, true, true);   // 430
     // 366: heute schon etwas abgefragt → mindestens ein schmaler Streifen (5 px), auch unter 1 %; größer, sobald der Anteil ihn überholt
     const heuteFuellung = g => g > 0 ? { backgroundImage: `linear-gradient(to right, var(--heute-farbe) max(5px, ${g}%), transparent max(5px, ${g}%))` } : {};
-    const verlauf = slots.verlauf.filter(slotSichtbar);
+    const verlauf = slots.verlauf.filter(slotSichtbar).filter(x => !x.schulStat);   // 536: Schulordner-Statistik nicht im Verlauf
     const label = {fontSize:"0.72rem", color:"var(--text3)", fontWeight:600, textTransform:"uppercase", letterSpacing:"0.04em"};
     // Raster: alle Einträge (auch andere Sprache) belegen ihren Platz; sichtbar nur die der gewählten Sprache
     const groesse = rasterGroesse(einstellungen);
@@ -954,8 +948,9 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     }
     return (<>
       <div style={{margin:`0 ${abstand}px 12px`}}>
-        {schule && (tab === "quiz" || tab === "statistik") && SchulPlan(app, ordnerOffen, tab === "statistik")}   {/* 522: in der Statistik nur ansehen */}
-        {schule && tab === "quiz" && (
+        {/* 548/549: im Schulordner entweder die Tagesansicht oder die Aufgabenliste (Umschalter links im Kopf) */}
+        {schule && !app.schulListe && (tab === "quiz" || tab === "statistik") && SchulPlan(app, ordnerOffen, tab === "statistik")}   {/* 522: in der Statistik nur ansehen */}
+        {schule && app.schulListe && tab === "quiz" && (
           <div className="schul-aktionen" data-schul-aktionen>
             <button className="schul-neu" data-schul-neu="aufgabe" onClick={() => app.starteAufgabe({ ordnerId: ordnerOffen.id })}
               {...tt("Neue Aufgabe: erst die Listen (die der letzten Aufgabe sind angehakt), dann die Wörter, die heute aufgegeben wurden – Datum ist eingetragen; Wörter antippen, lang drücken für Von–Bis")}>＋ Aufgegeben</button>
@@ -963,7 +958,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
               {...tt("Neue Schulaufgabe, Ex oder Test: Termin und Schwerpunkt – davor wird gezielt geübt")}>＋ Schulaufgabe</button>
           </div>
         )}
-        {zellen.length > 0 && (
+        {zellen.length > 0 && (!schule || app.schulListe) && (
           <div className={`slot-raster${anzSpalten >= 4 ? " schmal" : ""}${schule ? " zeitleiste" : ""}`} data-zeitleiste={schule ? "" : undefined} data-lasso={slotSortModus ? undefined : "slot"} data-raster-spalten-anz={anzSpalten} style={{gridTemplateColumns:`repeat(${anzSpalten}, minmax(0, 1fr))`}}>
             {zellen}
           </div>

@@ -3,6 +3,8 @@ import { SATZ_PORTION, saetzeAusAntwort, saetzeLaden, saetzeSpeichern, satzPromp
 import { SK, TYPEN, lsGet, lsLesen, lsSet } from "../speicher.js";
 import { GRUPPE, gruppe } from "../infoEreignisse.js";
 import { listeSprache, sprachInfo } from "../sprache.js";
+import { schulordnerVon } from "./schule.js";
+import { schulwissen } from "./plan.js";
 import { QUIZ_ARTEN, SCORE_FELD, lernProzent, ohneHinweis, statistikSicht, stufenRegeln } from "../quiz.jsx";
 
 // Stufe 2 (Aufteilung): Logik aus App.jsx. app = die Namen der Komponente, die eine Funktion braucht
@@ -171,6 +173,12 @@ export function infoEintrag(app, statistik) {
       multi: wahlQuizIds(multiAuswahl).map(id => ({ id, name: getSlotEintrag("gespeichert", id)?.name || id })) };
     const mitKonfig = e => e?.istListe && !e.konfiguration ? { ...e, konfiguration: { listenIds: [e.id], bereichTyp: "alle" } } : e;   // 217
     if (slotVorschau) return mitKonfig(getSlotEintrag(slotVorschau.typ, slotVorschau.id));
+    // 545: offener Schulordner unter Schule – die Info wertet den ganzen Schulordner aus (alle Wörter seiner Aufgaben)
+    const so = app.auswahlStufe === 3 && app.slotSektionAufgeklappt ? schulordnerVon(getSlotsData().ordner || [], app.slotOrdner) : null;
+    if (so) {
+      const keys = schulwissen(getSlotsData().gespeichert, so.id);
+      return { id: "_schule", name: `🎓 ${so.name}`, konfiguration: { listenIds: [...new Set(keys.map(k => k.split("__")[0]))], bereichTyp: "bereich", vokabelAuswahl: keys } };
+    }
     const slot = statistik ? statistikAktiverSlot : aktiverSlot;
     const e = slot ? mitKonfig(getSlotEintrag(slot.typ, slot.id)) : null;
     // 389: geladene Liste → die Info zählt das tatsächlich Geladene (z. B. nur die heute abgefragten bzw. gefilterten)

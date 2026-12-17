@@ -406,10 +406,10 @@ export const CSS_BASIS = `
   .schul-u{flex:1;min-width:0;font-size:0.85em;opacity:0.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .schul-frueher{flex:none;font-size:0.72rem;padding:1px 6px;border-radius:8px;border:1px solid var(--text3);opacity:0.8;}
   .schul-fenster-fuss{display:flex;align-items:center;gap:8px;padding-top:10px;}
-  .schul-neu-test{border-color:var(--langzeit);color:var(--langzeit);}
-  .raster-chip.schul-test{border-color:var(--langzeit) !important;background:color-mix(in srgb, var(--langzeit) 16%, var(--karte)) !important;}
-  .slot-raster.zeitleiste > .schul-test::before{background:var(--langzeit);box-shadow:0 0 0 3px color-mix(in srgb, var(--langzeit) 25%, transparent);}
-  .schul-test .raster-name b{color:var(--langzeit);}
+  .schul-neu-test{border-color:var(--haupt-hell);color:var(--haupt-hell);}   /* 543: alles zur Schulaufgabe im Blau von „heute geübt“ */
+  .raster-chip.schul-test{border-color:var(--haupt-hell) !important;background:color-mix(in srgb, var(--haupt-hell) 16%, var(--karte)) !important;}
+  .slot-raster.zeitleiste > .schul-test::before{background:var(--haupt-hell);box-shadow:0 0 0 3px color-mix(in srgb, var(--haupt-hell) 25%, transparent);}
+  .schul-test .raster-name b{color:var(--haupt-hell);}
   .schul-test-inhalt{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;}
   .schul-feld{border:1px solid var(--rahmen);border-radius:12px;padding:10px;}
   .schul-feld-name{font-size:0.78rem;opacity:0.75;margin-bottom:6px;}
@@ -433,38 +433,56 @@ export const CSS_BASIS = `
   .tast-zahl{position:absolute;top:1px;right:3px;font-size:0.62rem;font-weight:800;opacity:0.9;}
   /* 503 Schritt 3: Tagesplan – Heute-Karte und Säulen der Tage (erledigt = gelernt, lernen = haupt, wiederholen = langzeit) */
   .plan-karte{border:1.5px solid var(--haupt);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:color-mix(in srgb, var(--haupt) 7%, var(--karte));}
-  .plan-kopf{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:1rem;}
-  .plan-phase{font-size:0.72rem;font-weight:700;padding:1px 8px;border-radius:9px;background:var(--langzeit);color:var(--karte);}
-  .plan-test{font-size:0.78rem;font-weight:700;color:var(--langzeit);white-space:nowrap;}
-  .schul-wechsel{padding:0 6px;margin-left:2px;cursor:pointer;}   /* 524: ▾ im Kopf – Schulordner wechseln */
+  .plan-kopf{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:1rem;}
+  .plan-zeile2{display:flex;align-items:center;gap:8px;min-height:1.4rem;margin-bottom:6px;}   /* 544: Zeile 2 – Phase bzw. Aufteilung, rechts die nächste Schulaufgabe */
+  .plan-phase{font-size:0.72rem;font-weight:700;padding:1px 8px;border-radius:9px;background:var(--haupt-hell);color:var(--karte);}
+  .plan-test{font-size:0.78rem;font-weight:700;color:var(--haupt-hell);white-space:nowrap;}
   span.plan-menge{cursor:default;}   /* 522: Statistik – nur ansehen */
   .plan-menge{font-size:0.78rem;font-weight:700;padding:1px 8px;border:1.5px solid var(--haupt);border-radius:9px;background:transparent;color:inherit;white-space:nowrap;cursor:pointer;}   /* 518: Wunschmenge */
   .plan-tag.ueber .plan-zahl{color:var(--orange);opacity:1;}
   .plan-fortschritt{display:flex;align-items:center;gap:10px;}
   .plan-balken{height:10px;border-radius:5px;}
   .plan-balken > span{background:var(--gelernt);border-radius:5px;}
-  .plan-teile{font-size:0.82rem;opacity:0.8;margin-top:3px;}
+  .plan-teile{font-size:0.82rem;opacity:0.8;}
   .plan-weiter{display:flex;align-items:baseline;justify-content:center;gap:10px;width:100%;margin-top:8px;padding:11px 12px;border:none;border-radius:12px;background:var(--haupt);color:var(--auf-haupt);font:800 1.05rem system-ui,sans-serif;cursor:pointer;}
   .plan-min{font-size:0.78rem;font-weight:600;opacity:0.85;}
   .plan-geschafft{margin-top:6px;font-weight:800;color:var(--gelernt);}
   .plan-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;}
   .plan-zeile .typ-btn{font-size:0.85rem;padding:5px 10px;}
-  .plan-frei-text{flex:1;font-weight:700;opacity:0.75;}
-  .plan-tage{display:flex;gap:2px;margin-top:10px;overflow-x:auto;padding-bottom:2px;}
-  .plan-tag{position:relative;flex:1 0 20px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;min-width:20px;padding:2px 0;border:none;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;}
+  .plan-frei-text{display:inline-flex;align-items:center;gap:4px;font-weight:700;}
+  .plan-zzz{color:var(--orange);}   /* 540: freier Tag */
+  .plan-tage-rahmen{position:relative;margin-top:10px;}
+  .plan-tage{position:relative;display:flex;gap:2px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;}   /* 541: rollbar – Vergangenheit links, bis 45 Tage voraus */
+  .plan-tage::-webkit-scrollbar{display:none;}
+  .plan-heute-knopf{display:none;position:absolute;top:0;z-index:2;padding:2px 8px;border:1.5px solid var(--haupt);border-radius:9px;background:var(--karte);color:var(--text);font:700 0.72rem system-ui,sans-serif;cursor:pointer;}
+  .plan-heute-knopf.links{left:0;}.plan-heute-knopf.rechts{right:0;}
+  [data-heute-weg=links] > .plan-heute-knopf.links,[data-heute-weg=rechts] > .plan-heute-knopf.rechts{display:block;}
+  .plan-tag{position:relative;flex:0 0 calc((100% - 26px) / 14);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;min-width:20px;padding:2px 0;border:none;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;}
   .plan-tag.heute{background:color-mix(in srgb, var(--haupt) 16%, transparent);}
   .plan-tag.markiert{outline:2px solid var(--haupt);outline-offset:-1px;}
-  .plan-oben{font-size:0.7rem;line-height:1;min-height:0.75rem;color:var(--langzeit);}
+  .plan-oben{display:flex;justify-content:center;font-size:0.7rem;line-height:1;min-height:0.8rem;color:var(--haupt-hell);}
   .plan-zahl{font-size:0.66rem;font-weight:700;opacity:0.75;min-height:0.8rem;line-height:1.1;}
   .plan-saeule{position:relative;display:block;width:14px;border-radius:4px;overflow:hidden;background:var(--rahmen);}
   .plan-tag.frei .plan-saeule{background:transparent;border:1.5px dashed var(--text3);opacity:0.6;}
-  .plan-teil{position:absolute;left:0;right:0;display:block;}.plan-saeule-platz{position:relative;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;}.plan-deckel{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed var(--text3);pointer-events:none;}.plan-braucht{color:var(--orange);}
+  .plan-teil{position:absolute;left:0;right:0;display:block;}.plan-saeule-platz{position:relative;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;}.plan-deckel{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed var(--text3);pointer-events:none;}.plan-braucht{color:var(--haupt-hell);}
+  /* 549: Kopf im Schulordner – links der Umschalter Tagesansicht/Aufgabenliste (durch feinen Strich abgetrennt), rechts die Gesamtzahl */
+  .schul-ansicht-knopf{flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:0 12px 0 4px;margin-right:2px;background:none;border:none;border-right:1px solid var(--rahmen);color:var(--text);cursor:pointer;font-family:inherit;}
+  .schul-ansicht-knopf svg{width:30px;height:30px;}
+  .slot-kopf-anzahl.fest{cursor:default;}
   .plan-erledigt,.plan-vorgelernt{background:var(--haupt-hell);}   /* 510: heute erledigt bzw. schon vorgelernt – wie der Heute-Schalter */
-  .plan-lernen{background:var(--haupt);}
+  .plan-neu{background:var(--arbeit);}   /* 537: neue Wörter in „Gewusst“ */
+  .plan-ueben{background:var(--haupt);}
+  .plan-tag.vergangen{cursor:default;}   /* 541: vergangene Tage nur blau */
   .plan-wdh{background:var(--langzeit);}
   .plan-wt{font-size:0.66rem;font-weight:700;line-height:1.1;margin-top:2px;}
   .plan-dt{font-size:0.62rem;opacity:0.7;line-height:1;}
-  .plan-tag.testtag .plan-wt{color:var(--langzeit);}
+  .plan-tag.testtag{box-shadow:inset 0 0 0 2px var(--haupt-hell);}   /* 543: Termin-Tag umrahmt, Stern größer, Zahl und Wochentag blau */
+  .plan-tag.testtag .plan-oben{font-size:0.95rem;min-height:0.95rem;}
+  .plan-tag.testtag .plan-wt,.plan-tag.testtag .plan-zahl{color:var(--haupt-hell);opacity:1;}
+  .plan-einstellen{margin-top:8px;padding-top:8px;border-top:1px solid var(--rahmen);}   /* 530: Tag einstellen direkt unter den Säulen */
+  .plan-menge-zeile{display:flex;align-items:center;gap:6px;}
+  .plan-menge-eingabe{width:3.6em;padding:5px 4px;border:1.5px solid var(--haupt);border-radius:9px;background:transparent;color:var(--text-stark);font:800 1rem system-ui,sans-serif;text-align:center;}
+  .plan-einstellen-fuss{display:flex;align-items:center;gap:8px;margin-top:8px;}
   /* 507/509: Säulen wachsen bzw. schrumpfen vom alten zum neuen Stand (wie die Auswertung); geänderte Mengen kurz als +n / −n */
   .plan-anim .plan-saeule{animation:planSaeule 1.1s cubic-bezier(.33,1,.68,1) .6s both;}
   .plan-anim .plan-teil{animation:planTeil 1.1s cubic-bezier(.33,1,.68,1) .6s both;}
@@ -472,10 +490,6 @@ export const CSS_BASIS = `
   @keyframes planTeil{from{bottom:var(--b0);height:var(--h0);}}
   .plan-anim .plan-tag.geaendert .plan-saeule{animation-name:planSaeule,planGlanz;animation-duration:1.1s,3.2s;}
   @keyframes planGlanz{0%,20%{box-shadow:0 0 0 0 transparent;}35%,75%{box-shadow:0 0 0 2px color-mix(in srgb,var(--haupt-hell) 70%,transparent);}100%{box-shadow:0 0 0 0 transparent;}}
-  .plan-delta{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:1;padding:0 3px;border-radius:6px;font-size:0.62rem;font-weight:800;line-height:1.25;white-space:nowrap;background:var(--karte);pointer-events:none;animation:planDelta 3.6s ease .5s both;}
-  .plan-delta.weniger{color:var(--richtig);}
-  .plan-delta.mehr{color:var(--orange);}
-  @keyframes planDelta{0%{opacity:0;transform:translate(-50%,4px);}12%,75%{opacity:1;transform:translate(-50%,0);}100%{opacity:0;}}
   @media (prefers-reduced-motion: reduce){.plan-anim .plan-saeule,.plan-anim .plan-teil{animation:none;}.plan-anim .plan-tag.geaendert .plan-saeule{animation:none;}}
   .kachel-balken{flex:1;height:6px;border-radius:3px;background:var(--rahmen);overflow:hidden;}
   .kachel-balken > span{display:block;height:100%;background:var(--haupt);border-radius:3px;}   /* 181: Fortschritt immer dunkel */

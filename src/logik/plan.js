@@ -13,7 +13,7 @@
 //     Platz ist – mindestens so viele, wie der Termin braucht (Termin gewinnt: mehr als die Menge → ueber, erg.braucht)
 //  2. die übrigen nach Anteil gemischt: üben, fällig und neu je etwa so viel, wie ansteht (keine Gruppe hat Vorrang, Übe-Tage
 //     müssen nicht zusammenhängen – der Rest kommt an den nächsten Tagen)
-//  3. bleibt Platz, kommen gelernte, noch nicht fällige Wörter früher dran (ohne Stufenaufstieg, wie auffrischen)
+//  3. 550: steht nichts mehr an, bleibt der Tag unter der Menge – keine früheren Wiederholungen zum Auffüllen
 // Ohne Schulaufgabe sind alle Wörter gleich wichtig (ältere Aufgaben zuerst). Ohne Höchstmenge: alles, neue nach ihrem Ziel.
 // Plan-Daten am Schulordner: plan: { menge?, freiWochentage: [0 … 6], tage: { "JJJJ-MM-TT": { frei } | { lern } }, tag: { datum, keys, neu, fertig?, vorgezogen?, vor?: [{ datum, keys, ueben?, zeit? }], vorher?: [{ datum, neu, arbeit, wdh }] } }
 import { eintragDatum, istAufgabe, istTest, isoZuDatum, schwerpunktKeys, tagIso, tagVerschieben } from "./schule.js";
@@ -197,13 +197,7 @@ export function planBerechnen({ woerter, heute, plan = {}, tests = [], regeln, b
     } else neuHeute = neuPool.splice(0, Math.max(0, noetigAm(d)));
     neuHeute.forEach(k => { if (!art.has(k)) art.set(k, "neu"); });
     if (neuHeute.length) neuBis = d;
-    // 529: bleibt Platz, kommen gelernte, noch nicht fällige Wörter früher dran (am längsten nicht abgefragte zuerst)
-    if (menge && !(istHeute && gespeichert)) {
-      const rest = menge - art.size - probeN;
-      if (rest > 0) [...zust].filter(([k, z]) => z.score != null && z.score >= SCHWELLE && !art.has(k) && !(istHeute && heuteAbgefragt(fVon.get(k), heute)))
-        .sort(([, x], [, y]) => x.zuletzt.localeCompare(y.zuletzt) || (faelligAb(x) || "").localeCompare(faelligAb(y) || ""))
-        .slice(0, rest).forEach(([k]) => art.set(k, "auffrischen"));
-    }
+    // 550: kein Auffüllen mit früheren Wiederholungen mehr (529 Regel 3 entfällt) – viel lernen nur, wenn viel ansteht
     // Generalprobe
     if (tag.probe) [...fokus].forEach(k => { if (!art.has(k) && zust.has(k)) art.set(k, "probe"); });
     // heute: festgehaltene Liste gilt (zusätzliche Wörter der Schätzung nur, wenn noch nichts festgehalten ist)

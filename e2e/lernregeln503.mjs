@@ -56,20 +56,29 @@ for (const neb of [false, true]) {
     panel: !!document.querySelector("[data-lernregeln-einst]"),
     aktiv: [...document.querySelectorAll("[data-lernregel].aktiv")].map(b => `${b.dataset.lernregel}=${b.dataset.lernregelWert}`).join(","),
     arten: document.querySelectorAll("[data-lernmodus-art]").length }));
-  ok(st.panel && st.aktiv === "an=false,planNeuZufall=false,planReihenfolge=schlechteste" && st.arten === 0, `${wo}: Lernmodus – Vorgabe aus, keine Unter-Einstellungen sichtbar, Tagesplan-Zeilen mit Vorgabe (${st.aktiv})`);
+  ok(st.panel && st.aktiv === "an=false,planNeuZufall=false" && st.arten === 0, `${wo}: Lernmodus – Vorgabe aus, keine Unter-Einstellungen sichtbar, Tagesplan-Zeilen mit Vorgabe (${st.aktiv})`);
   await page.click('[data-lernregel="an"][data-lernregel-wert="true"]'); await sleep(300);
   const st2 = await page.evaluate(() => ({
     aktiv: [...document.querySelectorAll("[data-lernregel].aktiv")].map(b => `${b.dataset.lernregel}=${b.dataset.lernregelWert}`).join(","),
     arten: [...document.querySelectorAll("[data-lernmodus-art]")].map(b => b.dataset.an).join(","),
     zeile: document.querySelector('[data-einst-unter="lernregeln"]')?.textContent.trim() || "" }));
-  ok(st2.aktiv === "an=true,pruefform=karte,leichtMittel=false,neustart=false,fastFaellig=false,planNeuZufall=false,planReihenfolge=schlechteste", `${wo}: An – Unter-Einstellungen erscheinen (${st2.aktiv})`);
-  ok(/^(an,){12}an$/.test(st2.arten) && /An/.test(st2.zeile), `${wo}: alle 13 Antwortarten angehakt, Zeile „An“ (${st2.zeile})`);
+  ok(st2.aktiv === "an=true,pruefform=karte,leichtMittel=false,planNeuZufall=false", `${wo}: An – Unter-Einstellungen erscheinen (${st2.aktiv})`);
+  ok(st2.arten.split(",").length === 13 && st2.arten.split(",").filter(x => x === "aus").length === 1 && /An/.test(st2.zeile), `${wo}: 538 – 12 von 13 Antwortarten angehakt (Tastatur aus), Zeile „An“ (${st2.arten})`);
   await page.click('[data-lernmodus-art="mc"]'); await sleep(250);
   const r = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).lernRegeln);
-  ok(r.an === true && Array.isArray(r.arten) && r.arten.length === 12 && !r.arten.includes("mc"), `${wo}: MC abgewählt und gespeichert`);
+  ok(r.an === true && Array.isArray(r.arten) && r.arten.length === 11 && !r.arten.includes("mc"), `${wo}: MC abgewählt und gespeichert`);
   await page.click('[data-lernmodus-art="mc"]'); await sleep(250);
-  ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).lernRegeln.arten) === null, `${wo}: wieder alle → gespeichert als „alle“`);
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).lernRegeln.arten) === null, `${wo}: wieder wie die Vorgabe → gespeichert als Vorgabe`);
 }
+// 538: echte Vorgabe (ohne die alte Test-Vorgabe aus stumm.mjs) – Lernmodus an, Prüffrage „nur Karte“, Tastatur aus
+await lade(null, "mc", [null, null], false);
+await page.evaluate(() => { localStorage.setItem("e2e_vorgabe", "echt"); const e = JSON.parse(localStorage.getItem("vokabel_einstellungen")); delete e.lernRegeln; localStorage.setItem("vokabel_einstellungen", JSON.stringify(e)); }); await page.reload(); await sleep(2000);
+await einstUnter(page, "lernen", "lernregeln");
+const vg = await page.evaluate(() => ({ aktiv: [...document.querySelectorAll("[data-lernregel].aktiv")].map(b => `${b.dataset.lernregel}=${b.dataset.lernregelWert}`).join(","),
+  tippen: document.querySelector('[data-lernmodus-art="tippen"]')?.dataset.an, zeilen: [...document.querySelectorAll("[data-lernregel]")].map(b => b.dataset.lernregel).filter((x, i, a) => a.indexOf(x) === i).join(",") }));
+ok(vg.aktiv === "an=true,pruefform=nurkarte,leichtMittel=false,planNeuZufall=false" && vg.tippen === "aus", `538: Vorgabe – Lernmodus an, nur Karte, Tastatur aus (${JSON.stringify(vg)})`);
+ok(!/neustart|fastFaellig|planReihenfolge/.test(vg.zeilen), `538: keine Zeilen „Abstand neu starten“, „Fällig ab ⅔“, „Reihenfolge der Runde“ (${vg.zeilen})`);
+await page.evaluate(() => localStorage.removeItem("e2e_vorgabe"));
 
 // ── ohne Lernmodus wie bisher ──
 await lade(null, "mc", [2, 2]); await zumQuiz(); await mcDurch();

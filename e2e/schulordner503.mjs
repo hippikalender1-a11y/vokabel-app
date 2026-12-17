@@ -36,8 +36,11 @@ const lade = async neb => {
   for (let i = 0; i < 3 && await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]")?.dataset.auswahlUmschalter !== "quiz"); i++) {
     await page.evaluate(() => (document.querySelector('[data-auswahl-stufe="quiz"]') || document.querySelector("[data-auswahl-umschalter]"))?.click()); await sleep(250); }
 };
+// 548: Schulordner öffnet mit der Tagesansicht – für Zeitleiste/Knöpfe zur Liste umschalten
+const liste = async () => { if (!(await page.$("[data-schul-aktionen]")) && await page.$("[data-schul-ansicht]")) { await page.evaluate(() => document.querySelector("[data-schul-ansicht]").click()); await sleep(400); } };
 const slots = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots")));
 const menue = async (sel, aktion) => {
+  if (sel.includes("data-slot-id")) await liste();
   await page.evaluate(s => { const el = document.querySelector(s); el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect();
     el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 10, clientY: r.y + 10 })); }, sel);
   await sleep(350);
@@ -52,6 +55,7 @@ const listeZu = async () => { if (await page.evaluate(() => !!document.querySele
 const fertig = async () => { await listeZu(); await page.click("[data-aufgabe-fertig]"); await sleep(700); };
 // 518: „＋ Aufgegeben“ beginnt mit der Listenauswahl (Listen der letzten Aufgabe angehakt), „Weiter“ → Wörter
 const aufgegeben = async () => {
+  await liste();
   await page.click('[data-schul-neu="aufgabe"]'); await sleep(400);
   const z = await page.evaluate(() => ({ schritt: document.querySelector("[data-neue-session-dialog]")?.dataset.neueSessionDialog,
     an: [...document.querySelectorAll('[data-neu-liste][data-an="an"]')].map(b => b.dataset.neuListe).join(),
@@ -68,6 +72,7 @@ for (const neb of [false, true]) {
   ok(!!(await slots()).ordner[0].schule, `${wo}: Ordner ist Schulordner`);
   ok(await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]")?.dataset.auswahlUmschalter) === "schule" && !(await page.evaluate(() => !!document.querySelector('[data-ordner-id="o1"]'))),
     `${wo}: 517 – gleich unter Schule geöffnet, nicht mehr bei den Quiz`);
+  await liste();
   ok(await page.evaluate(() => !!document.querySelector("[data-schul-aktionen]")), `${wo}: im Schulordner „＋ Aufgegeben“`);
 
   // ── erste Aufgabe: heute, 2 antippen + von–bis 3…5 ──
@@ -95,6 +100,7 @@ for (const neb of [false, true]) {
   await listeZu();
   await page.click('[data-schul-tag="-1"]'); await sleep(150);
   await fertig();
+  await liste();
   const reihe = await page.evaluate(() => [...document.querySelectorAll("[data-zeitleiste] [data-schul-datum]")].map(e => e.dataset.schulDatum));
   ok(reihe.join() === [iso(heute), iso(gestern)].join(), `${wo}: Zeitleiste neueste oben (${reihe.join(" | ")})`);
 
@@ -110,6 +116,7 @@ for (const neb of [false, true]) {
   ok(d.gespeichert.find(x => x.id === id1).konfiguration.vokabelAuswahl.length === 4, `${wo}: nach dem Ändern 4 Wörter`);
 
   // ── Schulaufgabe (2b): Termin, Art, Schwerpunkt seit der letzten (= beide Aufgaben: 1,3,4,5 + 6,1 → 5 Wörter) ──
+  await liste();
   await page.click('[data-schul-neu="test"]'); await sleep(400);
   const tage = await page.evaluate(() => [...document.querySelectorAll("[data-schul-termin]")].map(b => b.dataset.schulTermin));
   ok(tage.length === 5 && await page.evaluate(() => document.querySelector("[data-schul-termin-wahl]")?.dataset.schulTerminWahl) === tage[4], `${wo}: Termin-Vorschläge (5 Schultage), Vorgabe der fünfte`);
@@ -120,6 +127,7 @@ for (const neb of [false, true]) {
   let t = d.gespeichert.find(x => x.schule?.art === "sa");
   ok(t && t.schule.termin === tage[2] && t.schule.auffrischen === 7 && t.schule.generalprobe === false && t.schule.aufgaben.length === 2 && t.konfiguration.vokabelAuswahl.length === 5 && t.name.startsWith("Schulaufgabe "),
     `${wo}: Schulaufgabe angelegt (${t?.name}, ${t?.konfiguration.vokabelAuswahl.length} V.)`);
+  await liste();
   ok(await page.evaluate(() => document.querySelector("[data-zeitleiste] [data-schul-datum]")?.dataset.schulTest) === "sa", `${wo}: Schulaufgabe steht oben in der Zeitleiste`);
   // neue Aufgabe vor dem Termin kommt von selbst in den Schwerpunkt
   await aufgegeben(); await wort(2); await fertig();
@@ -135,6 +143,7 @@ for (const neb of [false, true]) {
   ok(t.schule.schwerpunkt === "eigen" && t.schule.aufgaben.length === 2 && !t.schule.aufgaben.includes(gesternId), `${wo}: eigener Schwerpunkt ohne die Aufgabe von gestern`);
 
   // ── antippen lädt das Quiz, Start fragt ab ──
+  await liste();
   await page.click(`[data-slot-id="${id1}"]`); await sleep(1600);
   const kopf = await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.textContent || "");
   ok(kopf.includes(name(heute)), `${wo}: Aufgabe geladen (${kopf.trim()})`);

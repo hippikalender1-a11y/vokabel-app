@@ -40,7 +40,7 @@ const lade = async neb => {
   await page.evaluate(() => document.querySelector('[data-auswahl-stufe="schule"]')?.click()); await sleep(400); await page.evaluate(() => document.querySelector('[data-schul-ordner="o1"]')?.click()); await sleep(500);   // 517: Schulordner unter Schule
 };
 // im Schulordner? (Heute-Karte sichtbar, Quiz-Ansicht)
-const imSchulordner = () => page.evaluate(() => !!document.querySelector("[data-plan-heute]") && document.querySelector("[data-auswahl-umschalter]")?.dataset.auswahlUmschalter === "schule");
+const imSchulordner = () => page.evaluate(() => !!document.querySelector("[data-plan-heute], [data-schul-aktionen]") && document.querySelector("[data-auswahl-umschalter]")?.dataset.auswahlUmschalter === "schule");
 const anker = () => page.evaluate(() => localStorage.getItem("vokabel_schul_anker"));
 const karten = async n => {
   for (let i = 0; i < n; i++) {
@@ -84,6 +84,7 @@ for (const neb of [false, true]) {
   ok(await imSchulordner(), `${wo}: nach dem Neuladen im Schulordner`);
 
   // Aufgabe im Ordner laden, in Paketen abfragen, „Pause“ → zurück in den Schulordner
+  if (!(await page.$('[data-slot-id="a1"]'))) { await page.evaluate(() => document.querySelector("[data-schul-ansicht]")?.click()); await sleep(400); }   // 548: Kacheln in der Aufgabenliste
   await page.evaluate(() => document.querySelector('[data-slot-id="a1"]')?.click()); await sleep(900);
   if (!(await page.$("[data-start-knopf]"))) { await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.click()); await sleep(600); }
   await paketGroesse(page, 5); await sleep(300);
