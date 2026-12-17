@@ -50,6 +50,17 @@ export const CSS_BASIS = `
   .liste-detail-header{background:var(--kopfzeile);color:var(--kopf-schrift);border-bottom:1px solid var(--rahmen);padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;z-index:9;}
   .tab{flex:1;padding:12px 4px;font-size:0.82rem;font-weight:600;color:var(--tab-schrift);background:var(--tab-flaeche);border:none;cursor:pointer;}
   .tab.aktiv{color:var(--tab-aktiv);background:var(--tab-aktiv-flaeche);}   /* 369: gewählter Tab hell, die anderen farbig hinterlegt */
+  /* 582: Bereichsleiste – der aktive Bereich als Streifen genau in der Mitte, die anderen als Symbole daneben; die Reihe gleitet */
+  .tabs.bereich-leiste{display:block;padding:0;}
+  .bereich-fenster{overflow:hidden;padding:6px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent);}
+  .bereich-reihe{display:flex;align-items:center;gap:4px;width:max-content;transition:transform .25s ease;}
+  .bereich-reihe.ohne-gleiten{transition:none;}
+  .tab.bereich-knopf{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:40px;height:36px;padding:0;border-radius:18px;white-space:nowrap;}
+  .tab.bereich-knopf svg.nsym{width:20px;height:20px;flex-shrink:0;}
+  .tab.bereich-knopf .bereich-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  .tab.bereich-knopf.aktiv{width:auto;padding:0 18px 0 14px;box-shadow:inset 0 0 0 1.5px var(--tab-flaeche);}
+  .tab.bereich-knopf.aktiv .bereich-name{position:static;width:auto;height:auto;overflow:visible;clip-path:none;}
+  @media (prefers-reduced-motion: reduce){.bereich-reihe{transition:none;}}
   .sektion{padding:20px 16px 0;}
   .sektion-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
   .sektion-label{font-size:0.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text2);}
@@ -672,6 +683,13 @@ export const CSS_BASIS = `
   .gruppen-punkt{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:0;}
   .slot-info{cursor:pointer;}
   .info-klapp-zeile{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:0.85rem;font-weight:600;color:var(--text-stark);cursor:pointer;}
+  /* 582: erste Zeile der Info – Anzahl links, Lernstand rechts davon, ^ ganz rechts; zu: nur ▾ (Lasche) rechts */
+  .info-kopfzeile{display:flex;align-items:center;gap:8px;font-size:0.85rem;min-height:30px;}
+  .info-kopf-mitte{flex:1;text-align:right;white-space:nowrap;}
+  .info-lasche-zeile{display:flex;justify-content:flex-end;}
+  .info-klapp-zeile.als-lasche{justify-content:flex-end;}
+  .info-klapp-zeile.als-lasche [data-vorschau-listen]{display:none;}
+  .slot-info.ohne-inhalt{padding:0;border-bottom:none;box-shadow:none;}
   [data-wahl-bereich] .toggle-opt.aktiv,[data-wahl-bereich] .typ-btn.aktiv,[data-wahl-bereich].toggle-btn .toggle-opt.aktiv{background:var(--bestaetigen) !important;color:var(--auf-bestaetigen) !important;border-color:var(--bestaetigen) !important;}
   .kachel-gewaehlt{box-shadow:0 0 0 2px var(--karte),0 0 0 5px var(--bestaetigen) !important;}
   /* 367: gewählt – nur der äußere Rahmen; Fläche, Rand und Heute-Füllung bleiben wie bei den anderen Kacheln (Stand vergleichbar) */
@@ -933,6 +951,10 @@ export const CSS_NEBULA = `
   .ober-nebula .tab svg.nsym{width:17px;height:17px;}
   @media (max-width:370px){.ober-nebula .tab svg.nsym{display:none;}}
   .ober-nebula .tab.aktiv{box-shadow:0 0 14px color-mix(in srgb,var(--tab-aktiv-flaeche) 35%,transparent);}
+  .ober-nebula .tabs.bereich-leiste{padding:0 2px;}   /* 582 */
+  .ober-nebula .tab.bereich-knopf{flex:none;padding:0;background:transparent;}
+  .ober-nebula .tab.bereich-knopf.aktiv{padding:0 18px 0 14px;}
+  .ober-nebula .tab.bereich-knopf svg.nsym{display:inline;width:20px;height:20px;}
   /* Bereichskopf (zugeklappt, aktuelle Liste): eigene Rolle; Liste und Anzahl als Kachel mit leuchtendem Rand */
   .ober-nebula .slot-kopf.gruen{background:var(--bereichskopf);color:var(--auf-bereichskopf);border-bottom-color:var(--rahmen);}
   .ober-nebula .slot-kopf.gruen .slot-kopf-info{color:var(--auf-bereichskopf);opacity:1;}
@@ -1142,6 +1164,20 @@ export const CSS_NEBULA = `
   .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info .info-umschalter{display:inline-flex;}
   .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info .slot-info-pfeil{width:auto;height:auto;padding:6px 2px 6px 10px;border:none;background:none;color:var(--haupt);}
   .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info .slot-info-pfeil svg.nsym{width:12px;height:12px;}
+  /* 582: Kasten mit Lasche – zu ragt der Kasten unten nur so weit unter den Kopf wie oben; rechts unten hängt die Lasche mit ▾
+     (zu: Info aufklappen; offen: Vokabeln einblenden). Mit eingeblendeten Vokabeln schließt der Kasten ohne Lasche. */
+.ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info.mit-lasche{padding-bottom:0;}
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info.mit-lasche::before{bottom:24px;border-radius:0 0 0 22px;}
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"]:has(> .slot-info:is([data-slot-info-zu],.ohne-inhalt)) > .slot-kopf{padding-bottom:8px;}   /* zu: unten so viel Rand wie oben */
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"]:has(> .slot-info[data-slot-info-zu]) > .slot-kopf::after{border-bottom-color:var(--rahmen);border-radius:22px 22px 0 22px;}
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"]:has(> .slot-info.ohne-inhalt) > .slot-kopf::after{border-bottom-color:var(--rahmen);border-radius:22px;}
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info:is([data-slot-info-zu],.ohne-inhalt){padding-top:0;z-index:10;}
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info:is([data-slot-info-zu],.ohne-inhalt)::before{display:none;}
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info .info-klapp-zeile.als-lasche{margin-top:6px;}
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info .slot-info-pfeil.info-lasche{height:25.5px;margin:-1.5px -14px 0 0;padding:0 16px;box-sizing:border-box;
+    background:var(--kasten);border:1.5px solid var(--rahmen);border-top:none;border-radius:0 0 12px 12px;}
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info.ohne-inhalt{padding:0;height:0;}
+  .ober-nebula .sektion[data-quiz-ansicht="auswahl"] > .slot-info .info-kopfzeile{min-height:26px;}
   @media (prefers-reduced-motion: reduce){.ober-nebula .slot-kopf-kachel::before{transition:none;}}
   /* 488: Lernen-Knopf in Nebula – rund mit Verlauf, Lichtrand und Leuchten in der Hauptfarbe */
   .ober-nebula .lernen-knopf{width:58px;height:58px;background:linear-gradient(180deg,color-mix(in srgb,var(--haupt) 24%,var(--karte)),color-mix(in srgb,var(--karte) 70%,var(--hintergrund)));

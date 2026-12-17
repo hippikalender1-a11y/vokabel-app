@@ -20,6 +20,7 @@ import { SATZ_ANZAHLEN, SATZ_BEGLEITSATZ, SATZ_PORTION, istSynonymSpalte, listen
 import { APP_VERSION, AUSBLEND_MS, KOPF_WECHSEL_MS, KOPF_WECHSEL_ZU_MS, LEUCHT_MS, SICHERUNG_TAGE, SICHERUNG_TAG_MS, SK, SLOT_ZU_VERZOEGERUNG, TYPEN, WAHL_ZU_MS, defaultEinstellungen, defaultSlots, ergaenzeSpalten, erstelleSicherung, formatDatum, formatSlotDatum, formatTag, istSicherung, leseDateiAlsText, listenAusSicherung, lsDel, lsGet, lsSet, neueListeObjekt, neuerSlotId, splitInSeiten, stelleSicherungWiederHer, lsLesen } from "./speicher.js";
 import { SPRACHEN, SPRACH_KUERZEL, mitKuerzel, sprachKuerzelFuer, STIMMEN_PROBE, STIMMEN_WAHL, aeusserung, aktiveStimmen, erkenneSprache, gewaehlteStimme, listeSprache, naechsteStimme, normLang, setzeStimmenWahl, spalteLang, sprachInfo, sprich, sprichAuto, stimmeFuer, stimmeGeschlecht, stimmenFuerSprache, stimmenVarianten, varianteText, vorleseTeile } from "./sprache.js";
 import { NSym, setzeNebAktiv } from "./symbole.jsx";
+import { BEREICHE, BereichLeiste } from "./bereiche/BereichLeiste.jsx";
 import { CSS, CSS_BASIS, CSS_NEBULA, setzeCSS } from "./stil.js";
 import { ImportAnsicht } from "./bereiche/ImportAnsicht.jsx";
 import { QuizTab } from "./bereiche/QuizTab.jsx";
@@ -839,6 +840,8 @@ export default function VokabelApp() {
     if (!slotSektionAufgeklappt && listenWahl) setListenWahl(null);
     if (!slotSektionAufgeklappt || (tab !== "quiz" && tab !== "statistik") || multiAuswahl || slotSortModus) return;
     // 220: Liste im Kopf → Listen-Auswahl, ihr Ordner offen, Kachel in den Blick
+    const rz = rubrikZielRef.current; rubrikZielRef.current = null;
+    if (tab === "quiz" && rz && Date.now() - rz.zeit < 1500) { setAuswahlStufe(rz.z); return; }   // 582: über die Bereichsleiste gewählt – gilt vor den Regeln unten
     if (tab === "quiz" && planZurueckRef.current) { planZurueckRef.current = false; setAuswahlStufe(3); return; }   // 503: nach der Plan-Runde zurück in den Schulordner
     if (tab === "quiz" && !listenAuswahlErzwingenRef.current && schulAnker()) { setSlotOrdner(schulAnker()); setAuswahlStufe(3); return; }   // 506: Schulordner-Anker
     if (tab === "quiz") { setAuswahlListen(listenAuswahlErzwingenRef.current || kommtAusListen); if (listenAuswahlErzwingenRef.current) { listenAuswahlErzwingenRef.current = false; return; } }   // 250: zurück in die Auswahl, aus der das Quiz kam
@@ -1272,10 +1275,26 @@ export default function VokabelApp() {
   // nicht beim Ziehen, Anheben oder Einsammeln von Kacheln) – der neue Tab gleitet von der Seite herein
   const wischRef = useRef({});
   wischRef.current.erlaubt = ansicht === "uebersicht" && !modal && !farbModus && !farbRad && !quizVokMax && !statistikVollbild && !slotSortModus && !listenSortModus;
-  wischRef.current.tab = tab === "listen" ? "quiz" : tab;   // 225: Listen gehören zum Quiz-Tab
-  wischRef.current.wechsel = neu => { handleTabWechsel(neu); window.scrollTo(0, 0); };   // sofort, ohne Gleiten (das ließ die feststehenden Köpfe springen)
+  // 582: Bereiche statt Tabs – Schule, Quiz, Sammlungen, Listen (die Rubriken des Quiz-Tabs), Statistik, Einstellungen
+  const rubrikZielRef = useRef(null);
+  const bereich = tab === "statistik" || tab === "einstellungen" ? tab : tab === "listen" ? "listen" : ["quiz", "listen", "sammlungen", "schule"][auswahlStufe] || "quiz";
+  function geheZuBereich(b) {
+    if (b === bereich) { if (tab === "listen") zuEinstListen(); return; }   // aus einer offenen Liste zurück zu den Listen
+    if (b === "statistik" || b === "einstellungen") { handleTabWechsel(b); window.scrollTo(0, 0); return; }
+    const z = { quiz: 0, listen: 1, sammlungen: 2, schule: 3 }[b];
+    if (tab === "listen") setAnsicht("uebersicht");
+    if (tab !== "quiz") handleTabWechsel("quiz");
+    rubrikZielRef.current = { z, zeit: Date.now() };   // gilt beim nächsten Aufgehen der Auswahl (kurz), damit die Regeln dort die Wahl nicht überschreiben
+    if (tab !== "listen" && tab !== "quiz" && z === auswahlStufe) { window.scrollTo(0, 0); return; }   // zurück dorthin, wo man war
+    const drin = !!schulordnerVon(slots.ordner, slotOrdner);   // wie früher die Rubrik-Zeile (517): zur Schule – der zuletzt benutzte Schulordner
+    if (z === 3 && !drin) setSlotOrdner((slots.ordner || []).some(istSchulordner) ? letzterSchulordner() : null); else if (z !== 3 && drin) setSlotOrdner(null);
+    setAuswahlStufe(z); setSlotVorschau(null); setMultiAuswahl(null); setListenWahl(null); setListenSortModus(false); setSlotSortModus(false); setBlaettern(false);
+    setSlotSektionAufgeklappt(true); window.scrollTo(0, 0);
+  }
+  wischRef.current.tab = bereich;
+  wischRef.current.wechsel = neu => geheZuBereich(neu);   // sofort, ohne Gleiten (das ließ die feststehenden Köpfe springen)
   useEffect(() => {
-    const TABS = ["statistik", "quiz", "einstellungen"];
+    const TABS = BEREICHE.map(b => b.id);   // 582: am Ende der Reihe ist Schluss
     let w = null;
     const quer = el => { for (let e = el; e && e !== document.body; e = e.parentElement) { const s = getComputedStyle(e); if ((s.overflowX === "auto" || s.overflowX === "scroll") && e.scrollWidth > e.clientWidth + 2) return true; } return false; };
     const start = e => {
@@ -2794,14 +2813,8 @@ export default function VokabelApp() {
             </button>
           )}
         </div>
-        {!statistikVollbild && <div className="tabs">
-          <button {...tt("Lernfortschritt und Scores ansehen")} data-auswahl-durchlass className={`tab${tab==="statistik"?" aktiv":""}`}
-            onClick={() => handleTabWechsel("statistik")}>{nebula && <NSym name="statistik"/>}Statistik</button>
-          <button {...tt("Abfrage einstellen und starten, Listen verwalten")} data-auswahl-durchlass className={`tab${tab==="quiz" || tab==="listen"?" aktiv":""}`}
-            onClick={() => tab === "listen" ? zuEinstListen() : handleTabWechsel("quiz")}>{nebula && <NSym name="quiz"/>}Quiz</button>
-          <button {...tt("Sicherung, Einstellungen, Info und Anleitung")} data-auswahl-durchlass className={`tab${tab==="einstellungen"?" aktiv":""}`}
-            onClick={() => handleTabWechsel("einstellungen")}>{nebula && <NSym name="einstellungen"/>}Einstellungen</button>
-        </div>}
+        {!statistikVollbild && <BereichLeiste bereich={bereich} tt={tt} wahl={b => geheZuBereich(b)} quizTab={() => tab === "listen" ? zuEinstListen() : handleTabWechsel("quiz")}
+          lang={tab === "quiz" ? () => { const s = auswahlStufe === 0 || auswahlStufe === 3; anordnenEintrag(s ? "slot" : "liste", s ? slotOrdner || null : auswahlStufe === 2 ? null : listenOrdnerOffen || null).fn(); } : null}/>}   {/* 582; lang drücken (Quiz-Rubriken): Quiz- bzw. Listenansicht wie früher die Rubrik-Zeile */}
         </div>{/* end sticky header wrapper */}
 
         {nachOben && !farbModus && !((multiAuswahl || listenWahl) && ansicht !== "liste-detail") && !(ansicht === "quiz" && quiz) && (   /* 411: eine offene Auswahl im Raster sperrt ↑ nicht in „Liste bearbeiten“ */

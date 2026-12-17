@@ -91,20 +91,14 @@ export function renderListeInfo(app, l, mehrere = null) {
     const gruppenText = gruppenKurz(anz, null, ausAnz ? `🚫 ${ausAnz}` : null);
     const zu = infoZu;
     return (
-      <div className="slot-info" data-liste-info={mehrere ? "_wahl" : l.id} data-auswahl-durchlass data-slot-info-zu={zu ? "" : undefined} onClick={infoKlapp} style={{position:"static", marginLeft:-16, marginRight:-16}}>
-        <div style={{display:"flex", alignItems:"center", gap:8}}>
-          <div style={{flex:1, minWidth:0}}>
-            {quizListenUmschalter(true)}   {/* 427: statt Name und Anzahl (stehen im Kopf) – Quiz · Listen · Heute */}
-            {zu && <span hidden data-info-zu-anzahl={voks.length}/>}
-            {!zu && <div data-liste-info-spalten style={{fontSize:"0.8rem", color:"var(--text2)", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>({spalten.join(" · ")})</div>}
-          </div>
-          {!zu && voks.length > 0 && schwelle > 0 && <span className="mini-kreise" style={{gap:4, flexShrink:0}}>{renderMiniKreise(lernstandJeArt(voks, mehrere ? null : l.id), { groesse: 26, nurVerfuegbar: true })}</span>}
-          <span className="slot-info-pfeil" data-slot-info-pfeil={zu ? "zu" : "auf"}
-            {...tt(zu ? "Info aufklappen – auch Antippen der Fläche (bleibt so)" : "Info auf eine Zeile einklappen – auch Antippen der Fläche (bleibt so)")}>{istNebula(einstellungen) ? <NSym name="klappe" offen={!zu}/> : zu ? "▼" : "▲"}</span>
-        </div>
-        {!zu && (<>
-          <div data-liste-info-zahlen={voks.length} style={{display:"flex", justifyContent:"space-between", alignItems:"baseline", gap:8, marginTop:8, fontSize:"0.85rem"}}>
-            <b>{voks.length} Vokabel{voks.length !== 1 ? "n" : ""}</b>{schwelle > 0 && voks.length > 0 && <span><span data-gelernt-haken style={{color:"var(--gelernt)", fontWeight:800}}>{GELERNT_ZEICHEN}</span> {pct} % gelernt</span>}
+      <div className={`slot-info${zu ? " mit-lasche" : ""}`} data-liste-info={mehrere ? "_wahl" : l.id} data-auswahl-durchlass data-slot-info-zu={zu ? "" : undefined} onClick={infoKlapp} style={{position:"static", marginLeft:-16, marginRight:-16}}>
+        {rubrikVerborgen(app)}
+        {zu && <span hidden data-info-zu-anzahl={voks.length}/>}
+        {zu ? infoLasche(app, true) : (<>
+          <div className="info-kopfzeile" data-liste-info-zahlen={voks.length}>   {/* 582: Anzahl und Lernstand in der ersten Zeile, ^ rechts */}
+            <b>{voks.length} Vokabel{voks.length !== 1 ? "n" : ""}</b>
+            <span className="info-kopf-mitte">{schwelle > 0 && voks.length > 0 && <><span data-gelernt-haken style={{color:"var(--gelernt)", fontWeight:800}}>{GELERNT_ZEICHEN}</span> {pct} % gelernt</>}</span>
+            {infoPfeilAuf(app)}
           </div>
           <div className="vorschau-balken" style={{display:"flex", height:8, borderRadius:4, overflow:"hidden", margin:"6px 0 4px", background:"var(--rahmen)"}}>
             {GRUPPE_BALKEN.filter(([g]) => anz[g]).map(([g, farbe]) => <span key={g} data-gruppe={g} style={{width:`${anz[g] / Math.max(1, voks.length) * 100}%`, background:farbe}}/>)}
@@ -122,6 +116,10 @@ export function renderListeInfo(app, l, mehrere = null) {
               </div>
             );
           })()}
+          <div className="info-zeile-klein" style={{alignItems:"center"}}>
+            <span data-liste-info-spalten style={{minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>({spalten.join(" · ")})</span>
+            {voks.length > 0 && schwelle > 0 && <span className="mini-kreise" style={{gap:4, flexShrink:0}}>{renderMiniKreise(lernstandJeArt(voks, mehrere ? null : l.id), { groesse: 26, nurVerfuegbar: true })}</span>}
+          </div>
         </>)}
       </div>
     );
@@ -327,10 +325,26 @@ export function gruppenKurz(app, anz, vorn = null, hinten = null) {
 // 427: Info-Sektion ohne Inhalt (nichts geladen) – nur die Kopfzeile mit dem Umschalter Quiz · Listen · Heute
 function nurUmschalter(app, ref, stil) {
   return (
-    <div ref={ref || undefined} className="slot-info" data-slot-info="_leer" data-slot-info-zu="" data-auswahl-durchlass style={stil}>
-      <div style={{display:"flex", alignItems:"center", gap:8, minHeight:30}}><div style={{flex:1, minWidth:0}}>{app.quizListenUmschalter(true)}</div></div>
+    <div ref={ref || undefined} className="slot-info ohne-inhalt" data-slot-info="_leer" data-slot-info-zu="" data-auswahl-durchlass style={stil}>
+      {rubrikVerborgen(app)}
     </div>
   );
+}
+
+// 582: die Rubrik-Zeile „Quiz · Listen · Sammlungen · Schule“ entfällt (die Bereichsleiste oben wählt) – sie bleibt unsichtbar im Baum,
+// weil sie die gewählte Rubrik trägt (data-auswahl-umschalter), auf die sich die Tests stützen
+function rubrikVerborgen(app) { return <div hidden data-rubrik-verborgen>{app.quizListenUmschalter(true)}</div>; }
+// 582: zugeklappt – unten rechts eine Lasche mit ▾ (öffnet die Info); aufgeklappt – ^ rechts in der ersten Zeile
+function infoLasche(app, zu) {
+  const neb = istNebula(app.einstellungen);
+  return (
+    <div className="info-lasche-zeile">
+      <span className="slot-info-pfeil info-lasche" data-slot-info-pfeil={zu ? "zu" : "auf"} {...app.tt("Info aufklappen – auch Antippen der Fläche (bleibt so)")}>{neb ? <NSym name="klappe" offen={false}/> : "▼"}</span>
+    </div>
+  );
+}
+function infoPfeilAuf(app) {
+  return <span className="slot-info-pfeil" data-slot-info-pfeil="auf" {...app.tt("Info einklappen – auch Antippen der Fläche (bleibt so)")}>{istNebula(app.einstellungen) ? <NSym name="klappe" offen/> : "▲"}</span>;
 }
 
 export function renderSlotInfo(app, statistik) {
@@ -375,21 +389,16 @@ export function renderSlotInfo(app, statistik) {
     const name = eintrag.id === "_wahl" ? eintrag.name : `${multi ? "🧩 " : ""}${gespeichert ? eintrag.name : multi ? multi.map(m => m.name).join(" + ") : eintrag.id === "_auswahl" ? eintrag.name : eintrag.istListe ? `📋 ${eintrag.name}` : eintrag.paket ? `📋 ${(eintrag.konfiguration?.listenIds || []).map(id => listenIndex.find(l => l.id === id)?.name).filter(Boolean).join(" + ")}` : `🕘 ${eintrag.name || "Abfrage"}`}`;   // 249: Listen-Paket nennt seine Listen   // 217: Liste mit 📋
     const listenText = teile.map(x => `${sprachInfo(listeSprache(x.idx)).flagge} ${x.liste.name} · ${x.ganz ? `alle ${x.voks.length}` : `Nr. ${nrText(x.voks.map(v => v._nr))}`}`).join(" + ");
     return (<>
-      <div ref={slotInfoRefCb} className="slot-info" data-slot-info={eintrag.id} data-slot-vorschau={eintrag.id} data-slot-info-zu={zu ? "" : undefined} data-auswahl-durchlass onClick={infoKlapp}
+      <div ref={slotInfoRefCb} className={`slot-info${zu || !slotVorschauListe ? " mit-lasche" : ""}`} data-slot-info={eintrag.id} data-slot-vorschau={eintrag.id} data-slot-info-zu={zu ? "" : undefined} data-auswahl-durchlass onClick={infoKlapp}
         style={{top: headerH + slotH, ...(statistik && !istNebula(einstellungen) ? {} : {marginLeft:-16, marginRight:-16})}}>
-        <div style={{display:"flex", alignItems:"center", gap:8}}>
-          <div style={{flex:1, minWidth:0}}>
-            {quizListenUmschalter(true)}   {/* 427: statt Name und Anzahl (stehen im Kopf) – Quiz · Listen · Heute */}
-            {zu && <span hidden data-info-zu-anzahl={alle.length}/>}
-          </div>
-          {!zu && statistik && alle.length > 0 && <span className="mini-kreise" style={{gap:4, flexShrink:0}}>{renderMiniKreise(ls, { groesse: 26, nurVerfuegbar: true })}</span>}
-          <span className="slot-info-pfeil" data-slot-info-pfeil={zu ? "zu" : "auf"}
-            {...tt(zu ? "Info aufklappen – auch Antippen der Fläche (bleibt so)" : "Info auf eine Zeile einklappen – auch Antippen der Fläche (bleibt so)")}>{istNebula(einstellungen) ? <NSym name="klappe" offen={!zu}/> : zu ? "▼" : "▲"}</span>
-        </div>
-        {!zu && (<>
-          <div data-vorschau-zahlen={alle.length} style={{display:"flex", justifyContent:"space-between", alignItems:"baseline", gap:8, marginTop:8, fontSize:"0.85rem"}}>
+        {rubrikVerborgen(app)}
+        {zu && <span hidden data-info-zu-anzahl={alle.length}/>}
+        {zu ? infoLasche(app, true) : (<>
+          <div className="info-kopfzeile" data-vorschau-zahlen={alle.length}>   {/* 582: Anzahl und Lernstand in der ersten Zeile (statt der Rubrik-Namen), ^ rechts */}
             <span style={{minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}} data-vorschau-gesamt={gesamtN}><b>{gefiltert ? `${alle.length} von ${gesamtN}` : alle.length} Vokabel{(gefiltert ? gesamtN : alle.length) !== 1 ? "n" : ""}</b></span>   {/* 349: ohne „▶ x/n abgefragt“ */}
-            <span style={{flexShrink:0}}>{schwelle > 0 && alle.length > 0 ? <><span data-gelernt-haken style={{color:"var(--gelernt)", fontWeight:800}}>{GELERNT_ZEICHEN}</span> {pct} % gelernt</> : ""}</span>
+            <span className="info-kopf-mitte">{schwelle > 0 && alle.length > 0 ? <><span data-gelernt-haken style={{color:"var(--gelernt)", fontWeight:800}}>{GELERNT_ZEICHEN}</span> {pct} % gelernt</> : ""}</span>
+            {statistik && alle.length > 0 && <span className="mini-kreise" style={{gap:4, flexShrink:0}}>{renderMiniKreise(ls, { groesse: 22, nurVerfuegbar: true })}</span>}
+            {infoPfeilAuf(app)}
           </div>
           <div className="vorschau-balken" data-vorschau-balken style={{display:"flex", height:8, borderRadius:4, overflow:"hidden", margin:"6px 0 4px", background:"var(--rahmen)"}}>
             {GRUPPE_BALKEN.filter(([g]) => anz[g]).map(([g, farbe]) => <span key={g} data-gruppe={g} style={{width:`${anz[g] / Math.max(1, alle.length) * 100}%`, background:farbe}}/>)}
@@ -398,14 +407,13 @@ export function renderSlotInfo(app, statistik) {
             <span data-vorschau-zuletzt style={{flexShrink:0}}>{zuletzt ? formatDatum(zuletzt) : "Noch nie"}{zuletzt && heuteAbgefragt({ letzteAbfrage: zuletzt }) ? <span data-vorschau-heute={heuteP}> {heuteP} %</span> : null}</span>   {/* 349: „Heute 100 %“ */}
             <span data-vorschau-gruppen className="info-gruppen">{gruppenText}</span>
           </div>
-          {(
-            <div className="info-klapp-zeile" data-vorschau-vokabeln={slotVorschauListe ? "auf" : "zu"} style={alle.length ? undefined : {opacity:0.4, pointerEvents:"none"}}
-              onClick={e => { e.stopPropagation(); setSlotVorschauListe(v => !v); }}
-              {...tt(slotVorschauListe ? "Vokabel-Liste schließen" : "Die Vokabeln dieses Quiz mit ihrem Listenplatz anzeigen")}>
-              <span data-vorschau-listen style={{minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>{teile.length ? listenText : "\u00a0"}</span>
-              <span className="slot-info-pfeil">{istNebula(einstellungen) ? <NSym name="klappe" offen={slotVorschauListe}/> : slotVorschauListe ? "▲" : "▼"}</span>
-            </div>
-          )}
+          {/* 582: Vokabeln einblenden – zu: nur ▾ in der Lasche; offen: die Zeile mit Liste und Nr.-Bereich, darunter die Vokabeln */}
+          <div className={`info-klapp-zeile${slotVorschauListe ? "" : " als-lasche"}`} data-vorschau-vokabeln={slotVorschauListe ? "auf" : "zu"} style={alle.length ? undefined : {opacity:0.4, pointerEvents:"none"}}
+            onClick={e => { e.stopPropagation(); setSlotVorschauListe(v => !v); }}
+            {...tt(slotVorschauListe ? "Vokabel-Liste schließen" : `Die Vokabeln dieses Quiz mit ihrem Listenplatz anzeigen${teile.length ? ` (${listenText})` : ""}`)}>
+            <span data-vorschau-listen style={{minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>{teile.length ? listenText : "\u00a0"}</span>
+            <span className={`slot-info-pfeil${slotVorschauListe ? "" : " info-lasche"}`}>{istNebula(einstellungen) ? <NSym name="klappe" offen={slotVorschauListe}/> : slotVorschauListe ? "▲" : "▼"}</span>
+          </div>
         </>)}
       </div>
       {slotVorschauListe && alle.length > 0 && (

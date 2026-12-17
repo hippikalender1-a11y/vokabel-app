@@ -77,9 +77,9 @@ ok(await page.evaluate(() => { const p = document.querySelector("[data-quiz-ansi
 const stufe = () => page.evaluate(() => document.querySelector("[data-auswahl-umschalter]")?.dataset.auswahlUmschalter);
 const zu = () => page.evaluate(() => document.querySelector("[data-quiz-ansicht] > .slot-info").hasAttribute("data-slot-info-zu"));
 const s0 = await stufe(), z0 = await zu();
-await page.evaluate(() => { const u = document.querySelector(".info-umschalter").getBoundingClientRect(), i = document.querySelector("[data-quiz-ansicht] > .slot-info").getBoundingClientRect();
-  document.elementFromPoint((u.right + i.right) / 2 - 20, u.top + u.height / 2).click(); }); await sleep(500);
-ok(await stufe() === s0 && await zu() !== z0, `Zeile neben den Wörtern: Info klappt (${z0 ? "auf" : "zu"}), Ansicht bleibt ${s0}`);
+// 582: die Rubrik-Zeile ist weg – zu bleibt nur die Lasche mit ▾; Antippen klappt die Info, die Rubrik bleibt
+await page.evaluate(() => document.querySelector("[data-quiz-ansicht] > .slot-info .info-lasche")?.click()); await sleep(500);
+ok(await stufe() === s0 && await zu() !== z0, `582: Lasche ▾ – Info klappt (${z0 ? "auf" : "zu"}), Ansicht bleibt ${s0}`);
 await page.evaluate(() => [...document.querySelectorAll(".info-umschalter-teil")].find(x => !x.hasAttribute("data-aktuell"))?.click()); await sleep(500);
 ok(await stufe() !== s0, `Wort antippen: wechselt (${s0} → ${await stufe()})`);
 await zieh(); await sleep(60);

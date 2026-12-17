@@ -5093,3 +5093,12 @@ UMSETZUNG 573–575, 580, 581 (Testversion)
 - 575: Sammlungen: oben in der Pfad-Zeile die Sammlungs-Knöpfe (sammlungKnoepfe, gewählt gelb gefüllt, sonst gelber Rand), darunter die Filter (Vergessen/Gewusst/Gelernt) im Raster.
 - 580: Kopfsymbol der Sammlungen = „aufgabenliste“ (Blatt).
 - 581: Quiz-Symbol = gleiche Karte mit „?“.
+
+UMSETZUNG 582 (Testversion): neue Navigation
+- Bereichsleiste (src/bereiche/BereichLeiste.jsx) statt der Tabs: Schule, Quiz, Sammlungen, Listen, Statistik, Einstellungen. Der aktive Bereich steht als Streifen (Symbol + Name) genau in der Mitte, die anderen als Symbole daneben; die Reihe gleitet (transform), am Rand blendet sie aus. Bei Schule bzw. Einstellungen passen nicht alle Symbole aufs Handy – die äußersten liegen dann außerhalb und sind per Wischen erreichbar.
+- Schule/Quiz/Sammlungen/Listen = die bisherigen Rubriken (auswahlStufe 3/0/2/1) des Quiz-Tabs. Antippen: Rubrik wählen und Auswahl öffnen (geheZuBereich in App.jsx); kommt man aus Statistik/Einstellungen in dieselbe Rubrik zurück, bleibt die Ansicht wie sie war. Die Wahl gilt vor den Regeln beim Aufgehen der Auswahl (rubrikZielRef, 1,5 s). Wischen auf dem Seiteninhalt läuft durch dieselbe Reihe (kein Umlauf).
+- Lang drücken auf den aktiven Streifen (Quiz-Rubriken): Quiz- bzw. Listenansicht (früher lang auf der Rubrik-Zeile).
+- Rubrik-Zeile unter dem Kopf entfällt. Sie bleibt unsichtbar im Baum (data-rubrik-verborgen), weil viele ältere Tests die Rubrik daran ablesen und umschalten; ebenso ein unsichtbarer Knopf .tab[data-quiz-tab] „Quiz“ mit dem alten Quiz-Tab-Verhalten (Tests). Beide können weg, sobald die Tests umgestellt sind.
+- Info-Kasten: zu – nur die Lasche ▾ rechts unten, der Kasten schließt unter dem Kopf mit so viel Rand wie oben (Nebula: Kopf-::after geschlossen, Ecke unten rechts eckig, Lasche bündig). Offen – erste Zeile „N Vokabeln · ● x % gelernt · ^“, darunter Balken und Datum/Gruppen; die Zeile „Liste · Nr. …“ steht nur noch bei eingeblendeten Vokabeln, sonst ▾ in der Lasche (öffnet die Vokabeln). Mit Vokabeln: Kasten ohne Lasche.
+- Statistik: zeigt das zuletzt Geöffnete, Wechsel über den Namen im Kopf; Kasten/Lasche/Info wie im Quiz-Tab.
+- Tests: neu bereich582; angepasst kopf485 (Lasche statt Zeile neben den Wörtern), punkte436 (Nr.-Bereich in der Lasche).
