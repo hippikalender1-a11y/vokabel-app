@@ -51,10 +51,11 @@ await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]").cl
 ok(await umschalter() === "listen", `1× antippen: Listen (${await umschalter()})`);
 await page.evaluate(() => document.querySelector("[data-auswahl-umschalter]").click()); await sleep(300);
 const st = await page.evaluate(() => { const u = document.querySelector("[data-auswahl-umschalter]");
-  return { art: u?.dataset.auswahlUmschalter, text: u?.querySelector("[data-aktuell]")?.textContent.trim(), titel: document.querySelector("[data-heute-titel]")?.textContent.trim(), filterInZeile: !!document.querySelector("[data-ordner-navi] [data-heute-filter] [data-heute-filter-gruppe]"),
+  return { art: u?.dataset.auswahlUmschalter, text: u?.querySelector("[data-aktuell]")?.textContent.trim(), titel: document.querySelector("[data-heute-titel]")?.textContent.trim(), filterInZeile: !!document.querySelector("[data-ordner-navi] [data-heute-alle]") && !!document.querySelector(".listen-raster [data-heute-filter] [data-heute-filter-gruppe]")
+    && (() => { const a = document.querySelector("[data-ordner-navi]")?.getBoundingClientRect(), b = document.querySelector(".listen-raster [data-heute-filter]")?.getBoundingClientRect(); return a && b && a.bottom <= b.top + 1; })(),
     alle: document.querySelector("[data-heute-alle]")?.dataset.heuteAlle, alleText: document.querySelector("[data-heute-alle]")?.textContent,
     zieh: [...document.querySelectorAll("[data-liste-id]")].some(e => e.hasAttribute("data-kachel-zieh")), pfad: !!document.querySelector("[data-alle-listen]") }; });
-ok(st.art === "heute" && st.text === "Sammlungen" && !st.titel && st.filterInZeile && !st.pfad, `2× antippen: „📅 Heute“, 414: statt „Heute abgefragt“ die Filter in der Zeile (${JSON.stringify(st)})`);
+ok(st.art === "heute" && st.text === "Sammlungen" && !st.titel && st.filterInZeile && !st.pfad, `2× antippen: „📅 Heute“, 575: oben in der Pfad-Zeile die Sammlungen, darunter die Filter (${JSON.stringify(st)})`);
 ok(await kacheln() === "l_beta:1,l_alpha:3", `nur Listen mit heute abgefragten, zuletzt geübte vorne; Diktat zählt mit (${await kacheln()})`);
 ok(st.alle === "4" && /Alles von heute/.test(st.alleText) && /Alles von heute 4$/.test(st.alleText.trim()), `447: „Alles von heute 4“ als Filter-Knopf (${st.alleText})`);
 ok(!st.zieh, "Heute: Kacheln lassen sich nicht verschieben");

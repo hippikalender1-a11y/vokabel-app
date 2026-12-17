@@ -8,6 +8,7 @@ import { sprachKuerzelFuer } from "../sprache.js";
 import { istNebula } from "../farben.js";
 import { datumKurz, datumName, eintragDatum, istSchulordner, istTest, relativTag, schulordnerVon, schulReihe, tagIso, testArtName, testName } from "../logik/schule.js";
 import { SchulPlan } from "./SchulPlan.jsx";
+import { mitSymbolen } from "../symbole.jsx";
 
 // 276: Fortschrittsbalken der Kacheln – die fälligen (Übersetzung) liegen am Anfang der Füllung „hohl“: eine dünne Linie
 // in der Farbe der Kachel (Maske schneidet sie aus Balken und Füllung heraus). n = Anzahl fällige, ges = alle Vokabeln.
@@ -116,6 +117,45 @@ function heuteFilterKnoepfe(app) {
 }
 
 // 193: Pfad über den Listen – „Alle Listen › 📁 A › 📁 B“ (gelb), lang drücken: neue Liste / neuer Ordner hier
+// 575: Sammlungen – „Alles von heute“ und „🚩 Markiert“ in der Pfad-Zeile, wie die Pfad-Knöpfe (gewählt gelb gefüllt, sonst gelber Umriss)
+function sammlungKnoepfe(app) {
+  const { markiertKeys, ladeMarkiert, entferneMarkierungen, HEUTE_GRUPPEN, heuteStand, ladeHeute, vokabelgruppeGeaendert, slotZuTimerRef, auswahlTafelRef, blitzt, leuchte, listenWahl, setListenWahl, setSlotVorschau, sichtbareListen, tt, markiertMarke } = app;
+    const heuteN = new Map(), heuteGruppen = { negativ: 0, arbeit: 0, gelernt: 0 };
+    const heuteListen = sichtbareListen.map(l => ({ l, st: heuteStand(l.id) }))
+      .filter(x => { Object.keys(heuteGruppen).forEach(g => { heuteGruppen[g] += x.st.gruppen[g]; }); return x.st.keys.length; })
+      .map(x => { heuteN.set(x.l.id, x.st.keys.length); return x.l; });
+    const markiertGeladen = !!markiertMarke;
+      // 385: vorne „Alles von heute“ (alle Listen mit ihren heute abgefragten Vokabeln), dann die Listen
+      const alleIds = heuteListen.map(l => l.id), alleN = alleIds.reduce((m, id) => m + heuteN.get(id), 0);
+      const alleGewaehlt = (alleIds.length > 1 && listenWahl?.length === alleIds.length && alleIds.every(id => listenWahl.includes(id))) || (!listenWahl?.length && !!app.heuteMarke && !markiertGeladen);
+      const heuteSumme = HEUTE_GRUPPEN.reduce((m, g) => m + heuteGruppen[g], 0);   // 414: die Filter stehen in der Zeile mit dem Knopf (heuteFilterKnoepfe)
+      // 447: „Alles von heute“ und „🚩 Markiert“ als runde Filter-Knöpfe in einer eigenen Zeile über den Listen (Anzahl im Knopf)
+      const heuteKnopf = (
+        <button key="_heute_alle" className={`typ-btn sammlung-knopf${alleGewaehlt ? " an" : ""}${blitzt("lw:_heute_alle")}`} data-heute-alle={alleN} data-auswahl-durchlass
+          style={{cursor: alleN ? "pointer" : "default", opacity: alleN ? 1 : 0.55}} data-sammlung="heute"
+          onClick={() => { if (!alleN) return;
+            if (vokabelgruppeGeaendert) { auswahlTafelRef.current = "liste"; setSlotVorschau(null); setListenWahl(alleIds); }
+            else { ladeHeute(alleIds); auswahlTafelRef.current = "liste"; setListenWahl(alleIds); clearTimeout(slotZuTimerRef.current); setTimeout(() => clearTimeout(slotZuTimerRef.current), 0); }
+            leuchte("lw:_heute_alle"); }}
+          {...tt(alleN ? `Alles von heute: ${alleN} Vokabel${alleN !== 1 ? "n" : ""} aus ${alleIds.length} Liste${alleIds.length !== 1 ? "n" : ""} – antippen lädt sie` : heuteSumme ? "Keine heute abgefragte Vokabel in den eingeschalteten Gruppen" : "Heute wurde noch nichts abgefragt")}>
+          📅 Alles von heute <b data-heute-zahl>{alleN}</b>
+        </button>);
+      // 403: „🚩 Markiert“ – alle im Quiz markierten Vokabeln (aller sichtbaren Listen, unabhängig von heute und vom Filter)
+      const markN = new Map(sichtbareListen.map(l => [l.id, markiertKeys(l.id).length]).filter(([, n]) => n));
+      const markIds = [...markN.keys()], markSumme = [...markN.values()].reduce((m, n) => m + n, 0);
+      const markKnopf = (
+        <button key="_markiert" className={`typ-btn sammlung-knopf${markiertGeladen ? " an" : ""}${blitzt("lw:_markiert")}`} data-markiert-kachel={markSumme} data-auswahl-durchlass
+          style={{cursor: markSumme ? "pointer" : "default", opacity: markSumme ? 1 : 0.55}} data-sammlung="markiert"
+          onClick={() => { if (!markSumme) return;
+            ladeMarkiert(markIds); clearTimeout(slotZuTimerRef.current); setTimeout(() => clearTimeout(slotZuTimerRef.current), 0);
+            leuchte("lw:_markiert"); }}
+          {...tt(markSumme ? `Markiert: ${markSumme} Vokabel${markSumme !== 1 ? "n" : ""} aus ${markIds.length} Liste${markIds.length !== 1 ? "n" : ""} – antippen lädt sie (alle, auch gelernte und heute schon abgefragte). Markieren: im Quiz das Fähnchen 🚩 auf der Karte antippen, noch einmal antippen hebt es auf`
+              : "Markiert: noch keine Vokabel markiert – im Quiz das Fähnchen 🚩 auf der Karte antippen",
+            markSumme ? [{ label: "🚩 Alle Markierungen aufheben", gefahr: true, fn: () => entferneMarkierungen(markIds) }] : null)}>
+          🚩 Markiert <b data-markiert-zahl>{markSumme}</b>
+        </button>);
+    return [heuteKnopf, markKnopf];
+}
 export function listenNavi(app) {
   const { auswahlHeute, tt, slotEbenenMenue, listenEbenenMenue, headerH, listenKopfH, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, minSpalten, pfadTeile, quizListenUmschalter, resetImport, setAnordnen, setAnsicht, setInGruppe, setListeVorschau, setListenAuswahl, setListenOrdnerOffen, setListenSortModus, setListenWahl, setSpaltenWahl, setTab, slotH, slotInfoH } = app;
     const neuerOrdner = eltern => ordnerPfad(listenOrdner, eltern).length < ORDNER_TIEFE_MAX
@@ -126,7 +166,7 @@ export function listenNavi(app) {
     const spaltenL = ordnerId => ({ label: `▥ Spalten (${minSpalten("liste", ordnerId)})`, fn: () => setSpaltenWahl({ art: "liste", ordner: ordnerId }) });   // 203/225
     return (
       <div data-ordner-navi="liste" style={{display:"flex", alignItems:"center", gap:8, marginBottom:8, minHeight:30, position:"sticky", top: headerH + slotH + slotInfoH, zIndex: 7, background:"var(--hintergrund)", padding:"6px 0"}}>
-        {auswahlHeute ? <span data-heute-filter style={{flex:1, minWidth:0, display:"flex", gap:4, flexWrap:"wrap"}}>{heuteFilterKnoepfe(app)}</span>   /* 385/414: statt „Heute abgefragt“ die Filter */
+        {auswahlHeute ? <span data-heute-knoepfe data-ordner-pfad style={{flex:1, minWidth:0, display:"flex", alignItems:"center", gap:6, flexWrap:"wrap", rowGap:4}}>{sammlungKnoepfe(app)}</span>   /* 575: Sammlungen im Pfad-Stil (vorher 385/414 die Filter) */
         : pfadTeile({ alleText: "Alle Listen", alleAttr: "data-alle-listen", pfad: ordnerPfad(listenOrdner, listenOrdnerOffen), geheZu,
           alleTt: listenOrdnerOffen ? "Zurück zu allen Listen – Listen hierher ziehen legt sie auf die oberste Ebene; lang drücken: neue Liste, neuer Ordner"
             : "Alle Listen – lang drücken: neue Liste, neuer Ordner",
@@ -393,36 +433,8 @@ export function renderListenRaster(app) {
     const zellen = [];
     const ebeneLeer = ebene.length === 0;
     if (heuteListen) {
-      // 385: vorne „Alles von heute“ (alle Listen mit ihren heute abgefragten Vokabeln), dann die Listen
-      const alleIds = heuteListen.map(l => l.id), alleN = alleIds.reduce((m, id) => m + heuteN.get(id), 0);
-      const alleGewaehlt = alleIds.length > 1 && listenWahl?.length === alleIds.length && alleIds.every(id => listenWahl.includes(id));
-      const heuteSumme = HEUTE_GRUPPEN.reduce((m, g) => m + heuteGruppen[g], 0);   // 414: die Filter stehen in der Zeile mit dem Knopf (heuteFilterKnoepfe)
-      // 447: „Alles von heute“ und „🚩 Markiert“ als runde Filter-Knöpfe in einer eigenen Zeile über den Listen (Anzahl im Knopf)
-      const heuteKnopf = (
-        <button key="_heute_alle" className={`filter-teil klein${alleGewaehlt ? " an" : ""}${blitzt("lw:_heute_alle")}`} data-heute-alle={alleN} data-auswahl-durchlass
-          style={{cursor: alleN ? "pointer" : "default", opacity: alleN ? 1 : 0.55}}
-          onClick={() => { if (!alleN) return;
-            if (vokabelgruppeGeaendert) { auswahlTafelRef.current = "liste"; setSlotVorschau(null); setListenWahl(alleIds); }
-            else { ladeHeute(alleIds); auswahlTafelRef.current = "liste"; setListenWahl(alleIds); clearTimeout(slotZuTimerRef.current); setTimeout(() => clearTimeout(slotZuTimerRef.current), 0); }
-            leuchte("lw:_heute_alle"); }}
-          {...tt(alleN ? `Alles von heute: ${alleN} Vokabel${alleN !== 1 ? "n" : ""} aus ${alleIds.length} Liste${alleIds.length !== 1 ? "n" : ""} – antippen lädt sie` : heuteSumme ? "Keine heute abgefragte Vokabel in den eingeschalteten Gruppen" : "Heute wurde noch nichts abgefragt")}>
-          📅 Alles von heute <b data-heute-zahl>{alleN}</b>
-        </button>);
-      // 403: „🚩 Markiert“ – alle im Quiz markierten Vokabeln (aller sichtbaren Listen, unabhängig von heute und vom Filter)
-      const markN = new Map(sichtbareListen.map(l => [l.id, markiertKeys(l.id).length]).filter(([, n]) => n));
-      const markIds = [...markN.keys()], markSumme = [...markN.values()].reduce((m, n) => m + n, 0);
-      const markKnopf = (
-        <button key="_markiert" className={`filter-teil klein${blitzt("lw:_markiert")}`} data-markiert-kachel={markSumme} data-auswahl-durchlass
-          style={{cursor: markSumme ? "pointer" : "default", opacity: markSumme ? 1 : 0.55}}
-          onClick={() => { if (!markSumme) return;
-            ladeMarkiert(markIds); clearTimeout(slotZuTimerRef.current); setTimeout(() => clearTimeout(slotZuTimerRef.current), 0);
-            leuchte("lw:_markiert"); }}
-          {...tt(markSumme ? `Markiert: ${markSumme} Vokabel${markSumme !== 1 ? "n" : ""} aus ${markIds.length} Liste${markIds.length !== 1 ? "n" : ""} – antippen lädt sie (alle, auch gelernte und heute schon abgefragte). Markieren: im Quiz das Fähnchen 🚩 auf der Karte antippen, noch einmal antippen hebt es auf`
-              : "Markiert: noch keine Vokabel markiert – im Quiz das Fähnchen 🚩 auf der Karte antippen",
-            markSumme ? [{ label: "🚩 Alle Markierungen aufheben", gefahr: true, fn: () => entferneMarkierungen(markIds) }] : null)}>
-          🚩 Markiert <b data-markiert-zahl>{markSumme}</b>
-        </button>);
-      zellen.push(<div key="_heute_knoepfe" data-heute-knoepfe style={{gridColumn:"1 / -1", display:"flex", gap:8, flexWrap:"wrap", marginBottom:14}}>{heuteKnopf}{markKnopf}</div>);
+      // 575: oben in der Pfad-Zeile die Sammlungen (sammlungKnoepfe), hier darunter die Filter
+      zellen.push(<div key="_heute_filter" data-heute-filter style={{gridColumn:"1 / -1", display:"flex", gap:4, flexWrap:"wrap", marginBottom:14}}>{heuteFilterKnoepfe(app)}</div>);
       heuteListen.forEach(l => zellen.push(zelle(l, l.id)));
     } else if (gefiltert) {
       [...ebene].sort((a, b) => (a.platz?.z ?? 0) - (b.platz?.z ?? 0) || (a.platz?.s ?? 0) - (b.platz?.s ?? 0)).filter(sichtbarE)
@@ -478,7 +490,7 @@ export function pfadTeile(app, { alleText, alleAttr, pfad, geheZu, alleTt, alleA
         <button className="typ-btn" {...{ [alleAttr]: true }} {...(offen ? { "data-ordner-zurueck": true } : { "data-pfad-hier": true })} data-raus-ziel={slotDragZiel === "raus" ? "" : undefined}
           style={{flexShrink:0, ...knopf, ...zielStil(slotDragZiel === "raus")}}
           data-auswahl-durchlass onClick={() => { wahlEnde(); if (offen) geheZu(null); }}
-          {...tt(alleTt, alleAktionen)}>{offen ? `← ${alleText}` : alleText}</button>
+          {...tt(alleTt, alleAktionen)}>{mitSymbolen(offen ? `← ${alleText}` : alleText)}</button>
         {pfad.map((o, i) => {
           const letzter = i === pfad.length - 1;
           return (<Fragment key={o.id}>
@@ -666,7 +678,7 @@ export function schulKopf(app, statistik, slot, zu) {
   };
   const o = (getSlotsData().ordner || []).find(x => x.id === so.id) || so;
   const verwaltung = statistik ? null : [{ label: "＋ Neuer Schulordner", fn: () => { setSchulNeu(""); setSlotOrdner(null); setSlotSektionAufgeklappt(true); } }, ...schulOrdnerAktionen(app, o)];
-  return { so, wechsel, verwaltung, inhalt: <span data-schul-kopf={so.id}>🎓 {so.name}</span> };
+  return { so, wechsel, verwaltung, inhalt: <span data-schul-kopf={so.id}>{istNebula(app.einstellungen) ? so.name : `🎓 ${so.name}`}</span> };   // 574: in Nebula steht der Hut links im Kopf
 }
 
 // 238: Vokabeln und Lernstand je Quiz-Kachel über das Neuzeichnen hinweg (Ziehen/Einsammeln zeichnet oft neu) –
@@ -865,7 +877,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
           </span>
         </>) : (<>
           <span className="raster-kopf">
-            <span className="raster-name">{x.istOrdner && <span aria-hidden="true">{istSchulordner(x) ? "🎓 " : "📁 "}</span>}{x.multi && <span aria-hidden="true">🧩 </span>}{x.name}{x.istOrdner && <span className="ordner-anzahl" data-ordner-anzahl={kinder.length}> · {kinder.length} {kurzText ? "Q." : "Quiz"}</span>}</span>
+            <span className="raster-name">{x.istOrdner && <span aria-hidden="true">{istSchulordner(x) ? mitSymbolen("🎓 ") : "📁 "}</span>}{x.multi && <span aria-hidden="true">🧩 </span>}{x.name}{x.istOrdner && <span className="ordner-anzahl" data-ordner-anzahl={kinder.length}> · {kinder.length} {kurzText ? "Q." : "Quiz"}</span>}</span>
             <span className="raster-anz" data-vok-anzahl={vokAnz}>{zahlDe(vokAnz)} {kurzText ? "V." : "Vokabeln"}</span>
           </span>
           <span className="raster-fuss" data-kachel-balken={pct} {...ttFeld(`Lernfortschritt Übersetzung: ${pct} %${fN ? ` · davon ${fN} fällig (hohler Anfang des Balkens)` : ""}`)}>

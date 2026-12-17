@@ -233,9 +233,10 @@ export function renderSlotKopf(app, statistik) {
     const eckigKopf = lwahl || ((alsListe || (!statistik && kommtAusListen && !geaendert)) && !wahl && !vorschauE) || vorschauE?.istListe || vorschauE?.paket;   // 263: Listen eckig, Quiz abgerundet
     const anzahlSeg = (() => {
       if (bw || vorschauE || aendern) return null;
-      if (schulFrei) {   // 549: Gesamtzahl der Wörter des Schulordners – nur Anzeige
+      if (schulFrei) {   // 549: Gesamtzahl der Wörter des Schulordners; 574: antippen wechselt Tagesansicht ↔ Aufgabenliste
         const n = schulwissen(app.getSlotsData().gespeichert, schulInfo.so.id).length;
-        return { n, text: "gesamt", fest: true, lang: null, tipp: null, aktionen: null, erklaerung: `${n} Wörter im Schulordner „${schulInfo.so.name}“ – alle Wörter seiner Aufgaben` };
+        return { n, text: "gesamt", schul: true, lang: null, tipp: () => app.setSchulListe(v => !v), aktionen: null,
+          erklaerung: `${n} Wörter im Schulordner „${schulInfo.so.name}“ – antippen: ${app.schulListe ? "zurück zur Tagesansicht mit den Balken" : "Aufgabenliste mit „＋ Aufgegeben“ und „＋ Schulaufgabe“"}` };
       }
       // 427: auch in der Auswahl rechts die Anzahl (351 zurückgenommen)
       if (statistik) return null;   // 358: Statistik – statt des Knopfs die Pfeile ‹ ›; 383: auch in der Auswahl kein Bereichsknopf
@@ -275,11 +276,8 @@ export function renderSlotKopf(app, statistik) {
         style={{top:headerH, ...(statistik && !istNebula(app.einstellungen) ? {} : {marginLeft:"-16px", marginRight:"-16px"}),   /* 490: Nebula – Statistik im Kasten wie das Quiz */
         ...(!statistik && quizVokMax ? {display:"none"} : {})}}>
         <div className="slot-kopf-kachel" style={{display:"flex", alignItems:"stretch", gap:8}}>
-          {schulFrei ? (   // 548/549: Umschalter Tagesansicht ↔ Aufgabenliste
-            <button className="schul-ansicht-knopf" data-schul-ansicht={app.schulListe ? "liste" : "plan"} onClick={() => app.setSchulListe(v => !v)}
-              {...tt(app.schulListe ? "Aufgabenliste – antippen: zurück zur Tagesansicht mit den Balken" : "Tagesansicht – antippen: Aufgabenliste mit „＋ Aufgegeben“ und „＋ Schulaufgabe“")}>
-              <NSym name={app.schulListe ? "tagesplan" : "aufgabenliste"}/></button>
-          ) : istNebula(app.einstellungen) && gruen && <NSym name="vokabeln" className="kopf-symbol"/>}   {/* 485: im Quiz-Tab auch in der Auswahl */}
+          {/* 574: links das Symbol der Rubrik – Schule Hut (573), Sammlungen Blatt (580), Quiz Karte mit ? (581), Listen Buch; der Umschalter ist jetzt die Vokabelzahl */}
+          {istNebula(app.einstellungen) && (schulFrei || gruen) && <NSym name={schulFrei ? "schule" : auswahlHeute ? "aufgabenliste" : alsListe || app.auswahlStufe === 1 ? "vokabeln" : "quiz"} className="kopf-symbol" data-kopf-symbol={schulFrei ? "schule" : auswahlHeute ? "aufgabenliste" : alsListe || app.auswahlStufe === 1 ? "vokabeln" : "quiz"}/>}
           <button onClick={schulFrei ? schulInfo.wechsel : kopfKlick} className={`toggle-opt aktiv slot-kopf-name${wahl || lwahl || aendern || vorschauE || (erstellen && zu) ? " bestaetigen-knopf" : ""}${nichtsGeladen && !zu && !wahl && !lwahl && !vorschauE ? " ohne-haken" : ""}${eckigKopf ? " eckig" : ""}${blitzt("slotkopf")}${lwahl ? blitzt("wahl") : ""}`} data-slot-kopf-name data-geaendert={geaendert ? "" : undefined} data-multi-offen={multiOffen ? "" : undefined}
             data-kopf-art={alsListe ? "liste" : erstellen ? "erstellen" : gespeichert ? "quiz" : undefined}
             {...(wahl || lwahl ? { "data-wahl-fertig": true, "data-wahl-hinweis": true, "data-auswahl-durchlass": true } : {})} {...(aendern ? { "data-aendern-bestaetigen": true } : {})}
@@ -300,12 +298,12 @@ export function renderSlotKopf(app, statistik) {
                 : "Nichts ausgewählt"}</span>
               : wahl ? <span data-wahl-anzahl={multiAuswahl.length}>{mitSymbolen(wahlText)}</span> : vorschauE ? <span data-bestaetigen>{vorschauName} laden</span> : aendern ? <span data-bestaetigen>Bestätigen</span>
               : erstellen && zu ? <span data-bestaetigen>＋ Quiz erstellen</span>
-              : schulK || <>{alsListe && listeE && <span aria-hidden="true" data-kopf-liste>{listenFlagge(listeE)} </span>}{multiOffen ? mitSymbolen(name) : name}{heuteMarke && !bw && heuteVermerk(heuteMarke)}{markiertMarke && !bw && heuteVermerk("markiert", "🚩")}{ungespeichert && !heuteMarke && !markiertMarke && <span data-nicht-gespeichert style={{fontSize:"0.72em", fontWeight:500, opacity:0.8, marginLeft:8}}>nicht gespeichert</span>}</>}</span>
+              : schulK || <>{alsListe && listeE && <span aria-hidden="true" data-kopf-liste>{listenFlagge(listeE)} </span>}{mitSymbolen(name)}{heuteMarke && !bw && heuteVermerk(heuteMarke)}{markiertMarke && !bw && heuteVermerk("markiert", "🚩")}{ungespeichert && !heuteMarke && !markiertMarke && <span data-nicht-gespeichert style={{fontSize:"0.72em", fontWeight:500, opacity:0.8, marginLeft:8}}>nicht gespeichert</span>}</>}</span>
           </button>
           {anzahlSeg && (
-            <button className={`toggle-opt aktiv slot-kopf-anzahl${eckigKopf ? " eckig" : ""}${anzahlSeg.text === "Auswahl" ? " mit-auswahl" : ""}${anzahlSeg.fest ? " fest" : ""}`} data-auswahl-durchlass data-kopf-anzahl={anzahlSeg.n} data-schul-gesamt={anzahlSeg.fest ? anzahlSeg.n : undefined} data-kopf-bereich={anzahlSeg.text} onClick={anzahlSeg.tipp || undefined}
+            <button className={`toggle-opt aktiv slot-kopf-anzahl${eckigKopf ? " eckig" : ""}${anzahlSeg.text === "Auswahl" ? " mit-auswahl" : ""}`} data-auswahl-durchlass data-kopf-anzahl={anzahlSeg.n} data-schul-gesamt={anzahlSeg.schul ? anzahlSeg.n : undefined} data-schul-ansicht={anzahlSeg.schul ? (app.schulListe ? "liste" : "plan") : undefined} data-kopf-bereich={anzahlSeg.text} onClick={anzahlSeg.tipp || undefined}
               {...tt(anzahlSeg.erklaerung, anzahlSeg.aktionen || null, anzahlSeg.lang ? { lang: anzahlSeg.lang } : {})}>
-              <b>{anzahlSeg.n} V</b><span>{anzahlSeg.text}{istNebula(app.einstellungen) && !anzahlSeg.fest && <NSym name="klappe" className="kopf-pfeil"/>}</span>
+              <b>{anzahlSeg.n} V</b><span>{anzahlSeg.text}{istNebula(app.einstellungen) && <NSym name="klappe" className="kopf-pfeil" offen={anzahlSeg.schul && app.schulListe}/>}</span>
             </button>
           )}
           {/* 370: keine Kreise Ü / D / A im Statistik-Kopf – die Art wählt der Knopf „Übersetzung ⇄“ in der Statistik */}

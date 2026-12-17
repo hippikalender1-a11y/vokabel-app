@@ -19,7 +19,7 @@ import { ansichtVon, anzeigeReihe, ebeneNachReihe, reiheEinsetzen, FREI_ANGEBOTE
 import { SATZ_ANZAHLEN, SATZ_BEGLEITSATZ, SATZ_PORTION, istSynonymSpalte, listenInhalt, saetzeAusAntwort, saetzeLaden, saetzeSpeichern, satzPrompt, satzStandAlle, synPrompt, synonymeAus, synonymeAusAntwort } from "./saetze.js";
 import { APP_VERSION, AUSBLEND_MS, KOPF_WECHSEL_MS, KOPF_WECHSEL_ZU_MS, LEUCHT_MS, SICHERUNG_TAGE, SICHERUNG_TAG_MS, SK, SLOT_ZU_VERZOEGERUNG, TYPEN, WAHL_ZU_MS, defaultEinstellungen, defaultSlots, ergaenzeSpalten, erstelleSicherung, formatDatum, formatSlotDatum, formatTag, istSicherung, leseDateiAlsText, listenAusSicherung, lsDel, lsGet, lsSet, neueListeObjekt, neuerSlotId, splitInSeiten, stelleSicherungWiederHer, lsLesen } from "./speicher.js";
 import { SPRACHEN, SPRACH_KUERZEL, mitKuerzel, sprachKuerzelFuer, STIMMEN_PROBE, STIMMEN_WAHL, aeusserung, aktiveStimmen, erkenneSprache, gewaehlteStimme, listeSprache, naechsteStimme, normLang, setzeStimmenWahl, spalteLang, sprachInfo, sprich, sprichAuto, stimmeFuer, stimmeGeschlecht, stimmenFuerSprache, stimmenVarianten, varianteText, vorleseTeile } from "./sprache.js";
-import { NSym } from "./symbole.jsx";
+import { NSym, setzeNebAktiv } from "./symbole.jsx";
 import { CSS, CSS_BASIS, CSS_NEBULA, setzeCSS } from "./stil.js";
 import { ImportAnsicht } from "./bereiche/ImportAnsicht.jsx";
 import { QuizTab } from "./bereiche/QuizTab.jsx";
@@ -1124,6 +1124,7 @@ export default function VokabelApp() {
   }
   // 467: Oberfläche Nebula – eigene Formen/Schriften/Hintergrund obendrauf (Klassisch bekommt nichts davon)
   const nebula = istNebula(einstellungen.oberflaeche ? einstellungen : lsGet(SK.einstellungen, {}));
+  setzeNebAktiv(nebula);   // 573: 🎓 → Symbol „schule“ in Texten (mitSymbolen)
   if (nebula) setzeCSS(CSS + CSS_NEBULA);
   useEffect(() => { document.body.classList.toggle("ober-nebula", nebula); }, [nebula]);
   // 483: Nebula – die Filter gleiten beim Scrollen unter den Kopf; ganz darunter → der Kopf-Kasten schließt unten (data-filter-eingefahren)

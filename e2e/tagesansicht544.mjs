@@ -93,8 +93,11 @@ for (const neb of [false, true]) {
   const kopf = await page.evaluate(() => ({ ansicht: !!document.querySelector("[data-schul-ansicht]"), gesamt: document.querySelector("[data-schul-gesamt]")?.textContent.replace(/\s+/g, " ").trim() }));
   ok(kopf.ansicht && /30/.test(kopf.gesamt) && /gesamt/.test(kopf.gesamt), `${wo}: 549 – Kopf: Umschalter, „30 … gesamt“ (${kopf.gesamt})`);
   const lage = await page.evaluate(() => { const x = s => document.querySelector(s)?.getBoundingClientRect().left ?? -1;
-    return { zahl: x("[data-schul-gesamt]"), name: x("[data-slot-kopf-name]"), ansicht: x("[data-schul-ansicht]"), strich: getComputedStyle(document.querySelector("[data-schul-ansicht]")).borderLeftWidth }; });
-  ok(lage.zahl < lage.name && lage.name < lage.ansicht && parseFloat(lage.strich) > 0, `${wo}: 558 – links die Zahl, rechts der Umschalter mit Strich davor (${JSON.stringify(lage)})`);
+    const z = document.querySelector("[data-schul-gesamt]");
+    return { symbol: x('[data-kopf-symbol="schule"]'), name: x("[data-slot-kopf-name]"), zahl: x("[data-schul-gesamt]"), umschalter: z?.dataset.schulAnsicht, alt: !!document.querySelector(".schul-ansicht-knopf"),
+      pfeil: !!z?.querySelector(".kopf-pfeil"), hutImNamen: !!document.querySelector("[data-slot-kopf-name] [data-schul-kopf]")?.textContent.includes("🎓") }; });
+  ok(lage.name < lage.zahl && lage.umschalter === "plan" && !lage.alt && (neb ? lage.symbol >= 0 && lage.symbol < lage.name && lage.pfeil && !lage.hutImNamen : lage.hutImNamen),
+    `${wo}: 574 – Hut links (Nebula), Name, rechts die Zahl als Umschalter mit Pfeil; keine Umschalt-Symbole (${JSON.stringify(lage)})`);
   // 530/539: Tag antippen → Karte zeigt den Tag, Einstellen unter den Säulen; nochmal → frei; Abbrechen
   const d3 = tagPlus(3);
   const saeulenOben = () => page.evaluate(() => Math.round(document.querySelector("[data-plan-heute] .plan-tage-rahmen").getBoundingClientRect().top));

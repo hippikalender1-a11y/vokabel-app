@@ -1,5 +1,5 @@
 import { istNebula } from "../farben.js";
-import { Schalter } from "../symbole.jsx";
+import { Schalter, mitSymbolen } from "../symbole.jsx";
 import { generierePrompt } from "../importexport.js";
 import { sprachInfo } from "../sprache.js";
 import { istSchulordner } from "../logik/schule.js";
@@ -234,7 +234,7 @@ export function DialogNeueSession(app) {
   return (
 <div className="overlay" onClick={() => setModal(null)}>
           <div className="modal" data-neue-session-dialog={neueSessionSchritt} onClick={e => e.stopPropagation()}>
-            <div className="modal-titel">{aufgabe ? `🎓 Neue Aufgabe · ${aufgabeOrdner?.name || ""}` : "Quiz erstellen"}</div>
+            <div className="modal-titel">{aufgabe ? mitSymbolen(`🎓 Neue Aufgabe · ${aufgabeOrdner?.name || ""}`) : "Quiz erstellen"}</div>
             {neueSessionSchritt === "art" ? (<>
               {namen && <div data-neu-listen style={{fontSize:"0.85rem", color:"var(--text2)", marginBottom:10}}>{namen}</div>}
               <button className="neue-session-wahl" data-neue-session-art="eine" onClick={() => waehleArt("eins")}
@@ -247,7 +247,7 @@ export function DialogNeueSession(app) {
               </button>
               <button className="neue-session-wahl" data-neue-session-art="aufgabe" onClick={() => { setNeuQuiz({ ...q, ordnerName: "" }); setNeueSessionSchritt("schule"); }}
                 {...tt("Aufgabe im Schulordner: Datum und Wörter der Hausaufgabe – sie wird vor Schulaufgaben gezielt geübt")}>
-                <b>🎓 Aufgabe im Schulordner</b>
+                <b>{mitSymbolen("🎓 Aufgabe im Schulordner")}</b>
               </button>
             </>) : neueSessionSchritt === "schule" ? (<>
               {namen && <div data-neu-listen style={{fontSize:"0.85rem", color:"var(--text2)", marginBottom:10}}>{namen}</div>}
@@ -255,7 +255,7 @@ export function DialogNeueSession(app) {
                 {schulordner.map(({ o, pfad }) => (
                   <button key={o.id} className="neue-session-wahl" data-neu-schulordner={o.id} onClick={() => zumSchulordner(o.id)}
                     {...tt(`Neue Aufgabe in „${o.name}“`)}>
-                    <b>🎓 {o.name}</b>{pfad && <span>{pfad}</span>}
+                    <b>{mitSymbolen(`🎓 ${o.name}`)}</b>{pfad && <span>{pfad}</span>}
                   </button>
                 ))}
               </div>

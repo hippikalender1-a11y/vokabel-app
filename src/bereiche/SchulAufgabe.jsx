@@ -4,6 +4,7 @@
 import { SK, lsDel, lsLesen, neuerSlotId } from "../speicher.js";
 import { AUFFRISCHEN_TAGE, SCHULAUFGABE_STANDARD, TEST_ARTEN, aktualisiereTests, aufgabeKonfiguration, datumKurz, datumLang, datumName, eintragDatum, istAufgabe, istTest, naechsteSchultage, relativTag, schulSprache, schwerpunktKeys, schwerpunktVorgabe, tagIso, tagVerschieben, testName, woerterMitDatum } from "../logik/schule.js";
 import { sprachInfo } from "../sprache.js";
+import { mitSymbolen } from "../symbole.jsx";
 
 // Fenster je nach Art: Schulaufgabe (typ "test") bzw. Aufgegeben
 export function SchulAufgabeFenster(app) {
@@ -99,7 +100,7 @@ export function renderAufgabeKasten(app) {
   return (
     <div data-aufgabe-kasten={a.eintragId ? "aendern" : "neu"} style={{background:"var(--gelb-flaeche)", border:"1.5px solid var(--gelb-zart)", borderRadius:12, padding:"12px 14px", margin:"12px 0 4px"}}>
       <div style={{fontWeight:700, color:"var(--gelb-dunkel)", marginBottom:8}} data-aufgabe-ordner={a.ordner}
-        {...tt("Hausaufgabe für diesen Schulordner – vor Schulaufgaben wird sie gezielt geübt")}>🎓 {a.eintragId ? "Aufgabe ändern" : "Neue Aufgabe"} · {ordner?.name || ""}</div>
+        {...tt("Hausaufgabe für diesen Schulordner – vor Schulaufgaben wird sie gezielt geübt")}>{mitSymbolen(`🎓 ${a.eintragId ? "Aufgabe ändern" : "Neue Aufgabe"} · ${ordner?.name || ""}`)}</div>
       <div className="schul-datum" data-schul-datum-wahl={a.datum}>
         <button className="typ-btn" data-schul-tag="-1" onClick={() => setzeDatum(tagVerschieben(a.datum, -1))} {...tt("Einen Tag früher")}>‹</button>
         <span style={{ flex: 1, textAlign: "center" }}><b>{datumLang(a.datum)}</b> <span className="schul-relativ">{relativTag(a.datum)}</span></span>

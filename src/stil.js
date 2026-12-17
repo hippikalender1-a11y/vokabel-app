@@ -447,6 +447,10 @@ export const CSS_BASIS = `
   .plan-los-zeile{display:flex;align-items:center;gap:10px;margin-top:8px;}   /* 557: Lernen links neben Los */
   .plan-los-zeile .start-knopf{margin:0;}   /* 564: wie der Start im Quiz */
   .lernen-knopf.mit-text{flex-direction:column;gap:2px;width:62px;height:62px;font-size:1.15rem;}   /* 572: „N neu“ im Lernknopf */
+  .sammlung-knopf{font-size:0.75rem;padding:4px 10px;background:transparent;color:var(--text);border:1.5px solid var(--ordner);font-weight:700;white-space:nowrap;}   /* 575: wie die Pfad-Knöpfe – aus: gelber Umriss */
+  .sammlung-knopf.an{background:var(--ordner);color:var(--auf-ordner);border-color:color-mix(in srgb,var(--ordner) 70%,var(--text-stark));}
+  .sammlung-knopf b{margin-left:4px;}
+  svg.schul-sym{margin-right:.3em;vertical-align:-0.14em;}   /* 573 */
   .ziffern-feld{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}   /* 561 */
   .ziffern-feld .ziffer{min-height:46px;font-size:1.2rem;font-weight:800;justify-content:center;}
   .ziffern-feld .ziffer.ok{background:var(--bestaetigen);color:var(--auf-bestaetigen);border-color:var(--bestaetigen);}
@@ -476,7 +480,6 @@ export const CSS_BASIS = `
   /* 549: Kopf im Schulordner – links der Umschalter Tagesansicht/Aufgabenliste (durch feinen Strich abgetrennt), rechts die Gesamtzahl */
   .schul-ansicht-knopf{flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:0 12px 0 4px;margin-right:2px;background:none;border:none;border-left:1px solid var(--rahmen);color:var(--text);cursor:pointer;font-family:inherit;order:3;padding:0 4px 0 12px;margin:0 0 0 2px;}
   .schul-ansicht-knopf svg{width:30px;height:30px;}
-  .slot-kopf-anzahl.fest{cursor:default;order:-1;}   /* 558: im Schulordner links die Vokabelzahl, rechts der Umschalter */
   .plan-erledigt,.plan-vorgelernt{background:var(--haupt-hell);}   /* 510: heute erledigt bzw. schon vorgelernt – wie der Heute-Schalter */
   .plan-neu{background:var(--arbeit);}   /* 537: neue Wörter in „Gewusst“ */
   .plan-ueben{background:var(--haupt);}
@@ -990,7 +993,6 @@ export const CSS_NEBULA = `
   .ober-nebula .slot-kopf.gruen .slot-kopf-anzahl{border-left:1.5px solid color-mix(in srgb,var(--haupt) 45%,transparent) !important;border-radius:0 !important;align-self:stretch;margin:6px 0;}
   .ober-nebula .slot-kopf.gruen .slot-kopf-anzahl b{font-size:1.25rem;}
   .ober-nebula .schul-ansicht-knopf{border-left:1.5px solid color-mix(in srgb,var(--haupt) 45%,transparent);align-self:stretch;margin:6px 0 6px 2px;}   /* 553/558: wie der Strich vor der Vokabelzahl, jetzt rechts */
-  .ober-nebula .slot-kopf.gruen .slot-kopf-anzahl.fest{border-left:none !important;}   /* 559: Zahl nicht antippbar – kein Strich zum Namen */
   .ober-nebula .slot-kopf.gruen .slot-kopf-anzahl span{display:inline-flex !important;align-items:center;gap:3px;font-size:0.8rem;color:var(--text2);}
   .ober-nebula .slot-kopf-kachel svg.kopf-symbol{width:34px;height:34px;color:var(--text-stark);flex-shrink:0;}
   .ober-nebula svg.kopf-pfeil{width:13px;height:13px;color:var(--haupt);}
