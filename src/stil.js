@@ -445,6 +445,9 @@ export const CSS_BASIS = `
   .plan-balken > span{background:var(--gelernt);border-radius:5px;}
   .plan-teile{font-size:0.82rem;opacity:0.8;}
   .plan-weiter{display:flex;align-items:baseline;justify-content:center;gap:10px;width:100%;margin-top:8px;padding:11px 12px;border:none;border-radius:12px;background:var(--haupt);color:var(--auf-haupt);font:800 1.05rem system-ui,sans-serif;cursor:pointer;}
+  .plan-los-zeile{display:flex;align-items:center;gap:10px;margin-top:8px;}   /* 557: Lernen links neben Los */
+  .plan-los-zeile .plan-weiter{margin-top:0;flex:1;}
+  .plan-los-zeile .lernen-knopf{width:46px;height:46px;}
   .plan-min{font-size:0.78rem;font-weight:600;opacity:0.85;}
   .plan-geschafft{margin-top:6px;font-weight:800;color:var(--gelernt);}
   .plan-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;}
@@ -467,9 +470,9 @@ export const CSS_BASIS = `
   .plan-tag.frei .plan-saeule{background:transparent;border:1.5px dashed var(--text3);opacity:0.6;}
   .plan-teil{position:absolute;left:0;right:0;display:block;}.plan-saeule-platz{position:relative;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;}.plan-deckel{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed var(--text3);pointer-events:none;}.plan-braucht{color:var(--haupt-hell);}
   /* 549: Kopf im Schulordner – links der Umschalter Tagesansicht/Aufgabenliste (durch feinen Strich abgetrennt), rechts die Gesamtzahl */
-  .schul-ansicht-knopf{flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:0 12px 0 4px;margin-right:2px;background:none;border:none;border-right:1px solid var(--rahmen);color:var(--text);cursor:pointer;font-family:inherit;}
+  .schul-ansicht-knopf{flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:0 12px 0 4px;margin-right:2px;background:none;border:none;border-left:1px solid var(--rahmen);color:var(--text);cursor:pointer;font-family:inherit;order:3;padding:0 4px 0 12px;margin:0 0 0 2px;}
   .schul-ansicht-knopf svg{width:30px;height:30px;}
-  .slot-kopf-anzahl.fest{cursor:default;}
+  .slot-kopf-anzahl.fest{cursor:default;order:-1;}   /* 558: im Schulordner links die Vokabelzahl, rechts der Umschalter */
   .plan-erledigt,.plan-vorgelernt{background:var(--haupt-hell);}   /* 510: heute erledigt bzw. schon vorgelernt – wie der Heute-Schalter */
   .plan-neu{background:var(--arbeit);}   /* 537: neue Wörter in „Gewusst“ */
   .plan-ueben{background:var(--haupt);}
@@ -981,7 +984,8 @@ export const CSS_NEBULA = `
   .ober-nebula .slot-kopf.gruen .slot-kopf-name,.ober-nebula .slot-kopf.gruen .slot-kopf-anzahl{border:none !important;box-shadow:none !important;background:transparent !important;color:var(--text-stark) !important;}
   .ober-nebula .slot-kopf.gruen .slot-kopf-anzahl{border-left:1.5px solid color-mix(in srgb,var(--haupt) 45%,transparent) !important;border-radius:0 !important;align-self:stretch;margin:6px 0;}
   .ober-nebula .slot-kopf.gruen .slot-kopf-anzahl b{font-size:1.25rem;}
-  .ober-nebula .schul-ansicht-knopf{border-right:1.5px solid color-mix(in srgb,var(--haupt) 45%,transparent);align-self:stretch;margin:6px 2px 6px 0;}   /* 553: wie der Strich vor der Vokabelzahl */
+  .ober-nebula .schul-ansicht-knopf{border-left:1.5px solid color-mix(in srgb,var(--haupt) 45%,transparent);align-self:stretch;margin:6px 0 6px 2px;}   /* 553/558: wie der Strich vor der Vokabelzahl, jetzt rechts */
+  .ober-nebula .slot-kopf.gruen .slot-kopf-anzahl.fest{border-left:none !important;}   /* 559: Zahl nicht antippbar – kein Strich zum Namen */
   .ober-nebula .slot-kopf.gruen .slot-kopf-anzahl span{display:inline-flex !important;align-items:center;gap:3px;font-size:0.8rem;color:var(--text2);}
   .ober-nebula .slot-kopf-kachel svg.kopf-symbol{width:34px;height:34px;color:var(--text-stark);flex-shrink:0;}
   .ober-nebula svg.kopf-pfeil{width:13px;height:13px;color:var(--haupt);}
@@ -1135,6 +1139,7 @@ export const CSS_NEBULA = `
   /* 488: Lernen-Knopf in Nebula – rund mit Verlauf, Lichtrand und Leuchten in der Hauptfarbe */
   .ober-nebula .lernen-knopf{width:58px;height:58px;background:linear-gradient(180deg,color-mix(in srgb,var(--haupt) 24%,var(--karte)),color-mix(in srgb,var(--karte) 70%,var(--hintergrund)));
     box-shadow:var(--licht),0 0 18px color-mix(in srgb,var(--haupt) 45%,transparent);}
+  .ober-nebula .plan-los-zeile .lernen-knopf{width:48px;height:48px;}
   .ober-nebula .lernen-knopf svg.nsym{width:26px;height:26px;}
   /* neben dem Lernen-Knopf: Starttext darf umbrechen (nichts abschneiden), etwas kleiner – vorläufig, der Start wird noch neu gestaltet */
   .ober-nebula .lernen-knopf ~ .start-knopf{column-gap:10px;padding-left:10px;}

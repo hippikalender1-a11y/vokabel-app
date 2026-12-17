@@ -88,7 +88,10 @@ for (const neb of [false, true]) {
   ok(r.weg === "", `${wo}: 541 – „Heute“ rollt zurück (${JSON.stringify(r)})`);
   // 549: Kopf – links Umschalter, rechts Gesamtzahl
   const kopf = await page.evaluate(() => ({ ansicht: !!document.querySelector("[data-schul-ansicht]"), gesamt: document.querySelector("[data-schul-gesamt]")?.textContent.replace(/\s+/g, " ").trim() }));
-  ok(kopf.ansicht && /30/.test(kopf.gesamt) && /gesamt/.test(kopf.gesamt), `${wo}: 549 – Kopf: Umschalter links, „30 … gesamt“ rechts (${kopf.gesamt})`);
+  ok(kopf.ansicht && /30/.test(kopf.gesamt) && /gesamt/.test(kopf.gesamt), `${wo}: 549 – Kopf: Umschalter, „30 … gesamt“ (${kopf.gesamt})`);
+  const lage = await page.evaluate(() => { const x = s => document.querySelector(s)?.getBoundingClientRect().left ?? -1;
+    return { zahl: x("[data-schul-gesamt]"), name: x("[data-slot-kopf-name]"), ansicht: x("[data-schul-ansicht]"), strich: getComputedStyle(document.querySelector("[data-schul-ansicht]")).borderLeftWidth }; });
+  ok(lage.zahl < lage.name && lage.name < lage.ansicht && parseFloat(lage.strich) > 0, `${wo}: 558 – links die Zahl, rechts der Umschalter mit Strich davor (${JSON.stringify(lage)})`);
   // 530/539: Tag antippen → Karte zeigt den Tag, Einstellen unter den Säulen; nochmal → frei; Abbrechen
   const d3 = tagPlus(3);
   const saeulenOben = () => page.evaluate(() => Math.round(document.querySelector("[data-plan-heute] .plan-tage-rahmen").getBoundingClientRect().top));
@@ -122,6 +125,27 @@ for (const neb of [false, true]) {
   ok(await farbe(".raster-chip.schul-test", "borderTopColor") === blau, `${wo}: 543 – Schulaufgaben-Kachel blau`);
   ok(!(await page.$("[data-plan-heute]")) && !!(await page.$("[data-schul-aktionen]")), `${wo}: 548 – Aufgabenliste mit ＋-Knöpfen, ohne Tagesansicht`);
   await foto(`tag_${wo}_liste`);
+
+  // 557: Lernen vorab – nur die neuen Wörter der Tagesaufgabe; am Ende „Weiter ▶“ = Abfrage, „Zur Übersicht“ = zurück
+  await page.evaluate(() => document.querySelector("[data-schul-ansicht]")?.click()); await sleep(400);
+  const vorLernen = await page.evaluate(() => ({ n: +document.querySelector("[data-plan-lernen]")?.dataset.planLernen || 0, offen: +document.querySelector("[data-plan-offen]")?.dataset.planOffen || 0 }));
+  ok(vorLernen.n > 0 && vorLernen.n <= vorLernen.offen, `${wo}: 557 – Lernen-Knopf links neben Los (${JSON.stringify(vorLernen)})`);
+  await foto(`tag_${wo}_lernknopf`);
+  const lerneDurch = async () => {
+    await page.click("[data-plan-lernen]"); await sleep(900);
+    const gesamt = await page.evaluate(() => document.querySelector("[data-lernen-stand]")?.textContent.trim());
+    for (let j = 0; j < 200 && !(await page.$("[data-lernen-fertig]")); j++) { await page.evaluate(() => document.querySelector("[data-lernen-vor]")?.click()); await sleep(30); }
+    return gesamt;
+  };
+  const stand1 = await lerneDurch();
+  ok(stand1 === `1 / ${vorLernen.n}` && await page.$("[data-lernen-fertig]") && await page.$("[data-lernen-plan-weiter]") && !(await page.$("[data-lernen-quiz]")),
+    `${wo}: 557 – Lernen mit genau den ${vorLernen.n} neuen, am Ende „Weiter ▶“ statt „Quiz mit diesen“ (${stand1})`);
+  await page.evaluate(() => [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Zur Übersicht")?.click()); await sleep(900);
+  ok(!!(await page.$("[data-plan-heute]")) && !(await page.$("[data-lernen-fertig]")), `${wo}: 557 – „Zur Übersicht“ zurück zur Tagesansicht`);
+  await lerneDurch();
+  await page.click("[data-lernen-plan-weiter]"); await sleep(1200);
+  const runde = await page.evaluate(() => document.querySelector(".topbar-title")?.textContent.trim());
+  ok(runde === `1 / ${vorLernen.offen}`, `${wo}: 557 – „Weiter ▶“ startet die Abfrage der Tagesaufgabe (${runde}, erwartet 1 / ${vorLernen.offen})`);
 }
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

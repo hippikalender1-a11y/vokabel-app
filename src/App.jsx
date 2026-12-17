@@ -1327,6 +1327,13 @@ export default function VokabelApp() {
   useEffect(() => {
     if (gruppenQuizStartRef.current === 0 || tab !== "quiz") return;
     if (--gruppenQuizStartRef.current > 0) { setGruppenQuizTick(t => t + 1); return; }
+    const lernWeiter = planLernenRef.current;
+    if (lernWeiter) {   // 557: Lerndurchgang der neuen Wörter der Tagesaufgabe
+      planLernenRef.current = null; planStartRef.current = false;
+      starteLernen((quizKombiListe?.vokabeln || []).filter(v => quizCheckboxAuswahl.has(v.id)), null, [quizFrageTyp, ...quizAntwortTypenGeordnet].filter(Boolean), []);
+      setLernen(l => l && { ...l, ausPlan: lernWeiter });
+      return;
+    }
     starteQuiz(true);
     const ausPlan = planStartRef.current; planStartRef.current = false;   // 503: Runde der Tagesaufgabe – danach zurück in den Schulordner
     setQuiz(q => q && (ausPlan ? { ...q, ausPlan: true } : { ...q, ausStatistik: true }));
@@ -1335,10 +1342,14 @@ export default function VokabelApp() {
   // 503 Schritt 3: „Weiter ▶“ der Tagesaufgabe – eine Runde nur mit diesen Wörtern (Gelernte erlaubt, ohne Pakete,
   // nur heute noch nicht abgefragte); Spalten wie die Listen, Antwortarten wie eingestellt (bzw. Lernmodus)
   const planStartRef = useRef(false);
+  const planLernenRef = useRef(null);
   const planZurueckRef = useRef(false);
-  function zurueckZumPlan() { beendeQuiz(); planZurueckRef.current = true; setAuswahlStufe(3); setSlotSektionAufgeklappt(true); }
-  function startePlanRunde(keys, { heute = false } = {}) {
+  function zuPlanZurueck() { planZurueckRef.current = true; setAuswahlStufe(3); setSlotSektionAufgeklappt(true); }
+  function zurueckZumPlan() { beendeQuiz(); zuPlanZurueck(); }
+  // 557: lernen = Lerndurchgang mit diesen Wörtern statt der Abfrage; am Ende „Weiter ▶“ ruft lernen() (die Abfrage der Tagesaufgabe)
+  function startePlanRunde(keys, { heute = false, lernen = null } = {}) {
     if (!keys.length) return;
+    planLernenRef.current = lernen;
     const listenIds = [...new Set(keys.map(k => k.split("__")[0]))];
     setSessionUeberschreibenModal(false); setGruppenAenderungsDialog(false);
     setAktiverSlot(null); setGespeicherteVokabelgruppe(null); lsDel(SK.letzterSlot); durchlaufAbwaehlen();
@@ -1585,7 +1596,7 @@ export default function VokabelApp() {
   function lernenWeiter(...args) { return lernenWeiterTeil({ lernInfoZeigen, setLernen }, ...args); }
   function lernenVor(...args) { return lernenVorTeil({ setLernen }, ...args); }
   function lernenZurueck(...args) { return lernenZurueckTeil({ setLernen }, ...args); }
-  function beendeLernen(...args) { return beendeLernenTeil({ klappeUebersichtEin, setLernen }, ...args); }
+  function beendeLernen(...args) { return beendeLernenTeil({ klappeUebersichtEin: lernen?.ausPlan ? zuPlanZurueck : klappeUebersichtEin, setLernen }, ...args); }   // 557: aus der Tagesansicht – dorthin zurück
   // nächstes Paket des Quiz (nach dem letzten: Endbildschirm bleibt)
   function naechstesLernPaket(...args) { return naechstesLernPaketTeil({  }, ...args); }
   // Quiz mit genau den eben gezeigten Vokabeln – einmal je Paket, ohne Punktabzug; danach das nächste Paket

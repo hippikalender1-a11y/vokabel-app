@@ -6,6 +6,7 @@ import { SK, lsLesen } from "../speicher.js";
 import { heuteAbgefragt, lernRegeln, wiederholTage } from "../quiz.jsx";
 import { WOCHENTAG, datumKurz, isoZuDatum, relativTag, tageAb, tagIso, tagVerschieben, testArtName, woerterMitDatum } from "../logik/schule.js";
 import { NSym } from "../symbole.jsx";
+import { istNebula } from "../farben.js";
 import { PLAN_SICHT_MAX, gemischt, istLerntag, kommendeTests, minutenFuer, nochmalOffen, planBerechnen, schulwissen, tagFesthalten, uebenVorziehbar, vorziehZiel, vorziehen } from "../logik/plan.js";
 
 // Wörter des Schulwissens mit Lernstand (herausgenommene und gelöschte fehlen); 518: datum = Tag der frühesten Aufgabe
@@ -51,21 +52,25 @@ function aufteilen(n, mengen) {
   [...mengen.keys()].sort((a, b) => mengen[b] - mengen[a]).forEach(i => { if (rest > 0 && erg[i] < mengen[i]) { erg[i]++; rest--; } });
   return erg;
 }
-// tag = festgehaltene Tagesaufgabe: nach dem Vorziehen zeigen die kommenden Tage bis „Fertig für heute“ den Vorher-Stand,
-// der vorgezogene Teil füllt sich darin, sobald die Wörter heute abgefragt sind (510)
+// tag = festgehaltene Tagesaufgabe. 560: solange vorgezogene Wörter offen sind, zeigen die kommenden Tage den Vorher-Stand mit dem
+// vorgezogenen Teil blau, und heute zählt sie noch nicht mit; sind alle abgefragt, schrumpfen die kommenden Tage und heute wächst
 function saeulenDaten(erg, heute, tag, fVon) {
-  const vorher = tag?.datum === heute && tag.vorher && !tag.fertig ? new Map(tag.vorher.map(v => [v.datum, v])) : null;
+  const vor = tag?.datum === heute && !tag.fertig ? tag.vor || [] : [];
+  const offenNeu = vor.reduce((a, x) => a + x.keys.filter(k => !heuteAbgefragt(fVon?.get(k))).length, 0);
+  const offenUeben = vor.reduce((a, x) => a + (x.ueben || []).filter(k => nochmalOffen(fVon?.get(k), x.zeit)).length, 0);
+  const offenVor = offenNeu + offenUeben;
+  const vorher = offenVor && tag.vorher ? new Map(tag.vorher.map(v => [v.datum, v])) : null;
   return erg.tage.map(t => {
     const wdhT = t.n.faellig + t.n.auffrischen + t.n.probe;
     if (t.datum === heute) {
-      const [neu, ueben, wdh] = aufteilen(t.gesamt - t.erledigt, [t.n.neu, t.n.arbeit, wdhT]);
-      return { t, gesamt: t.gesamt, neu: t.n.neu, n: { neu: t.n.neu, arbeit: t.n.arbeit, wdh: wdhT }, teile: [["erledigt", t.erledigt], ["neu", neu], ["ueben", ueben], ["wdh", wdh]] };
+      const nNeu = Math.max(0, t.n.neu - offenNeu), nArbeit = Math.max(0, t.n.arbeit - offenUeben), gesamt = t.gesamt - offenVor;
+      const [neu, ueben, wdh] = aufteilen(gesamt - t.erledigt, [nNeu, nArbeit, wdhT]);
+      return { t, gesamt, neu: nNeu, n: { neu: nNeu, arbeit: nArbeit, wdh: wdhT }, teile: [["erledigt", t.erledigt], ["neu", neu], ["ueben", ueben], ["wdh", wdh]] };
     }
     const v = t.lerntag ? vorher?.get(t.datum) : null;
     if (v) {
-      const von = (tag.vor || []).filter(x => x.datum === t.datum);   // 512: neue (heute abgefragt) + Übe-Wörter (seit dem Vorziehen wieder abgefragt)
-      const vg = Math.min(v.neu + v.arbeit, von.flatMap(x => x.keys).filter(k => heuteAbgefragt(fVon?.get(k))).length
-        + von.reduce((a, x) => a + (x.ueben || []).filter(k => !nochmalOffen(fVon?.get(k), x.zeit)).length, 0));
+      const von = vor.filter(x => x.datum === t.datum);   // 560: vorgezogen = gleich blau (neue und Übe-Wörter)
+      const vg = Math.min(v.neu + v.arbeit, von.reduce((a, x) => a + x.keys.length + (x.ueben || []).length, 0));
       const [neu, ueben] = aufteilen(v.neu + v.arbeit - vg, [v.neu, v.arbeit]);
       return { t, gesamt: v.neu + v.arbeit + v.wdh, neu: v.neu, n: { neu: v.neu, arbeit: v.arbeit, wdh: v.wdh }, vorgelernt: vg,
         teile: [["vorgelernt", vg], ["neu", neu], ["ueben", ueben], ["wdh", v.wdh]] };
@@ -150,7 +155,7 @@ export function planSaeulen(erg, heute, onTag, markiert = null, tt = () => ({}),
           const t = dt.t, d = isoZuDatum(t.datum), istHeute = t.datum === heute, g = geo[t.datum], a = alt?.[t.datum];
           const titel = `${datumKurz(t.datum)} – ${t.frei ? "frei" : istHeute
             ? `${t.gesamt} Wörter (${t.erledigt} erledigt, ${t.gesamt - t.erledigt} offen)`
-            : `${dt.gesamt} Wörter (${dt.n.neu} neu, ${dt.n.arbeit} üben, ${dt.n.wdh} wiederholen)${dt.vorgelernt ? ` · ${dt.vorgelernt} schon heute vorgelernt` : ""}`}${t.test ? ` · ${testArtName(t.test)}` : ""}${t.probe ? " · Generalprobe" : ""}${t.ueber && !t.frei ? ` · mehr als ${erg.menge} – die Schulaufgabe braucht es` : ""}`;
+            : `${dt.gesamt} Wörter (${dt.n.neu} neu, ${dt.n.arbeit} üben, ${dt.n.wdh} wiederholen)${dt.vorgelernt ? ` · ${dt.vorgelernt} vorgezogen auf heute` : ""}`}${t.test ? ` · ${testArtName(t.test)}` : ""}${t.probe ? " · Generalprobe" : ""}${t.ueber && !t.frei ? ` · mehr als ${erg.menge} – die Schulaufgabe braucht es` : ""}`;
           const hinweis = statistik ? " – antippen: Auswertung des ganzen Schulordners"
             : !onTag ? "" : t.datum === markiert ? " – nochmal antippen: Lerntag / frei; lang drücken: jede Woche" : " – antippen: Tag einstellen";
           const teile = t.frei ? [] : TEIL_ORDNUNG.filter(k => g.teile[k] || a?.teile[k]);
@@ -231,6 +236,14 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
     app.startePlanRunde([...new Set([...tag.keys.filter(k => !heuteAbgefragt(fVon.get(k))), ...nochmal])], { heute: nochmal.length > 0 });
   };
   const weiter = () => starte(tagFesthalten(erg, woerter, heute, plan.tag));
+  // 557: Lerndurchgang vorab – nur die neuen Wörter, die die Abfrage jetzt bringen würde; danach „Weiter ▶“ = diese Abfrage
+  const neuOffen = keys => keys.filter(k => fVon.get(k)?.score == null && !heuteAbgefragt(fVon.get(k)));
+  const lernNeu = neuOffen(t.keys || []);
+  const lerne = () => {
+    const tg = tagFesthalten(erg, woerter, heute, plan.tag);
+    if (tg !== plan.tag) speicherePlan(app, ordner.id, { ...plan, tag: tg });
+    app.startePlanRunde(neuOffen(tg.keys), { lernen: () => starte(tg) });
+  };
   const zieheVor = () => starte(vorziehen(erg, woerter, tagFesthalten(erg, woerter, heute, plan.tag)));
 
   // Einstellen (530/539): Entwurf im schulFenster; antippen = Tag wählen, nochmal antippen = Lerntag/frei, lang = jede Woche
@@ -294,9 +307,14 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
           </div>)}
         {nurAnsehen ? (geschafft && <div className="plan-geschafft" data-plan-geschafft>✓ {t.gesamt ? "Tagesziel geschafft" : "Heute nichts zu tun"}</div>)
         : !geschafft ? (
+          <div className="plan-los-zeile">
+          {lernNeu.length > 0 && <button className="lernen-knopf" data-plan-lernen={lernNeu.length} onClick={lerne}
+            {...tt(`Lernen: die ${lernNeu.length} neuen Wörter von heute ansehen – Wort, dann Übersetzung, ohne Score; danach „Weiter ▶“ zur Abfrage`)}>
+            {istNebula(app.einstellungen) ? <NSym name="lernmodus"/> : "📖"}</button>}
           <button className="plan-weiter" data-plan-weiter onClick={weiter} {...tt(`Die Wörter von heute abfragen (ca. ${minutenFuer(offen)} Min.) – zwischendurch aufhören geht, „Weiter“ macht später dort weiter`)}>
             {t.erledigt ? "Weiter" : "Los"} ▶ <span className="plan-min" data-plan-offen={offen}>{offen} {offenNeu ? "neu" : "Wörter"}</span>
           </button>
+          </div>
         ) : (<>
           <div className="plan-geschafft" data-plan-geschafft>✓ {t.gesamt ? "Tagesziel geschafft" : "Heute nichts zu tun"}</div>
           {!plan.tag?.fertig && (

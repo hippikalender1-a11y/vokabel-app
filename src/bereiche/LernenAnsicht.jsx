@@ -47,13 +47,17 @@ export function LernenAnsicht(app) {
                 </div>
                 {paketeGesamt > 1 && <div style={{fontSize:"0.85rem", color:"var(--text2)", marginTop:6}} data-lernen-paket>Paket {paketNr} von {paketeGesamt}</div>}
               </div>
-              {!lernen.quizGemacht && (
+              {lernen.ausPlan && (   // 557: Lerndurchgang der Tagesaufgabe – weiter zur Abfrage
+                <button className="btn btn-primary" style={{width:"100%", marginTop:14}} data-lernen-plan-weiter
+                  onClick={() => { const f = lernen.ausPlan; window.speechSynthesis?.cancel(); setLernen(null); f(); }} {...tt("Jetzt die Wörter von heute abfragen")}>Weiter ▶</button>
+              )}
+              {!lernen.quizGemacht && !lernen.ausPlan && (
                 <button className="btn btn-primary" style={{width:"100%", marginTop:14, background:"var(--karte)", color:"var(--haupt)", border:"1.5px solid var(--haupt-zart)"}} data-lernen-quiz onClick={starteLernQuiz}
                   {...tt("Genau diese Vokabeln einmal abfragen – gewusste verbessern den Score, falsche kosten keinen Punkt; danach geht es mit dem nächsten Paket weiter")}>
                   Quiz mit diesen {n} Vokabel{n !== 1 ? "n" : ""}
                 </button>
               )}
-              {rest > 0 && (
+              {rest > 0 && !lernen.ausPlan && (
                 <button className="btn btn-primary" style={{width:"100%", marginTop:8}} data-lernen-weiter
                   onClick={() => setLernen(l => naechstesLernPaket(l))} {...tt("Ohne Quiz mit den nächsten Vokabeln weiterlernen")}>
                   Weiter lernen: nächste {Math.min(lernen.groesse, rest)}

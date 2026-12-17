@@ -104,11 +104,10 @@ for (const neb of [false, true]) {
   ok(sc12.join() === "2,2,1,1", `${wo}: Übe-Wörter heute ein zweites Mal gestiegen (1 → 2), neue auf 1 (${sc12})`);
   k = await karte();
   ok(k?.zahl === "6/6", `${wo}: 6/6 heute (${k?.zahl})`);
-  // 510: bis „Fertig für heute“ bleiben die kommenden Tage im Vorher-Stand, morgen ist zum Teil schon vorgelernt
-  const gleich = Object.keys(vorherG).filter(d => d !== HEUTE).every(d => k.tage[d]?.g === vorherG[d]);
-  ok(gleich && k.tage[MORGEN].vg === 4 && k.tage[MORGEN].g === 4, `${wo}: kommende Tage unverändert, morgen ganz vorgelernt (morgen ${k.tage[MORGEN].g}, vg ${k.tage[MORGEN].vg})`);
-  ok(k.anim && !k.deltas.length && await page.evaluate(d => !!document.querySelector(`[data-plan-heute] [data-plan-tag="${d}"] [data-plan-teil="vorgelernt"]`), MORGEN),
-    `${wo}: Säulen animiert (morgen füllt sich), ohne +n (531) (${k.anim} ${k.deltas})`);
+  // 560: sind die vorgezogenen Wörter abgefragt, wächst heute und die kommenden Tage schrumpfen gleich (nicht erst nach „Fertig für heute“)
+  const neuDanach = Object.entries(k.tage).filter(([t]) => t > HEUTE).reduce((a, [, x]) => a + x.neu, 0);
+  ok(k.tage[HEUTE].g === 6 && !k.tage[MORGEN].vg && neuDanach === 8, `${wo}: 560 – heute 6, kommende Tage gleich neu verteilt (noch ${neuDanach} neue, morgen vg ${k.tage[MORGEN].vg})`);
+  ok(k.anim && !k.deltas.length, `${wo}: Säulen animiert, ohne +n (531) (${k.anim} ${k.deltas})`);
   ok(k.vorText === "Übermorgen vorziehen (+6)" && k.vorTag === UEBERMORGEN, `${wo}: 509 – nächster Knopf heißt „Übermorgen vorziehen“ (${k.vorText})`);
   await page.click("[data-plan-fertig]"); await sleep(400);
   k = await karte();
