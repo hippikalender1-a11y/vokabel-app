@@ -18,7 +18,8 @@ const ok = (cond, msg) => { if (!cond) fehler++; console.log(cond ? "OK  " : "FA
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const aktiverTab = () => page.evaluate(() => document.querySelector(".tab.aktiv")?.textContent);
 // 225: Listen liegen im Quiz-Tab (Auswahl offen, Umschalter „Listen“)
-const beiListen = () => page.evaluate(() => document.querySelector(".tab.aktiv")?.textContent === "Quiz" && document.querySelector("[data-auswahl-umschalter]")?.dataset.auswahlUmschalter === "listen");
+const beiListen = () => page.evaluate(() => document.querySelector(".tab.aktiv")?.textContent === "Listen" &&   // 582: eigener Bereich „Listen“
+   document.querySelector("[data-auswahl-umschalter]")?.dataset.auswahlUmschalter === "listen");
 
 // leere App
 await page.goto(URL);
@@ -26,7 +27,7 @@ await page.evaluate(() => localStorage.clear());
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 ok(await aktiverTab() === "Quiz" && await page.$("[data-keine-listen]"), "leere App: Quiz-Tab mit Hinweis „Noch keine Listen“");
 await page.click("[data-liste-importieren]"); await sleep(400);
-ok(await aktiverTab() === "Quiz" && /Importieren/.test(await page.evaluate(() => document.body.innerText)), "„Liste importieren“ öffnet den Import (Tab Quiz)");
+ok(await aktiverTab() === "Listen" && /Importieren/.test(await page.evaluate(() => document.body.innerText)), "„Liste importieren“ öffnet den Import (Bereich Listen, 582)");
 await page.click("[data-zurueck-listen]"); await sleep(400);
 ok(await beiListen(), "Pfeil zurück: Listen im Quiz-Tab");
 
@@ -40,8 +41,8 @@ await page.reload(); await sleep(500); await page.evaluate(() => { const u = doc
 ok(!(await page.$("[data-keine-listen]")), "mit Listen: kein Hinweis");
 await zuListen(page);
 await page.click('[data-liste-id="l_a"]'); await sleep(400); await listeOeffnen(page);
-ok(await aktiverTab() === "Quiz" && await page.$("[data-zurueck-listen]") && /Unité 1/.test(await page.evaluate(() => document.querySelector(".liste-detail-header")?.textContent)),
-  "Liste öffnen: bildschirmfüllend, Tab Quiz bleibt markiert");
+ok(await aktiverTab() === "Listen" && await page.$("[data-zurueck-listen]") && /Unité 1/.test(await page.evaluate(() => document.querySelector(".liste-detail-header")?.textContent)),
+  "Liste öffnen: bildschirmfüllend, Bereich Listen bleibt markiert (582)");
 await page.click("[data-zurueck-listen]"); await sleep(400);
 ok(await beiListen() && await page.$('[data-liste-id="l_a"]'), "Pfeil zurück: wieder bei den Listen");
 // Quiz-Tab antippen in einer offen Liste: ebenfalls zurück zu den Listen

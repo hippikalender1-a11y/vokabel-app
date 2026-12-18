@@ -2813,7 +2813,7 @@ export default function VokabelApp() {
             </button>
           )}
         </div>
-        {!statistikVollbild && <BereichLeiste bereich={bereich} tt={tt} wahl={b => geheZuBereich(b)} quizTab={() => tab === "listen" ? zuEinstListen() : handleTabWechsel("quiz")}
+        {!statistikVollbild && <BereichLeiste bereich={bereich} nebula={nebula} tt={tt} wahl={b => geheZuBereich(b)} quizTab={() => tab === "listen" ? zuEinstListen() : handleTabWechsel("quiz")}
           lang={tab === "quiz" ? () => { const s = auswahlStufe === 0 || auswahlStufe === 3; anordnenEintrag(s ? "slot" : "liste", s ? slotOrdner || null : auswahlStufe === 2 ? null : listenOrdnerOffen || null).fn(); } : null}/>}   {/* 582; lang drücken (Quiz-Rubriken): Quiz- bzw. Listenansicht wie früher die Rubrik-Zeile */}
         </div>{/* end sticky header wrapper */}
 

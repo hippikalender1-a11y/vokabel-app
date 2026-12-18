@@ -29,9 +29,9 @@ await page.evaluate(() => {
 });
 await page.reload(); await sleep(700); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 
-// ── 75: Tab-Reihenfolge ──
-const tabs = await page.evaluate(() => [...document.querySelectorAll(".tab")].map(t => t.textContent.trim()).join("|"));
-ok(tabs === "Statistik|Quiz|Einstellungen", `Tabs: ${tabs}`);
+// ── 75: Tab-Reihenfolge (582: Bereichsleiste) ──
+const tabs = await page.evaluate(() => [...document.querySelectorAll("[data-bereich]")].map(t => t.textContent.trim()).join("|"));
+ok(tabs === "Schule|Quiz|Sammlungen|Listen|Statistik|Einstellungen", `Tabs: ${tabs}`);
 ok(await page.evaluate(() => document.querySelector(".tab.aktiv")?.textContent.trim()) === "Quiz", "Start im Quiz");
 
 // ── 76: Kopf ──

@@ -71,7 +71,7 @@ p = await page.evaluate(() => ({ panel: !!document.querySelector("[data-info-pan
 ok(!p.panel && p.wahl === 0, `✕ beendet die Auswahl (${JSON.stringify(p)})`);
 
 // ── Erklärung (Lang-Druck): im Panel – Text oben, nur 🎨 und ✕ am Rand, keine Knöpfe ──
-await page.evaluate(() => { const b = document.querySelector("[data-alle-listen]") || document.querySelector("[data-ordner-zurueck]"); const el = document.querySelector(".tab"); const r = el.getBoundingClientRect();
+await page.evaluate(() => { const b = document.querySelector("[data-alle-listen]") || document.querySelector("[data-ordner-zurueck]"); const el = document.querySelector('[data-bereich="statistik"]'); const r = el.getBoundingClientRect();
   el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 10, clientY: r.y + 10 })); }); await sleep(400);
 p = await page.evaluate(() => ({ blase: !!document.querySelector("[data-info-panel] [data-info-blase]"), knoepfe: document.querySelectorAll("[data-info-menue] button").length }));
 ok(p.blase && p.knoepfe === 0, `Erklärung im Panel, ohne Knöpfe (${JSON.stringify(p)})`);

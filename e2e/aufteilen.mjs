@@ -52,7 +52,7 @@ ok(await page.evaluate(() => !!__aktion('＋ Quiz erstellen') && !__aktion('▦ 
 await page.evaluate(() => __aktion('＋ Quiz erstellen').click()); await sleep(500);
 await page.click('[data-neue-session-art="mehrere"]'); await sleep(600);   // 514: „＋ Quiz erstellen“ → aufteilen
 
-ok(await page.evaluate(() => document.querySelector(".tab.aktiv")?.textContent.trim()) === "Quiz" && await page.$("[data-aufteilen]"), "Quiz-Tab mit gelbem Aufteilen-Kasten");
+ok(await page.evaluate(() => document.querySelector(".tab.aktiv")?.textContent.trim()) === "Listen" && await page.$("[data-aufteilen]"), "gelber Aufteilen-Kasten (582: im Bereich Listen, von dem er kommt)");
 let v = await vorschau();
 console.log("     Vorschau 20:", v.join(" | "));
 ok(v.length === 5 && v[0] === "(1 - 20)" && v[4] === "(81 - 87)", "Standard 20: (1 - 20) … (81 - 87) – der Name kommt am Ende (514)");

@@ -57,6 +57,8 @@ export const CSS_BASIS = `
   .bereich-reihe.ohne-gleiten{transition:none;}
   .tab.bereich-knopf{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:40px;height:36px;padding:0;border-radius:18px;white-space:nowrap;}
   .tab.bereich-knopf svg.nsym{width:20px;height:20px;flex-shrink:0;}
+  .tab.bereich-knopf .bereich-emoji{font-size:18px;line-height:1;flex-shrink:0;}
+  .tab.bereich-knopf .bereich-emoji::before{content:attr(data-emoji);}
   .tab.bereich-knopf .bereich-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
   .tab.bereich-knopf.aktiv{width:auto;padding:0 18px 0 14px;box-shadow:inset 0 0 0 1.5px var(--tab-flaeche);}
   .tab.bereich-knopf.aktiv .bereich-name{position:static;width:auto;height:auto;overflow:visible;clip-path:none;}

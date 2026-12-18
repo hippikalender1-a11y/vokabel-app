@@ -39,7 +39,8 @@ const leiste = () => page.evaluate(() => {
   const nameSichtbar = b => b.querySelector(".bereich-name").getBoundingClientRect().width > 2;
   return { bereich: l.dataset.bereichLeiste, reihe: knoepfe.map(b => b.dataset.bereich).join(","), mitte: Math.round(a.left + a.width / 2 - (f.left + f.width / 2)),
     aktivName: nameSichtbar(l.querySelector(".bereich-knopf.aktiv")), andereNamen: knoepfe.filter(b => !b.classList.contains("aktiv")).some(nameSichtbar),
-    symbole: knoepfe.every(b => b.querySelector("svg.nsym")), rubrik: document.querySelector("[data-auswahl-umschalter]")?.dataset.auswahlUmschalter,
+    symbole: document.body.classList.contains("ober-nebula") ? knoepfe.every(b => b.querySelector("svg.nsym"))   // Klassisch: Emojis, keine Nebula-Symbole
+      : knoepfe.every(b => b.querySelector(".bereich-emoji") && !b.querySelector("svg.nsym")), rubrik: document.querySelector("[data-auswahl-umschalter]")?.dataset.auswahlUmschalter,
     rubrikSichtbar: [...document.querySelectorAll(".info-umschalter")].some(x => x.getBoundingClientRect().height > 0) };
 });
 const tipp = async b => { await page.evaluate(b => document.querySelector(`[data-bereich="${b}"]`).click(), b); await sleep(600); };

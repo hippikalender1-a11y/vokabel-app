@@ -73,7 +73,8 @@ await page.evaluate(() => { if (document.querySelector("[data-slot-info-zu]")) d
 ok(await page.evaluate(() => document.querySelector("[data-vorschau-zuletzt]")?.innerText.trim()) === "Heute 50 %", `184/349: „Heute 50 %“ (${await page.evaluate(() => document.querySelector("[data-vorschau-zuletzt]")?.innerText.trim())})`);
 const punkte = await page.evaluate(() => [...document.querySelectorAll("[data-vorschau-gruppen] [data-gruppe-text]")].map(s => s.dataset.gruppeText + ":" + (getComputedStyle(s.querySelector(".gruppen-punkt")).backgroundColor === getComputedStyle(document.querySelector(`[data-vorschau-balken] [data-gruppe="${s.dataset.gruppeText}"]`)).backgroundColor)));
 ok(punkte.length === 1 && punkte.every(p => p.endsWith(":true")), `185: Punkt vor jedem Wert in der Farbe des Balken-Abschnitts (${punkte})`);
-const zeile = await page.evaluate(() => ({ klapp: document.querySelector("[data-vorschau-vokabeln]")?.innerText.trim(), alt: /Vokabeln ansehen/.test(document.querySelector("[data-slot-info]").innerText) }));
+// 582: die Zeile „Unit 1 · Nr.“ ist erst bei eingeblendeten Vokabeln sichtbar – daher textContent
+const zeile = await page.evaluate(() => ({ klapp: document.querySelector("[data-vorschau-listen]")?.textContent.trim(), alt: /Vokabeln ansehen/.test(document.querySelector("[data-slot-info]").innerText) }));
 ok(/Unit 1 · Nr\. 1–2/.test(zeile.klapp) && !/[()]/.test(zeile.klapp) && !zeile.alt, `186: Inhaltsangabe ohne Klammern statt „Vokabeln ansehen“ (${JSON.stringify(zeile)})`);
 await page.evaluate(() => document.querySelector("[data-slot-info]").click()); await sleep(200);
 

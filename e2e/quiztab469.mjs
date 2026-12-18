@@ -41,7 +41,7 @@ await page.goto(URL);
 // ── Nebula ──
 await lade(true);
 if (process.argv[2]) await page.screenshot({ path: `${process.argv[2]}/quiztab.png` });
-ok(await sym(".tabs") === "statistik,quiz,einstellungen", `Nebula: Tabs mit Symbolen (${await sym(".tabs")})`);
+ok(await sym(".tabs") === "schule,quiz,aufgabenliste,vokabeln,statistik,einstellungen", `Nebula: Bereichsleiste mit Symbolen (582) (${await sym(".tabs")})`);
 const abgeschnitten = await page.evaluate(() => [...document.querySelectorAll(".tab")].some(t => t.scrollWidth > t.clientWidth));
 ok(!abgeschnitten, "Nebula: kein Tab-Text abgeschnitten (390 px)");
 ok(await page.evaluate(() => document.querySelector("[data-slot-kopf]")?.dataset.slotKopf) === "gruen", "Nebula: Kopf zugeklappt mit Liste");

@@ -1,5 +1,6 @@
 import puppeteer from "puppeteer-core";
 
+// 582: Reihenfolge der Bereichsleiste Schule · Quiz · Sammlungen · Listen · Statistik · Einstellungen, kein Umlauf
 // 132: Tabs per seitlichem Wischen wechseln (Gleiten), nicht vom Rand, nicht bei senkrechtem Wischen, nicht auf Eingabefeldern
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
@@ -31,24 +32,24 @@ await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.tex
 ok(await tab() === "Quiz", "Start: Quiz");
 
 await wische(300, 600, 100, 610, 60);
-ok(await tab() === "Einstellungen" && !(await page.$("[data-tab-gleiten]")), "152: sofort gewechselt, ohne Gleiten");
+ok(await tab() === "Sammlungen" && !(await page.$("[data-tab-gleiten]")), "152: sofort gewechselt, ohne Gleiten");
 await sleep(300);
-ok(await tab() === "Einstellungen", `nach links wischen: Einstellungen (${await tab()})`);
+ok(await tab() === "Sammlungen", `nach links wischen: Sammlungen (${await tab()})`);
 await sleep(400);
 await wische(100, 600, 300, 600);
 ok(await tab() === "Quiz", `nach rechts wischen: Quiz (${await tab()})`);
 await sleep(400);
 await wische(100, 600, 300, 600);
-ok(await tab() === "Statistik", `nochmal nach rechts: Statistik (${await tab()})`);
+ok(await tab() === "Schule", `nochmal nach rechts: Schule (${await tab()})`);
 await sleep(400);
 await wische(100, 600, 300, 600);
-ok(await tab() === "Statistik", "ganz links: bleibt Statistik");
+ok(await tab() === "Schule", "ganz links: bleibt Schule");
 await wische(8, 600, 250, 600);
-ok(await tab() === "Statistik", "vom Rand aus: kein Wechsel (Zurück-Geste des Systems)");
+ok(await tab() === "Schule", "vom Rand aus: kein Wechsel (Zurück-Geste des Systems)");
 await wische(300, 700, 220, 300);
-ok(await tab() === "Statistik", "eher senkrecht: kein Wechsel (scrollen)");
+ok(await tab() === "Schule", "eher senkrecht: kein Wechsel (scrollen)");
 await wische(300, 600, 270, 600);
-ok(await tab() === "Statistik", "zu kurz: kein Wechsel");
+ok(await tab() === "Schule", "zu kurz: kein Wechsel");
 
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");
 await browser.close();

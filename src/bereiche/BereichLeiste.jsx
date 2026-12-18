@@ -4,17 +4,18 @@ import { NSym } from "../symbole.jsx";
 // 582: Bereichsleiste statt der Tabs Statistik · Quiz · Einstellungen – alle sechs Bereiche in einer Reihe.
 // Der aktive steht genau in der Mitte als heller Streifen (Symbol links, Name rechts), die anderen als Symbole links und rechts daneben.
 // Wechsel: Symbol antippen oder seitlich wischen (am Ende der Reihe ist Schluss); die Reihe gleitet, bis der neue Bereich in der Mitte steht.
+// Klassisch zeigt statt der Nebula-Symbole Emojis (wie 🎓 im Schulordner) – per CSS, damit der Knopftext nur der Name ist.
 // Die Namen der inaktiven stehen unsichtbar im Knopf (Vorlesen, Tests).
 export const BEREICHE = [
-  { id: "schule", name: "Schule", symbol: "schule", tipp: "Schule: Schulordner mit Tagesplan, Aufgaben und Schulaufgaben" },
-  { id: "quiz", name: "Quiz", symbol: "quiz", tipp: "Quiz: gespeicherte Quiz – einstellen und starten" },
-  { id: "sammlungen", name: "Sammlungen", symbol: "aufgabenliste", tipp: "Sammlungen: „Alles von heute“, „Markiert“ und die Listen mit heute abgefragten Vokabeln" },
-  { id: "listen", name: "Listen", symbol: "vokabeln", tipp: "Listen: Vokabellisten abfragen und bearbeiten" },
-  { id: "statistik", name: "Statistik", symbol: "statistik", tipp: "Lernfortschritt und Scores des zuletzt Geöffneten ansehen" },
-  { id: "einstellungen", name: "Einstellungen", symbol: "einstellungen", tipp: "Sicherung, Einstellungen, Info und Anleitung" },
+  { id: "schule", name: "Schule", symbol: "schule", emoji: "🎓", tipp: "Schule: Schulordner mit Tagesplan, Aufgaben und Schulaufgaben" },
+  { id: "quiz", name: "Quiz", symbol: "quiz", emoji: "❓", tipp: "Quiz: gespeicherte Quiz – einstellen und starten" },
+  { id: "sammlungen", name: "Sammlungen", symbol: "aufgabenliste", emoji: "📋", tipp: "Sammlungen: „Alles von heute“, „Markiert“ und die Listen mit heute abgefragten Vokabeln" },
+  { id: "listen", name: "Listen", symbol: "vokabeln", emoji: "📚", tipp: "Listen: Vokabellisten abfragen und bearbeiten" },
+  { id: "statistik", name: "Statistik", symbol: "statistik", emoji: "📊", tipp: "Lernfortschritt und Scores des zuletzt Geöffneten ansehen" },
+  { id: "einstellungen", name: "Einstellungen", symbol: "einstellungen", emoji: "⚙️", tipp: "Sicherung, Einstellungen, Info und Anleitung" },
 ];
 
-export function BereichLeiste({ bereich, wahl, tt, lang = null, quizTab = null }) {
+export function BereichLeiste({ bereich, wahl, tt, lang = null, quizTab = null, nebula = true }) {
   const fenster = useRef(null), reihe = useRef(null), erstes = useRef(true);
   useLayoutEffect(() => {
     const setze = () => {
@@ -39,7 +40,7 @@ export function BereichLeiste({ bereich, wahl, tt, lang = null, quizTab = null }
             return (
               <button key={b.id} data-auswahl-durchlass data-bereich={b.id} className={`tab bereich-knopf${aktiv ? " aktiv" : ""}`}
                 onClick={() => wahl(b.id, aktiv)} {...tt(b.tipp, null, aktiv && lang ? { lang } : {})}>
-                <NSym name={b.symbol}/><span className="bereich-name">{b.name}</span>
+                {nebula ? <NSym name={b.symbol}/> : <span className="bereich-emoji" aria-hidden="true" data-emoji={b.emoji}/>}<span className="bereich-name">{b.name}</span>
               </button>
             );
           })}

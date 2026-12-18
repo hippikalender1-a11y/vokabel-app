@@ -74,7 +74,7 @@ ok(st.kopf === "gruen" && st.name === "Paket Farben" && st.listen === "(ausgeble
   const anzahl = await page.evaluate(() => document.querySelector("[data-start-knopf]")?.dataset.startAnzahl);
   await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").click()); await sleep(300);
   await page.evaluate(() => { if (document.querySelector("[data-slot-info-zu]")) document.querySelector("[data-slot-info]")?.click(); }); await sleep(300);
-  const infoText = await page.evaluate(() => document.querySelector("[data-slot-info]")?.innerText.replace(/\s+/g, " ") || "");
+  const infoText = await page.evaluate(() => (document.querySelector("[data-slot-info]")?.innerText + " " + (document.querySelector("[data-vorschau-listen]")?.textContent || "")).replace(/\s+/g, " "));   // 582: Listenzeile nur bei eingeblendeten Vokabeln sichtbar
   await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").click()); await sleep(300);
   ok(anzahl === "3" && /3 Vokabeln.*Farben/.test(infoText), `Quiz: 3 Vokabeln aus Farben (Info-Zeile „Farben · 3 Vokabeln“) (${anzahl} | ${infoText.slice(0, 80)})`);
 }
