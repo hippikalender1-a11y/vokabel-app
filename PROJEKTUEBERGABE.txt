@@ -5102,3 +5102,9 @@ UMSETZUNG 582 (Testversion): neue Navigation
 - Info-Kasten: zu – nur die Lasche ▾ rechts unten, der Kasten schließt unter dem Kopf mit so viel Rand wie oben (Nebula: Kopf-::after geschlossen, Ecke unten rechts eckig, Lasche bündig). Offen – erste Zeile „N Vokabeln · ● x % gelernt · ^“, darunter Balken und Datum/Gruppen; die Zeile „Liste · Nr. …“ steht nur noch bei eingeblendeten Vokabeln, sonst ▾ in der Lasche (öffnet die Vokabeln). Mit Vokabeln: Kasten ohne Lasche.
 - Statistik: zeigt das zuletzt Geöffnete, Wechsel über den Namen im Kopf; Kasten/Lasche/Info wie im Quiz-Tab.
 - Tests: neu bereich582; angepasst kopf485 (Lasche statt Zeile neben den Wörtern), punkte436 (Nr.-Bereich in der Lasche).
+
+TESTVERSION 18.12.2026 (d935064): 561–582 auf /vokabel-app-test/ hochgeladen, 13 Dateien live geprüft, 0 Abweichungen.
+- 582 Nachtrag: Klassisch zeigt in der Bereichsleiste Emojis (🎓 ❓ 📋 📚 📊 ⚙️) statt Nebula-Symbolen (per CSS ::before, Knopftext = Name).
+- Listen, Import und der Aufteilen-Kasten markieren jetzt den Bereich „Listen“ (früher Tab „Quiz“).
+- Komplette Testreihe (suite582) + Nachläufe: alle grün; bereich582 in alle.sh aufgenommen.
+- Echte App unverändert auf b39e646.
