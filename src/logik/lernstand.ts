@@ -48,6 +48,8 @@ export interface LernRegeln {
   fastFaellig?: boolean;
   /** 511 Tagesplan: neue Wörter gemischt statt in Listen-Reihenfolge */
   planNeuZufall: boolean;
+  /** 587 (Test): Tagesplan als Weltraum-Reise – Abschnitte nach Antwortart als Planeten (nur Nebula) */
+  reise?: boolean;
   /** 538: entfallen – die Runde im Schulordner fragt immer zufällig ab */
   planReihenfolge?: string;
 }

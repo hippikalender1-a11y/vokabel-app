@@ -370,6 +370,9 @@ export function EinstellungenTab(app) {
                     {zeile("planNeuZufall", "Tagesplan: neue Wörter", [[false, "Listen-Reihenfolge", "Lektion für Lektion, wie in den Listen"],
                       [true, "Gemischt", "aus allen noch neuen Wörtern gemischt (je Schulordner feste Mischung)"]],
                       "Welche neuen Wörter der Tagesplan im Schulordner zuerst nimmt")}
+                    {zeile("reise", "Tagesplan als Reise", anAus("die Wörter von heute in einer Runde",
+                      "Abschnitte nach Antwortart als Planeten, dazwischen fliegt die Rakete (nur Nebula, Test)"),
+                      "„Weiter ▶“ im Schulordner startet eine Weltraum-Reise: je Antwortart ein Planet; Falsches kommt im nächsten Abschnitt wieder")}
                   </div>
                 </div>
               );

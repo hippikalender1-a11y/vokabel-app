@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nachholen, planeStrecke, teileGleich } from "./strecke.js";
+import { nachholen, planeStrecke, teileGleich, waehleArten } from "./strecke.js";
 
 const e = (art, n, start = 0, wdh = false) => Array.from({ length: n }, (_, i) => ({ key: `${art}${start + i}`, art, wdh }));
 
@@ -73,5 +73,27 @@ describe("587 Strecke – Nachholen", () => {
   it("Abstand x einstellbar", () => {
     const r = nachholen([...ab, { art: "puzzle", keys: ["d"] }], 0, ["a"], {}, { wiederholNach: 2 });
     expect(r.abschnitte[2].keys).toEqual(["d", "a"]);
+  });
+});
+
+describe("587 Strecke – Antwortart je Abschnitt", () => {
+  const w = (stufe, n, moeglich, start = 0) => Array.from({ length: n }, (_, i) => ({ key: `${stufe}${start + i}`, stufe, moeglich }));
+  it("ein Stück bekommt eine gemeinsame Art, die Arten wechseln ab", () => {
+    const r = waehleArten([...w("leicht", 16, ["mc", "puzzle"]), ...w("pruef", 4, ["karte"])], { zufall: () => 0 });
+    const arten = r.map(e => e.art);
+    expect(new Set(arten.slice(0, 8)).size).toBe(1);
+    expect(new Set(arten.slice(8, 16)).size).toBe(1);
+    expect(arten[0]).not.toBe(arten[8]);
+    expect(arten.slice(16)).toEqual(["karte", "karte", "karte", "karte"]);
+  });
+  it("Wörter, die die Art des Stücks nicht können, nehmen ihre erste mögliche", () => {
+    const r = waehleArten([...w("leicht", 5, ["mc", "lueckensatz"]), { key: "x", stufe: "leicht", moeglich: ["mc"] }, { key: "y", stufe: "leicht", moeglich: ["puzzle"] }], { zufall: () => .99 });
+    expect(r.find(e => e.key === "x").art).toBe("mc");
+    expect(r.find(e => e.key === "y").art).toBe("puzzle");
+  });
+  it("zusammen mit planeStrecke: ganze Abschnitte statt Einzelarten", () => {
+    const s = planeStrecke(waehleArten(w("leicht", 24, ["mc", "puzzle", "hoeren", "memory"]), { zufall: () => .5 }));
+    expect(s.abschnitte.length).toBe(3);
+    expect(s.abschnitte.every(a => a.keys.length === 8)).toBe(true);
   });
 });

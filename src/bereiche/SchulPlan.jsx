@@ -229,7 +229,9 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
   const starte = tg => {
     if (tg !== plan.tag) speicherePlan(app, ordner.id, { ...plan, tag: tg });
     const keys = offeneKeys(tg, woerter, heute);   // 568: festgehaltene und vorgezogene, noch offene Wörter
-    app.startePlanRunde(keys, { heute: keys.some(k => heuteAbgefragt(fVon.get(k))) });
+    const opt = { heute: keys.some(k => heuteAbgefragt(fVon.get(k))) };
+    if (istNebula(app.einstellungen) && app.einstellungen?.lernRegeln?.reise) app.starteReise(ordner.id, keys, opt);   // 587 (Test): Tagesplan als Reise
+    else app.startePlanRunde(keys, opt);
   };
   const weiter = () => starte(tagJetzt());
   // 557: Lerndurchgang vorab – nur die neuen Wörter, die die Abfrage jetzt bringen würde; danach „Weiter ▶“ = diese Abfrage

@@ -13,6 +13,7 @@ export const SK = {
   letzteSicherung: "vokabel_letzte_sicherung",   // Zeitpunkt der letzten Gesamtsicherung
   sicherungBasis:  "vokabel_sicherung_basis",    // noch nie gesichert: ab hier zählt die Erinnerung
   sicherungSpaeter: "vokabel_sicherung_spaeter", // Erinnerung „Später“ gedrückt (für einen Tag still)
+  reise:         "vokabel_reise587",          // 587: laufende Weltraum-Reise des Tages (Schulordner)
   liste: (id)  => `vokabel_liste_${id}`,
 };
 export function lsGet(key, fallback = null) {

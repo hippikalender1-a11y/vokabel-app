@@ -99,6 +99,7 @@ export function zuordnungWerte(app, q, id, ergebnis) {
     const neu = berechneNeuenScore(lv?.fortschritt, ergebnis, r.aufdeckenAbzug ? "schwer" : "einfach", q.zuordnung.abzug, undefined,
       aufstiegGesperrt([["", "zuordnung"]]));   // 503: Lernmodus – Zuordnung/Memory sind keine Prüffrage
     const erst = !(id in (q.gewertet || {}));
+    if (q.reise) q = { ...q, reiseErgebnis: { ...(q.reiseErgebnis || {}), [id]: ergebnis } };   // 587
     return { ...q, liste: speichereScore(q.liste, id, neu),
       gewertet: erst ? { ...(q.gewertet || {}), [id]: ergebnis } : q.gewertet,
       ...(ergebnis === "richtig" ? { richtigMap: { ...(q.richtigMap || {}), [id]: ((q.richtigMap || {})[id] || 0) + 1 } } : {}),
@@ -257,6 +258,8 @@ export function naechsteVokabelState0(app, prev) {
   const {  } = app;
     const naechsterIdx = prev.index + 1;
     const aktVokId = prev.vokabeln[prev.index]?.id;
+    // 587 Reise: Ergebnis je Wort mitschreiben (auch nicht gewertete Nachholer) – daran sieht die Reise, wer wiederkommt
+    if (prev.reise && aktVokId && prev.vokErgebnis) prev = { ...prev, reiseErgebnis: { ...(prev.reiseErgebnis || {}), [aktVokId]: prev.vokErgebnis } };
     const warRichtig = prev.vokErgebnis === "richtig";
     const richtigMap = (prev.abfrageZiel?.modus === "wiederholung" && aktVokId && warRichtig)
       ? { ...(prev.richtigMap || {}), [aktVokId]: ((prev.richtigMap || {})[aktVokId] || 0) + 1 }

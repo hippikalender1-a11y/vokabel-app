@@ -453,6 +453,23 @@ export const CSS_BASIS = `
   .tast-puzzle .tast-taste.breit:not(.aus){background:var(--rahmen);color:var(--text-stark);}
   .tast-zahl{position:absolute;top:1px;right:3px;font-size:0.62rem;font-weight:800;opacity:0.9;}
   /* 503 Schritt 3: Tagesplan – Heute-Karte und Säulen der Tage (erledigt = gelernt, lernen = haupt, wiederholen = langzeit) */
+  /* 587 Reise: Flugansicht über die ganze Seite (Weltraum-Szene im Canvas, Bedienelemente in den Farbrollen) */
+  .reise{position:fixed;inset:0;z-index:60;background:#0b1230;overflow:hidden;touch-action:none;}
+  .reise-buehne{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  .reise-kopf{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;color:#fff;font-size:17px;pointer-events:none;}
+  .reise-kopf button{pointer-events:auto;}
+  .reise-datum{color:#9aa8d6;font-size:15px;}
+  .reise-stand{color:#9aa8d6;font-size:14px;}
+  .reise-zurueck{font-size:22px;color:#fff;background:transparent;}
+  .reise-ziel{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:14px;color:#fff;animation:reiseZielAuf .6s ease-out both;}
+  .reise-ziel-titel{font-size:26px;font-weight:800;}
+  .reise-ziel-zahlen{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+  .reise-ziel-zahlen div{display:flex;flex-direction:column;align-items:center;min-width:84px;padding:10px 12px;border-radius:14px;background:rgba(19,40,74,.85);border:1.5px solid #3b4a86;}
+  .reise-ziel-zahlen b{font-size:24px;}
+  .reise-ziel-zahlen b.gut{color:var(--haupt);}
+  .reise-ziel-zahlen span{font-size:12px;color:#c9d3ff;}
+  .reise-ziel .btn{min-width:180px;}
+  @keyframes reiseZielAuf{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:none;}}
   .plan-karte{border:1.5px solid var(--haupt);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:color-mix(in srgb, var(--haupt) 7%, var(--karte));}
   .plan-kopf{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:1rem;}
   .plan-zeile2{display:flex;align-items:center;gap:8px;min-height:1.4rem;margin-bottom:6px;}   /* 544: Zeile 2 – Phase bzw. Aufteilung, rechts die nächste Schulaufgabe */

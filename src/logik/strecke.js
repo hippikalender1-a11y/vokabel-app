@@ -75,3 +75,27 @@ export function nachholen(abschnitte, index, falsche, versuche = {}, opt = {}) {
   }
   return { abschnitte: l, versuche: v, ruht };
 }
+
+/**
+ * Antwortart je Wort festlegen, damit Abschnitte entstehen (statt jedes Wort einzeln zu ziehen):
+ * je Lernstand (leicht, mittel, pruef) Stücke nah an der Wunschmenge; je Stück die Art, die die meisten seiner Wörter können –
+ * bei Gleichstand eine noch nicht benutzte (Abwechslung), sonst zufällig. Wörter, die sie nicht können, nehmen ihre erste mögliche Art.
+ * eintraege: [{ key, stufe, moeglich: [arten], wdh }] -> gleiche Einträge mit art
+ */
+export function waehleArten(eintraege, opt = {}) {
+  const o = { ...STRECKE_STANDARD, ...opt }, zuf = o.zufall || Math.random, art = new Map(), benutzt = new Set();
+  for (const st of ["leicht", "mittel", "pruef", null]) {
+    const liste = eintraege.filter(e => !e.wdh && (e.stufe ?? null) === st);
+    let p = 0;
+    for (const n of teileGleich(liste.length, o.wunsch)) {
+      const stueck = liste.slice(p, p + n); p += n;
+      const zahl = new Map(); for (const e of stueck) for (const a of e.moeglich || []) if (stueck.length >= 3 || !istRundenArt(a)) zahl.set(a, (zahl.get(a) || 0) + 1);   // Memory/Zuordnung erst ab 3 Wörtern
+      if (!zahl.size) continue;
+      const max = Math.max(...zahl.values()), beste = [...zahl.keys()].filter(a => zahl.get(a) === max), frisch = beste.filter(a => !benutzt.has(a));
+      const wahl = (frisch.length ? frisch : beste)[Math.floor(zuf() * (frisch.length || beste.length))];
+      benutzt.add(wahl);
+      for (const e of stueck) art.set(e.key, (e.moeglich || []).includes(wahl) ? wahl : (e.moeglich || [])[0]);
+    }
+  }
+  return eintraege.map(e => ({ ...e, art: e.wdh ? "karte" : art.get(e.key) ?? (e.moeglich || [])[0] ?? "karte" }));
+}
