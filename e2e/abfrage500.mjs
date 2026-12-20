@@ -65,17 +65,20 @@ ok(await kopf() === null && !!(await page.$("[data-karte-frage]")), "Klassisch: 
 await lade("nebula", ["satzfinden", "lueckensatz"], false);
 await page.evaluate(() => document.querySelector("[data-abfragemodus]")?.click()); await sleep(500);
 const paar = await page.evaluate(() => [...document.querySelectorAll("[data-modus-paar]")].map(p => `${p.dataset.modusPaar}:${p.querySelector("[data-satz-ueb]")?.dataset.an}`).join(","));
-ok(paar === "satzfinden:aus,lueckensatz:an", `Nebula: Zusatzfeld direkt am Knopf, Standard Satz finden aus, Lückensatz an (${paar})`);
+ok(paar === "lueckensatz:an", `Nebula: Zusatzfeld nur am Lückensatz-Knopf (585), Standard an (${paar})`);
 ok(!(await page.$("[data-satz-ueb-schalter]")), "Nebula: keine eigene Zeile „Übersetzung zeigen“ mehr");
-ok(await page.evaluate(() => !!document.querySelector('[data-satz-ueb="satzfinden"] svg.nsym') && /DE/.test(document.querySelector('[data-satz-ueb="satzfinden"]').textContent)), "Zusatzfeld: Symbol und „DE“");
-const lang = await page.evaluate(() => document.querySelector('[data-satz-ueb="satzfinden"]').getAttribute("data-info") || "");
-ok(/deutschen Satz/.test(lang) && /aus/.test(lang), `Erklärung beim langen Drücken (${lang.slice(0, 60)}…)`);
-await page.click('[data-satz-ueb="satzfinden"]'); await sleep(300);
-ok(await page.evaluate(() => document.querySelector('[data-satz-ueb="satzfinden"]').dataset.an === "an" && JSON.parse(localStorage.getItem("vokabel_einstellungen")).satzUebFinden === true), "antippen schaltet die Übersetzung an (gespeichert)");
+ok(await page.evaluate(() => !!document.querySelector('[data-satz-ueb="lueckensatz"] svg.nsym') && /DE/.test(document.querySelector('[data-satz-ueb="lueckensatz"]').textContent)), "Zusatzfeld: Symbol und „DE“");
+const lang = await page.evaluate(() => document.querySelector('[data-satz-ueb="lueckensatz"]').getAttribute("data-info") || "");
+ok(/deutschen Satz/.test(lang) && /an/.test(lang), `Erklärung beim langen Drücken (${lang.slice(0, 60)}…)`);
+await page.click('[data-satz-ueb="lueckensatz"]'); await sleep(300);
+ok(await page.evaluate(() => document.querySelector('[data-satz-ueb="lueckensatz"]').dataset.an === "aus" && JSON.parse(localStorage.getItem("vokabel_einstellungen")).satzUebLuecke === false), "antippen schaltet die Übersetzung aus (gespeichert)");
 ok(await page.evaluate(() => [...document.querySelectorAll("[data-modus-knopf].aktiv")].map(b => b.dataset.modusKnopf.split(":")[1]).join(",")) === "satzfinden,lueckensatz", "die Auswahl der Arten bleibt dabei unverändert");
 await lade("klassisch", ["satzfinden"], false);
 await page.evaluate(() => document.querySelector("[data-abfragemodus]")?.click()); await sleep(500);
-ok(!!(await page.$("[data-satz-ueb-schalter]")) && !(await page.$("[data-modus-paar]")), "Klassisch: Zeile „Übersetzung zeigen“ wie bisher");
+ok(!(await page.$("[data-satz-ueb-schalter]")) && !(await page.$("[data-modus-paar]")), "Klassisch: nur Satz finden – keine Zeile „Übersetzung zeigen“ (585)");
+await lade("klassisch", ["satzfinden", "lueckensatz"], false);
+await page.evaluate(() => document.querySelector("[data-abfragemodus]")?.click()); await sleep(500);
+ok(await page.evaluate(() => [...document.querySelectorAll("[data-satz-ueb-schalter] [data-satz-ueb]")].map(b => b.dataset.satzUeb).join(",")) === "lueckensatz" && !(await page.$("[data-modus-paar]")), "Klassisch: Zeile „Übersetzung zeigen“ nur mit Lückensatz");
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

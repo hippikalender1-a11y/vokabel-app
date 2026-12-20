@@ -56,9 +56,9 @@ ok(!(await page.$("[data-satz-ueb-schalter]")), "ohne Satz-Arten kein Übersetzu
 await artenMehrfach(page, "E1:satzfinden");
 await artenMehrfach(page, "E1:lueckensatz");   // 147: lang drücken nimmt dazu
 const ueb = await page.evaluate(() => [...document.querySelectorAll("[data-satz-ueb]")].map(b => `${b.dataset.satzUeb}:${b.classList.contains("aktiv")}`).join(","));
-ok(ueb === "satzfinden:false,lueckensatz:true", `Übersetzung: Satz finden aus, Lückensatz an (${ueb})`);
-await page.click('[data-satz-ueb="satzfinden"]'); await sleep(150);
-ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).satzUebFinden) === true, "Schalter speichert die Einstellung");
+ok(ueb === "lueckensatz:true", `Übersetzung: nur Lückensatz, an (585) (${ueb})`);
+await page.click('[data-satz-ueb="lueckensatz"]'); await sleep(150);
+ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).satzUebLuecke) === false, "Schalter speichert die Einstellung");
 
 // ── Richtung drehen: Deutsch als Antwort → nur Karte, MC, Hören, Zuordnung, Memory; Fremd-Arten abgewählt ──
 await page.click('[data-modus-knopf="E1:tippen"]'); await sleep(150);

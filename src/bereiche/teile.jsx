@@ -526,9 +526,9 @@ export function renderModusKnoepfe(app, typ) {
       if (!neu.some(x => x !== "akzent")) return p;
       return { ...p, [typ]: neu.length === 1 ? neu[0] : neu };
     });
-    // 501: Nebula – „Übersetzung zeigen“ als Zusatzfeld direkt am Knopf (Satz finden / Lückensatz), nur wenn die Art gewählt ist
+    // 501: Nebula – „Übersetzung zeigen“ als Zusatzfeld direkt am Knopf (nur Lückensatz, 585), nur wenn die Art gewählt ist
     const neb = istNebula(einstellungen);
-    const UEB_SCHALTER = { satzfinden: ["Satz finden", "satzUebFinden", false], lueckensatz: ["Lückensatz", "satzUebLuecke", true] };
+    const UEB_SCHALTER = { lueckensatz: ["Lückensatz", "satzUebLuecke", true] };
     const uebFeld = m => { const [label, k, std] = UEB_SCHALTER[m]; const an = einstellungen[k] ?? std; return (
       <button key="ueb" data-satz-ueb={m} data-an={an ? "an" : "aus"} className={`spalten-modus-btn modus-zusatz${an ? " aktiv" : " aus"}`} onClick={() => speichereEinst({ ...einstellungen, [k]: !an })}
         {...tt(`${label} – Übersetzung: zeigt während der Frage den deutschen Satz unter dem Satz in der Fremdsprache (jetzt ${an ? "an" : "aus"}). Antippen schaltet um.`)}>
@@ -558,8 +558,8 @@ export function renderModusKnoepfe(app, typ) {
       memory: ["Memory", "Memory: verdeckte Karten (Frage und Antwort) aufdecken und Paare finden – mehrere Vokabeln je Runde; gefundene Paare +1, Fehlversuche kosten nichts"],
     };
     const gruppe = ms => ms.filter(m => modusErlaubt(typ, m) && (m !== "akzent" || akzentMoeglich) && (m !== "artikel" || artikelMoeglich)).map(m => knopf([m, ...ARTEN[m]]));
-    // Übersetzung des Beispielsatzes während der Frage (Satz finden / Lückensatz) – einstellbar
-    const uebArten = [["satzfinden", "Satz finden", "satzUebFinden", false], ["lueckensatz", "Lückensatz", "satzUebLuecke", true]].filter(([m]) => aktiv.includes(m));
+    // Übersetzung des Beispielsatzes während der Frage (nur Lückensatz; 585: bei Satz finden steht der Satz nur einmal da) – einstellbar
+    const uebArten = [["lueckensatz", "Lückensatz", "satzUebLuecke", true]].filter(([m]) => aktiv.includes(m));
     const ueb = uebArten.length ? (
       <div style={{display:"flex", gap:4, flexWrap:"wrap", alignItems:"center", marginTop:6}} data-satz-ueb-schalter>
         <span style={{fontSize:"0.72rem", color:"var(--text2)", marginRight:2}}>Übersetzung zeigen:</span>

@@ -182,10 +182,10 @@ export function renderSlotKopf(app, statistik) {
     const aktionen = alleAktionen.length ? alleAktionen : null;
     const aendern = false, erstellen = false;   // 298: „Listen/Vokabeln ändern“ und „Quiz erstellen“ gibt es nicht mehr
     // Mehrfach-Auswahl: der Name zeigt die Auswahl als grünen Bestätigen-Knopf (mehrere → Multiquiz, eine → laden, keine → beenden)
-    const wahl = multiAuswahl && !zu;
+    const wahl = multiAuswahl && !zu && !schulOffen;   // 584: im Schulordner zeigt der Kopf immer den Schulordner
     const lwahl = !zu && auswahlListen && listenWahl;   // 294: auch in der Statistik   // 226: Listen-Mehrfach-Auswahl im Quiz-Tab
     // Angetippte Quiz: der Name wird zum grünen „✓ ‹Name› laden“
-    const vorschauE = !zu && !wahl && slotVorschau ? getSlotEintrag(slotVorschau.typ, slotVorschau.id) : null;
+    const vorschauE = !zu && !wahl && !schulOffen && slotVorschau ? getSlotEintrag(slotVorschau.typ, slotVorschau.id) : null;
     const schulFrei = schulOffen && !wahl && !lwahl && !vorschauE && !aendern;   // 535/549: nur, wenn der Kopf den Schulordner zeigt (keine Auswahl, nichts angetippt)
     const vorschauName = vorschauE ? (vorschauE.multi ? `🧩 ${vorschauE.name}` : vorschauE.istListe ? vorschauE.name : vorschauE.name || "Abfrage") : "";
     // 234: genau ein Element ausgewählt → „‹Name› laden“ (Ordner: mit seinem ganzen Inhalt)
@@ -233,7 +233,7 @@ export function renderSlotKopf(app, statistik) {
       if (bw || vorschauE || aendern) return null;
       if (schulFrei) {   // 549: Gesamtzahl der Wörter des Schulordners; 574: antippen wechselt Tagesansicht ↔ Aufgabenliste
         const n = schulwissen(app.getSlotsData().gespeichert, schulInfo.so.id).length;
-        return { n, text: "gesamt", schul: true, lang: null, tipp: () => app.setSchulListe(v => !v), aktionen: null,
+        return { n, text: "gesamt", schul: true, lang: null, tipp: () => { app.setMultiAuswahl(null); app.setSchulListe(v => !v); }, aktionen: null,   // 584: beendet dabei eine Auswahl
           erklaerung: `${n} Wörter im Schulordner „${schulInfo.so.name}“ – antippen: ${app.schulListe ? "zurück zur Tagesansicht mit den Balken" : "Aufgabenliste mit „＋ Aufgegeben“ und „＋ Schulaufgabe“"}` };
       }
       // 427: auch in der Auswahl rechts die Anzahl (351 zurückgenommen)

@@ -1,6 +1,6 @@
 // 446: schnelle Tests der Score-Regeln, Stufen, Fälligkeit und des Tagesanteils (npm test)
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { berechneDiktatScore, berechneNeuenScore, heuteAnteil, istFaellig, stufeVon, vokStand, wiederholTage } from "./quiz.jsx";
+import { berechneDiktatScore, berechneNeuenScore, heuteAnteil, istFaellig, stufeVon, vokStand, wiederholTage, memoryPaare, memorySpalten, satzFindenWoerter } from "./quiz.jsx";
 
 const JETZT = new Date(2026, 11, 6, 15, 0).getTime();
 const vorTagen = d => new Date(JETZT - d * 86400000).toISOString();
@@ -87,5 +87,48 @@ describe("Tagesanteil (heute abgefragt / was heute ansteht)", () => {
     const voks = [v({ score: 3, letzteAbfrage: vorTagen(1), stufeSeit: vorTagen(1) })];
     expect(heuteAnteil(voks, "fortschritt", 3, false, true, JETZT)).toBe(100);
     expect(heuteAnteil(voks, "fortschritt", 3, false, false, JETZT)).toBe(0);
+  });
+});
+
+describe("586 Memory als Rechteck", () => {
+  it("rundet die Einstellung ab und teilt den Rest passend", () => {
+    expect(memoryPaare(5, 20)).toBe(4);
+    expect(memoryPaare(7, 20)).toBe(6);
+    expect(memoryPaare(8, 20)).toBe(8);
+    expect(memoryPaare(12, 20)).toBe(8);
+    expect(memoryPaare(4, 5)).toBe(3);
+    expect(memoryPaare(6, 7)).toBe(4);
+    expect(memoryPaare(8, 9)).toBe(6);
+    expect(memoryPaare(8, 2)).toBe(2);
+    expect(memoryPaare(8, 1)).toBe(1);
+    expect(memoryPaare(8, 0)).toBe(0);
+  });
+  it("jede Folge von Runden nutzt nur passende Zahlen", () => {
+    for (const soll of [3, 4, 5, 6, 7, 8]) for (let n = 2; n <= 60; n++) {
+      let r = n;
+      while (r > 0) { const k = memoryPaare(soll, r); expect([2, 3, 4, 6, 8]).toContain(k); expect(k).toBeLessThanOrEqual(Math.max(2, soll)); r -= k; }
+    }
+  });
+  it("Spalten ergeben ein volles Rechteck", () => {
+    for (const p of [2, 3, 4, 6, 8]) expect((p * 2) % memorySpalten(p * 2)).toBe(0);
+    expect(memorySpalten(12)).toBe(3);
+    expect(memorySpalten(16)).toBe(4);
+  });
+});
+
+describe("585 Satz finden – Absicherung", () => {
+  const satz = s => ({ woerter: s.split(" ").map(w => ({ text: w.replace(/\*/g, ""), ziel: w.includes("*") })) });
+  it("gleiches Wort ein zweites Mal im Satz zählt auch", () => {
+    const sw = satzFindenWoerter(satz("The *dog* saw another dog."), "dog");
+    expect(sw.map(w => !!(w.ziel || w.passt))).toEqual([false, true, false, false, true]);
+  });
+  it("Satz ohne Markierung: Wort = Form der Lösung", () => {
+    const sw = satzFindenWoerter(satz("He's a bit deaf in one ear."), "deaf; hard of hearing");
+    expect(sw.filter(w => w.passt).map(w => w.text)).toEqual(["deaf"]);
+  });
+  it("andere Wörter passen nicht", () => {
+    const sw = satzFindenWoerter(satz("Bring your *racquet* to the PE lesson."), "racquet");
+    expect(sw.filter(w => w.passt).length).toBe(0);
+    expect(sw[0].ziel || sw[0].passt).toBeFalsy();
   });
 });

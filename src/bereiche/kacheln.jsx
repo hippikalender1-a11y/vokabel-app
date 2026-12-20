@@ -826,6 +826,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     // 375/384: antippen wählt nur dieses Quiz aus und lädt es sofort (die Auswahl bleibt offen, kurz halten nimmt weitere dazu);
     // hat das geladene Quiz eine geänderte, ungespeicherte Vokabelauswahl, nur auswählen – geladen wird dann über den Kopf
     const tippeSlot = x => {
+      if (schule) { leuchte(`slot:${x.id}`); return; }   // 584: im Schulordner markiert Antippen nur (kurzes Aufleuchten) – keine Auswahl, nichts geladen
       auswahlTafelRef.current = "slot"; setSlotVorschauListe(false); setSlotVorschau(null); setMultiAuswahl([x.id]); leuchte(`slot:${x.id}`);
       if (vokabelgruppeGeaendert) { setQuizGrund(true); setQuizNegativ(true); setQuizHeuteEinschliessen(false); setQuizFaellig(x.konfiguration?.faellig || faelligStandard()); return; }
       onLaden("gespeichert", x.id); clearTimeout(slotZuTimerRef.current);
@@ -933,7 +934,8 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
               // Rechtsklick: Quiz kommt in die Auswahl (bzw. heraus), die Tafel bleibt unten offen;
               // Touch (234): kurz halten wählt aus (weiterfahren sammelt ein), lang halten verschiebt
               const tafel = tafelInhalt(multiAuswahl ? wahlMit(x) : [x.id]);
-              return tt(`${x.name} – antippen: nur dieses auswählen und laden; kurz halten: dazu/heraus, weiterfahren: einsammeln; mehrere übernehmen mit dem Namen im Kopf; lang halten: verschieben`, tafel.aktionen,
+              return tt(schulEintrag ? `${x.name} – lang drücken: Wörter ändern, Löschen …; abgefragt wird über die Tagesansicht (Vokabelzahl oben)`
+                : `${x.name} – antippen: nur dieses auswählen und laden; kurz halten: dazu/heraus, weiterfahren: einsammeln; mehrere übernehmen mit dem Namen im Kopf; lang halten: verschieben`, tafel.aktionen,
                { langText: tafel.text, auswahl: auswahlTafel("slot"),
                  beimMenue: () => wahlUmschaltenRef.current("slot", x.id),
                  eigeneGeste: true });

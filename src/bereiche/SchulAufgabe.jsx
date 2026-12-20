@@ -83,7 +83,7 @@ export function legeAufgabeAn(app) {
   setSlotsData(aktualisiereTests(neu, a.ordner));   // Schulaufgaben mit Schwerpunkt „seit der letzten“ nehmen neue Aufgaben auf
   // das vorher Geladene zurück (war es diese Aufgabe: mit den neuen Wörtern), dann den Schulordner zeigen
   // 527: das vorher Geladene klappt die Auswahl sonst verzögert zu – der Schulordner mit Tagesplan bleibt sichtbar
-  setTimeout(() => { brecheErstellenAb(); clearTimeout(app.slotZuTimerRef?.current); zeigeSlotOrdner(a.ordner); leuchte(`slot:${id}`); }, 0);
+  setTimeout(() => { brecheErstellenAb(); app.setMultiAuswahl(null); clearTimeout(app.slotZuTimerRef?.current); zeigeSlotOrdner(a.ordner); leuchte(`slot:${id}`); }, 0);   // 584: Fertig beendet jede Auswahl
 }
 
 // Kasten oben im Quiz-Tab (statt der Einstellungen): Schulordner, Datum ‹ ›, Listen, Wörter wählen, Abbrechen, Fertig
@@ -127,7 +127,7 @@ export function renderAufgabeKasten(app) {
           {n} {n === 1 ? "Wort" : "Wörter"} ›
         </button>
         <span style={{flex:1}}/>
-        <button className="btn btn-ghost btn-sm" data-aufgabe-abbrechen onClick={() => { const aus = a.vorher?.ausSchule, o = a.ordner; brecheErstellenAb(); if (aus) setTimeout(() => { clearTimeout(app.slotZuTimerRef?.current); app.zeigeSlotOrdner(o); }, 0); }} {...tt("Nichts speichern – das vorher Geladene kommt zurück")}>Abbrechen</button>
+        <button className="btn btn-ghost btn-sm" data-aufgabe-abbrechen onClick={() => { const aus = a.vorher?.ausSchule, o = a.ordner; brecheErstellenAb(); app.setMultiAuswahl(null); if (aus) setTimeout(() => { clearTimeout(app.slotZuTimerRef?.current); app.zeigeSlotOrdner(o); }, 0); }} {...tt("Nichts speichern – das vorher Geladene kommt zurück")}>Abbrechen</button>
         <button className="btn btn-primary" data-aufgabe-fertig disabled={!n} onClick={() => legeAufgabeAn(app)}
           {...tt(`Aufgabe „${datumName(a.datum)}“ im Schulordner speichern`)}>Fertig</button>
       </div>

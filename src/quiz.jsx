@@ -145,6 +145,11 @@ export function satzFindenWoerter(satz, antwort) {
     }
     if (best) for (let i = best[0]; i <= best[1]; i++) woerter[i].ziel = true;
   }
+  // 585: Absicherung – ein Wort, das genau wie ein markiertes Wort oder eine einteilige Form der Lösung lautet, zählt auch
+  // ohne Markierung (gleiches Wort zweimal im Satz, Satz ohne Markierung)
+  const einzeln = new Set([...ohneHinweis(antwort || "").split(/\s[–—-]\s|[;,/|]/).map(f => f.trim().split(/\s+/).map(norm).filter(Boolean))
+    .filter(f => f.length === 1).map(f => f[0]), ...woerter.filter(w => w.ziel).map(w => norm(w.text))].filter(Boolean));
+  woerter.forEach((w, i) => { if (!w.ziel && einzeln.has(n[i])) w.passt = true; });
   return woerter;
 }
 // Runden-Arten: eine Ziehung startet eine Runde mit mehreren Vokabeln
@@ -481,6 +486,19 @@ export const ZUORDNUNG_SEKUNDEN = [3, 5, 8, 10, 15];
 // Gruppenfarben ohne Rot/Grün (die stehen für falsch/richtig)
 export const ZUORDNUNG_FARBEN = ["#4363d8", "#f58231", "#911eb4", "#16a5c4", "#f032e6", "#9a6324", "#000075", "#808000", "#e377c2", "#469990", "#b8860b", "#7f7f7f"];
 export const ZUORDNUNG_ZEITFAKTOR = { 2: 1, 3: 1.6, 4: 2 };
+// 586: Memory liegt immer als Rechteck – nur 2, 3, 4, 6 oder 8 Paare (2×2, 3×2, 4×2, 3×4, 4×4)
+export const MEMORY_PAARE = [8, 6, 4, 3, 2];
+export const memorySpalten = karten => karten <= 4 ? 2 : karten === 8 || karten >= 16 ? 4 : 3;
+// Paare der nächsten Memory-Runde: Einstellung abgerundet auf eine passende Zahl; der Rest wird so geteilt,
+// dass möglichst wenige Runden entstehen, jede mit passender Zahl (5 → 3+2, 7 → 4+3, 9 → 6+3). Einzelpaar nur bei 1.
+export function memoryPaare(soll, rest) {
+  if (rest <= 1) return Math.max(0, rest);
+  const grenze = MEMORY_PAARE.find(p => p <= Math.min(soll || 0, 8)) || 2;
+  const teile = MEMORY_PAARE.filter(p => p <= grenze);
+  const min = [0];
+  for (let r = 1; r <= rest; r++) min[r] = Math.min(Infinity, ...teile.filter(p => p <= r).map(p => min[r - p] + 1));
+  return teile.find(p => p <= rest && min[rest - p] + 1 === min[rest]) || Math.min(rest, grenze);
+}
 export function zuordnungEinst(einst) {
   const stufe = einst?.modus === "einfach" ? "einfach" : "schwer";
   const st = einst?.stufen?.[stufe] || {};

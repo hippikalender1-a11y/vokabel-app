@@ -16,6 +16,7 @@ const zwei = n => String(n).padStart(2, "0");
 const d0 = new Date(), HEUTE = `${d0.getFullYear()}-${zwei(d0.getMonth() + 1)}-${zwei(d0.getDate())}`;
 const W = Array.from({ length: 12 }, (_, i) => [`word${i + 1}`, `Wort${i + 1}`]);
 
+const zuSchule = () => page.evaluate(() => document.querySelector('[data-bereich="schule"]')?.click());
 const tab = n => page.evaluate(n => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes(n))?.click(), n);
 const lade = async neb => {
   await page.goto(URL);
@@ -59,10 +60,10 @@ for (const neb of [false, true]) {
   await lade(neb);
   ok(await imSchulordner() && JSON.parse(await anker()) === "o1", `${wo}: Schulordner geöffnet → Anker gemerkt (${await anker()})`);
 
-  // Tabwechsel: Listen → Quiz
-  await tab("Listen"); await sleep(400); await tab("Quiz"); await sleep(700);
+  // Bereichswechsel (582: Bereichsleiste statt Tabs): Listen → Schule, Statistik → Schule
+  await tab("Listen"); await sleep(400); await zuSchule(); await sleep(700);
   ok(await imSchulordner(), `${wo}: nach dem Tabwechsel wieder im Schulordner`);
-  await tab("Statistik"); await sleep(400); await tab("Quiz"); await sleep(700);
+  await tab("Statistik"); await sleep(400); await zuSchule(); await sleep(700);
   ok(await imSchulordner(), `${wo}: nach der Statistik wieder im Schulordner`);
 
   // Plan-Runde (Weiter ▶) → Schließen
@@ -91,17 +92,14 @@ for (const neb of [false, true]) {
   await page.reload(); await sleep(2500);   // Quiz-Tab ist Starttab; erneutes Antippen würde die offene Auswahl zuklappen
   ok(await imSchulordner(), `${wo}: nach dem Neuladen im Schulordner`);
 
-  // Aufgabe im Ordner laden, in Paketen abfragen, „Pause“ → zurück in den Schulordner
+  // 584: Antippen einer Aufgabe markiert nur – keine Auswahl, nichts geladen, der Kopf bleibt beim Schulordner (Zahl schaltet)
   if (!(await page.$('[data-slot-id="a1"]'))) { await page.evaluate(() => document.querySelector("[data-schul-ansicht]")?.click()); await sleep(400); }   // 548: Kacheln in der Aufgabenliste
   await page.evaluate(() => document.querySelector('[data-slot-id="a1"]')?.click()); await sleep(900);
-  if (!(await page.$("[data-start-knopf]"))) { await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.click()); await sleep(600); }
-  await paketGroesse(page, 5); await sleep(300);
-  await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(900);
-  ok(!!(await page.$("[data-karte-verdeckt]")), `${wo}: Aufgabe in Paketen läuft`);
-  await karten(5); await sleep(300);
-  if (!(await page.$("[data-pause]")) && await page.$("[data-zur-auswertung]")) { await page.evaluate(() => document.querySelector("[data-zur-auswertung]").click()); await sleep(400); }
-  const pause = await page.evaluate(() => { const b = document.querySelector("[data-pause]"); b?.click(); return !!b; }); await sleep(900);
-  ok(pause && await imSchulordner(), `${wo}: nach „Pause“ wieder im Schulordner (Pause-Knopf ${pause})`);
+  const nachTipp = await page.evaluate(() => ({ nr: !!document.querySelector("[data-multi-nr]"), ansicht: !!document.querySelector("[data-schul-ansicht]"), geladen: localStorage.getItem("vokabel_letzter_slot") }));
+  ok(!nachTipp.nr && nachTipp.ansicht && nachTipp.geladen !== JSON.stringify("a1"), `${wo}: 584 – Aufgabe antippen: nur markiert, Kopf zeigt den Schulordner (${JSON.stringify(nachTipp)})`);
+  await page.evaluate(() => document.querySelector("[data-schul-ansicht]")?.click()); await sleep(500);
+  ok(!!(await page.$("[data-plan-heute]")), `${wo}: 584 – Zahl im Kopf schaltet zur Tagesansicht`);
+  await page.evaluate(() => localStorage.setItem("vokabel_letzter_slot", JSON.stringify("a1")));   // zuletzt geladen: eine Aufgabe des Schulordners
 
   // Neustart mit geladenem Quiz aus dem Schulordner (z. B. Zeitreise): die Auswahl klappt nicht zu
   await page.reload(); await sleep(2500);

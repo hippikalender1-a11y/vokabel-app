@@ -86,7 +86,7 @@ await page.evaluate(() => document.querySelector("[data-wahl-fertig]").click());
 await page.evaluate(() => document.querySelector("[data-kopf-anzahl]").click()); await sleep(900);   // 317: lang auf die Anzahl im Kopf
 const qa = await page.evaluate(() => ({ tab: document.querySelector(".tab.aktiv")?.textContent.trim(), bestaetigen: !!document.querySelector("[data-vok-bestaetigen]"),
   zeilen: document.querySelectorAll('.vok-zeile[data-such-ziel="quiz"]').length, wahl: !!document.querySelector("[data-wahl-fertig]") }));
-ok(/Quiz/.test(qa.tab) && qa.bestaetigen && qa.zeilen === 3 && !qa.wahl, `262: Quiz-Tab, Vokabelliste von „Unit 2“ offen zum Auswählen (${JSON.stringify(qa)})`);
+ok(/Quiz|Listen/.test(qa.tab) /* 582: Bereich Listen */ && qa.bestaetigen && qa.zeilen === 3 && !qa.wahl, `262: Quiz-Tab, Vokabelliste von „Unit 2“ offen zum Auswählen (${JSON.stringify(qa)})`);
 await page.click('.vok-zeile[data-such-id="l_b__2"]'); await sleep(200);
 await page.click("[data-vok-bestaetigen]"); await sleep(1000);   // 298: zurück in die Tafel – dort laden
 await page.evaluate(() => document.querySelector("[data-listen-wahl-kopf]")?.click()); await sleep(1000);

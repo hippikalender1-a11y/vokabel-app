@@ -1,5 +1,5 @@
 import { durchlaufLesen } from "../logik/durchlauf.ts";
-import { BLITZ_SEKUNDEN, FESTES_ZEICHEN, SATZ_ARTEN, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, akzentVarianten, alternativen, antwortStatus, artikelInfo, ersteAlt, getQuizFeedback, istMC, istRichtigeAntwort, istRichtigeEinzeln, modiVon, jubelText, lueckenPositionen, mitHinweis, ohneHinweis, puzzleKacheln, satzFindenWoerter, satzFuer, scoreSymbole, ScoreSymbolePuls, umbruch, vokSprache, zufallMitSeed } from "../quiz.jsx";
+import { BLITZ_SEKUNDEN, FESTES_ZEICHEN, SATZ_ARTEN, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, memorySpalten, akzentVarianten, alternativen, antwortStatus, artikelInfo, ersteAlt, getQuizFeedback, istMC, istRichtigeAntwort, istRichtigeEinzeln, modiVon, jubelText, lueckenPositionen, mitHinweis, ohneHinweis, puzzleKacheln, satzFindenWoerter, satzFuer, scoreSymbole, ScoreSymbolePuls, umbruch, vokSprache, zufallMitSeed } from "../quiz.jsx";
 import { CSS } from "../stil.js";
 import { NSym, SymWdh } from "../symbole.jsx";
 import { istNebula } from "../farben.js";
@@ -244,7 +244,7 @@ export function AbfrageAnsicht(app) {
                 {z.zeitBis && !z.anzeige && <div key={z.zeitBis} className="zuo-zeit-balken" style={{animationDuration:`${dauer}ms`}}/>}
               </div>
               {z.art === "memory" && !z.anzeige ? (
-                <div className="memory-raster" data-memory style={{gridTemplateColumns:`repeat(${z.mKarten.length > 12 ? 4 : 3}, minmax(0, 1fr))`}}>
+                <div className="memory-raster" data-memory style={{gridTemplateColumns:`repeat(${memorySpalten(z.mKarten.length)}, minmax(0, 1fr))`}}>
                   {z.mKarten.map((k, i) => {
                     const gefunden = k.id in z.erledigt, auf = gefunden || z.mOffen.includes(i);
                     const farbe = gefunden && z.paarFarbe?.[k.id] != null ? ZUORDNUNG_FARBEN[z.paarFarbe[k.id]] : null;
@@ -644,7 +644,7 @@ export function AbfrageAnsicht(app) {
                           const sw = satzFindenWoerter(satz, quiz.antwortTeile[0]);
                           const zielAnz = sw.filter(w => w.ziel).length;
                           const tippe = i => {
-                            if (!sw[i].ziel) { antworte(false); return; }
+                            if (!sw[i].ziel && !sw[i].passt) { antworte(false); return; }
                             if (wahl.includes(i)) return;
                             const neu = [...wahl, i];
                             if (neu.length >= zielAnz) antworte(true);
@@ -656,7 +656,6 @@ export function AbfrageAnsicht(app) {
                               {sw.map((w, i) => <button key={i} className={`satz-wort${wahl.includes(i) ? " gewaehlt" : ""}`} data-satz-wort={i} data-satz-ziel={w.ziel ? "" : undefined}
                                 onClick={() => tippe(i)} {...tt("Antippen, wenn das Wort zur gesuchten Lösung gehört – bei mehrteiligen Lösungen alle Teile")}>{w.text}</button>)}
                             </div>
-                            {(einstellungen.satzUebFinden ?? false) && <div className="satz-ueb">{satz.ueb}</div>}
                           </div>
                           );
                         }

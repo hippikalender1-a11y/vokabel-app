@@ -142,15 +142,13 @@ for (const neb of [false, true]) {
   t = (await slots()).gespeichert.find(x => x.id === t.id);
   ok(t.schule.schwerpunkt === "eigen" && t.schule.aufgaben.length === 2 && !t.schule.aufgaben.includes(gesternId), `${wo}: eigener Schwerpunkt ohne die Aufgabe von gestern`);
 
-  // ── antippen lädt das Quiz, Start fragt ab ──
+  // ── 584: antippen markiert nur – nichts geladen, keine Auswahl, Kopf bleibt beim Schulordner ──
   await liste();
+  const vorher = await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.textContent || "");
   await page.click(`[data-slot-id="${id1}"]`); await sleep(1600);
   const kopf = await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.textContent || "");
-  ok(kopf.includes(name(heute)), `${wo}: Aufgabe geladen (${kopf.trim()})`);
-  await auswahlZu(page);   // nach dem Laden bleibt die Auswahl offen
-  await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(900);
-  const frage = await page.evaluate(() => document.querySelector(".quiz-frage-text")?.textContent.trim() || "");
-  ok(["Spielfeld", "Wetter", "Wolke", "Regen", "pitch", "weather", "cloud", "rain"].some(w => frage.includes(w)), `${wo}: Abfrage läuft mit den Wörtern der Aufgabe (${frage})`);
+  const nr = await page.$("[data-multi-nr]");
+  ok(kopf === vorher && !kopf.includes(name(heute)) && !nr && !!(await page.$("[data-schul-ansicht]")), `${wo}: Aufgabe antippen lädt nicht, Kopf bleibt (${kopf.trim()})`);
 }
 
 await browser.close();

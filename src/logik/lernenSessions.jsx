@@ -307,7 +307,7 @@ export function loescheAuswahl(app) {
   }
 
 export function loescheSlotEintrag(app, typ, id) {
-  const { durchlaufAbwaehlen, aktiverSlot, getSlotsData, setAktiverSlot, setLoescheSlotNr, setSessionSlotAktiv, setSlotsData, zurUebersetzung } = app;
+  const { durchlaufAbwaehlen, aktiverSlot, getSlotsData, setAktiverSlot, setLoescheSlotNr, setMultiAuswahl, setSessionSlotAktiv, setSlotsData, zurUebersetzung } = app;
     const data = getSlotsData();
     const updated = { ...data, [typ]: data[typ].filter(s => s.id !== id) };   // die Gruppe bleibt, auch leer
     setSlotsData(updated);
@@ -316,6 +316,7 @@ export function loescheSlotEintrag(app, typ, id) {
       setAktiverSlot(null); zurUebersetzung();
       durchlaufAbwaehlen();   // 444
     }
+    setMultiAuswahl?.(null);   // 584: Löschen beendet jede Auswahl
     setLoescheSlotNr(null);
   }
 
