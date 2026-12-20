@@ -57,7 +57,7 @@ await page.reload(); await sleep(900);
 // ── 369: Tabs – der gewählte hell wie der App-Kopf, die anderen grün hinterlegt ──
 await tab("Quiz");
 const tabs = await page.evaluate(() => { const bg = e => getComputedStyle(e).backgroundColor;
-  return { aktiv: bg(document.querySelector(".tab.aktiv")), andere: [...document.querySelectorAll(".tab:not(.aktiv)")].map(bg), kopf: bg(document.querySelector(".tabs")) }; });
+  return { aktiv: bg(document.querySelector(".tab.aktiv")), andere: [...document.querySelectorAll(".bereich-leiste .tab.bereich-knopf:not(.aktiv)") /* 583: ohne die Symbole oben */].map(bg), kopf: bg(document.querySelector(".tabs")) }; });
 await bild("b369", 200);
 ok(tabs.aktiv === tabs.kopf && tabs.andere.every(f => f !== tabs.aktiv && f !== "rgba(0, 0, 0, 0)"), `369: gewählter Tab wie der Kopf, die anderen farbig (${JSON.stringify(tabs)})`);
 
@@ -138,15 +138,8 @@ ok(!(await page.$("[data-kopf-punkte]")) && !(await page.$("[data-kopf-pfeil]"))
 // ── 370: keine Kreise Ü / D / A im Statistik-Kopf ──
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(600);
 ok(!(await page.$("[data-slot-kopf] [data-statistik-art]")) && !(await page.$("[data-statistik-arten]")), "370: Statistik-Kopf ohne Kreise Ü / D / A");
-// ── 371: Info-Modus – kein „beenden“-Knopf, das ⓘ oben ist orange (Hervorhebungsfarbe) ──
-await page.click(".info-schalter"); await sleep(300);
-const info = await page.evaluate(() => { const probe = document.createElement("span"); probe.style.color = "var(--bestaetigen)"; document.body.appendChild(probe);
-  const f = getComputedStyle(probe).color; probe.remove();
-  return { an: document.body.classList.contains("info-modus"), bg: getComputedStyle(document.querySelector(".info-schalter")).backgroundColor, orange: f,
-    knopf: [...document.querySelectorAll("button")].some(b => /Info-Modus beenden/.test(b.textContent)) }; });
-ok(info.an && info.bg === info.orange && !info.knopf, `371: ⓘ im Info-Modus in der Hervorhebungsfarbe, kein Beenden-Knopf (${JSON.stringify(info)})`);
-await page.click(".info-schalter"); await sleep(300);
-ok(!(await page.evaluate(() => document.body.classList.contains("info-modus"))), "371: ⓘ oben beendet den Info-Modus");
+// ── 371/583: kein ⓘ mehr oben (Info-Modus entfällt) ──
+ok(!(await page.$(".info-schalter")), "583: kein ⓘ oben");
 
 // ── 374: Fällige-Schalter ohne fällige wie „Heute“; Langzeit-Knopf „◆ dazu (alle verfügbaren)“ ──
 await tab("Quiz");

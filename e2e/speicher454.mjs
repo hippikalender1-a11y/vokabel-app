@@ -12,12 +12,12 @@ const ok = (cond, msg) => { if (!cond) fehler++; console.log(cond ? "OK  " : "FA
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const warnung = () => page.evaluate(() => { const w = document.querySelector("[data-speicher-warnung]"); return w ? { art: w.dataset.speicherWarnung, text: w.innerText.replace(/\s+/g, " ") } : null; });
 const zurSicherung = async () => {
-  await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Einstellungen")).click()); await sleep(300);
+  await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Einstellungen") && !t.matches(".kopf-bereich.aktiv"))?.click()); await sleep(300);
   await page.evaluate(() => { const k = document.querySelector('[data-einst-kopf="sicherung"]'); if (k.dataset.offen !== "ja") k.click(); }); await sleep(300);
   await page.evaluate(() => { if (!document.querySelector("[data-sicherung]")) document.querySelector('[data-einst-unter="sicherung"]').click(); }); await sleep(300);
 };
 const zurApp = async () => {
-  await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Einstellungen")).click()); await sleep(300);
+  await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Einstellungen") && !t.matches(".kopf-bereich.aktiv"))?.click()); await sleep(300);
   await page.evaluate(() => { const k = document.querySelector('[data-einst-kopf="app"]'); if (k.dataset.offen !== "ja") k.click(); }); await sleep(300);
 };
 const stand = () => page.evaluate(() => { const z = document.querySelector("[data-speicher-stand]"); return z ? { p: Number(z.dataset.speicherStand), text: z.innerText.replace(/\s+/g, " ") } : null; });

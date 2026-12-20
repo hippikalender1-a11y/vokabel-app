@@ -53,7 +53,7 @@ for (const neb of [true, false]) {
   const wo = neb ? "Nebula" : "Klassisch";
   await lade(neb);
   let l = await leiste();
-  ok(l.reihe === "schule,quiz,sammlungen,listen,statistik,einstellungen" && l.symbole, `${wo}: sechs Bereiche in der Reihenfolge, alle mit Symbol (${l.reihe})`);
+  ok(l.reihe === "schule,quiz,sammlungen,listen" && l.symbole, `${wo}: 583 – vier Bereiche in der Leiste, alle mit Symbol (${l.reihe})`);
   ok(l.bereich === "listen" && Math.abs(l.mitte) <= 1 && l.aktivName && !l.andereNamen, `${wo}: aktiver Bereich genau in der Mitte mit Namen, die anderen nur Symbol (${JSON.stringify(l)})`);
   ok(!l.rubrikSichtbar, `${wo}: keine Rubrik-Zeile „Quiz · Listen · Sammlungen · Schule“ mehr`);
   await tipp("quiz"); await ruhe(); l = await leiste();
@@ -66,12 +66,22 @@ for (const neb of [true, false]) {
   ok(l.bereich === "schule", `${wo}: am Anfang nach rechts wischen – bleibt bei Schule (${l.bereich})`);
   await wisch(-150); l = await leiste();
   ok(l.bereich === "quiz", `${wo}: nach links wischen – weiter zu Quiz (${l.bereich})`);
+  // 583: Statistik/Einstellungen oben rechts; die Leiste behält den zuletzt geöffneten Bereich weiß
   await tipp("statistik"); l = await leiste();
-  ok(l.bereich === "statistik" && await page.evaluate(() => [...document.querySelectorAll(".tab.aktiv")].map(t => t.textContent).join() === "Statistik"), `${wo}: Statistik antippen (${l.bereich})`);
-  await tipp("einstellungen"); await wisch(-150); l = await leiste();
-  ok(l.bereich === "einstellungen", `${wo}: am Ende nach links wischen – bleibt bei Einstellungen (${l.bereich})`);
-  await wisch(150); l = await leiste();
-  ok(l.bereich === "statistik", `${wo}: nach rechts wischen – zurück zur Statistik (${l.bereich})`);
+  const akt = () => page.evaluate(() => [...document.querySelectorAll(".tab.aktiv")].map(t => t.dataset.bereich).join());
+  ok(l.bereich === "quiz" && await akt() === "statistik,quiz" && await page.evaluate(() => !!document.querySelector("[data-kopf-bereiche] [data-bereich=statistik].aktiv")), `${wo}: Statistik antippen – Symbol oben hervorgehoben, Quiz bleibt weiß (${await akt()})`);
+  await wisch(-150); l = await leiste();
+  ok(await akt() === "statistik,quiz", `${wo}: in der Statistik wischt man nicht weiter (${await akt()})`);
+  await page.evaluate(() => document.querySelector(".bereich-knopf.aktiv").click()); await sleep(400);
+  ok(!(await page.$("[data-sprach-menue]")) && await akt() === "statistik,quiz", `${wo}: nur eine Sprache – weißer Streifen tut nichts`);
+  await tipp("statistik");
+  ok(await akt() === "quiz", `${wo}: Statistik nochmal antippen – zurück zu Quiz (${await akt()})`);
+  await tipp("einstellungen");
+  ok(await akt() === "einstellungen,quiz", `${wo}: Einstellungen antippen (${await akt()})`);
+  await tipp("quiz");
+  ok(await akt() === "quiz", `${wo}: weißer Streifen in den Einstellungen – zurück (${await akt()})`);
+  await tipp("listen"); await wisch(-150); l = await leiste();
+  ok(l.bereich === "listen" && await akt() === "listen", `${wo}: am Ende der Leiste (Listen) nach links wischen – bleibt (${l.bereich})`);
   // Kasten: Quiz antippen, Quiz-Kachel antippen → Info
   await tipp("quiz");
   await page.evaluate(() => { if (document.querySelector("[data-slot-kopf]")?.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(600);

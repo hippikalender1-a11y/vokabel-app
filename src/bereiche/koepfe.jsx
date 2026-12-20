@@ -182,10 +182,11 @@ export function renderSlotKopf(app, statistik) {
     const aktionen = alleAktionen.length ? alleAktionen : null;
     const aendern = false, erstellen = false;   // 298: „Listen/Vokabeln ändern“ und „Quiz erstellen“ gibt es nicht mehr
     // Mehrfach-Auswahl: der Name zeigt die Auswahl als grünen Bestätigen-Knopf (mehrere → Multiquiz, eine → laden, keine → beenden)
-    const wahl = multiAuswahl && !zu && !schulOffen;   // 584: im Schulordner zeigt der Kopf immer den Schulordner
+    const schulFest = schulOffen && !statistik;   // 584: im Schulordner zeigt der Kopf immer den Schulordner (nicht in der Statistik – dort übernimmt der Kopf die angetippte Aufgabe)
+    const wahl = multiAuswahl && !zu && !schulFest;
     const lwahl = !zu && auswahlListen && listenWahl;   // 294: auch in der Statistik   // 226: Listen-Mehrfach-Auswahl im Quiz-Tab
     // Angetippte Quiz: der Name wird zum grünen „✓ ‹Name› laden“
-    const vorschauE = !zu && !wahl && !schulOffen && slotVorschau ? getSlotEintrag(slotVorschau.typ, slotVorschau.id) : null;
+    const vorschauE = !zu && !wahl && !schulFest && slotVorschau ? getSlotEintrag(slotVorschau.typ, slotVorschau.id) : null;
     const schulFrei = schulOffen && !wahl && !lwahl && !vorschauE && !aendern;   // 535/549: nur, wenn der Kopf den Schulordner zeigt (keine Auswahl, nichts angetippt)
     const vorschauName = vorschauE ? (vorschauE.multi ? `🧩 ${vorschauE.name}` : vorschauE.istListe ? vorschauE.name : vorschauE.name || "Abfrage") : "";
     // 234: genau ein Element ausgewählt → „‹Name› laden“ (Ordner: mit seinem ganzen Inhalt)

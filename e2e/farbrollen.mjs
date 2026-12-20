@@ -14,7 +14,7 @@ page.on("pageerror", e => console.log("PAGEERROR", e.message));
 let fehler = 0;
 const ok = (cond, msg) => { if (!cond) fehler++; console.log(cond ? "OK  " : "FAIL", msg); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const tab = async name => { await page.evaluate(n => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes(n)).click(), name); await sleep(400); };
+const tab = async name => { await page.evaluate(n => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes(n) && !t.matches(".kopf-bereich.aktiv"))?.click(), name); await sleep(400); };
 const variable = n => page.evaluate(n => getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim(), n);
 const bg = sel => page.evaluate(sel => getComputedStyle(document.querySelector(sel)).backgroundColor, sel);
 const rgb = hex => { const h = hex.replace("#", ""); const v = h.length === 3 ? h.split("").map(c => c + c).join("") : h; return `rgb(${[0, 2, 4].map(i => parseInt(v.slice(i, i + 2), 16)).join(", ")})`; };
@@ -46,7 +46,7 @@ ok(v.kopfzeile !== v.karte && v["info-kasten"] !== v.hintergrund && v["info-kast
 // Listenauswahl: Kopfzeile und Listen-Kacheln unterscheiden sich
 await zuListen(page);
 const kachelBg = await bg('[data-liste-id="l_a"]');
-await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Einstellungen")).click()); await sleep(300);
+await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Einstellungen") && !t.matches(".kopf-bereich.aktiv"))?.click()); await sleep(300);
 const kopfBg = await bg('[data-einst-kopf="lernen"]');
 ok(kopfBg === rgb(v.kopfzeile) && kachelBg === rgb(v.karte) && kopfBg !== kachelBg, `Kopfzeile (${kopfBg}) ≠ Listen-Kachel (${kachelBg})`);
 ok(await bg(".topbar") === rgb(v["app-kopf"]) && await bg(".tabs") === rgb(v["app-kopf"]), "Titel- und Tab-Leiste: App-Kopf");
@@ -74,7 +74,7 @@ console.log("     Farbfeld Liste:", zeilen.join(" | "));
 ok(await page.$("[data-farbmodus-uebernehmen]") && zeilen.includes("karte"), "Farbmodus läuft, Farbfeld der Liste zeigt „Karten“");
 await page.evaluate(() => [...document.querySelectorAll("[data-farbfeld] button")].find(b => b.textContent.trim() === "Schließen").click()); await sleep(300);
 // im Farbmodus: Lang-Druck auf die Kopfzeile → Bereichs-Kopfzeilen (225: die liegen in den Einstellungen)
-await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Einstellungen")).click()); await sleep(400);
+await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Einstellungen") && !t.matches(".kopf-bereich.aktiv"))?.click()); await sleep(400);
 const kopf = await page.evaluate(() => { const r = document.querySelector('[data-einst-kopf="lernen"]').getBoundingClientRect(); return { x: r.x + 120, y: r.y + r.height / 2 }; });
 await page.evaluate((x, y) => document.elementFromPoint(x, y).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y })), kopf.x, kopf.y); await sleep(300);
 zeilen = await feldZeilen();

@@ -64,8 +64,8 @@ await page.evaluate(() => document.querySelector("[data-reihenfolge]")?.click())
 ok(await stil("[data-reihenfolge]", "content", "::after") === "none" || await stil("[data-reihenfolge]", "content", "::after") === "normal", "Nebula: aufgeklappt („Bestätigen“) ohne Pfeil");
 
 await lade(false, 390);
-ok(await page.evaluate(() => !document.querySelector(".titel-akzent") && !document.querySelector(".kopf-symbol, .kopf-pfeil")) && await stil(".topbar-title", "textAlign") === "center"
-  && await stil("body", "content", "::before") !== '""', "Klassisch: Titel mittig, ohne Buch, Pfeil und Wellen");
+ok(await page.evaluate(() => !document.querySelector(".titel-akzent") && !document.querySelector(".kopf-symbol, .kopf-pfeil")) && await stil(".topbar-title", "textAlign") === "left" /* 583 */
+  && await stil("body", "content", "::before") !== '""', "Klassisch: Titel links (583), ohne Buch, Pfeil und Wellen");
 
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

@@ -21,7 +21,7 @@ const oeffneEinst = async key => { await page.evaluate(k => { const b = document
 const clickText = async (sel, text, exact = false) => {
   const done = await page.evaluate((sel, text, exact) => {
     const el = [...document.querySelectorAll(sel)].find(e => exact ? e.textContent.trim() === text : e.textContent.trim().includes(text));
-    if (el) el.click();
+    if (el && !el.matches(".kopf-bereich.aktiv")) el.click();   // 583: Symbol oben nochmal antippen = zurück
     return !!el;
   }, sel, text, exact);
   if (!done && await bereichZu(page)) return clickText(sel, text, exact);   // offener Bereich blendet den Rest aus
@@ -133,7 +133,7 @@ ok(await variable("haupt") === "#2d6a4f" && !(await page.$("[data-farbmodus-uebe
 // erneut: ändern und übernehmen (Vorlage Natur → Kopie mit Namen)
 await clickText(".tab", "Einstellungen"); await oeffneEinst("farben");
 await farbZeige(page, "[data-farbmodus-start]"); await page.evaluate(() => document.querySelector("[data-farbmodus-start]").click()); await sleep(300);
-const sektion = await page.evaluate(() => { const r = [...document.querySelectorAll(".tab")].find(t => t.textContent === "Einstellungen").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+const sektion = await page.evaluate(() => { const r = document.querySelector(".bereich-leiste .tab.aktiv").getBoundingClientRect();   /* 583: der weiße Streifen der Leiste (Symbol oben ohne Schrift) */ return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
 await rechtsklick(sektion.x, sektion.y);
 console.log("     Farbfeld Tab:", (await feldZeilen()).join(" | "));
 await setzeFarbe("tab-aktiv", "#123456"); await sleep(200);

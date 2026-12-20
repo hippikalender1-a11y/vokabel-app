@@ -6,16 +6,21 @@ import { NSym } from "../symbole.jsx";
 // Wechsel: Symbol antippen oder seitlich wischen (am Ende der Reihe ist Schluss); die Reihe gleitet, bis der neue Bereich in der Mitte steht.
 // Klassisch zeigt statt der Nebula-Symbole Emojis (wie 🎓 im Schulordner) – per CSS, damit der Knopftext nur der Name ist.
 // Die Namen der inaktiven stehen unsichtbar im Knopf (Vorlesen, Tests).
+// 583: in der Leiste nur noch Schule · Quiz · Sammlungen · Listen; Statistik und Einstellungen stehen als Symbole oben rechts
+// (KopfBereiche). Der weiße Streifen ist zugleich der Sprachfilter (Flagge hinter dem Namen); in Statistik/Einstellungen
+// bleibt der zuletzt geöffnete Bereich weiß.
 export const BEREICHE = [
   { id: "schule", name: "Schule", symbol: "schule", emoji: "🎓", tipp: "Schule: Schulordner mit Tagesplan, Aufgaben und Schulaufgaben" },
   { id: "quiz", name: "Quiz", symbol: "quiz", emoji: "❓", tipp: "Quiz: gespeicherte Quiz – einstellen und starten" },
   { id: "sammlungen", name: "Sammlungen", symbol: "aufgabenliste", emoji: "📋", tipp: "Sammlungen: „Alles von heute“, „Markiert“ und die Listen mit heute abgefragten Vokabeln" },
   { id: "listen", name: "Listen", symbol: "vokabeln", emoji: "📚", tipp: "Listen: Vokabellisten abfragen und bearbeiten" },
+];
+export const KOPF_BEREICHE = [
   { id: "statistik", name: "Statistik", symbol: "statistik", emoji: "📊", tipp: "Lernfortschritt und Scores des zuletzt Geöffneten ansehen" },
   { id: "einstellungen", name: "Einstellungen", symbol: "einstellungen", emoji: "⚙️", tipp: "Sicherung, Einstellungen, Info und Anleitung" },
 ];
 
-export function BereichLeiste({ bereich, wahl, tt, lang = null, quizTab = null, nebula = true }) {
+export function BereichLeiste({ bereich, wahl, tt, lang = null, quizTab = null, nebula = true, flagge = null, aktivTipp = null }) {
   const fenster = useRef(null), reihe = useRef(null), erstes = useRef(true);
   useLayoutEffect(() => {
     const setze = () => {
@@ -38,14 +43,32 @@ export function BereichLeiste({ bereich, wahl, tt, lang = null, quizTab = null, 
           {BEREICHE.map(b => {
             const aktiv = b.id === bereich;
             return (
-              <button key={b.id} data-auswahl-durchlass data-bereich={b.id} className={`tab bereich-knopf${aktiv ? " aktiv" : ""}`}
-                onClick={() => wahl(b.id, aktiv)} {...tt(b.tipp, null, aktiv && lang ? { lang } : {})}>
+              <button key={b.id} data-auswahl-durchlass data-bereich={b.id} data-sprach-flagge={aktiv && flagge ? flagge : undefined} className={`tab bereich-knopf${aktiv ? " aktiv" : ""}`}
+                onClick={() => wahl(b.id, aktiv)} {...tt(aktiv && aktivTipp ? `${b.name}${aktivTipp}` : b.tipp, null, aktiv && lang ? { lang } : {})}>
                 {nebula ? <NSym name={b.symbol}/> : <span className="bereich-emoji" aria-hidden="true" data-emoji={b.emoji}/>}<span className="bereich-name">{b.name}</span>
+                {aktiv && flagge ? <span className="bereich-flagge" aria-hidden="true">{flagge}</span> : null}
               </button>
             );
           })}
         </div>
       </div>
+    </div>
+  );
+}
+
+// 583: Statistik und Einstellungen – Symbole rechts in der obersten Zeile; hervorgehoben, wenn der Bereich offen ist
+export function KopfBereiche({ bereich, wahl, tt, nebula = true }) {
+  return (
+    <div className="kopf-bereiche" data-kopf-bereiche>
+      {KOPF_BEREICHE.map(b => {
+        const aktiv = b.id === bereich;
+        return (
+          <button key={b.id} data-auswahl-durchlass data-bereich={b.id} className={`tab kopf-bereich${aktiv ? " aktiv" : ""}`} onClick={() => wahl(b.id, aktiv)}
+            {...tt(aktiv ? `${b.tipp} – nochmal antippen: zurück` : b.tipp)}>
+            {nebula ? <NSym name={b.symbol}/> : <span className="bereich-emoji" aria-hidden="true" data-emoji={b.emoji}/>}<span className="bereich-name">{b.name}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -19,7 +19,7 @@ const oeffneEinst = async key => { await page.evaluate(k => { const b = document
 const clickText = async (sel, text, exact = false) => {
   const done = await page.evaluate((sel, text, exact) => {
     const el = [...document.querySelectorAll(sel)].find(e => exact ? e.textContent.trim() === text : e.textContent.trim().includes(text));
-    if (el) el.click();
+    if (el && !el.matches(".kopf-bereich.aktiv")) el.click();   // 583: Symbol oben nochmal antippen = zurück
     return !!el;
   }, sel, text, exact);
   if (!done && await bereichZu(page)) return clickText(sel, text, exact);   // offener Bereich blendet den Rest aus

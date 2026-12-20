@@ -14,7 +14,15 @@ export const CSS_BASIS = `
   .app{max-width:600px;margin:0 auto;padding:0 0 80px;}
 
   .topbar{background:var(--app-kopf);color:var(--app-kopf-schrift);border-bottom:1px solid var(--rahmen);padding:14px 16px;display:flex;align-items:center;gap:12px;}
-  .topbar-title{font-size:1.05rem;font-weight:700;flex:1;text-align:center;}
+  .topbar-title{font-size:1.05rem;font-weight:700;flex:1;text-align:left;}   /* 583: ganz links (ohne ⓘ) */
+  .kopf-bereiche{display:flex;align-items:center;gap:6px;margin:-6px -6px -6px auto;flex-shrink:0;}   /* 583: Statistik · Einstellungen oben rechts */
+  .topbar .tab.kopf-bereich{flex:none;display:inline-flex;align-items:center;justify-content:center;width:38px;height:34px;padding:0;border-radius:17px;background:transparent;color:var(--app-kopf-schrift);}
+  .topbar .tab.kopf-bereich.aktiv{background:var(--tab-aktiv-flaeche);color:var(--tab-aktiv);box-shadow:inset 0 0 0 1.5px var(--tab-flaeche);}
+  .topbar .tab.kopf-bereich svg.nsym{width:20px;height:20px;}
+  .topbar .tab.kopf-bereich .bereich-emoji{font-size:18px;line-height:1;}
+  .topbar .tab.kopf-bereich .bereich-emoji::before{content:attr(data-emoji);}
+  .topbar .tab.kopf-bereich .bereich-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  .tab.bereich-knopf .bereich-flagge{font-size:15px;line-height:1;margin-left:-1px;}   /* 583: gesetzter Sprachfilter */
   .klammer-hinweis{font-size:0.7em;font-weight:500;color:var(--text3);}
   .mc-raster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;}
   .mc-raster > button{min-height:72px;width:100%;overflow-wrap:anywhere;line-height:1.25;}
@@ -791,6 +799,7 @@ export const CSS_NEBULA = `
   .ober-nebula .quiz-zeile-knopf,.ober-nebula .btn,.ober-nebula .topbar-back,.ober-nebula .toggle-btn{border-radius:var(--ecke);}
   .ober-nebula .start-knopf,.ober-nebula .bestaetigen-knopf{border-radius:var(--ecke);box-shadow:var(--leuchten);}
   .ober-nebula .info-schalter{border-radius:var(--ecke-rund);}
+  .ober-nebula .sprach-menue{background:linear-gradient(var(--karte),var(--karte)),var(--hintergrund) !important;}   /* 583: deckend */
   .ober-nebula .karte-zeile-name{font-size:var(--schrift-normal);}
   .ober-nebula .karte-zeile-sub,.ober-nebula .sektion-label{font-size:var(--schrift-klein);}
   .ober-nebula .quiz-zeile-knopf{font-size:var(--schrift-knopf);}
@@ -957,6 +966,9 @@ export const CSS_NEBULA = `
   .ober-nebula .tab.bereich-knopf{flex:none;padding:0;background:transparent;}
   .ober-nebula .tab.bereich-knopf.aktiv{padding:0 18px 0 14px;}
   .ober-nebula .tab.bereich-knopf svg.nsym{display:inline;width:20px;height:20px;}
+  .ober-nebula .topbar .tab.kopf-bereich{flex:none;padding:0;min-width:0;}
+  .ober-nebula .topbar .tab.kopf-bereich svg.nsym{display:inline;width:20px;height:20px;}
+  .ober-nebula .topbar .tab.kopf-bereich:not(.aktiv){background:transparent;box-shadow:none;color:var(--haupt);}
   /* Bereichskopf (zugeklappt, aktuelle Liste): eigene Rolle; Liste und Anzahl als Kachel mit leuchtendem Rand */
   .ober-nebula .slot-kopf.gruen{background:var(--bereichskopf);color:var(--auf-bereichskopf);border-bottom-color:var(--rahmen);}
   .ober-nebula .slot-kopf.gruen .slot-kopf-info{color:var(--auf-bereichskopf);opacity:1;}
@@ -1000,7 +1012,7 @@ export const CSS_NEBULA = `
   .ober-nebula .vb-kopf::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);z-index:-1;pointer-events:none;background:color-mix(in srgb,var(--hintergrund) 8%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
   .ober-nebula .topbar,.ober-nebula .tabs{background:transparent;border-bottom:none;}
   .ober-nebula .topbar{padding:16px 16px 10px;}
-  .ober-nebula .topbar-title{text-align:left;padding-left:40px;font-size:1.55rem;font-weight:900;letter-spacing:-0.3px;color:var(--text-stark);}
+  .ober-nebula .topbar-title{text-align:left;padding-left:0;font-size:1.55rem;font-weight:900;letter-spacing:-0.3px;color:var(--text-stark);}
   .ober-nebula .titel-akzent{color:var(--haupt);}
   .ober-nebula .info-schalter{width:34px;height:34px;background:transparent;font-size:1.05rem;}
   .ober-nebula .topbar .toggle-opt.aktiv{background:color-mix(in srgb,var(--karte) 60%,transparent) !important;color:var(--haupt) !important;border:1.5px solid var(--rahmen) !important;display:inline-flex;align-items:center;gap:4px;padding:5px 12px !important;}

@@ -31,7 +31,7 @@ await page.reload(); await sleep(700); await page.evaluate(() => { const u = doc
 
 // ── 75: Tab-Reihenfolge (582: Bereichsleiste) ──
 const tabs = await page.evaluate(() => [...document.querySelectorAll("[data-bereich]")].map(t => t.textContent.trim()).join("|"));
-ok(tabs === "Schule|Quiz|Sammlungen|Listen|Statistik|Einstellungen", `Tabs: ${tabs}`);
+ok(tabs === "Statistik|Einstellungen|Schule|Quiz|Sammlungen|Listen", `Tabs: ${tabs}`);
 ok(await page.evaluate(() => document.querySelector(".tab.aktiv")?.textContent.trim()) === "Quiz", "Start im Quiz");
 
 // ── 76: Kopf ──

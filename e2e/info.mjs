@@ -56,23 +56,10 @@ ok(!bereichAktiv, "Lang drücken führt die Aktion nicht aus");
   await page.mouse.click(p.x, p.y); await sleep(300); }   // 274: freie Stelle (bei 400/600 liegt jetzt die Schalter-Zeile)
 ok(!(await tafel()), "Antippen irgendwo schließt die Tafel");
 
-// 2) Info-Modus
-await page.evaluate(() => document.querySelector(".info-schalter").click()); await sleep(300);
-ok(await page.evaluate(() => document.body.classList.contains("info-modus")), "ⓘ schaltet den Info-Modus ein");
-const markiert = await page.evaluate(() => getComputedStyle(document.querySelector("[data-info]")).outlineStyle);
-ok(markiert === "dashed", "Erklärbare Elemente sind gestrichelt markiert");
+// 2) 583: kein Info-Modus-Knopf mehr – Erklärungen nur per langem Druck
+ok(!(await page.$("[data-info-schalter], .info-schalter")), "583: kein ⓘ oben links");
 await page.evaluate(() => document.querySelector("[data-reihenfolge]").click()); await sleep(300);
-t = await tafel();
-ok(t && !(await page.evaluate(() => [...document.querySelectorAll(".toggle-opt")].some(b => b.textContent.trim() === "Zufällig" && b.offsetParent))), "Info-Modus: Antippen erklärt statt auszuführen");
-await page.evaluate(() => document.querySelector("[data-abfragemodus]")?.click()); await sleep(300);
-const t2 = await tafel();
-ok(t2 && t2.text !== t.text, "Info-Modus: anderes Element antippen zeigt dessen Erklärung");
-await page.screenshot({ path: "info_modus.png" });
-ok(!(await page.evaluate(() => [...document.querySelectorAll("button")].some(x => /Info-Modus beenden/.test(x.textContent)))), "371: kein eigener „Info-Modus beenden“-Knopf");
-await page.evaluate(() => document.querySelector(".info-schalter").click()); await sleep(300);
-ok(!(await page.evaluate(() => document.body.classList.contains("info-modus"))) && !(await tafel()), "ⓘ oben: Modus aus, Tafel weg");
-await page.evaluate(() => document.querySelector("[data-reihenfolge]").click()); await sleep(300);
-ok(await page.evaluate(() => [...document.querySelectorAll(".toggle-opt")].some(b => b.textContent.trim() === "Zufällig" && b.offsetParent)), "Danach funktionieren Knöpfe wieder normal (Reihenfolge öffnet sich)");
+ok(await page.evaluate(() => [...document.querySelectorAll(".toggle-opt")].some(b => b.textContent.trim() === "Zufällig" && b.offsetParent)), "Knöpfe funktionieren normal (Reihenfolge öffnet sich)");
 
 // 3) Im Quiz (bisher keine Erklärung möglich): Lang drücken unten → Tafel OBEN
 await page.evaluate(() => document.querySelector("[data-reihenfolge]")?.click()); await sleep(300);   // Reihenfolge wieder zu

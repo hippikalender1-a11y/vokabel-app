@@ -826,7 +826,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
     // 375/384: antippen wählt nur dieses Quiz aus und lädt es sofort (die Auswahl bleibt offen, kurz halten nimmt weitere dazu);
     // hat das geladene Quiz eine geänderte, ungespeicherte Vokabelauswahl, nur auswählen – geladen wird dann über den Kopf
     const tippeSlot = x => {
-      if (schule) { leuchte(`slot:${x.id}`); return; }   // 584: im Schulordner markiert Antippen nur (kurzes Aufleuchten) – keine Auswahl, nichts geladen
+      if (schule && tab !== "statistik") { leuchte(`slot:${x.id}`); return; }   // 584 (nicht in der Statistik – dort zeigt Antippen die Statistik der Aufgabe): im Schulordner markiert Antippen nur (kurzes Aufleuchten) – keine Auswahl, nichts geladen
       auswahlTafelRef.current = "slot"; setSlotVorschauListe(false); setSlotVorschau(null); setMultiAuswahl([x.id]); leuchte(`slot:${x.id}`);
       if (vokabelgruppeGeaendert) { setQuizGrund(true); setQuizNegativ(true); setQuizHeuteEinschliessen(false); setQuizFaellig(x.konfiguration?.faellig || faelligStandard()); return; }
       onLaden("gespeichert", x.id); clearTimeout(slotZuTimerRef.current);

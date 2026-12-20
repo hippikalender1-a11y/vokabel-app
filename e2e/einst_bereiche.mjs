@@ -53,7 +53,7 @@ await kopf("lernen");
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Quiz")).click()); await sleep(300);
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Einstellungen")).click()); await sleep(300);
 ok(!(await offen()), `174: nach Tab-Wechsel alles zugeklappt (${await offen()})`);
-ok(await page.evaluate(() => [...document.querySelectorAll("[data-bereich]")].map(t => t.textContent).join(",")) === "Schule,Quiz,Sammlungen,Listen,Statistik,Einstellungen", "582: Bereiche Schule, Quiz, Sammlungen, Listen, Statistik, Einstellungen");
+ok(await page.evaluate(() => [...document.querySelectorAll("[data-bereich]")].map(t => t.textContent).join(",")) === "Statistik,Einstellungen,Schule,Quiz,Sammlungen,Listen", "582/583: Statistik, Einstellungen oben; Schule, Quiz, Sammlungen, Listen in der Leiste");
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

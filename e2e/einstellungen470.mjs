@@ -15,7 +15,7 @@ let fehler = 0;
 const ok = (cond, msg) => { if (!cond) fehler++; console.log(cond ? "OK  " : "FAIL", msg); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const klick = async sel => { await page.evaluate(s => document.querySelector(s)?.click(), sel); await sleep(350); };
-const tab = async t => { await page.evaluate(t => [...document.querySelectorAll(".tab")].find(x => x.textContent.includes(t))?.click(), t); await sleep(450); };
+const tab = async t => { await page.evaluate(t => [...document.querySelectorAll(".tab")].find(x => x.textContent.includes(t) && !x.matches(".kopf-bereich.aktiv"))?.click(), t); await sleep(450); };
 const einst = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen") || "{}"));
 
 const lade = async neb => {

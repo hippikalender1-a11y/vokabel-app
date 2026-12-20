@@ -63,7 +63,7 @@ for (const neb of [false, true]) {
   // Bereichswechsel (582: Bereichsleiste statt Tabs): Listen → Schule, Statistik → Schule
   await tab("Listen"); await sleep(400); await zuSchule(); await sleep(700);
   ok(await imSchulordner(), `${wo}: nach dem Tabwechsel wieder im Schulordner`);
-  await tab("Statistik"); await sleep(400); await zuSchule(); await sleep(700);
+  await tab("Statistik"); await sleep(400); await tab("Statistik"); await sleep(700);   // 583: Symbol nochmal = zurück
   ok(await imSchulordner(), `${wo}: nach der Statistik wieder im Schulordner`);
 
   // Plan-Runde (Weiter ▶) → Schließen

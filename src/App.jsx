@@ -20,7 +20,7 @@ import { SATZ_ANZAHLEN, SATZ_BEGLEITSATZ, SATZ_PORTION, istSynonymSpalte, listen
 import { APP_VERSION, AUSBLEND_MS, KOPF_WECHSEL_MS, KOPF_WECHSEL_ZU_MS, LEUCHT_MS, SICHERUNG_TAGE, SICHERUNG_TAG_MS, SK, SLOT_ZU_VERZOEGERUNG, TYPEN, WAHL_ZU_MS, defaultEinstellungen, defaultSlots, ergaenzeSpalten, erstelleSicherung, formatDatum, formatSlotDatum, formatTag, istSicherung, leseDateiAlsText, listenAusSicherung, lsDel, lsGet, lsSet, neueListeObjekt, neuerSlotId, splitInSeiten, stelleSicherungWiederHer, lsLesen } from "./speicher.js";
 import { SPRACHEN, SPRACH_KUERZEL, mitKuerzel, sprachKuerzelFuer, STIMMEN_PROBE, STIMMEN_WAHL, aeusserung, aktiveStimmen, erkenneSprache, gewaehlteStimme, listeSprache, naechsteStimme, normLang, setzeStimmenWahl, spalteLang, sprachInfo, sprich, sprichAuto, stimmeFuer, stimmeGeschlecht, stimmenFuerSprache, stimmenVarianten, varianteText, vorleseTeile } from "./sprache.js";
 import { NSym, setzeNebAktiv } from "./symbole.jsx";
-import { BEREICHE, BereichLeiste } from "./bereiche/BereichLeiste.jsx";
+import { BEREICHE, BereichLeiste, KopfBereiche } from "./bereiche/BereichLeiste.jsx";
 import { CSS, CSS_BASIS, CSS_NEBULA, setzeCSS } from "./stil.js";
 import { ImportAnsicht } from "./bereiche/ImportAnsicht.jsx";
 import { QuizTab } from "./bereiche/QuizTab.jsx";
@@ -1277,9 +1277,15 @@ export default function VokabelApp() {
   wischRef.current.erlaubt = ansicht === "uebersicht" && !modal && !farbModus && !farbRad && !quizVokMax && !statistikVollbild && !slotSortModus && !listenSortModus;
   // 582: Bereiche statt Tabs – Schule, Quiz, Sammlungen, Listen (die Rubriken des Quiz-Tabs), Statistik, Einstellungen
   const rubrikZielRef = useRef(null);
-  const bereich = tab === "statistik" || tab === "einstellungen" ? tab : tab === "listen" ? "listen" : ["quiz", "listen", "sammlungen", "schule"][auswahlStufe] || "quiz";
+  const leisteBereich = tab === "listen" ? "listen" : ["quiz", "listen", "sammlungen", "schule"][auswahlStufe] || "quiz";   // 583: in Statistik/Einstellungen bleibt er weiß
+  const bereich = tab === "statistik" || tab === "einstellungen" ? tab : leisteBereich;
   function geheZuBereich(b) {
-    if (b === bereich) { if (tab === "listen") zuEinstListen(); return; }   // aus einer offenen Liste zurück zu den Listen
+    if (b === bereich && (b === "statistik" || b === "einstellungen")) b = leisteBereich;   // 583: Symbol oben nochmal antippen – zurück
+    else if (b === bereich || (tab === "statistik" && b === leisteBereich)) {   // 583: weißer Streifen = Sprachfilter (eine Sprache: nichts)
+      if (vorhandeneSprachen.length > 1) setSprachMenuOffen(o => !o);
+      return;
+    }
+    setSprachMenuOffen(false);
     if (b === "statistik" || b === "einstellungen") { handleTabWechsel(b); window.scrollTo(0, 0); return; }
     const z = { quiz: 0, listen: 1, sammlungen: 2, schule: 3 }[b];
     if (tab === "listen") setAnsicht("uebersicht");
@@ -2777,32 +2783,8 @@ export default function VokabelApp() {
       <div className={`app${tabGleiten ? ` gleiten-${tabGleiten}` : ""}`} data-tab-gleiten={tabGleiten || undefined}>
         <div ref={headerRef} className="vb-kopf" style={{position:"sticky", top:0, zIndex:10, background:"var(--app-kopf)", ...(quizVokMax ? {display:"none"} : {})}}>
         <div className="topbar" style={{position:"relative"}}>
-          <button className="info-schalter" data-info-schalter onClick={schalteInfoModus} title="Info-Modus: Elemente antippen, um sie erklärt zu bekommen">ⓘ</button>
           {statistikVollbild && tab === "statistik" ? renderVollbildKopf() : <span className="topbar-title">{nebula ? <>Vokabel-<span className="titel-akzent">Trainer</span></> : "Vokabel-Trainer"}</span>}
-          {!statistikVollbild && vorhandeneSprachen.length > 1 && (
-            <div style={{position:"absolute", right:12, top:"50%", transform:"translateY(-50%)"}}>
-              <button className="toggle-opt aktiv" style={{padding:"4px 10px", fontSize:"0.78rem", borderRadius:14, cursor:"pointer"}}
-                onClick={() => setSprachMenuOffen(o => !o)}
-                {...tt("Sprache wählen – zeigt nur Listen dieser Sprache")}>
-                {sprachFilter === "alle" ? (nebula ? <NSym name="sprache"/> : "🌐") : sprachInfo(sprachFilter).flagge}
-                <span className="sprach-chip-name"> {sprachFilter === "alle" ? "Alle" : sprachInfo(sprachFilter).name}</span> ▾
-              </button>
-              {sprachMenuOffen && (<>
-                <div style={{position:"fixed", inset:0, zIndex:20}} onClick={() => setSprachMenuOffen(false)}/>
-                <div className="karte" style={{position:"absolute", right:0, top:"calc(100% + 6px)", zIndex:21, minWidth:220, marginBottom:0, boxShadow:"0 4px 16px rgba(0,0,0,0.15)"}}>
-                  {[{ code:"alle", flagge:"🌐", name:"Alle Sprachen", anzahl: listenIndex.length },
-                    ...vorhandeneSprachen.map(s => ({ ...s, anzahl: listenIndex.filter(l => listeSprache(l) === s.code).length }))
-                  ].map(s => (
-                    <div {...tt(s.code === "alle" ? "Listen aller Sprachen anzeigen" : `Nur Listen auf ${s.name} anzeigen`)} key={s.code} className="karte-zeile" style={{cursor:"pointer", background: sprachFilter === s.code ? "var(--haupt-flaeche)" : undefined}}
-                      onClick={() => wechsleSprache(s.code)}>
-                      <span style={{fontWeight: sprachFilter === s.code ? 700 : 500}}>{s.flagge} {s.name}</span>
-                      <span style={{marginLeft:"auto", color:"var(--text2)", fontSize:"0.8rem"}}>{s.anzahl} Liste{s.anzahl !== 1 ? "n" : ""}</span>
-                    </div>
-                  ))}
-                </div>
-              </>)}
-            </div>
-          )}
+          {!statistikVollbild && <KopfBereiche bereich={bereich} nebula={nebula} tt={tt} wahl={b => geheZuBereich(b)}/>}   {/* 583: Statistik und Einstellungen oben rechts */}
           {statistikVollbild && (
             <button onClick={() => setStatistikVollbild(false)}
               style={{position:"absolute", right:14, top:"50%", transform:"translateY(-50%)",
@@ -2813,8 +2795,24 @@ export default function VokabelApp() {
             </button>
           )}
         </div>
-        {!statistikVollbild && <BereichLeiste bereich={bereich} nebula={nebula} tt={tt} wahl={b => geheZuBereich(b)} quizTab={() => tab === "listen" ? zuEinstListen() : handleTabWechsel("quiz")}
+        {!statistikVollbild && <BereichLeiste bereich={leisteBereich} nebula={nebula} tt={tt} wahl={b => geheZuBereich(b)} quizTab={() => tab === "listen" ? zuEinstListen() : handleTabWechsel("quiz")}
+          flagge={sprachFilter !== "alle" ? sprachInfo(sprachFilter).flagge : null}
+          aktivTipp={tab === "einstellungen" ? " – antippen: zurück" : `${vorhandeneSprachen.length > 1 ? ` – antippen: Sprache wählen (${sprachFilter === "alle" ? "jetzt alle" : `jetzt ${sprachInfo(sprachFilter).name}`}; gilt für alle Bereiche)` : ""}${tab === "quiz" ? `${vorhandeneSprachen.length > 1 ? ";" : " –"} lang drücken: Quiz- bzw. Listenansicht` : ""}` || null}
           lang={tab === "quiz" ? () => { const s = auswahlStufe === 0 || auswahlStufe === 3; anordnenEintrag(s ? "slot" : "liste", s ? slotOrdner || null : auswahlStufe === 2 ? null : listenOrdnerOffen || null).fn(); } : null}/>}   {/* 582; lang drücken (Quiz-Rubriken): Quiz- bzw. Listenansicht wie früher die Rubrik-Zeile */}
+        {sprachMenuOffen && !statistikVollbild && vorhandeneSprachen.length > 1 && (<>   {/* 583: Sprachauswahl unter dem weißen Streifen */}
+          <div style={{position:"fixed", inset:0, zIndex:20}} onClick={() => setSprachMenuOffen(false)}/>
+          <div className="karte sprach-menue" data-sprach-menue style={{position:"absolute", left:"50%", transform:"translateX(-50%)", top:"calc(100% - 4px)", zIndex:21, minWidth:220, marginBottom:0, boxShadow:"0 4px 16px rgba(0,0,0,0.15)"}}>
+            {[{ code:"alle", flagge:"🌐", name:"Alle Sprachen", anzahl: listenIndex.length },
+              ...vorhandeneSprachen.map(s => ({ ...s, anzahl: listenIndex.filter(l => listeSprache(l) === s.code).length }))
+            ].map(s => (
+              <div {...tt(s.code === "alle" ? "Listen aller Sprachen anzeigen" : `Nur Listen auf ${s.name} anzeigen`)} key={s.code} data-sprache-wahl={s.code} className="karte-zeile" style={{cursor:"pointer", background: sprachFilter === s.code ? "var(--haupt-flaeche)" : undefined}}
+                onClick={() => { wechsleSprache(s.code); setSprachMenuOffen(false); }}>
+                <span style={{fontWeight: sprachFilter === s.code ? 700 : 500}}>{s.flagge} {s.name}</span>
+                <span style={{marginLeft:"auto", color:"var(--text2)", fontSize:"0.8rem"}}>{s.anzahl} Liste{s.anzahl !== 1 ? "n" : ""}</span>
+              </div>
+            ))}
+          </div>
+        </>)}
         </div>{/* end sticky header wrapper */}
 
         {nachOben && !farbModus && !((multiAuswahl || listenWahl) && ansicht !== "liste-detail") && !(ansicht === "quiz" && quiz) && (   /* 411: eine offene Auswahl im Raster sperrt ↑ nicht in „Liste bearbeiten“ */

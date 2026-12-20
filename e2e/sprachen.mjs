@@ -79,7 +79,7 @@ ok(listeFr.index?.sprache === "fr" && listeFr.liste?.sprache === "fr", `Liste al
 // 3) Sprach-Chip in Kopfzeile + Filter
 t = await bodyText();
 ok(t.includes("🇬🇧 Englisch Unit 1") && t.includes("🇫🇷 Unité 1"), "Flaggen in Übersicht bei 'Alle'");
-await clickText(".topbar button", "▾");
+await page.evaluate(() => document.querySelector(".bereich-knopf.aktiv").click()); await new Promise(r => setTimeout(r, 300));   // 583: weißer Streifen = Sprachfilter
 t = await bodyText();
 ok(t.includes("Alle Sprachen") && t.includes("Französisch") && t.includes("Englisch"), "Sprachmenü geöffnet");
 await clickText(".karte-zeile", "Französisch"); await listeOeffnen(page);
@@ -142,7 +142,7 @@ await listeBereich(page, "sprache");
 await clickText(".typ-btn", "Französisch");
 
 // 6) Zurück auf Alle
-await clickText(".topbar button", "▾");
+await page.evaluate(() => document.querySelector(".bereich-knopf.aktiv").click()); await new Promise(r => setTimeout(r, 300));   // 583: weißer Streifen = Sprachfilter
 await clickText(".karte-zeile", "Alle Sprachen"); await listeOeffnen(page);
 await zuListen(page);
 t = await bodyText();
@@ -156,6 +156,6 @@ const txt = await page.evaluate(() => {
 ok(txt === "E3 vorhanden", "Neue Liste hat Spalte E3");
 
 await page.screenshot({ path: "uebersicht.png" });
-await clickText(".topbar button", "▾");
+await page.evaluate(() => document.querySelector(".bereich-knopf.aktiv").click()); await new Promise(r => setTimeout(r, 300));   // 583: weißer Streifen = Sprachfilter
 await page.screenshot({ path: "menu.png" });
 await browser.close();
