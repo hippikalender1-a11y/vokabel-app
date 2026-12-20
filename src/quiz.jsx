@@ -258,8 +258,15 @@ export function lernArten(r = lernRegeln()) {
 // 587 Reise: Antwortart eines Abschnitts fest vorgeben (null = wie bisher). Gilt nur für den Start der Abschnitts-Abfrage.
 let reiseArtWert = null;
 export function setzeReiseArt(art) { reiseArtWert = art || null; }
-/** 587: kann diese Vokabel (Antwortspalte t, Fragespalte frageTyp) im Lernmodus mit dieser Antwortart abgefragt werden? */
-export function reiseArtMoeglich(vok, t, frageTyp, art) { return loeseSpaltenModusAuf({ [t]: [art] }, vok, frageTyp)[t] === art; }
+/** 587: Antwortarten, mit denen der Lernmodus diese Vokabel jetzt abfragen würde (Antwortspalte t, Fragespalte frageTyp):
+ *  nur wirklich mögliche (Akzente, Artikel, Beispielsätze, Richtung, Sprache) und passend zum Lernstand (leicht/mittel/Prüffrage) */
+export function reiseArten(vok, t, frageTyp, arten) {
+  const regeln = lernRegeln(), stufe = regeln.an ? steigendStufe(vok?.fortschritt) : null;
+  const moeglich = arten.filter(x => modusErlaubt(t, x) && (x !== "akzent" || (t.startsWith("E") && hatAkzente(vok?.[t]?.wert) && AKZENTE_FUER_LISTE(vok?._listeId)))
+    && (x !== "artikel" || !!artikelInfo(vok?.[t]?.wert, vokSprache(vok))) && (!SATZ_ARTEN.includes(x) || hatSaetze(vok)) && (!frageTyp || passtRichtung(x, t, frageTyp)));
+  if (!moeglich.length) return [STANDARD_ANTWORT_MODUS];
+  return stufe ? steigendKandidaten(moeglich, stufe, t, regeln) : moeglich;
+}
 export function lernModusSpalten(spalteModus, typen, nurAkzent) {
   if (reiseArtWert) return Object.fromEntries([...new Set([...Object.keys(spalteModus || {}), ...typen])].map(t => [t, [reiseArtWert]]));
   const r = lernRegeln();

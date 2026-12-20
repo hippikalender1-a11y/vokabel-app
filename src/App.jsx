@@ -43,7 +43,7 @@ import { bestaetigeDateiExport as bestaetigeDateiExportTeil, exportStandardName 
 import { analysiereImport as analysiereImportTeil, autoMappeKolumnen as autoMappeKolumnenTeil, bestaetigeWiederherstellen as bestaetigeWiederherstellenTeil, exportiereAlsJson as exportiereAlsJsonTeil, exportiereAlsJsonBestaetigt as exportiereAlsJsonBestaetigtTeil, fuehreImportDurch as fuehreImportDurchTeil, getBestehendZielOptionen as getBestehendZielOptionenTeil, getBestehendeListe as getBestehendeListeTeil, importiereAlleListen as importiereAlleListenTeil, importiereAusJsonDaten as importiereAusJsonDatenTeil, ladeSicherungsDatei as ladeSicherungsDateiTeil, resetImport as resetImportTeil, schalteEinstBereich as schalteEinstBereichTeil, setzeMapping as setzeMappingTeil, sichereAlles as sichereAllesTeil, speichereSicherung as speichereSicherungTeil } from "./logik/import.jsx";
 import { aendereListenEintrag as aendereListenEintragTeil, aktiviereSlotFortschritt as aktiviereSlotFortschrittTeil, aktuelleKonfiguration as aktuelleKonfigurationTeil, applyKonfiguration as applyKonfigurationTeil, artEinstellungenJetzt as artEinstellungenJetztTeil, benenneOrdnerUm as benenneOrdnerUmTeil, erstelleQuiz as erstelleQuizTeil, erstelleVerlaufEintrag as erstelleVerlaufEintragTeil, faelligeSchluessel as faelligeSchluesselTeil, getSlotEintrag as getSlotEintragTeil, getSlotsData as getSlotsDataTeil, gruppiere as gruppiereTeil, ladeFaellige as ladeFaelligeTeil, ladeSlot as ladeSlotTeil, ladeSlotStatistik as ladeSlotStatistikTeil, listeAlsQuizVorbereiten as listeAlsQuizVorbereitenTeil, loeseOrdnerAuf as loeseOrdnerAufTeil, loescheOrdnerKomplett as loescheOrdnerKomplettTeil, merkeRundeImVerlauf as merkeRundeImVerlaufTeil, rasterEinordnen as rasterEinordnenTeil, schliesseSlotsVerzoegert as schliesseSlotsVerzoegertTeil, setSlotsData as setSlotsDataTeil, setzeSlotPlaetze as setzeSlotPlaetzeTeil, speichereListenKonfig as speichereListenKonfigTeil, toggleInfoSpalte as toggleInfoSpalteTeil, toggleQuizSpalte as toggleQuizSpalteTeil, toggleSpalteRolle as toggleSpalteRolleTeil, toggleVokCheckbox as toggleVokCheckboxTeil, verschiebeInOrdner as verschiebeInOrdnerTeil, wendeArtEinstellungenAn as wendeArtEinstellungenAnTeil, zurUebersetzung as zurUebersetzungTeil } from "./logik/slots.jsx";
 import { istSchulordner, schulordnerVon, tagIso } from "./logik/schule.js";
-import { lernArten, lernRegeln, reiseArtMoeglich, setzeReiseArt, steigendStufe } from "./quiz.jsx";
+import { lernArten, lernRegeln, reiseArten, setzeReiseArt, steigendStufe } from "./quiz.jsx";
 import { nachholen, planeStrecke, waehleArten } from "./logik/strecke.js";
 import { ReiseAnsicht } from "./reise/ReiseAnsicht.jsx";
 import { ART_FARBE } from "./reise/buehne.js";
@@ -1407,7 +1407,7 @@ export default function VokabelApp() {
     const ks = new Set(keys), alle = quizKombiListe?.vokabeln || [], voks = alle.filter(v => ks.has(v.id));
     const t0 = quizAntwortTypenGeordnet[0], arten = lernArten(lernRegeln());
     const eintraege = voks.map(v => ({ key: v.id, stufe: steigendStufe(v.fortschritt), wdh: istFaellig(v.fortschritt),   // Wiederholungen (gelernt und fällig) -> Minispiel
-      moeglich: t0 ? arten.filter(a => reiseArtMoeglich(v, t0, quizFrageTyp, a)) : ["karte"] }));
+      moeglich: t0 ? reiseArten(v, t0, quizFrageTyp, arten) : ["karte"] }));
     const plan = planeStrecke(waehleArten(eintraege));
     const miniTore = reiseTore(alle, plan.minispiel, t0);
     if (!plan.abschnitte.length && !miniTore.length) return;
