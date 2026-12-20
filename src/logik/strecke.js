@@ -1,0 +1,77 @@
+// 587 Reise: die Tagesvokabeln als Strecke. Abschnitte nach Antwortart (je Abschnitt ein Planet), gleiche Arten gebündelt,
+// Wiederholungen (gelernte, fällige Wörter) ins Raketen-Minispiel. Rein rechnend – welche Antwortart eine Vokabel bekommt,
+// entscheidet wie bisher der Lernmodus (nach Lernstand gezogen) und wird hier nur übergeben.
+
+export const RUNDEN_ARTEN = ["zuordnung", "memory"];   // bearbeiten viele Wörter auf einmal: je eigener Abschnitt, nie zwei direkt hintereinander
+export const MUEDE_ARTEN = ["tippen"];                 // ermüdend: nie zwei Abschnitte direkt hintereinander
+// leicht -> schwer: Erkennen, Bauen, Sätze, Abrufen
+export const ART_STUFE = { mc: 1, hoeren: 1, artikel: 1, zuordnung: 1, memory: 1, puzzle: 2, luecke: 2, akzent: 2, satzfinden: 3, lueckensatz: 3, satzbauen: 3, karte: 4, tippen: 4 };
+export const STRECKE_STANDARD = { wunsch: 8, wiederholNach: 1, maxNachholen: 3, reihenfolge: "leicht", minispielMin: 3 };
+
+/** n Wörter in möglichst gleich große Abschnitte nah an der Wunschmenge (kein kleiner Rest) */
+export function teileGleich(n, wunsch = STRECKE_STANDARD.wunsch) {
+  if (n <= 0) return [];
+  const k = Math.max(1, Math.round(n / Math.max(1, wunsch))), g = Math.floor(n / k), r = n % k;
+  return Array.from({ length: k }, (_, i) => g + (i < r ? 1 : 0));
+}
+
+const istRundenArt = a => RUNDEN_ARTEN.includes(a);
+const konflikt = (a, b) => !!a && !!b && ((istRundenArt(a.art) && istRundenArt(b.art)) || (MUEDE_ARTEN.includes(a.art) && MUEDE_ARTEN.includes(b.art)));
+
+/** Reihenfolge reparieren: steht ein Abschnitt im Konflikt mit seinem Vorgänger, rückt der nächste passende nach vorn */
+function entzerre(liste) {
+  const l = [...liste];
+  for (let i = 1; i < l.length; i++) {
+    if (!konflikt(l[i - 1], l[i])) continue;
+    const j = l.findIndex((x, k) => k > i && !konflikt(l[i - 1], x) && !konflikt(x, l[i]));
+    if (j > i) l.splice(i, 0, l.splice(j, 1)[0]);
+  }
+  return l;
+}
+
+/**
+ * Strecke planen.
+ * eintraege: [{ key, art, wdh }] – art = gezogene Antwortart, wdh = Wiederholung (gelernt und fällig) -> Minispiel
+ * Ergebnis: { abschnitte: [{ art, keys }], minispiel: { gewertet: keys, extra: keys } }
+ *   extra = Tageswörter, die das Minispiel ungewertet auffüllen (unter minispielMin Wiederholungen bzw. ohne Wiederholungen)
+ */
+export function planeStrecke(eintraege, opt = {}) {
+  const o = { ...STRECKE_STANDARD, ...opt };
+  const wdh = eintraege.filter(e => e.wdh).map(e => e.key);
+  const tag = eintraege.filter(e => !e.wdh);
+  // gleiche Arten bündeln, in der Reihenfolge ihres ersten Auftretens
+  const gruppen = new Map();
+  for (const e of tag) { if (!gruppen.has(e.art)) gruppen.set(e.art, []); gruppen.get(e.art).push(e.key); }
+  const stuecke = [];
+  for (const [art, keys] of gruppen) { let p = 0; for (const n of teileGleich(keys.length, o.wunsch)) { stuecke.push({ art, keys: keys.slice(p, p + n) }); p += n; } }
+  let abschnitte;
+  if (o.reihenfolge === "gemischt") {   // abwechselnd: reihum je Art ein Abschnitt
+    const reihen = [...new Set(stuecke.map(s => s.art))].map(a => stuecke.filter(s => s.art === a));
+    abschnitte = [];
+    while (reihen.some(r => r.length)) for (const r of reihen) if (r.length) abschnitte.push(r.shift());
+  } else abschnitte = [...stuecke].sort((a, b) => (ART_STUFE[a.art] ?? 2) - (ART_STUFE[b.art] ?? 2));   // stabil: gleiche Art bleibt zusammen
+  abschnitte = entzerre(abschnitte);
+  // Minispiel: Wiederholungen gewertet; zu wenige -> mit Tageswörtern ungewertet auffüllen
+  const fehlt = Math.max(0, o.minispielMin - wdh.length);
+  const extra = fehlt ? tag.map(e => e.key).slice(0, fehlt) : [];
+  return { abschnitte, minispiel: { gewertet: wdh, extra } };
+}
+
+/**
+ * Nach einem Abschnitt: falsch beantwortete Wörter kommen im übernächsten (wiederholNach) Abschnitt wieder, in dessen Art.
+ * Gibt es keinen, entsteht hinten ein Nachhol-Abschnitt (Runden-Arten werden dort zur Auswahl-Abfrage).
+ * versuche: { key: bisherige Nachholversuche } – nach maxNachholen ruht das Wort bis morgen.
+ * Ergebnis: { abschnitte, versuche, ruht: keys }
+ */
+export function nachholen(abschnitte, index, falsche, versuche = {}, opt = {}) {
+  const o = { ...STRECKE_STANDARD, ...opt };
+  const v = { ...versuche }, ruht = [], neu = [];
+  for (const k of falsche) { const n = (v[k] || 0) + 1; if (n > o.maxNachholen) ruht.push(k); else { v[k] = n; neu.push(k); } }
+  const l = abschnitte.map(a => ({ ...a, keys: [...a.keys] }));
+  if (neu.length) {
+    const ziel = index + o.wiederholNach;
+    if (ziel < l.length) l[ziel].keys.push(...neu.filter(k => !l[ziel].keys.includes(k)));
+    else { const art = l[index]?.art; l.push({ art: !art || istRundenArt(art) ? "mc" : art, keys: neu, nachholen: true }); }
+  }
+  return { abschnitte: l, versuche: v, ruht };
+}
