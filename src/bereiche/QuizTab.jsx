@@ -132,8 +132,8 @@ export function QuizTab(app) {
                 {(() => {
                   return (
                     <>
-                      {renderSlotKopf(false)}
-                      {slotSektionAufgeklappt && (() => {
+                      {!app.schulOhneOrdner && renderSlotKopf(false)}   {/* 588: Schule ohne Schulordner – keine geladene Liste oben */}
+                      {slotSektionAufgeklappt && !app.schulOhneOrdner && (() => {
                         // Listen-Ansicht: Mehrfach-Auswahl bzw. gewählte Liste (225) zeigen die Listen-Info (Inhalt, Sätze, Synonyme)
                         const ids = auswahlListen ? (listenWahl?.length ? listenWahl : slotVorschau?.typ === "listen" ? [slotVorschau.id] : null) : null;
                         const ls = (ids || []).map(id => listenIndex.find(x => x.id === id)).filter(Boolean);

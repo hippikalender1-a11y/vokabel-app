@@ -5221,3 +5221,8 @@ TESTVERSION (20.12.): 1f5f705 (583–586) mit npm run deploy:test hochgeladen; L
 - Reise-Planung wartet, bis die Beispielsaetze geladen sind - sonst fielen Satz-Arten weg, wenn die Reise direkt nach dem Start geplant wurde.
 - Einstellung 'Tagesplan als Reise' zeigt 'Aus' als Vorgabe ausgewaehlt (vorher war keiner der beiden Knoepfe markiert).
 - Test e2e/satzbauen587.mjs (Gegenprobe ohne Fix: 1/3).
+
+588 (Test): Schule ohne Schulordner (z. B. nach Testdaten loeschen + Daten aus der echten App kopieren) zeigt oben keine geladene Liste mehr, nur das Feld fuer den ersten Schulordner (Quiz und Statistik); die Auswahl bleibt dafuer aufgeklappt. Im Quiz-Bereich bleibt die Liste geladen. Vorher sah es aus, als sei in der Schule eine Liste geladen, Antippen der Anzahl oeffnete die normale Wortauswahl statt der Aufgabenliste.
+- Tests: schulleer588 neu; lernregeln503 erwartet reise=false (Aus markiert); reise587, satzbauen587, schulleer588 in alle.sh aufgenommen.
+- Hinweis: Browser-Tests immer mit node --import ./e2e/stumm.mjs starten (sonst Sprachausgabe am PC; aeltere Tests brauchen die alte Lernmodus-Vorgabe daraus). schulplan503/schulanker506 laufen damit durch - die frueher notierten Fehler kamen nur vom Start ohne stumm.mjs.
+- Volle Testrunde 21.12.: 181 Tests, alle OK nach Anpassung lernregeln503; npm test 174/174.
