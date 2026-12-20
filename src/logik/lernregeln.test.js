@@ -15,7 +15,7 @@ afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
 
 describe("538 Vorgabe: Lernmodus an, Prüffrage nur Karte, Tastatur aus", () => {
   it("lernRegeln ohne Einstellung", () => {
-    expect(lernRegeln()).toEqual({ an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false });
+    expect(lernRegeln()).toEqual({ an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: false });
     expect(lernArten()).toEqual(MODI_REIHENFOLGE.filter(m => m !== "tippen"));
   });
   it("richtig vor der Fälligkeit: der Abstand beginnt immer neu – auch ohne Lernmodus", () => {

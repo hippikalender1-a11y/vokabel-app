@@ -482,7 +482,7 @@ export function verteileOhneAkzent(app, voks, antwortTypen) {
     return erg;
   }
 
-export function pruefeAntwort(app, eingabeArg) {
+export function pruefeAntwort(app, eingabeArg, opt = {}) {   // opt.ganz (Satz-Arten): richtig = die ganze Spalte, auch bei mehreren Teilen
   const { aktiveListeId, flashTimerRef, quiz, quizRegeln, setQuiz, sofortWeiter, spaltenAbschluss, weiterNachSpalte } = app;
     const eingabe = (typeof eingabeArg === "string" ? eingabeArg : quiz?.eingabe || "").trim();
     if (!quiz || !eingabe) return;
@@ -529,7 +529,7 @@ export function pruefeAntwort(app, eingabeArg) {
       const abschluss = { ...spaltenAbschluss("richtig"), treffer: { k: `${quiz.index}|${quiz.antwortTypIndex}`, e: eingabe } };
       const restIndices = quiz.antwortTeile.map((_, i) => i).filter(i => i !== matchIdx);
 
-      if (restIndices.length > 0) {
+      if (restIndices.length > 0 && !opt.ganz) {
         // Mehrere Teile (was/were): direkt zu "weitere", Spalte gilt bereits als richtig
         setQuiz(prev => ({...prev, ...abschluss, eingabe: "", phase: "weitere", weitereIndices: restIndices, weiterePos: 0, feedback: akzentHinweis ? AKZENT_HINWEIS : ""}));
       } else {

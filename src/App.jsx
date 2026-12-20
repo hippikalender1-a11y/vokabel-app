@@ -1403,9 +1403,11 @@ export default function VokabelApp() {
     reiseStartRef.current = { ordnerId, keys }; startePlanRunde(keys, opt);
   }
   // die Spalten der Runde stehen erst nach dem Umstellen des Quiz-Tabs fest – deshalb hier (aus dem Start-Effekt)
-  function planeReise({ ordnerId, keys }) {
+  async function planeReise({ ordnerId, keys }) {
     const ks = new Set(keys), alle = quizKombiListe?.vokabeln || [], voks = alle.filter(v => ks.has(v.id));
     const t0 = quizAntwortTypenGeordnet[0], arten = lernArten(lernRegeln());
+    // Beispielsätze erst fertig laden – sonst fallen die Satz-Arten weg, weil der Speicher noch nicht geantwortet hat
+    (await Promise.all([...new Set(keys.map(k => k.split("__")[0]))].map(id => saetzeLaden(id)))).forEach(x => Object.assign(SATZ_CACHE, x));
     const eintraege = voks.map(v => ({ key: v.id, stufe: steigendStufe(v.fortschritt), wdh: istFaellig(v.fortschritt),   // Wiederholungen (gelernt und fällig) -> Minispiel
       moeglich: t0 ? reiseArten(v, t0, quizFrageTyp, arten) : ["karte"] }));
     const plan = planeStrecke(waehleArten(eintraege));

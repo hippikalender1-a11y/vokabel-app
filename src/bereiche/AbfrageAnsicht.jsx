@@ -637,7 +637,7 @@ export function AbfrageAnsicht(app) {
                         const key = `${quiz.index}|${quiz.antwortTypIndex}|${quiz.aktuelleFehlversuche || 0}`;
                         const satz = satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`);
                         if (!satz) return null;
-                        const antworte = richtig => { setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: [], lueckeText: "" })); pruefeAntwort(richtig ? quiz.antwortTeile[0] : "\u0000"); };
+                        const antworte = richtig => { setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: [], lueckeText: "" })); pruefeAntwort(richtig ? quiz.antwortTeile[0] : "\u0000", { ganz: true }); };   // Satz richtig = ganze Lösung (auch bei „a/b/c“)
                         const wahl = quiz.puzzleKey === key ? (quiz.puzzleWahl || []) : [];
                         if (aktSpaltModus === "satzfinden") {
                           // 260: alle Teile der Lösung antippen (Reihenfolge egal); ein Wort, das nicht dazugehört = falsch
