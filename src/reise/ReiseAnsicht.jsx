@@ -1,42 +1,108 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ANTWORT_MODUS_NAMEN } from "../quiz.jsx";
 import { datumKurz } from "../logik/schule.js";
+import { sprich } from "../sprache.js";
 import { ART_FARBE, starteBuehne } from "./buehne.js";
+import { starteMalen } from "./malen.js";
+import { bildAus, sternZustaende, wortZustand } from "./sterne.js";
 
-// 587 Reise: Flugansicht über die ganze Seite. Planet antippen -> onPlanet(i) startet die Abfrage des Abschnitts;
-// am Tagesziel die Auswertung des Tages. Die Bühne (Canvas) läuft unabhängig von React; neu gestartet wird sie über key (startNr).
-export function ReiseAnsicht({ reise, onPlanet, onZiel, onZurueck, onFertig, tt = () => ({}) }) {
-  const ref = useRef(null), cbRef = useRef({});
-  cbRef.current = { onPlanet, onZiel };
+// 587 Reise: Flugansicht über die ganze Seite.
+//  phase "malen": Bild zu Tagesbeginn malen (oder Überraschung) -> onBild(bild)
+//  sonst: Planet antippen -> onPlanet(i) startet die Abfrage des Abschnitts; Minispiel (onMini); am Tagesziel die Auswertung.
+// Die Bühne (Canvas) läuft unabhängig von React; neu gestartet wird sie über key (startNr).
+export function ReiseAnsicht({ reise, onPlanet, onZiel, onZurueck, onFertig, onBild, onMini, onEinst, tt = () => ({}) }) {
+  return reise.phase === "malen"
+    ? <Malen reise={reise} onBild={onBild} onZurueck={onZurueck} tt={tt}/>
+    : <Flug reise={reise} onPlanet={onPlanet} onZiel={onZiel} onZurueck={onZurueck} onFertig={onFertig} onMini={onMini} onEinst={onEinst} tt={tt}/>;
+}
+
+function Kopf({ reise, onZurueck, tt, rechts }) {
+  return (
+    <div className="reise-kopf">
+      <button className="rundknopf reise-zurueck" data-reise-zurueck onClick={onZurueck} {...tt("Zurück zum Schulordner – die Reise bleibt stehen und geht mit „Weiter ▶“ weiter")}>‹</button>
+      <b>Schule</b><span className="reise-datum">· {datumKurz(reise.datum)}</span>
+      <span style={{ flex: 1 }}/>
+      {rechts}
+    </div>
+  );
+}
+
+function Malen({ reise, onBild, onZurueck, tt }) {
+  const ref = useRef(null), mRef = useRef(null);
+  const [st, setSt] = useState({ n: 0, teile: 0, zoom: 1 }), [wandelt, setWandelt] = useState(false);
+  useEffect(() => {
+    const m = starteMalen(ref.current, { aenderung: setSt });
+    mRef.current = m; window.__reiseMalen = m;   // für Tests
+    return () => { m.stop(); if (window.__reiseMalen === m) window.__reiseMalen = null; };
+  }, []);
+  const los = () => { const m = mRef.current; if (!m || !st.teile) return; const bild = bildAus(m.teile()); setWandelt(true); m.wandeln(bild, () => onBild(bild)); };
+  return (
+    <div className="reise" data-reise data-reise-malen>
+      <canvas ref={ref} className="reise-buehne reise-malflaeche" data-reise-buehne/>
+      <Kopf reise={reise} onZurueck={onZurueck} tt={tt} rechts={st.n > 0 && <span className="reise-sternzahl" data-reise-sternzahl={st.n} {...tt("So viele Sterne bekommt dein Bild")}>★ {st.n}</span>}/>
+      {!wandelt && <>
+        <div className="reise-mal-oben">
+          {st.zoom > 1.01 && <button className="reise-rund" data-reise-eins onClick={() => mRef.current?.einsZuEins()} {...tt("Zoom zurücksetzen")}>1:1</button>}
+          <button className="reise-rund" data-reise-rueckgaengig disabled={!st.teile} onClick={() => mRef.current?.rueckgaengig()} {...tt("Letzten Strich oder Stern zurücknehmen")}>↶</button>
+          <button className="reise-rund" data-reise-leeren disabled={!st.teile} onClick={() => mRef.current?.leeren()} {...tt("Alles löschen")}>🗑</button>
+        </div>
+        <div className="reise-mal-unten">
+          <button className="reise-pille" data-reise-ueberraschung onClick={() => onBild(bildAus(null))} {...tt("Ohne Malen: ein Überraschungsbild")}>🎁 Überraschung</button>
+          <button className="reise-pille reise-los" data-reise-los disabled={!st.teile} onClick={los} {...tt("Das Bild wird zum Sternbild des Tages")}>✓ Los</button>
+        </div>
+      </>}
+    </div>
+  );
+}
+
+function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, tt }) {
+  const ref = useRef(null), cbRef = useRef({}), bRef = useRef(null);
+  const [phase, setPhase] = useState(null);
+  const [einst, setEinst] = useState(() => ({ zeigen: true, vorlesen: false, ...(reise.miniEinst || {}) }));
+  cbRef.current = { onPlanet, onZiel, onMini };
   useEffect(() => {
     const stationen = reise.abschnitte.map(a => ({ name: ANTWORT_MODUS_NAMEN[a.art] || a.art, h: ART_FARBE[a.art] ?? 220 }));
     const saat = [...(reise.datum || "")].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) >>> 0;
-    const b = starteBuehne(ref.current, { stationen, start: reise.start, saat },
-      { planet: i => cbRef.current.onPlanet?.(i), ziel: () => cbRef.current.onZiel?.() });
-    window.__reiseBuehne = b;   // für Tests
+    const alleKeys = [...new Set((reise.sterne || []).flat())], woerter = Object.fromEntries(alleKeys.map(k => [k, wortZustand(reise, k)]));
+    const unterwegs = reise.unterwegs || [], oben = (reise.oben || []).filter(i => !unterwegs.includes(i));
+    const mini = (reise.miniTore || []).map(x => ({ ...x, erledigt: x.key in (reise.mini || {}) ? reise.mini[x.key] : x.key in (reise.miniExtra || {}) ? reise.miniExtra[x.key] : null }));
+    const b = starteBuehne(ref.current, { stationen, start: reise.start, saat, bild: reise.bild, sterne: { woerter, keys: reise.sterne, oben, unterwegs }, mini, einst, einblenden: !!reise.einblenden },
+      { planet: i => cbRef.current.onPlanet?.(i), ziel: () => cbRef.current.onZiel?.(), mini: (k, ok, gew) => cbRef.current.onMini?.(k, ok, gew),
+        sprich: (text, lang) => sprich(text, lang), phase: setPhase });
+    bRef.current = b; window.__reiseBuehne = b;   // für Tests
     return () => { b.stop(); if (window.__reiseBuehne === b) window.__reiseBuehne = null; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const schalte = k => { const anders = k === "zeigen" ? "vorlesen" : "zeigen", neu = { ...einst, [k]: !einst[k] }; if (!neu.zeigen && !neu.vorlesen) neu[anders] = true;
+    setEinst(neu); bRef.current?.setzeEinst(neu); onEinst?.(neu); };
   const keys = [...new Set(reise.abschnitte.flatMap(a => a.keys))], erst = reise.erst || {};
-  const fertigN = reise.abschnitte.slice(0, reise.idx).length, gesamtN = reise.abschnitte.length;
+  const fertigN = Math.min(reise.idx, reise.abschnitte.length), gesamtN = reise.abschnitte.length;
   const anhieb = keys.filter(k => erst[k] === "richtig").length, nachgeholt = keys.filter(k => erst[k] === "nachgeholt").length;
+  const gew = (reise.miniTore || []).filter(x => x.gewertet), hoch = gew.filter(x => reise.mini?.[x.key] === true).length, zurueck = gew.filter(x => reise.mini?.[x.key] === false).length;
+  const sz = reise.ziel ? sternZustaende(reise, true) : [], zahl = z => sz.filter(x => x === z).length;
+  const imMini = phase === "mini";
   return (
-    <div className="reise" data-reise data-reise-idx={reise.idx} data-reise-abschnitte={gesamtN}>
+    <div className="reise" data-reise data-reise-idx={reise.idx} data-reise-abschnitte={gesamtN} data-reise-phase={phase || ""}>
       <canvas ref={ref} className="reise-buehne" data-reise-buehne/>
-      <div className="reise-kopf">
-        <button className="rundknopf reise-zurueck" data-reise-zurueck onClick={onZurueck} {...tt("Zurück zum Schulordner – die Reise bleibt stehen und geht mit „Weiter ▶“ weiter")}>‹</button>
-        <b>Schule</b><span className="reise-datum">· {datumKurz(reise.datum)}</span>
-        <span style={{ flex: 1 }}/>
-        <span className="reise-stand" data-reise-stand={`${fertigN}/${gesamtN}`}>{fertigN} / {gesamtN}</span>
-      </div>
+      <Kopf reise={reise} onZurueck={onZurueck} tt={tt} rechts={imMini
+        ? <button className="reise-ueberspringen" data-reise-ueberspringen onClick={() => bRef.current?.ueberspringen()} {...tt("Minispiel überspringen – die übrigen Wiederholungen bleiben fällig")}>überspringen ›</button>
+        : gesamtN > 0 && !reise.ziel && <span className="reise-stand" data-reise-stand={`${fertigN}/${gesamtN}`}>{fertigN} / {gesamtN}</span>}/>
+      {imMini && (
+        <div className="reise-frag-knoepfe">
+          <button className={"reise-rund reise-schalter" + (einst.zeigen ? " an" : "")} data-reise-zeigen={einst.zeigen ? "an" : "aus"} onClick={() => schalte("zeigen")} {...tt("Frage anzeigen")}>Aa</button>
+          <button className={"reise-rund reise-schalter" + (einst.vorlesen ? " an" : "")} data-reise-vorlesen={einst.vorlesen ? "an" : "aus"} onClick={() => schalte("vorlesen")} {...tt("Frage vorlesen")}>🔊</button>
+        </div>
+      )}
       {reise.ziel && (
         <div className="reise-ziel" data-reise-ziel>
           <div className="reise-ziel-titel">Tagesziel erreicht</div>
           <div className="reise-ziel-zahlen">
-            <div><b>{keys.length}</b><span>Wörter</span></div>
-            <div><b className="gut">{anhieb}</b><span>auf Anhieb</span></div>
-            <div><b>{nachgeholt}</b><span>nachgeholt</span></div>
+            {keys.length > 0 && <div><b>{keys.length}</b><span>Wörter</span></div>}
+            {keys.length > 0 && <div><b className="gut">{anhieb}</b><span>auf Anhieb</span></div>}
+            {keys.length > 0 && <div><b>{nachgeholt}</b><span>nachgeholt</span></div>}
             {(reise.ruht || []).length > 0 && <div><b>{reise.ruht.length}</b><span>morgen wieder</span></div>}
           </div>
+          {gew.length > 0 && <div className="reise-ziel-zeile" data-reise-minispiel={`${hoch}/${gew.length}`}>Minispiel: {hoch} von {gew.length} Wiederholungen · {hoch} Stufen hoch · {zurueck} zurück</div>}
+          {sz.length > 0 && <div className="reise-ziel-zeile" data-reise-sterne={`${zahl("hell")}/${zahl("schwach")}/${zahl("offen")}`}>★ {zahl("hell")} hell · {zahl("schwach")} schwach · {zahl("offen")} offen</div>}
           <button className="btn btn-primary" data-reise-fertig onClick={onFertig}>Fertig</button>
         </div>
       )}

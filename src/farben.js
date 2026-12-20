@@ -556,3 +556,22 @@ export function hsvZuHex(h, s, v) {
   const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
   return "#" + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
 }
+// 587 Reise: Abfrage im Farbton des Planeten – Flächen, Hauptfarbe und Schriften des Schemas bekommen den Farbton h,
+// die Helligkeit jeder Rolle bleibt (Lesbarkeit wie im Schema); feste Bedeutungen (richtig, falsch, gelb, gelernt …) bleiben.
+const TON_FEST = new Set(["richtig", "falsch", "gelb", "orange", "info", "gelernt", "arbeit", "negativ", "nie", "auf-falsch", "auf-gelb", "gelernt-effekt", "ordner", "auf-ordner",
+  "langzeit", "auf-langzeit", "richtig-dunkel", "richtig-flaeche", "fortschritt-gelernt", "fortschritt-arbeit", "fortschritt-nie", "fortschritt-negativ"]);
+function gleicheHelligkeit(c, ziel) {
+  const L = helligkeit(c); if (Math.abs(L - ziel) < 0.004) return c;
+  const nach = L < ziel ? "#ffffff" : "#000000"; let lo = 0, hi = 1;
+  for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2, h = helligkeit(mische(c, nach, m)); if ((L < ziel ? h < ziel : h > ziel)) lo = m; else hi = m; }
+  return mische(c, nach, (lo + hi) / 2);
+}
+export function farbenImTon(f, h) {
+  if (h == null || !f) return f;
+  return Object.fromEntries(Object.entries(f).map(([k, v]) => {
+    if (TON_FEST.has(k) || typeof v !== "string" || !/^#[0-9a-f]{6}$/i.test(v)) return [k, v];
+    const { s, v: hell } = hexZuHsv(v); if (s < 0.06) return [k, v];
+    const dh = k === "verlauf-1" ? -40 : k === "verlauf-2" ? 25 : 0;
+    return [k, gleicheHelligkeit(hsvZuHex(((h + dh) % 360 + 360) % 360, s, hell), helligkeit(v))];
+  }));
+}

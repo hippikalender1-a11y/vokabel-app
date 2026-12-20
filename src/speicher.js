@@ -14,6 +14,7 @@ export const SK = {
   sicherungBasis:  "vokabel_sicherung_basis",    // noch nie gesichert: ab hier zählt die Erinnerung
   sicherungSpaeter: "vokabel_sicherung_spaeter", // Erinnerung „Später“ gedrückt (für einen Tag still)
   reise:         "vokabel_reise587",          // 587: laufende Weltraum-Reise des Tages (Schulordner)
+  reiseMini:     "vokabel_reise587_mini",     // 587: Minispiel – Frage zeigen / vorlesen
   liste: (id)  => `vokabel_liste_${id}`,
 };
 export function lsGet(key, fallback = null) {

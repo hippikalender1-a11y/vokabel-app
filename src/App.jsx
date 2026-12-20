@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect, useLayoutEffect, useRef, useMemo, Fragment } from "react";
 import { createPortal } from "react-dom";
 import { GRUPPE, gruppe, zeigeInfo, schliesseInfo, schalteInfoModus, setzeFarbeImMenue } from "./infoEreignisse.js";
-import { F, FARB_BASIS, FARB_ROLLEN, FLAECHEN, STUFE_VON, TEXT_FLAECHEN, flaecheVon, flaechenRegeln, kontrast, kontrastText, FARB_VORLAGEN, TEIL_EIGENSCHAFT, elementCSS, elementName, elementSchluessel, farbVariablen, farbeZuHex, farbenAus, fv, hervorgehoben, istNebula, mische, mitFestenSchriften, schemaVon, setzeSystemLeiste, teilName, zufallsFarben, setzeF } from "./farben.js";
+import { F, FARB_BASIS, FARB_ROLLEN, FLAECHEN, STUFE_VON, TEXT_FLAECHEN, flaecheVon, flaechenRegeln, kontrast, kontrastText, FARB_VORLAGEN, TEIL_EIGENSCHAFT, elementCSS, elementName, elementSchluessel, farbVariablen, farbeZuHex, farbenAus, fv, hervorgehoben, istNebula, mische, mitFestenSchriften, schemaVon, setzeSystemLeiste, teilName, zufallsFarben, setzeF, farbenImTon } from "./farben.js";
 import { SPALTEN_TAG, dateiVorschau, findeJsonListen, generiereExportText, generierePrompt, istBinaer, parseKolumne, parseKopfZeile, parseZeile } from "./importexport.js";
 import { FarbRad, GelerntSterne, IcoBack, IcoCollapse, IcoDown, IcoExpand, IcoPencil, IcoSpk, IcoSpkOn, IcoUp, IcoX, MiniKreis } from "./komponenten.jsx";
 import { durchlaufLesen, durchlaufFuerEintrag, neuerDurchlauf, durchlaufPaketStart } from "./logik/durchlauf.ts";
@@ -46,6 +46,8 @@ import { istSchulordner, schulordnerVon, tagIso } from "./logik/schule.js";
 import { lernArten, lernRegeln, reiseArtMoeglich, setzeReiseArt, steigendStufe } from "./quiz.jsx";
 import { nachholen, planeStrecke, waehleArten } from "./logik/strecke.js";
 import { ReiseAnsicht } from "./reise/ReiseAnsicht.jsx";
+import { ART_FARBE } from "./reise/buehne.js";
+import { sternZustaende, verteileSterne } from "./reise/sterne.js";
 import { schulwissen } from "./logik/plan.js";
 import { beendeLernen as beendeLernenTeil, beendeQuiz as beendeQuizTeil, benenneSlotUm as benenneSlotUmTeil, dupliziereSlot as dupliziereSlotTeil, erstAusQuiz as erstAusQuizTeil, getKombinierteListe as getKombinierteListeTeil, initQuizDefaults as initQuizDefaultsTeil, klappeUebersichtEin as klappeUebersichtEinTeil, kopieName as kopieNameTeil, legeAufteilenAn as legeAufteilenAnTeil, lernEinstellungen as lernEinstellungenTeil, lernInfoZeigen as lernInfoZeigenTeil, lernPause as lernPauseTeil, lernStandVon as lernStandVonTeil, lernenVor as lernenVorTeil, lernenWeiter as lernenWeiterTeil, lernenZurueck as lernenZurueckTeil, loescheAuswahl as loescheAuswahlTeil, loescheSessionSlot as loescheSessionSlotTeil, loescheSlotEintrag as loescheSlotEintragTeil, multiZusammenstellung as multiZusammenstellungTeil, naechstesLernPaket as naechstesLernPaketTeil, schliesseQuizBereiche as schliesseQuizBereicheTeil, sessionStandImQuiz as sessionStandImQuizTeil, setzeLernEinst as setzeLernEinstTeil, setzeLernStand as setzeLernStandTeil, setzeQuizEinstellungenZurueck as setzeQuizEinstellungenZurueckTeil, speichereAlsGespeichert as speichereAlsGespeichertTeil, starteAufteilen as starteAufteilenTeil, brecheErstellenAb as brecheErstellenAbTeil, starteLernQuiz as starteLernQuizTeil, starteLernen as starteLernenTeil, toggleAbfrageModus as toggleAbfrageModusTeil, toggleEinstellungen as toggleEinstellungenTeil, toggleEinzelauswahl as toggleEinzelauswahlTeil, toggleQuizTabListe as toggleQuizTabListeTeil, toggleReihenfolge as toggleReihenfolgeTeil, toggleSessionBereich as toggleSessionBereichTeil, toggleSlotSektion as toggleSlotSektionTeil, ueberspeichereSession as ueberspeichereSessionTeil, updateSessionSlotFortschritt as updateSessionSlotFortschrittTeil, updateSlotSF as updateSlotSFTeil } from "./logik/lernenSessions.jsx";
 import { auswahlStuecke as auswahlStueckeTeil, einListenName as einListenNameTeil, sessionAuswertungDaten as sessionAuswertungDatenTeil, sessionAuswertungSeite as sessionAuswertungSeiteTeil, sichtbarHalten as sichtbarHaltenTeil, slotNamenVorschlag as slotNamenVorschlagTeil, springeZuTreffer as springeZuTrefferTeil, sprungKnopf as sprungKnopfTeil, suchInfo as suchInfoTeil, suchMarke as suchMarkeTeil, vonBisLangDruck as vonBisLangDruckTeil, zeileImBlick as zeileImBlickTeil, zuEinstListen as zuEinstListenTeil } from "./logik/auswertung.jsx";
@@ -81,7 +83,8 @@ export default function VokabelApp() {
   farbModusRef.current = farbModus;
   // Farbschema: Farben je Rolle (CSS-Variablen + F für SVG); vor dem Laden der Einstellungen aus dem Speicher
   const farbSchema = schemaVon(einstellungen.farbschema || einstellungen.eigeneSchemata || einstellungen.oberflaeche ? einstellungen : lsGet(SK.einstellungen, {}));
-  setzeF(farbenAus(farbModus && farbVorschau ? farbVorschau : farbSchema.farben));
+  const [reiseTon, setReiseTon] = useState(null);   // 587: Abfrage eines Reise-Abschnitts im Farbton seines Planeten
+  setzeF(farbenAus(farbModus && farbVorschau ? farbVorschau : reiseTon != null ? farbenImTon(farbSchema.farben, reiseTon) : farbSchema.farben));
   setzeCSS(farbVariablen(F, farbSchema.dunkel) + CSS_BASIS + flaechenRegeln(CSS_BASIS) + elementCSS(farbModus && elementVorschau ? elementVorschau : farbSchema.elemente));
   setzeFarbeImMenue(einstellungen.farbeImMenue !== false && !farbModus);
   setzeANTWORT_GEWICHTE({ ...STANDARD_ANTWORT_GEWICHTE, ...(einstellungen.antwortGewichte || {}) });
@@ -1385,52 +1388,95 @@ export default function VokabelApp() {
   function zurueckZumPlan() { beendeQuiz(); zuPlanZurueck(); }
   // 557: lernen = Lerndurchgang mit diesen Wörtern statt der Abfrage; am Ende „Weiter ▶“ ruft lernen() (die Abfrage der Tagesaufgabe)
   // ── 587 Reise: der Tagesplan als Strecke mit Planeten (je Abschnitt eine Antwortart) ──
+  // Ablauf: Bild malen (oder Überraschung) -> Planeten nacheinander (Abfrage im Farbton des Planeten) -> Minispiel mit den
+  // Wiederholungen -> Bogen zum Sternbild, Auswertung. Jeder Stern gehört zu Wörtern des Tages (sterne.js).
   const [reise, setReise] = useState(() => lsGet(SK.reise, null));
   useEffect(() => { if (reise) lsSet(SK.reise, reise); else lsDel(SK.reise); }, [reise]);
   const reiseStartRef = useRef(null), reiseAbschnittRef = useRef(null);
+  const reiseStart = r => r.phase === "malen" ? null : r.ziel ? { modus: "himmel" } : r.idx >= r.abschnitte.length ? { modus: "ende", von: r.abschnitte.length - 1, nach: r.abschnitte.length } : { modus: "warten", von: r.idx - 1, nach: r.idx };
   function starteReise(ordnerId, keys, opt = {}) {
     const r = reise;
     if (r && r.ordnerId === ordnerId && r.datum === tagIso() && !r.fertig) {   // laufende Reise von heute: weiter, wo die Rakete steht
-      setReise({ ...r, sichtbar: true, startNr: (r.startNr || 0) + 1, start: r.idx >= r.abschnitte.length ? { modus: "anflug", von: r.idx - 1, nach: r.idx } : { modus: "warten", von: r.idx - 1, nach: r.idx } });
+      setReise({ ...r, sichtbar: true, startNr: (r.startNr || 0) + 1, start: reiseStart(r), unterwegs: [], einblenden: false });
       return;
     }
     reiseStartRef.current = { ordnerId, keys }; startePlanRunde(keys, opt);
   }
   // die Spalten der Runde stehen erst nach dem Umstellen des Quiz-Tabs fest – deshalb hier (aus dem Start-Effekt)
   function planeReise({ ordnerId, keys }) {
-    const ks = new Set(keys), voks = (quizKombiListe?.vokabeln || []).filter(v => ks.has(v.id));
+    const ks = new Set(keys), alle = quizKombiListe?.vokabeln || [], voks = alle.filter(v => ks.has(v.id));
     const t0 = quizAntwortTypenGeordnet[0], arten = lernArten(lernRegeln());
-    const eintraege = voks.map(v => ({ key: v.id, stufe: steigendStufe(v.fortschritt), wdh: false,   // Minispiel folgt: Wiederholungen vorerst als normaler Abschnitt
+    const eintraege = voks.map(v => ({ key: v.id, stufe: steigendStufe(v.fortschritt), wdh: istFaellig(v.fortschritt),   // Wiederholungen (gelernt und fällig) -> Minispiel
       moeglich: t0 ? arten.filter(a => reiseArtMoeglich(v, t0, quizFrageTyp, a)) : ["karte"] }));
     const plan = planeStrecke(waehleArten(eintraege));
-    if (!plan.abschnitte.length) return;
-    setReise({ ordnerId, datum: tagIso(), abschnitte: plan.abschnitte, minispiel: plan.minispiel, versuche: {}, ruht: [], erst: {}, idx: 0,
-      start: { modus: "anflug", von: -1, nach: 0 }, startNr: 1, sichtbar: true });
+    const miniTore = reiseTore(alle, plan.minispiel, t0);
+    if (!plan.abschnitte.length && !miniTore.length) return;
+    setReise({ ordnerId, datum: tagIso(), phase: "malen", abschnitte: plan.abschnitte, minispiel: plan.minispiel, miniTore, mini: {}, miniExtra: {},
+      versuche: {}, ruht: [], erst: {}, idx: 0, oben: [], unterwegs: [], startNr: 1, sichtbar: true, miniEinst: lsGet(SK.reiseMini, null) || undefined });
+  }
+  // Minispiel: je Wort ein Tor mit drei Antworten (die richtige und zwei ähnlich aussehende aus denselben Listen); langsam -> schnell
+  function reiseTore(alle, minispiel, t0) {
+    if (!t0 || !quizFrageTyp) return [];
+    const wert = (v, t) => String(v?.[t]?.wert || "").trim();
+    const pool = [...new Set(alle.map(v => wert(v, t0)).filter(Boolean))];
+    if (pool.length < 3) return [];
+    const bi = w => { const s = ` ${w.toLowerCase()} `, b = new Set(); for (let i = 0; i < s.length - 1; i++) b.add(s.slice(i, i + 2)); return b; };
+    const aehnlich = (a, b) => { const A = bi(a), B = bi(b); let n = 0; for (const x of A) if (B.has(x)) n++; return 2 * n / (A.size + B.size) - Math.abs(a.length - b.length) * .02; };
+    const gew = new Set(minispiel.gewertet), byId = new Map(alle.map(v => [v.id, v]));
+    const tore = [...minispiel.gewertet, ...minispiel.extra].map(key => {
+      const v = byId.get(key), richtig = wert(v, t0), frage = wert(v, quizFrageTyp); if (!v || !richtig || !frage) return null;
+      const falsch = pool.filter(w => w !== richtig).map(w => [aehnlich(richtig, w) + Math.random() * .15, w]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]);
+      const w = [richtig, ...falsch].sort(() => Math.random() - .5);
+      return { key, frage, frageSprache: vokLang(v, quizFrageTyp), w, ok: w.indexOf(richtig), stufe: Math.max(1, Math.min(3, (v.fortschritt?.score ?? GELERNT_SCHWELLE) - GELERNT_SCHWELLE + 1)),
+        gewertet: gew.has(key), listeId: v._listeId || null, origId: v._origId ?? v.id };
+    }).filter(Boolean);
+    return tore.sort((a, b) => a.stufe - b.stufe);
+  }
+  // Bild steht fest: Sterne auf die Wörter verteilen (Abschnitte, dann Minispiel), los geht's
+  function reiseBild(bild) {
+    setReise(r => {
+      if (!r) return r;
+      const keys = [...new Set([...r.abschnitte.flatMap(a => a.keys), ...r.minispiel.gewertet])];
+      const saat = [...(r.datum || "")].reduce((s, c) => s * 31 + c.charCodeAt(0), 11) >>> 0;
+      const N = r.abschnitte.length;
+      return { ...r, phase: "flug", bild, sterne: verteileSterne(keys, bild.S.length, saat), oben: [], unterwegs: [], einblenden: true,
+        startNr: (r.startNr || 0) + 1, start: N ? { modus: "anflug", von: -1, nach: 0 } : { modus: "ende", von: -1, nach: 0 } };
+    });
+  }
+  // Minispiel: Wiederholung gewusst = eine Stufe hoch, falsch = eine zurück (aufgefüllte Tageswörter zählen nicht)
+  function reiseMini(key, ok, gewertet) {
+    const tor = (reise?.miniTore || []).find(x => x.key === key);
+    if (gewertet && tor?.listeId) {
+      const l = lsGet(SK.liste(tor.listeId));
+      const v = l?.vokabeln?.find(x => x.id === tor.origId);
+      if (v) lsSet(SK.liste(tor.listeId), { ...l, vokabeln: l.vokabeln.map(x => x === v ? { ...x, fortschritt: berechneNeuenScore(v.fortschritt, ok ? "richtig" : "falsch", undefined, true) } : x) });
+    }
+    setReise(r => r && (gewertet ? { ...r, mini: { ...(r.mini || {}), [key]: ok } } : { ...r, miniExtra: { ...(r.miniExtra || {}), [key]: ok } }));
   }
   function starteAbschnitt(i) {
     const a = reise?.abschnitte[i]; if (!a) return;
     const frueher = new Set(reise.abschnitte.slice(0, i).flatMap(x => x.keys));
     reiseAbschnittRef.current = { i, art: a.art, vorgewertet: a.keys.filter(k => frueher.has(k)) };
-    setReise(r => ({ ...r, sichtbar: false, idx: i }));
+    setReise(r => ({ ...r, sichtbar: false, idx: i, einblenden: false }));
+    setReiseTon(ART_FARBE[a.art] ?? null);
     startePlanRunde(a.keys, { heute: true });
   }
-  // Abschnitt fertig (oder pausiert): zurück in die Reise; Falsches kommt im nächsten Abschnitt wieder, Offenes bleibt im Abschnitt
+  useEffect(() => { if (reiseTon != null && !quiz?.reise) setReiseTon(null); }, [quiz?.reise]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // Abschnitt fertig (oder pausiert): zurück in die Reise; Falsches kommt im nächsten Abschnitt wieder, Offenes bleibt im Abschnitt.
+  // Sterne, deren Wörter jetzt entschieden sind, liegen auf der nächsten Strecke und steigen beim Vorbeifliegen auf.
   useEffect(() => {
     if (!quiz?.reise || quiz.phase !== "fertig" || !reise) return;
     const i = reise.idx, a = reise.abschnitte[i], erg = quiz.reiseErgebnis || {}, erst = { ...(reise.erst || {}) };
     if (!a) return;
     const offen = a.keys.filter(k => !(k in erg)), falsche = a.keys.filter(k => k in erg && erg[k] !== "richtig");
     for (const k of a.keys) if (k in erg) { if (!(k in erst)) erst[k] = erg[k] === "richtig" ? "richtig" : "falsch"; else if (erg[k] === "richtig" && erst[k] === "falsch") erst[k] = "nachgeholt"; }
-    setQuiz(null); setAnsicht("uebersicht"); setTab("quiz");
-    if (offen.length) {   // pausiert: der Abschnitt bleibt mit den offenen Wörtern
-      const abschnitte = reise.abschnitte.map((x, j) => j === i ? { ...x, keys: offen } : x);
-      const n = nachholen(abschnitte, i, falsche, reise.versuche);
-      setReise({ ...reise, abschnitte: n.abschnitte, versuche: n.versuche, ruht: [...(reise.ruht || []), ...n.ruht], erst, sichtbar: true, startNr: (reise.startNr || 0) + 1, start: { modus: "warten", von: i - 1, nach: i } });
-      return;
-    }
-    const n = nachholen(reise.abschnitte, i, falsche, reise.versuche);
-    setReise({ ...reise, abschnitte: n.abschnitte, versuche: n.versuche, ruht: [...(reise.ruht || []), ...n.ruht], erst, idx: i + 1,
-      sichtbar: true, startNr: (reise.startNr || 0) + 1, start: { modus: "rueck", von: i, nach: i + 1 } });
+    setQuiz(null); setAnsicht("uebersicht"); setTab("quiz"); setReiseTon(null);
+    const abschnitte = offen.length ? reise.abschnitte.map((x, j) => j === i ? { ...x, keys: offen } : x) : reise.abschnitte;
+    const n = nachholen(abschnitte, i, falsche, reise.versuche);
+    const neu = { ...reise, abschnitte: n.abschnitte, versuche: n.versuche, ruht: [...(reise.ruht || []), ...n.ruht], erst, sichtbar: true, startNr: (reise.startNr || 0) + 1, einblenden: false };
+    if (offen.length) { setReise({ ...neu, unterwegs: [], start: { modus: "warten", von: i - 1, nach: i } }); return; }   // pausiert: der Abschnitt bleibt mit den offenen Wörtern
+    const sz = sternZustaende(neu), oben = new Set(neu.oben || []), unterwegs = sz.map((z, j) => z && !oben.has(j) ? j : -1).filter(j => j >= 0);
+    setReise({ ...neu, idx: i + 1, oben: [...oben, ...unterwegs], unterwegs, start: { modus: "rueck", von: i, nach: i + 1 } });
   }, [quiz?.phase, quiz?.reise]);   // eslint-disable-line react-hooks/exhaustive-deps
   const reiseZurueck = () => { setReise(r => r && { ...r, sichtbar: false, ...(r.ziel ? { fertig: true } : {}) }); zuPlanZurueck(); };
   const reiseFertig = () => { setReise(r => r && { ...r, sichtbar: false, fertig: true }); zuPlanZurueck(); };
@@ -2747,7 +2793,8 @@ export default function VokabelApp() {
   }
 
   if (reise?.sichtbar && !(ansicht === "quiz" && quiz)) return <><style>{CSS}</style><ReiseAnsicht key={reise.startNr} reise={reise} tt={tt} onPlanet={starteAbschnitt}
-    onZiel={() => setReise(r => r && { ...r, ziel: true })} onZurueck={reiseZurueck} onFertig={reiseFertig}/></>;   // 587
+    onZiel={() => setReise(r => r && { ...r, ziel: true })} onZurueck={reiseZurueck} onFertig={reiseFertig} onBild={reiseBild} onMini={reiseMini}
+    onEinst={e => { lsSet(SK.reiseMini, e); setReise(r => r && { ...r, miniEinst: e }); }}/></>;   // 587
   if (ansicht === "quiz" && quiz && quiz.rueckIdx != null && quiz.rueckblick?.[quiz.rueckIdx] && ["eingabe", "aufgedeckt", "weitere", "richtig"].includes(quiz.phase)) return renderRueckblick();   // 175
   if (ansicht === "quiz" && quiz && quiz.modus === "diktat") {
     return DiktatAnsicht({ starteNochmal, markiereVokabel, beendeQuiz, blitzKey, diktatListeAufgeklappt, diktatManualPlays, eingabeRef, farbModusUI, farbRadUI, naechsteDiktatVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeDiktatAntwort, quiz, renderKopfFortschritt, renderPaketLeiste, renderVokabelEditor, sessionAuswertungSeite, setDiktatListeAufgeklappt, setDiktatManualPlays, setQuiz, setQuizPaketGroesse, sprichDiktatNochmal, starteDiktat, tt, ttFeld, updateSessionSlotFortschritt, verlasseRunde, vokLang, weiterZurAuswertung, zeigeDiktatLoesung, zurRundenStatistik, zurueckZumLernen });
