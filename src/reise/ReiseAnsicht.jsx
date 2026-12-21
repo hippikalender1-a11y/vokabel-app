@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ANTWORT_MODUS_NAMEN } from "../quiz.jsx";
 import { datumKurz } from "../logik/schule.js";
 import { sprich } from "../sprache.js";
-import { ART_FARBE, starteBuehne } from "./buehne.js";
+import { reiseFarbe, starteBuehne } from "./buehne.js";
 import { starteMalen } from "./malen.js";
 import { bildAus, sternZustaende, wortZustand } from "./sterne.js";
 
@@ -61,7 +61,7 @@ function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, t
   const [einst, setEinst] = useState(() => ({ zeigen: true, vorlesen: false, ...(reise.miniEinst || {}) }));
   cbRef.current = { onPlanet, onZiel, onMini };
   useEffect(() => {
-    const stationen = reise.abschnitte.map(a => ({ name: ANTWORT_MODUS_NAMEN[a.art] || a.art, h: ART_FARBE[a.art] ?? 220 }));
+    const stationen = reise.abschnitte.map((a, i) => ({ name: a.art === "mix" ? "Gemischt" : ANTWORT_MODUS_NAMEN[a.art] || a.art, h: reiseFarbe(a.art, i) }));
     const saat = [...(reise.datum || "")].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) >>> 0;
     const alleKeys = [...new Set((reise.sterne || []).flat())], woerter = Object.fromEntries(alleKeys.map(k => [k, wortZustand(reise, k)]));
     const unterwegs = reise.unterwegs || [], oben = (reise.oben || []).filter(i => !unterwegs.includes(i));

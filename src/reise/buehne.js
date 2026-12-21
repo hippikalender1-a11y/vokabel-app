@@ -23,6 +23,9 @@ const rad = d => d * Math.PI / 180;
 const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
 
 // Farbton je Antwortart (Planetenfarbe)
+// 589: gemischte Planeten (art "mix") bekommen reihum eigene Farbtöne
+export const MIX_FARBEN = [190, 45, 295, 120, 340, 220, 75, 160];
+export const reiseFarbe = (art, i) => ART_FARBE[art] ?? (art === "mix" ? MIX_FARBEN[i % MIX_FARBEN.length] : 220);
 export const ART_FARBE = { karte: 220, mc: 190, hoeren: 160, tippen: 255, puzzle: 45, luecke: 28, artikel: 120, satzfinden: 295, lueckensatz: 12, satzbauen: 340, akzent: 75, zuordnung: 275, memory: 325 };
 
 const ABSTAND = 4.4, Z0 = 2, HINTEN = 1.25, KLEIN = .55, GROSS = 1.15, HINWEIS = 3, WPAUSE = 7, FLUGZEIT = 1.3;

@@ -50,11 +50,13 @@ export interface LernRegeln {
   planNeuZufall: boolean;
   /** 587 (Test): Tagesplan als Weltraum-Reise – Abschnitte nach Antwortart als Planeten (nur Nebula) */
   reise?: boolean;
+  /** 589 (Test): Reise – Antwortarten innerhalb eines Planeten gemischt (je Frage wie im Lernmodus) statt je Planet eine Art */
+  reiseMix?: boolean;
   /** 538: entfallen – die Runde im Schulordner fragt immer zufällig ab */
   planReihenfolge?: string;
 }
 // 538: Lernmodus von Anfang an an, Prüffrage nur Karte (Tastatur ist bei den Antwortarten von Anfang an aus – siehe lernArten)
-export const LERN_REGELN_STANDARD: LernRegeln = { an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: false };
+export const LERN_REGELN_STANDARD: LernRegeln = { an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: false, reiseMix: false };
 export function lernRegeln(einst: Einst = lsGet(SK.einstellungen) as Einst): LernRegeln {
   const r = einst?.lernRegeln;
   return { ...LERN_REGELN_STANDARD, ...(r && typeof r === "object" ? r : {}) };

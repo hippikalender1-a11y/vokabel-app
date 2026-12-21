@@ -5226,3 +5226,7 @@ TESTVERSION (20.12.): 1f5f705 (583–586) mit npm run deploy:test hochgeladen; L
 - Tests: schulleer588 neu; lernregeln503 erwartet reise=false (Aus markiert); reise587, satzbauen587, schulleer588 in alle.sh aufgenommen.
 - Hinweis: Browser-Tests immer mit node --import ./e2e/stumm.mjs starten (sonst Sprachausgabe am PC; aeltere Tests brauchen die alte Lernmodus-Vorgabe daraus). schulplan503/schulanker506 laufen damit durch - die frueher notierten Fehler kamen nur vom Start ohne stumm.mjs.
 - Volle Testrunde 21.12.: 181 Tests, alle OK nach Anpassung lernregeln503; npm test 174/174.
+
+589 (Test): Einstellung Lernmodus > 'Reise: Antwortarten' (nur sichtbar, wenn 'Tagesplan als Reise' an ist): 'Je Planet eine' (Vorgabe, wie bisher gebuendelt) oder 'Gemischt'. Gemischt: Planeten nur nach Menge (Wunschmenge 8, art 'mix'), auf jedem Planeten zieht jede Frage ihre Antwortart wie im Lernmodus (alle angehakten Arten, nur was zur Vokabel passt; Pruefstufe weiter Karte/Tastatur). Gemischte Planeten heissen 'Gemischt' und bekommen reihum eigene Farbtoene (MIX_FARBEN), die Abfrage nimmt den Ton des Planeten an. Nachholen/Minispiel unveraendert.
+- Technisch: lernRegeln.reiseMix (Vorgabe false), setzeReiseArt nimmt auch eine Liste von Arten, reiseFarbe(art, i) in buehne.js.
+- Test reisemix589 (in alle.sh); lernregeln.test.js erwartet reiseMix:false.

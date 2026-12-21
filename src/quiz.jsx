@@ -256,6 +256,7 @@ export function lernArten(r = lernRegeln()) {
 }
 /** Spalten-Modi für den Quiz-Start: im Lernmodus jede Spalte mit allen Arten des Modus (nicht bei reinen Akzent-Quiz) */
 // 587 Reise: Antwortart eines Abschnitts fest vorgeben (null = wie bisher). Gilt nur für den Start der Abschnitts-Abfrage.
+// 589: auch eine Liste von Arten (gemischter Planet) – dann zieht jede Frage wie im Lernmodus
 let reiseArtWert = null;
 export function setzeReiseArt(art) { reiseArtWert = art || null; }
 /** 587: Antwortarten, mit denen der Lernmodus diese Vokabel jetzt abfragen würde (Antwortspalte t, Fragespalte frageTyp):
@@ -268,7 +269,7 @@ export function reiseArten(vok, t, frageTyp, arten) {
   return stufe ? steigendKandidaten(moeglich, stufe, t, regeln) : moeglich;
 }
 export function lernModusSpalten(spalteModus, typen, nurAkzent) {
-  if (reiseArtWert) return Object.fromEntries([...new Set([...Object.keys(spalteModus || {}), ...typen])].map(t => [t, [reiseArtWert]]));
+  if (reiseArtWert) return Object.fromEntries([...new Set([...Object.keys(spalteModus || {}), ...typen])].map(t => [t, Array.isArray(reiseArtWert) ? reiseArtWert : [reiseArtWert]]));
   const r = lernRegeln();
   if (!r.an || nurAkzent) return spalteModus;
   const arten = lernArten(r);

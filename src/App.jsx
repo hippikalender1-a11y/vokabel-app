@@ -46,7 +46,7 @@ import { istSchulordner, schulordnerVon, tagIso } from "./logik/schule.js";
 import { lernArten, lernRegeln, reiseArten, setzeReiseArt, steigendStufe } from "./quiz.jsx";
 import { nachholen, planeStrecke, waehleArten } from "./logik/strecke.js";
 import { ReiseAnsicht } from "./reise/ReiseAnsicht.jsx";
-import { ART_FARBE } from "./reise/buehne.js";
+import { reiseFarbe } from "./reise/buehne.js";
 import { sternZustaende, verteileSterne } from "./reise/sterne.js";
 import { schulwissen } from "./logik/plan.js";
 import { beendeLernen as beendeLernenTeil, beendeQuiz as beendeQuizTeil, benenneSlotUm as benenneSlotUmTeil, dupliziereSlot as dupliziereSlotTeil, erstAusQuiz as erstAusQuizTeil, getKombinierteListe as getKombinierteListeTeil, initQuizDefaults as initQuizDefaultsTeil, klappeUebersichtEin as klappeUebersichtEinTeil, kopieName as kopieNameTeil, legeAufteilenAn as legeAufteilenAnTeil, lernEinstellungen as lernEinstellungenTeil, lernInfoZeigen as lernInfoZeigenTeil, lernPause as lernPauseTeil, lernStandVon as lernStandVonTeil, lernenVor as lernenVorTeil, lernenWeiter as lernenWeiterTeil, lernenZurueck as lernenZurueckTeil, loescheAuswahl as loescheAuswahlTeil, loescheSessionSlot as loescheSessionSlotTeil, loescheSlotEintrag as loescheSlotEintragTeil, multiZusammenstellung as multiZusammenstellungTeil, naechstesLernPaket as naechstesLernPaketTeil, schliesseQuizBereiche as schliesseQuizBereicheTeil, sessionStandImQuiz as sessionStandImQuizTeil, setzeLernEinst as setzeLernEinstTeil, setzeLernStand as setzeLernStandTeil, setzeQuizEinstellungenZurueck as setzeQuizEinstellungenZurueckTeil, speichereAlsGespeichert as speichereAlsGespeichertTeil, starteAufteilen as starteAufteilenTeil, brecheErstellenAb as brecheErstellenAbTeil, starteLernQuiz as starteLernQuizTeil, starteLernen as starteLernenTeil, toggleAbfrageModus as toggleAbfrageModusTeil, toggleEinstellungen as toggleEinstellungenTeil, toggleEinzelauswahl as toggleEinzelauswahlTeil, toggleQuizTabListe as toggleQuizTabListeTeil, toggleReihenfolge as toggleReihenfolgeTeil, toggleSessionBereich as toggleSessionBereichTeil, toggleSlotSektion as toggleSlotSektionTeil, ueberspeichereSession as ueberspeichereSessionTeil, updateSessionSlotFortschritt as updateSessionSlotFortschrittTeil, updateSlotSF as updateSlotSFTeil } from "./logik/lernenSessions.jsx";
@@ -1370,7 +1370,7 @@ export default function VokabelApp() {
     if (reiseStartRef.current) { const rs = reiseStartRef.current; reiseStartRef.current = null; planStartRef.current = false; planeReise(rs); return; }   // 587
     if (reiseAbschnittRef.current) {   // 587: Abfrage eines Abschnitts – feste Antwortart; Nachholer sind schon gewertet (nur die erste Antwort zählt)
       const ra = reiseAbschnittRef.current; reiseAbschnittRef.current = null; planStartRef.current = false;
-      setzeReiseArt(ra.art); try { starteQuiz(true); } finally { setzeReiseArt(null); }
+      setzeReiseArt(ra.art === "mix" ? lernArten(lernRegeln()) : ra.art); try { starteQuiz(true); } finally { setzeReiseArt(null); }
       setQuiz(q => q && { ...q, reise: true, ausPlan: false, abfrageZiel: null, gewertet: { ...(q.gewertet || {}), ...Object.fromEntries(ra.vorgewertet.map(k => [k, "nachholen"])) } });
       setQuizHeuteEinschliessen(false); return;
     }
@@ -1410,7 +1410,8 @@ export default function VokabelApp() {
     (await Promise.all([...new Set(keys.map(k => k.split("__")[0]))].map(id => saetzeLaden(id)))).forEach(x => Object.assign(SATZ_CACHE, x));
     const eintraege = voks.map(v => ({ key: v.id, stufe: steigendStufe(v.fortschritt), wdh: istFaellig(v.fortschritt),   // Wiederholungen (gelernt und fällig) -> Minispiel
       moeglich: t0 ? reiseArten(v, t0, quizFrageTyp, arten) : ["karte"] }));
-    const plan = planeStrecke(waehleArten(eintraege));
+    // 589: gemischt – Abschnitte nur nach Menge, die Abfrage zieht je Frage eine Art (wie im Lernmodus)
+    const plan = planeStrecke(lernRegeln().reiseMix ? eintraege.map(e => ({ ...e, art: "mix" })) : waehleArten(eintraege));
     const miniTore = reiseTore(alle, plan.minispiel, t0);
     if (!plan.abschnitte.length && !miniTore.length) return;
     setReise({ ordnerId, datum: tagIso(), phase: "malen", abschnitte: plan.abschnitte, minispiel: plan.minispiel, miniTore, mini: {}, miniExtra: {},
@@ -1460,7 +1461,7 @@ export default function VokabelApp() {
     const frueher = new Set(reise.abschnitte.slice(0, i).flatMap(x => x.keys));
     reiseAbschnittRef.current = { i, art: a.art, vorgewertet: a.keys.filter(k => frueher.has(k)) };
     setReise(r => ({ ...r, sichtbar: false, idx: i, einblenden: false }));
-    setReiseTon(ART_FARBE[a.art] ?? null);
+    setReiseTon(reiseFarbe(a.art, i));
     startePlanRunde(a.keys, { heute: true });
   }
   useEffect(() => { if (reiseTon != null && !quiz?.reise) setReiseTon(null); }, [quiz?.reise]);   // eslint-disable-line react-hooks/exhaustive-deps
