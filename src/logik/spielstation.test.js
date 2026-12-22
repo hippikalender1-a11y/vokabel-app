@@ -38,7 +38,10 @@ describe("595 Spielstationen", () => {
     const mit = o => vorrat.map(e => ({ ...e, stand: o[e.wort] ?? 1 }));
     expect(passendeSpiele(mit({ lune: -1 }), saat(1))).toContain("sudoku"); expect(passendeSpiele(mit({}), saat(1))).not.toContain("sudoku");
     expect(passendeSpiele(mit({ fenêtre: -6 }), saat(1))).not.toContain("sudoku");   // passt nicht: Buchstabe doppelt
-    for (let n = 1; n < 6; n++) expect(spielInhalt("sudoku", mit({ lune: -1, jardin: -4, fenêtre: -6 }), {}, saat(n)).woerter).toEqual([{ frage: "der Garten", art: "le", wort: "jardin" }]);
+    const wie = (o, n = 1000) => { const zuf = saat(9), z = {}; for (let i = 0; i < n; i++) { const [w] = spielInhalt("sudoku", mit(o), {}, zuf).woerter; z[w.wort] = (z[w.wort] || 0) + 1; } return z; };
+    expect(wie({ jardin: -4, fenêtre: -6 })).toEqual({ jardin: 1000 }); expect(wie({ lune: -1, chat: -3 })).toEqual({ chat: 1000 });
+    const beide = wie({ lune: -1, jardin: -4 }); expect(beide.jardin).toBeGreaterThan(140); expect(beide.jardin).toBeLessThan(260);   // 6×6 seltener, auch wenn das Wort schwieriger ist
+    const zuf = saat(3); let sechs = 0; for (let i = 0; i < 300; i++) if (passendeSpiele(mit({ jardin: -4 }), zuf).includes("sudoku")) sechs++; expect(sechs).toBeGreaterThan(55); expect(sechs).toBeLessThan(130);
   });
   it("nie zweimal hintereinander dasselbe – außer es passt nur eines", () => {
     let z = null; const gesehen = new Set(), zuf = saat(5);

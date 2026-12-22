@@ -27,6 +27,7 @@ export function zerlegeWort(wert, sprache) {
 const ballonWort = e => !!e.wort && [...e.wort].length >= 2 && [...e.wort].length <= 11;
 const schiebeWort = e => !!e.wort && !!kachelnFuer(e);   // füllt das Feld genau
 const sudokuWort = e => !!e.wort && (e.stand ?? 0) < 0 && !!sudokuZeichen(e);   // nur Wörter mit negativem Stand: man hat sie lange vor Augen
+const sudokuGroesse = e => sudokuZeichen(e).z.length, SECHS_ALLEIN = .3, SECHS_NEBEN_VIER = .2;   // 598: 6×6 dauert lange und kommt deshalb seltener: neben einem 4×4-Wort jedes fünfte Mal, allein steht das Sudoku nur in 30 % zur Wahl
 const kreuzWort = e => !!e.wort && [...e.wort].length >= 3 && [...e.wort].length <= KREUZ_C;
 
 /** Zeichen fürs Gitter: klein, wie im Wörterbuch – hat ein Wort Großbuchstaben (deutsche Nomen), stehen alle groß (sonst kreuzen sie sich nie) */
@@ -80,7 +81,8 @@ export function baueGitter(woerter, { anzahl = KREUZ_WOERTER, zuf = Math.random,
 
 /** Welche Spiele gehen mit diesem Vorrat? Labyrinth immer (auch Sätze), die anderen brauchen einzelne Wörter */
 export function passendeSpiele(vorrat, zuf = Math.random) {
-  const da = { labyrinth: vorrat.some(e => e.w?.length === 3), ballons: vorrat.filter(ballonWort).length >= 2, kreuzwort: false, katze: vorrat.filter(ballonWort).length >= 2, schiebe: vorrat.some(schiebeWort), sudoku: vorrat.some(sudokuWort) };
+  const da = { labyrinth: vorrat.some(e => e.w?.length === 3), ballons: vorrat.filter(ballonWort).length >= 2, kreuzwort: false, katze: vorrat.filter(ballonWort).length >= 2, schiebe: vorrat.some(schiebeWort), sudoku: false };
+  const su = vorrat.filter(sudokuWort); da.sudoku = su.some(e => sudokuGroesse(e) === 4) || (su.length > 0 && zuf() < SECHS_ALLEIN);
   const k = vorrat.filter(kreuzWort);
   if (k.length >= KREUZ_MIN) { const z = gitterZeichen(k); da.kreuzwort = (baueGitter(k.map(e => ({ z: z(e) })), { zuf, versuche: 40 })?.liste.length || 0) >= KREUZ_MIN; }
   return SPIEL_ARTEN.filter(a => da[a]);
@@ -100,7 +102,10 @@ export function spielInhalt(spiel, vorrat, erst = {}, zuf = Math.random) {
   const l = mische(vorrat, zuf).sort((a, b) => bedarf(b) - bedarf(a));
   if (spiel === "ballons" || spiel === "katze") return { woerter: mische(l.filter(ballonWort).slice(0, BALLON_WOERTER), zuf).map(e => ({ frage: e.f, art: e.art, wort: e.wort, sprache: e.sprache })) };
   if (spiel === "schiebe" && l.some(schiebeWort)) return { woerter: l.filter(schiebeWort).slice(0, 1).map(e => ({ frage: e.f, art: e.art, wort: e.wort })) };   // stets nur ein Wort
-  if (spiel === "sudoku" && l.some(sudokuWort)) return { woerter: l.filter(sudokuWort).sort((a, b) => a.stand - b.stand).slice(0, 1).map(e => ({ frage: e.f, art: e.art, wort: e.wort })) };   // das schwierigste
+  if (spiel === "sudoku" && l.some(sudokuWort)) {
+    const su = l.filter(sudokuWort), n = zuf() < SECHS_NEBEN_VIER ? 6 : 4, passt = su.filter(e => sudokuGroesse(e) === n);
+    return { woerter: (passt.length ? passt : su).sort((a, b) => a.stand - b.stand).slice(0, 1).map(e => ({ frage: e.f, art: e.art, wort: e.wort })) };   // das schwierigste
+  }
   if (spiel === "kreuzwort") {
     const k = l.filter(kreuzWort), z = gitterZeichen(k), g = baueGitter(k.map(e => ({ z: z(e), bedarf: bedarf(e) })), { zuf });
     if (g && g.liste.length >= 2) {
