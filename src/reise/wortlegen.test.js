@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VORRAT, baueWoerterbuch, bedeutungsFragen, fuelleHand, gewinn, grund, legbar, naechsterTipp, sammleWoerter } from "./wortlegen.js";
+import { VORRAT, baueWoerterbuch, bedeutungsFragen, fuelleHand, gewinn, grund, legbar, naechsterTipp, sammleWoerter, verschiebe } from "./wortlegen.js";
 
 const saat = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
 const V = "fenêtre chat école plage livre soleil frère jouer maison jardin ami porte fleur pomme eau lune étoile arbre train pain chien rue chambre tête main jour nuit mer ciel lait fromage vélo table ville sœur garçon hôpital".split(" ").map(wort => ({ wort, frage: "f-" + wort }));
@@ -27,6 +27,9 @@ describe("Wörter legen", () => {
   it("Abfrage: je Wort mit Bedeutung drei verschiedene Antworten, falsche von derselben Art", () => {
     const v = ["das Haus", "der Hund", "die Katze", "gehen", "schön", "oft"].map((frage, i) => ({ wort: "w" + i, frage }));
     for (let s = 1; s < 30; s++) { const f = bedeutungsFragen([v[0], { wort: "went" }, v[3]], v, saat(s)); expect(f).toHaveLength(2); for (const q of f) { expect(q.w).toHaveLength(3); expect(new Set(q.w).size).toBe(3); expect(q.w[q.ok]).toBe(q.v.frage); } expect(f[0].w.every(t => /^(der|die|das) /.test(t))).toBe(true); expect(f[1].w.some(t => /^(der|die|das) /.test(t))).toBe(false); }
+  });
+  it("von Hand ordnen: einer rückt, die dazwischen rücken auf", () => {
+    expect(verschiebe([0, 1, 2, 3, 4], 1, 3)).toEqual([0, 3, 1, 2, 4]); expect(verschiebe([0, 1, 2, 3, 4], 4, 0)).toEqual([1, 2, 3, 4, 0]); expect(verschiebe([2, 0, 1], 1, 1)).toEqual([2, 0, 1]); expect(verschiebe([0, 3, 4], 4, 1)).toEqual([0, 4, 1]);
   });
   it("Nachschlagen: eigene Vokabeln zuerst, dann die mitgelieferte Liste", () => { const b = baueWoerterbuch([{ wort: "où", frage: "wo" }], ["ou", "très bien", "être"]); expect(b.get("ou").map(x => x.wort)).toEqual(["où", "ou"]); expect(b.has("etre")).toBe(true); expect([...b.keys()]).toHaveLength(2); });
 });
