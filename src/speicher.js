@@ -15,6 +15,7 @@ export const SK = {
   sicherungSpaeter: "vokabel_sicherung_spaeter", // Erinnerung „Später“ gedrückt (für einen Tag still)
   reise:         "vokabel_reise587",          // 587: laufende Weltraum-Reise des Tages (Schulordner)
   reiseMini:     "vokabel_reise587_mini",     // 587: Minispiel – Frage zeigen / vorlesen
+  reiseBuch:     "vokabel_reise590_buch",     // 590: Folge der Antwortarten des Tages (gemischte Planeten)
   liste: (id)  => `vokabel_liste_${id}`,
 };
 export function lsGet(key, fallback = null) {

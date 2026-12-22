@@ -268,6 +268,31 @@ export function reiseArten(vok, t, frageTyp, arten) {
   if (!moeglich.length) return [STANDARD_ANTWORT_MODUS];
   return stufe ? steigendKandidaten(moeglich, stufe, t, regeln) : moeglich;
 }
+// 590: gemischte Planeten der Reise – Grenzen für die Folge der Antwortarten über den ganzen Tag (alle Planeten zusammen):
+// Tastatur und Memory nie zweimal hintereinander und höchstens reiseTagesGrenze(n) mal am Tag; keine Art öfter als 4-mal hintereinander.
+// Geht es nicht anders (z. B. Prüffrage nur mit Karte), bleibt die Art. Aktiv nur während einer Abfrage auf einem gemischten Planeten.
+export const REISE_FOLGE = { einmal: ["tippen", "memory"], maxGleich: 4 };
+export const reiseTagesGrenze = n => Math.max(3, Math.round((n || 0) / 8));   // 3 am Tag, bei großen Tagesmengen 1 je 8 Wörter
+let reiseBuch = null;   // { datum, verlauf: [arten], tag: { art: n }, grenze }
+export function setzeReiseBuch(opt) {
+  if (!opt) { reiseBuch = null; return; }
+  const alt = lsGet(SK.reiseBuch, null), gleich = alt?.datum === opt.datum;
+  reiseBuch = { datum: opt.datum, grenze: opt.grenze, verlauf: gleich ? [...(alt.verlauf || [])] : [], tag: gleich ? { ...(alt.tag || {}) } : {} };
+}
+export function reiseFolgeFilter(kand, buch = reiseBuch) {
+  if (!buch || !kand.length) return kand;
+  const v = buch.verlauf || [], letzte = v[v.length - 1], k = REISE_FOLGE.maxGleich;
+  const zuOft = v.length >= k && v.slice(-k).every(x => x === letzte) ? letzte : null;
+  // erst die harten Grenzen (Tastatur/Memory), dann „nicht öfter als 4-mal“ – was nicht geht, fällt weg, statt alles aufzuheben
+  const hart = kand.filter(x => !(REISE_FOLGE.einmal.includes(x) && (x === letzte || (buch.tag?.[x] || 0) >= buch.grenze)));
+  const f1 = hart.length ? hart : kand, f2 = f1.filter(x => x !== zuOft);
+  return f2.length ? f2 : f1;
+}
+function merkeReiseArt(a) {
+  if (!reiseBuch || !a) return;
+  reiseBuch.verlauf = [...reiseBuch.verlauf, a].slice(-8); reiseBuch.tag = { ...reiseBuch.tag, [a]: (reiseBuch.tag[a] || 0) + 1 };
+  lsSet(SK.reiseBuch, reiseBuch);
+}
 export function lernModusSpalten(spalteModus, typen, nurAkzent) {
   if (reiseArtWert) return Object.fromEntries([...new Set([...Object.keys(spalteModus || {}), ...typen])].map(t => [t, Array.isArray(reiseArtWert) ? reiseArtWert : [reiseArtWert]]));
   const r = lernRegeln();
@@ -297,7 +322,7 @@ function steigendKandidaten(kand, stufe, t, regeln) {
   const k = kand.filter(x => (stufe === "leicht" ? STEIGEND_LEICHT : STEIGEND_MITTEL).includes(x));
   return k.length ? k : kand;
 }
-export function loeseSpaltenModusAuf(basis, vok, frageTyp) {
+export function loeseSpaltenModusAuf(basis, vok, frageTyp, haupt) {   // haupt: abgefragte Spalte – ihre Art zählt für die Reise-Folge (590)
   const r = {};
   const regeln = lernRegeln();
   const stufe = regeln.an ? steigendStufe(vok?.fortschritt) : null;
@@ -311,7 +336,7 @@ export function loeseSpaltenModusAuf(basis, vok, frageTyp) {
   };
   // Runden-Arten (Zuordnung, Memory): eine Ziehung je Frage – gilt dann für alle Spalten mit dieser Art
   const mitZ = Object.entries(basis || {}).find(([, m]) => Array.isArray(m) && m.some(istRunde));
-  const gezogen = mitZ && stufe !== "pruef" && (stufe !== "mittel" || !regeln.leichtMittel) ? gewichtetWaehlen(kandidaten(mitZ[0], mitZ[1])) : null;
+  const gezogen = mitZ && stufe !== "pruef" && (stufe !== "mittel" || !regeln.leichtMittel) ? gewichtetWaehlen(reiseFolgeFilter(kandidaten(mitZ[0], mitZ[1]))) : null;
   const zuo = istRunde(gezogen) ? gezogen : null;
   Object.entries(basis || {}).forEach(([t, m]) => {
     if (!Array.isArray(m)) { r[t] = (m === "artikel" && !artikelOk(t)) || (SATZ_ARTEN.includes(m) && !hatSaetze(vok)) ? STANDARD_ANTWORT_MODUS : m; return; }
@@ -319,10 +344,11 @@ export function loeseSpaltenModusAuf(basis, vok, frageTyp) {
     let kand = kandidaten(t, m).filter(x => !istRunde(x));
     if (!kand.length) kand = [STANDARD_ANTWORT_MODUS];
     if (stufe) kand = steigendKandidaten(kand, stufe, t, regeln);
-    r[t] = gewichtetWaehlen(kand);
+    r[t] = gewichtetWaehlen(reiseFolgeFilter(kand));
   });
   // Absicherung (auch für Quiz aus Statistik, Multiquiz, nach dem Lernen): nie Deutsch eintippen, nie Hören bei fremder Antwort
   Object.keys(r).forEach(t => { if (!modusErlaubt(t, r[t])) r[t] = ["tippen", "puzzle", "luecke", "hoeren"].includes(r[t]) ? "mc" : STANDARD_ANTWORT_MODUS; });
+  if (haupt) merkeReiseArt(r[haupt]);   // 590
   return r;
 }
 

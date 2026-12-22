@@ -285,7 +285,7 @@ export function naechsteVokabelState0(app, prev) {
       const { frageTyp, antwortTypen } = getFA(voks, idx);
       const vok = voks[idx];
       const teile = vok[antwortTypen[0]]?.wert.split('/').map(s => s.trim()) || [];
-      const sp = prev.spalteModusBasis ? loeseSpaltenModusAuf(prev.spalteModusBasis, mitAktStand(prev, vok), frageTyp) : prev.spalteModus;
+      const sp = prev.spalteModusBasis ? loeseSpaltenModusAuf(prev.spalteModusBasis, mitAktStand(prev, vok), frageTyp, antwortTypen[0]) : prev.spalteModus;
       const mc = istMC(sp[antwortTypen[0]] || STANDARD_ANTWORT_MODUS) ? generiereButtons(voks, vok, antwortTypen[0], sp[antwortTypen[0]]) : null;
       return { ...prev, richtigMap, quizRichtigAnzahl, quizFalschAnzahl, spaltenErgebnisse: {}, vokErgebnis: null, erstbewertung: null, flash: false, index: idx,
         vokabeln: voks, frageTyp, antwortTypen, antwortTypIndex: 0,
@@ -335,7 +335,7 @@ export function naechsteVokabelState0(app, prev) {
     const naechsteVok = prev.vokabeln[naechsterIdx];
     const teile = naechsteVok[antwortTypen[0]]?.wert.split('/').map(s => s.trim()) || [];
     // je Vokabel neu auflösen (setzt auch einen MC-Wechsel der vorigen Frage zurück)
-    const spalteModus = prev.spalteModusBasis ? loeseSpaltenModusAuf(prev.spalteModusBasis, mitAktStand(prev, naechsteVok), frageTyp)
+    const spalteModus = prev.spalteModusBasis ? loeseSpaltenModusAuf(prev.spalteModusBasis, mitAktStand(prev, naechsteVok), frageTyp, antwortTypen[0])
       : prev.mcWechsel ? {...prev.spalteModus, [antwortTypen[0]]: "tippen"} : prev.spalteModus;
     const modusTyp0 = spalteModus[antwortTypen[0]] || STANDARD_ANTWORT_MODUS;
     const mc = istMC(modusTyp0) ? generiereButtons(prev.vokabeln, naechsteVok, antwortTypen[0], modusTyp0) : null;

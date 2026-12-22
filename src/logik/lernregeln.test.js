@@ -1,6 +1,6 @@
 // 503 Schritt 1: Lernmodus (Antwortarten, Prüffrage, Leicht vor mittel, Neustart des Abstands, Fällig ab ⅔) – Vorgabe aus = bisheriges Verhalten
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LERN_ARTEN_STANDARD, MODI_REIHENFOLGE, aufstiegGesperrt, berechneNeuenScore, istFaellig, istPruefform, lernArten, lernModusSpalten, lernRegeln, loeseSpaltenModusAuf, steigendStufe, wiederholTage } from "../quiz.jsx";
+import { LERN_ARTEN_STANDARD, MODI_REIHENFOLGE, aufstiegGesperrt, berechneNeuenScore, istFaellig, istPruefform, lernArten, lernModusSpalten, lernRegeln, loeseSpaltenModusAuf, reiseFolgeFilter, reiseTagesGrenze, setzeReiseBuch, steigendStufe, wiederholTage } from "../quiz.jsx";
 
 // Node ohne Browser-Speicher: einfacher Ersatz
 const speicher = new Map();
@@ -141,5 +141,35 @@ describe("Auswahl der Antwortart im Lernmodus", () => {
   it("aus: freie Auswahl wie bisher", () => {
     regeln({ an: false });
     expect(ziehe({ score: 2 }, ALLE, 200).size).toBeGreaterThan(3);
+  });
+});
+
+// 590: gemischte Planeten – Folge der Antwortarten über den Tag
+describe("Reise-Folge (590)", () => {
+  const buch = (verlauf, tag = {}, grenze = 3) => ({ verlauf, tag, grenze });
+  it("Tastatur und Memory nie zweimal hintereinander", () => {
+    expect(reiseFolgeFilter(["tippen", "karte"], buch(["tippen"]))).toEqual(["karte"]);
+    expect(reiseFolgeFilter(["memory", "mc"], buch(["memory"]))).toEqual(["mc"]);
+    expect(reiseFolgeFilter(["tippen", "karte"], buch(["mc"]))).toEqual(["tippen", "karte"]);
+  });
+  it("Tastatur und Memory höchstens bis zur Tagesgrenze", () => {
+    expect(reiseFolgeFilter(["tippen", "mc"], buch(["mc"], { tippen: 3 }))).toEqual(["mc"]);
+    expect(reiseFolgeFilter(["tippen", "mc"], buch(["mc"], { tippen: 2 }))).toEqual(["tippen", "mc"]);
+    expect(reiseTagesGrenze(16)).toBe(3); expect(reiseTagesGrenze(40)).toBe(5);
+  });
+  it("keine Art öfter als 4-mal hintereinander – außer es geht nicht anders", () => {
+    expect(reiseFolgeFilter(["karte", "mc"], buch(["karte", "karte", "karte", "karte"]))).toEqual(["mc"]);
+    expect(reiseFolgeFilter(["karte", "mc"], buch(["mc", "karte", "karte", "karte"]))).toEqual(["karte", "mc"]);
+    expect(reiseFolgeFilter(["karte"], buch(["karte", "karte", "karte", "karte"]))).toEqual(["karte"]);   // Prüffrage nur Karte
+  });
+  it("über viele Fragen: nie zwei Tastatur, nie fünf gleiche, Tastatur höchstens 3", () => {
+    localStorage.clear();
+    setzeReiseBuch({ datum: "2026-12-22", grenze: 3 });
+    const v = { E1: { wert: "dog" }, D1: { wert: "Hund" } }, folge = [];
+    for (let i = 0; i < 60; i++) folge.push(loeseSpaltenModusAuf({ E1: ["karte", "tippen"] }, v, "D1", "E1").E1);
+    setzeReiseBuch(null);
+    expect(folge.filter(a => a === "tippen").length).toBeLessThanOrEqual(3);
+    expect(folge.some((a, i) => a === "tippen" && folge[i + 1] === "tippen")).toBe(false);
+    expect(JSON.parse(localStorage.getItem("vokabel_reise590_buch")).tag.tippen).toBe(folge.filter(a => a === "tippen").length);
   });
 });

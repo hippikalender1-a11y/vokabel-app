@@ -43,7 +43,7 @@ import { bestaetigeDateiExport as bestaetigeDateiExportTeil, exportStandardName 
 import { analysiereImport as analysiereImportTeil, autoMappeKolumnen as autoMappeKolumnenTeil, bestaetigeWiederherstellen as bestaetigeWiederherstellenTeil, exportiereAlsJson as exportiereAlsJsonTeil, exportiereAlsJsonBestaetigt as exportiereAlsJsonBestaetigtTeil, fuehreImportDurch as fuehreImportDurchTeil, getBestehendZielOptionen as getBestehendZielOptionenTeil, getBestehendeListe as getBestehendeListeTeil, importiereAlleListen as importiereAlleListenTeil, importiereAusJsonDaten as importiereAusJsonDatenTeil, ladeSicherungsDatei as ladeSicherungsDateiTeil, resetImport as resetImportTeil, schalteEinstBereich as schalteEinstBereichTeil, setzeMapping as setzeMappingTeil, sichereAlles as sichereAllesTeil, speichereSicherung as speichereSicherungTeil } from "./logik/import.jsx";
 import { aendereListenEintrag as aendereListenEintragTeil, aktiviereSlotFortschritt as aktiviereSlotFortschrittTeil, aktuelleKonfiguration as aktuelleKonfigurationTeil, applyKonfiguration as applyKonfigurationTeil, artEinstellungenJetzt as artEinstellungenJetztTeil, benenneOrdnerUm as benenneOrdnerUmTeil, erstelleQuiz as erstelleQuizTeil, erstelleVerlaufEintrag as erstelleVerlaufEintragTeil, faelligeSchluessel as faelligeSchluesselTeil, getSlotEintrag as getSlotEintragTeil, getSlotsData as getSlotsDataTeil, gruppiere as gruppiereTeil, ladeFaellige as ladeFaelligeTeil, ladeSlot as ladeSlotTeil, ladeSlotStatistik as ladeSlotStatistikTeil, listeAlsQuizVorbereiten as listeAlsQuizVorbereitenTeil, loeseOrdnerAuf as loeseOrdnerAufTeil, loescheOrdnerKomplett as loescheOrdnerKomplettTeil, merkeRundeImVerlauf as merkeRundeImVerlaufTeil, rasterEinordnen as rasterEinordnenTeil, schliesseSlotsVerzoegert as schliesseSlotsVerzoegertTeil, setSlotsData as setSlotsDataTeil, setzeSlotPlaetze as setzeSlotPlaetzeTeil, speichereListenKonfig as speichereListenKonfigTeil, toggleInfoSpalte as toggleInfoSpalteTeil, toggleQuizSpalte as toggleQuizSpalteTeil, toggleSpalteRolle as toggleSpalteRolleTeil, toggleVokCheckbox as toggleVokCheckboxTeil, verschiebeInOrdner as verschiebeInOrdnerTeil, wendeArtEinstellungenAn as wendeArtEinstellungenAnTeil, zurUebersetzung as zurUebersetzungTeil } from "./logik/slots.jsx";
 import { istSchulordner, schulordnerVon, tagIso } from "./logik/schule.js";
-import { lernArten, lernRegeln, reiseArten, setzeReiseArt, steigendStufe } from "./quiz.jsx";
+import { lernArten, lernRegeln, reiseArten, reiseTagesGrenze, setzeReiseArt, setzeReiseBuch, steigendStufe } from "./quiz.jsx";
 import { nachholen, planeStrecke, waehleArten } from "./logik/strecke.js";
 import { ReiseAnsicht } from "./reise/ReiseAnsicht.jsx";
 import { reiseFarbe } from "./reise/buehne.js";
@@ -1370,6 +1370,7 @@ export default function VokabelApp() {
     if (reiseStartRef.current) { const rs = reiseStartRef.current; reiseStartRef.current = null; planStartRef.current = false; planeReise(rs); return; }   // 587
     if (reiseAbschnittRef.current) {   // 587: Abfrage eines Abschnitts – feste Antwortart; Nachholer sind schon gewertet (nur die erste Antwort zählt)
       const ra = reiseAbschnittRef.current; reiseAbschnittRef.current = null; planStartRef.current = false;
+      setzeReiseBuch(ra.art === "mix" ? { datum: tagIso(), grenze: reiseTagesGrenze(ra.tagN) } : null);   // 590: Folge der Arten über den Tag
       setzeReiseArt(ra.art === "mix" ? lernArten(lernRegeln()) : ra.art); try { starteQuiz(true); } finally { setzeReiseArt(null); }
       setQuiz(q => q && { ...q, reise: true, ausPlan: false, abfrageZiel: null, gewertet: { ...(q.gewertet || {}), ...Object.fromEntries(ra.vorgewertet.map(k => [k, "nachholen"])) } });
       setQuizHeuteEinschliessen(false); return;
@@ -1459,12 +1460,12 @@ export default function VokabelApp() {
   function starteAbschnitt(i) {
     const a = reise?.abschnitte[i]; if (!a) return;
     const frueher = new Set(reise.abschnitte.slice(0, i).flatMap(x => x.keys));
-    reiseAbschnittRef.current = { i, art: a.art, vorgewertet: a.keys.filter(k => frueher.has(k)) };
+    reiseAbschnittRef.current = { i, art: a.art, vorgewertet: a.keys.filter(k => frueher.has(k)), tagN: new Set(reise.abschnitte.flatMap(x => x.keys)).size };
     setReise(r => ({ ...r, sichtbar: false, idx: i, einblenden: false }));
     setReiseTon(reiseFarbe(a.art, i));
     startePlanRunde(a.keys, { heute: true });
   }
-  useEffect(() => { if (reiseTon != null && !quiz?.reise) setReiseTon(null); }, [quiz?.reise]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!quiz?.reise) setzeReiseBuch(null); if (reiseTon != null && !quiz?.reise) setReiseTon(null); }, [quiz?.reise]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Abschnitt fertig (oder pausiert): zurück in die Reise; Falsches kommt im nächsten Abschnitt wieder, Offenes bleibt im Abschnitt.
   // Sterne, deren Wörter jetzt entschieden sind, liegen auf der nächsten Strecke und steigen beim Vorbeifliegen auf.
   useEffect(() => {
