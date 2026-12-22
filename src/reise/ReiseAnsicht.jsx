@@ -49,7 +49,8 @@ function Malen({ reise, onBild, onZurueck, tt }) {
           <button className="reise-rund" data-reise-leeren disabled={!st.teile} onClick={() => mRef.current?.leeren()} {...tt("Alles löschen")}>🗑</button>
         </div>
         <div className="reise-mal-unten">
-          <button className="reise-pille" data-reise-ueberraschung onClick={() => onBild(waehleMotiv((lsGet(SK.himmel(reise.ordnerId), null)?.bilder || []).map(b => b.n)))} {...tt("Ohne Malen: ein Überraschungsbild")}>🎁 Überraschung</button>
+          <button className="reise-pille" data-reise-ueberraschung onClick={() => onBild(waehleMotiv((lsGet(SK.himmel(reise.ordnerId), null)?.bilder || []).map(b => b.n), Math.random,
+            new Set([...(reise.abschnitte || []).flatMap(a => a.keys), ...(reise.minispiel?.gewertet || [])]).size))} {...tt("Ohne Malen: ein Überraschungsbild")}>🎁 Überraschung</button>
           <button className="reise-pille reise-los" data-reise-los disabled={!st.teile} onClick={los} {...tt("Das Bild wird zum Sternbild des Tages")}>✓ Los</button>
         </div>
       </>}
