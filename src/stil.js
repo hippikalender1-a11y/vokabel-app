@@ -483,6 +483,29 @@ export const CSS_BASIS = `
   .reise-schalter.an{background:var(--haupt);color:var(--auf-haupt);border-color:var(--haupt-hell);}
   .reise-schalter:not(.an)::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:2px;background:var(--text3);transform:rotate(-40deg);}
   .reise-malflaeche{cursor:crosshair;}
+  /* 591 Sternenhimmel: Bühne wie die Reise; Name/Datum/Sterne unten, Lücken-Quiz als Karte unten, Auswertung (langer Druck) in der Mitte */
+  .himmel-schalter{width:40px;height:40px;font-size:17px;opacity:.5;}
+  .himmel-schalter.an{opacity:1;border-color:var(--haupt-hell);}
+  .himmel-schild{position:absolute;left:12px;right:12px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--text-stark);text-align:center;animation:reiseZielAuf .35s ease-out both;pointer-events:none;}
+  .himmel-schild button,.himmel-schild input{pointer-events:auto;}
+  .himmel-name{background:transparent;border:none;color:var(--text-stark);font-weight:800;font-size:20px;padding:4px 12px;border-radius:12px;}
+  .himmel-name-feld{font:inherit;font-weight:800;font-size:18px;text-align:center;padding:6px 10px;border-radius:12px;border:2px solid var(--haupt);background:var(--karte);color:var(--text);width:min(280px,80vw);}
+  .himmel-datum{font-size:13px;color:var(--text2);}
+  .himmel-zahlen{display:flex;gap:12px;font-size:13px;margin-top:4px;}
+  .himmel-zahlen .schwach{color:var(--text2);}
+  .himmel-zahlen .offen{color:var(--orange);}
+  .himmel-nachholen{margin-top:10px;font-size:15px;padding:9px 18px;border-color:var(--orange);}
+  .himmel-karte{position:absolute;left:0;right:0;top:0;bottom:0;margin:auto;height:fit-content;width:min(320px,88vw);display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px;border-radius:18px;background:color-mix(in srgb,var(--karte) 92%,transparent);border:1.5px solid var(--rahmen);color:var(--text-stark);animation:reiseZielAuf .25s ease-out both;}
+  .himmel-karte > b{font-size:18px;}
+  .himmel-quiz{position:absolute;left:0;right:0;margin:0 auto;bottom:calc(16px + env(safe-area-inset-bottom));width:min(360px,92vw);box-sizing:border-box;padding:12px 14px 10px;border-radius:20px;background:color-mix(in srgb,var(--karte) 92%,transparent);border:1.5px solid var(--rahmen);color:var(--text-stark);text-align:center;animation:reiseZielAuf .3s ease-out both;}
+  .himmel-quiz-stand{font-size:12.5px;color:var(--text2);}
+  .himmel-quiz-frage{font-size:22px;font-weight:800;margin:4px 0 10px;}
+  .himmel-quiz-wahl{display:grid;gap:8px;}
+  .himmel-wahl{padding:11px;border-radius:14px;border:1.5px solid var(--rahmen);background:var(--flaeche);color:var(--text);font-weight:700;font-size:16px;}
+  .himmel-wahl.ok{background:var(--richtig);border-color:var(--richtig);color:var(--auf-bestaetigen);}
+  .himmel-wahl.falsch{background:var(--falsch);border-color:var(--falsch);color:var(--auf-bestaetigen);}
+  .himmel-spaeter{margin-top:6px;background:transparent;border:none;color:var(--text2);font-size:13px;padding:6px;}
+  .plan-himmel{background:transparent;border:none;padding:0 4px;color:var(--gelb);font-size:1.05rem;line-height:1;cursor:pointer;}
   @keyframes reiseZielAuf{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:none;}}
   .plan-karte{border:1.5px solid var(--haupt);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:color-mix(in srgb, var(--haupt) 7%, var(--karte));}
   .plan-kopf{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:1rem;}

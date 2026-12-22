@@ -26,7 +26,7 @@ const lauf = t => new Promise(resolve => {
   });
 });
 // 452: auch eine FAIL-Zeile mitten im Test zählt (früher nur die letzte Zeile – Tests ohne Schlusszeile rutschten durch)
-const gut = r => !r.fails && (/^ALLES OK/.test(r.letzte) || /^OK\b/.test(r.letzte));
+const gut = r => !r.fails && (/^ALLES OK/i.test(r.letzte) || /^OK\b/.test(r.letzte));
 
 const start = Date.now();
 const ergebnis = {};

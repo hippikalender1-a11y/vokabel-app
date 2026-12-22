@@ -296,6 +296,8 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
       <div className="plan-kopf">
         <b data-plan-tag-titel={datum}>{datum === heute ? "Heute" : datumKurz(datum)}</b>
         {datum !== heute && <span className="schul-relativ">{relativTag(datum, heute)}</span>}
+        {app.himmelBilder?.(ordner.id).length > 0 && <button className="plan-himmel" data-plan-himmel={app.himmelBilder(ordner.id).length} onClick={() => app.oeffneHimmel(ordner.id)}
+          {...tt("Sternenhimmel: alle Sternbilder dieses Schulordners")}>✦</button>}
         <span style={{ flex: 1 }} />
         {erg.menge ? (nurAnsehen ? <span className="plan-menge" data-plan-menge={erg.menge} data-plan-neu-bis={erg.neuBis || undefined} {...tt(`${mengeText} – ändern im Quiz-Tab`)}>{mengeInhalt}</span>
           : <button className="plan-menge" data-plan-menge={erg.menge} data-plan-neu-bis={erg.neuBis || undefined} onClick={() => oeffne(datum)} {...tt(`${mengeText} – antippen: ändern`)}>{mengeInhalt}</button>) : null}
