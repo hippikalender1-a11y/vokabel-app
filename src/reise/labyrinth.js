@@ -291,7 +291,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
     stop() { lauf = false; removeEventListener("resize", groesse); cv.removeEventListener("pointerdown", ab); cv.removeEventListener("pointermove", bew); cv.removeEventListener("pointerup", los); cv.removeEventListener("pointercancel", los); },
     // für Tests
     zustand: () => ({ runde, runden: RUNDEN, pos: M?.pos, fahrt: M?.queue.length || 0, zu: M ? [...M.zu] : [], ende: !!ende, sterne: sterneGes, fehler: fehlerGes, C: M?.C, R: M?.R, richtig: M?.richtig }),
-    grad: p => nachbarn(p).length,
+    grad: p => nachbarn(p).length, offen: () => nachbarn(M.pos).map(q => [q[1] - M.pos[1], q[0] - M.pos[0]]),
     gehe(i) { if (!M) return; const w = pfad(M.queue.length ? M.queue[M.queue.length - 1] : M.pos, [-1, M.ausg[i]]); if (w) M.queue.push(...w); },
     weiter: beenden,
   };

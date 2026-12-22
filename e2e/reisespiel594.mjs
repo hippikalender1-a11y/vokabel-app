@@ -90,12 +90,13 @@ await sleep(400); await foto("reise594_labyrinth");
 // Wischen (echte Maus): ein Wisch = ein Abschnitt, Halt an Abzweigung/Sackgasse/Ausgang
 const wische = async (dx, dy) => { await page.mouse.move(195, 760); await page.mouse.down(); for (let i = 1; i <= 10; i++) await page.mouse.move(195 + dx * i / 10, 760 + dy * i / 10); await page.mouse.up(); await sleep(1300); };
 let bewegt = 0, halt = true;
-for (const [dx, dy] of [[0, -200], [200, 0], [-200, 0], [0, -200], [200, 0]]) {
-  const v = await page.evaluate(() => window.__reiseSpiel.zustand().pos.join()); await wische(dx, dy);
+for (let k = 0; k < 5; k++) {   // immer in eine offene Richtung (das Labyrinth ist zufällig), möglichst nicht zurück; nicht durch einen Ausgang
+  const v = await page.evaluate(() => ({ pos: window.__reiseSpiel.zustand().pos, offen: window.__reiseSpiel.offen() }));
+  const o = v.offen.filter(([, dy]) => !(v.pos[0] === 0 && dy < 0)), [dx, dy] = o[k % o.length]; await wische(dx * 200, dy * 200);
   const n = await page.evaluate(() => { const z = window.__reiseSpiel.zustand(); return { pos: z.pos, fahrt: z.fahrt, grad: window.__reiseSpiel.grad(z.pos) }; });
-  if (n.pos.join() !== v) { bewegt++; if (n.fahrt || n.grad === 2) halt = false; }
+  if (n.pos.join() !== v.pos.join()) bewegt++; if (n.fahrt || n.grad === 2) halt = false;
 }
-ok(bewegt >= 2 && halt, `Wischen: Rakete fliegt (${bewegt}×) und hält jedes Mal an Abzweigung, Sackgasse oder Ausgang`);
+ok(bewegt === 5 && halt, `Wischen: jeder Wisch wirkt (${bewegt}/5), Halt an Abzweigung, Sackgasse oder Ausgang`);
 
 // falscher Ausgang schließt sich, dann alle Runden richtig
 const r0 = await page.evaluate(() => window.__reiseSpiel.zustand().richtig);
