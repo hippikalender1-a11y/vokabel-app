@@ -3,7 +3,7 @@
 // Zum Schluss wird die Bedeutung der gelegten Wörter abgefragt: jede gewusste zieht die Flagge weiter, ganz oben ist sie nur, wenn alle stimmen.
 // Tipp = der nächste Buchstabe eines möglichen Worts leuchtet (Wort und Bedeutung bleiben geheim), jeder kostet Höhe.
 // Antippen legt einen Buchstaben bzw. nimmt ihn zurück; ziehen ordnet den Vorrat und die gelegte Reihe von Hand.
-// Buchstaben ohne Akzent (é = e); beim Hissen erscheint das Wort richtig geschrieben und mit Bedeutung. Unbekanntes ist kein Fehler.
+// Buchstaben ohne Akzent (é = e); beim Hissen erscheint das Wort richtig geschrieben (ohne Bedeutung, die wird am Schluss abgefragt). Unbekanntes ist kein Fehler.
 // Drei Wörter, jedes wird ein Streifen der Flagge in eigener Farbe (je Spiel andere); die Buchstaben wehen mit dem Stoff mit. Zählt nicht im Lernstand.
 import { FELLE, katzeMalen } from "./katze.js";
 import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, mische, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
@@ -76,7 +76,7 @@ const FARBEN = [["#ff8fb8", "#e0578c"], ["#ffd76a", "#f0a63a"], ["#a99bff", "#6f
  */
 export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
   const g = cv.getContext("2d"), HSTERNE = machSterne(150), buch = baueWoerterbuch(vokabeln, erlaubt), fell = FELLE[rnd(FELLE.length)], gelegt = [], schon = new Set(), farben = mische(FARBEN).slice(0, RUNDEN);
-  let W = 390, H = 800, UHR = 0, hand = [], ziel = null, reihe = [], hoch = 0, zielHoch = 0, meldung = null, ruck = -9, hisst = null, ende = null, beendet = false, tipp = 0, tippStein = null, fertigT = -9, fragen = null, zug = null, fragNr = 0, gewusst = 0, luecke = 0, funken = [];
+  let W = 390, H = 800, UHR = 0, hand = [], ziel = null, reihe = [], hoch = 0, zielHoch = 0, meldung = null, ruck = -9, hisst = null, ende = null, beendet = false, tipp = 0, tippStein = null, fertigT = -9, fragen = null, zug = null, kopfText = "", fragNr = 0, gewusst = 0, luecke = 0, funken = [];
   const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: 0, fehler: 0, hoehe: zielHoch, woerter: gelegt.map(w => w.wort) }); };
   const voll = w => (w.art ? (/['’]$/.test(w.art) ? w.art : w.art + "\u00a0") : "") + w.wort;
   function auffuellen(rest) { const f = fuelleHand(rest.map(s => s.z), vokabeln, schon), neu = [...f.hand]; const behalten = rest.filter(s => { const i = neu.indexOf(s.z); if (i < 0) return false; neu.splice(i, 1); return true; });
@@ -172,8 +172,8 @@ export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
     for (const k of knoepfe(m)) { const an = !hisst && (k.n !== "hiss" || reihe.length >= 2), h = k.n === "hiss", bl = h && UHR - fertigT < 1.2 ? .5 + .5 * Math.sin((UHR - fertigT) * 16) : 0; if (bl) { g.shadowColor = "#ffd76a"; g.shadowBlur = 24 * bl; } g.globalAlpha = an ? 1 : .4; schild(g, k.x - k.b / 2, k.y - k.h / 2, k.b, k.h, 20, h ? "#00a99d" : "rgba(30,36,96,.92)", h ? "#9ff5ec" : k.n === "tipp" ? "rgba(255,215,106,.75)" : "#8f80ff", 1.6); g.shadowBlur = 0; textFeld(g, k.t, k.x, k.y + 1, k.b - 12, k.h - 6, 16, k.n === "tipp" ? "#ffe39a" : "#fff", 800); g.globalAlpha = 1; }
   }
   function kopf() {
-    const b = Math.min(W - 40, 330), fr = !ende && fragen?.[fragNr], me = meldung && UHR - meldung.t < 1.6 ? meldung.text : null, t = hisst ? (hisst.w.frage ? `${voll(hisst.w)} – ${hisst.w.frage}` : voll(hisst.w)) : me || (fr ? voll(fr.v) : ende ? (zielHoch >= 1 ? "Ganz oben!" : "Die Flagge weht") : "Lege ein Wort");
-    schild(g, W / 2 - b / 2, KOPF_Y, b, KOPF_H, 25, "rgba(14,22,62,.96)", hisst || (fr && fr.wahl === fr.ok) ? "#00e5d4" : fr ? (fr.wahl != null ? "#ff6b81" : "#ffd76a") : me ? "#ff9f7d" : "#a99bff"); textFeld(g, t, W / 2, KOPF_Y + KOPF_H / 2 + 1, b - 30, KOPF_H - 8, 22, "#fff", 900); punkte(g, W, RUNDEN, i => i < gelegt.length ? farben[i][0] : i === gelegt.length ? "#c9bfff" : "rgba(201,191,255,.35)");
+    const b = Math.min(W - 40, 330), fr = !ende && fragen?.[fragNr], me = meldung && UHR - meldung.t < 1.6 ? meldung.text : null, t = hisst ? voll(hisst.w) : me || (fr ? voll(fr.v) : ende ? (zielHoch >= 1 ? "Ganz oben!" : "Die Flagge weht") : "Lege ein Wort");
+    kopfText = t; schild(g, W / 2 - b / 2, KOPF_Y, b, KOPF_H, 25, "rgba(14,22,62,.96)", hisst || (fr && fr.wahl === fr.ok) ? "#00e5d4" : fr ? (fr.wahl != null ? "#ff6b81" : "#ffd76a") : me ? "#ff9f7d" : "#a99bff"); textFeld(g, t, W / 2, KOPF_Y + KOPF_H / 2 + 1, b - 30, KOPF_H - 8, 22, "#fff", 900); punkte(g, W, RUNDEN, i => i < gelegt.length ? farben[i][0] : i === gelegt.length ? "#c9bfff" : "rgba(201,191,255,.35)");
   }
 
   const ab = hoereZeiger(cv, { ab(x, y, e) {
@@ -192,7 +192,7 @@ export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
   return {
     stop() { lw.stop(); ab(); }, weiter: beenden,
     // für Tests
-    zustand: () => { const m = masse(); return { spiel: "wortlegen", hand: hand.map(s => ({ z: s.z, platz: s.platz, x: s.x, y: s.y, liegt: reihe.includes(s) })), reihe: reihe.map(s => s.z).join(""), buch: buch.size, ziel: ziel && { wort: ziel.wort, frage: ziel.frage }, gelegt: gelegt.map(w => w.wort), hoch, zielHoch, hisst: !!hisst, meldung: meldung && UHR - meldung.t < 1.6 ? meldung.text : null, tipp, leuchtet: tippStein && !reihe.includes(tippStein) ? tippStein.z : null, gewusst, abfrage: fragen && fragen[fragNr] && !ende ? { nr: fragNr, wort: fragen[fragNr].v.wort, w: fragen[fragNr].w, ok: fragen[fragNr].ok, wahl: fragen[fragNr].wahl ?? null, knoepfe: antworten(m).map(p => [p.x, p.y]) } : null, ende: !!ende, knopf: ende?.knopf, knoepfe: Object.fromEntries(knoepfe(m).map(k => [k.n, [k.x, k.y]])) }; },
+    zustand: () => { const m = masse(); return { spiel: "wortlegen", hand: hand.map(s => ({ z: s.z, platz: s.platz, x: s.x, y: s.y, liegt: reihe.includes(s) })), reihe: reihe.map(s => s.z).join(""), buch: buch.size, ziel: ziel && { wort: ziel.wort, frage: ziel.frage }, kopf: kopfText, gelegt: gelegt.map(w => w.wort), hoch, zielHoch, hisst: !!hisst, meldung: meldung && UHR - meldung.t < 1.6 ? meldung.text : null, tipp, leuchtet: tippStein && !reihe.includes(tippStein) ? tippStein.z : null, gewusst, abfrage: fragen && fragen[fragNr] && !ende ? { nr: fragNr, wort: fragen[fragNr].v.wort, w: fragen[fragNr].w, ok: fragen[fragNr].ok, wahl: fragen[fragNr].wahl ?? null, knoepfe: antworten(m).map(p => [p.x, p.y]) } : null, ende: !!ende, knopf: ende?.knopf, knoepfe: Object.fromEntries(knoepfe(m).map(k => [k.n, [k.x, k.y]])) }; },
     kennt: w => buch.has(grund(w)),
   };
 }
