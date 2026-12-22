@@ -1,7 +1,7 @@
 // Spielstation „Vereiste Fenster“ (Freirubbeln): oben die Frage, drei vereiste Scheiben mit ähnlich aussehenden Antworten. Nur ein paar
 // Kratzer im Eis zeigen Teile der Buchstaben – daraus die richtige Antwort erkennen und die Scheibe freirubbeln. Gewertet wird erst, wenn
-// etwa zwei Drittel des Worts frei sind und der Finger die Scheibe loslässt: richtig = Licht an, die Katze schaut heraus; falsch = durchgestrichen, weiter mit den anderen. Wechselt man
-// vorher die Scheibe, friert die angefangene wieder zu. Drei Runden: leicht, mittel, schwer.
+// etwa zwei Drittel des Worts frei sind und der Finger die Scheibe loslässt: richtig = Licht an, die Katze schaut heraus; falsch = durchgestrichen, weiter mit den anderen. Lässt man
+// vorher los, friert die Scheibe gleich wieder zu – freirubbeln geht also nur in einem Zug. Drei Runden: leicht, mittel, schwer.
 // Schwierigkeit über die Lage der Kratzer: die obere Hälfte der Buchstaben verrät mehr als die untere. leicht = oben, mittel = Mitte, schwer =
 // unten und schmaler. Immer zeigt ein steiler Kratzer eine Stelle, an der sich die richtige Antwort von jeder falschen unterscheidet.
 // ★ = gleich an der richtigen Scheibe gerubbelt. Zählt nicht im Lernstand.
@@ -60,8 +60,8 @@ export function starteRubbeln(cv, { fragen }, cb = {}) {
     const a = anteil(s); if (!s.ok && a >= PROBE) S.patzer = 1;   // an einer falschen gerubbelt: kein ★
   }
   function waehle(s) { s.wahl = s.frei = UHR; finger = null; if (!s.ok) fehler++; }
-  /** andere angefangene Scheiben frieren wieder zu */
-  function zufrieren(ausser) { for (const s of S.scheiben) if (s !== ausser && !s.wahl && !s.friert && s.raster.some(Boolean)) { s.friert = UHR; s.raster.fill(0); } }
+  /** zu früh losgelassen: das Eis kommt zurück */
+  function zufrieren(s) { s.friert = UHR; s.raster.fill(0); }
   function fertigFrieren(s) { const k = s.eis.getContext("2d"); k.save(); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = "copy"; k.drawImage(s.vorlage, 0, 0); k.restore(); s.friert = null; }
   const FERTIG = 2.4;
   function schritt(dt) {
@@ -100,9 +100,9 @@ export function starteRubbeln(cv, { fragen }, cb = {}) {
 
   const scheibeBei = (x, y, m = masse()) => S?.scheiben.find(s => x > m.x0 && x < m.x0 + m.b && y > m.y(s.i) && y < m.y(s.i) + m.h);
   const ab = hoereZeiger(cv, {
-    ab(x, y, e) { if (ende) { if (ende.knopf && Math.abs(y - ende.knopf) < 32) beenden(); return; } if (S.geloest) return; const s = scheibeBei(x, y), m = masse(); if (!s || s.wahl) return; zufrieren(s); if (s.friert) fertigFrieren(s); finger = { s, x: x - m.x0, y: y - m.y(s.i) }; try { cv.setPointerCapture(e.pointerId); } catch { /* egal */ } rubble(s, finger.x, finger.y, finger.x, finger.y); },
+    ab(x, y, e) { if (ende) { if (ende.knopf && Math.abs(y - ende.knopf) < 32) beenden(); return; } if (S.geloest) return; const s = scheibeBei(x, y), m = masse(); if (!s || s.wahl) return; if (s.friert) fertigFrieren(s); finger = { s, x: x - m.x0, y: y - m.y(s.i) }; try { cv.setPointerCapture(e.pointerId); } catch { /* egal */ } rubble(s, finger.x, finger.y, finger.x, finger.y); },
     bew(x, y) { if (!finger || finger.s.wahl) return; const m = masse(), nx = x - m.x0, ny = y - m.y(finger.s.i), s = finger.s; rubble(s, finger.x, finger.y, nx, ny); if (finger) { finger.x = nx; finger.y = ny; } },
-    los() { const s = finger?.s; finger = null; if (s && !s.wahl && anteil(s) >= FREI) waehle(s); },   // erst nach dem Loslassen – unter dem Finger wirkt es sonst zu früh
+    los() { const s = finger?.s; finger = null; if (!s || s.wahl) return; if (anteil(s) >= FREI) waehle(s); else zufrieren(s); },   // erst nach dem Loslassen – unter dem Finger wirkt es sonst zu früh
   });
   const lw = starteLeinwand(cv, { groesse(b, h) { const neu = S && (b !== W || h !== H); W = b; H = h; if (neu) S.scheiben.forEach(s => { if (!s.wahl) vereise(s, masse()); }); }, zeichne(dt) {
     if (!S) return; UHR += dt; schritt(dt); const m = masse(); wand(); S.scheiben.forEach(s => scheibe(s, m));
