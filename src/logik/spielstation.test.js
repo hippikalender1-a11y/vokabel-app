@@ -43,6 +43,11 @@ describe("595 Spielstationen", () => {
     const beide = wie({ lune: -1, jardin: -4 }); expect(beide.jardin).toBeGreaterThan(140); expect(beide.jardin).toBeLessThan(260);   // 6×6 seltener, auch wenn das Wort schwieriger ist
     const zuf = saat(3); let sechs = 0; for (let i = 0; i < 300; i++) if (passendeSpiele(mit({ jardin: -4 }), zuf).includes("sudoku")) sechs++; expect(sechs).toBeGreaterThan(55); expect(sechs).toBeLessThan(130);
   });
+  it("Freirubbeln: drei kurze Antworten, das am wenigsten gekonnte Wort in der leichten Runde", () => {
+    const v = [["house", 2], ["mouse", -3], ["horse", 0]].map(([a, stand], i) => ({ key: "r" + i, f: "f" + i, a, w: [a, "hello", "world"], ok: 0, art: "", wort: a, stand }));
+    expect(passendeSpiele(v, saat(1))).toContain("rubbeln"); expect(passendeSpiele(v.slice(0, 2), saat(1))).not.toContain("rubbeln"); expect(passendeSpiele(v.map(e => ({ ...e, w: ["a very long sentence here", "x1", "b"] })), saat(1))).not.toContain("rubbeln");
+    expect(spielInhalt("rubbeln", v, {}, saat(2)).fragen.map(f => f.w[f.ok])).toEqual(["mouse", "horse", "house"]);
+  });
   it("nie zweimal hintereinander dasselbe – außer es passt nur eines", () => {
     let z = null; const gesehen = new Set(), zuf = saat(5);
     for (let i = 0; i < 60; i++) { const s = waehleSpiel(["labyrinth", "ballons", "kreuzwort"], z, zuf); expect(s).not.toBe(z); gesehen.add(s); z = s; }
