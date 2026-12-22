@@ -43,6 +43,8 @@ export interface LernRegeln {
   pruefform: PruefForm;
   /** „Antwortarten nach Lernstand“ (538): vor der Prüffrage gestaffelt: Neu/Vergessen leichte Arten, Gewusst mittlere (sonst alle gemischt) */
   leichtMittel: boolean;
+  /** 592: Tastatur nur bei einzelnen Wörtern und nie zweimal hintereinander (Vorgabe aus = wie bisher) */
+  tastaturKurz?: boolean;
   /** 538: entfallen – richtig, aber nicht fällig: der Abstand beginnt immer neu; „fällig ab ⅔“ gibt es nicht mehr (alte Werte werden ignoriert) */
   neustart?: boolean;
   fastFaellig?: boolean;
@@ -56,17 +58,18 @@ export interface LernRegeln {
   planReihenfolge?: string;
 }
 // 538: Lernmodus von Anfang an an, Prüffrage nur Karte (Tastatur ist bei den Antwortarten von Anfang an aus – siehe lernArten)
-export const LERN_REGELN_STANDARD: LernRegeln = { an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: false, reiseMix: false };
+export const LERN_REGELN_STANDARD: LernRegeln = { an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: false, reiseMix: false, tastaturKurz: false };
 export function lernRegeln(einst: Einst = lsGet(SK.einstellungen) as Einst): LernRegeln {
   const r = einst?.lernRegeln;
   return { ...LERN_REGELN_STANDARD, ...(r && typeof r === "object" ? r : {}) };
 }
 /** Prüffrage erfüllt? spalten = [Antwort-Spalte, Antwortart] der gewerteten Spalten. Tastatur: bei deutscher Antwort genügt die Karte (Deutsch wird nie getippt); nur Karte: die Karte */
-export function istPruefform(spalten: [string, string][], form: PruefForm): boolean {
-  return spalten.some(([t, m]) => (m === "tippen" && form !== "nurkarte") || (m === "karte" && (form !== "tastatur" || !t.startsWith("E"))));
+// 592: dritter Wert = Tastatur war für diese Antwort ausgeschlossen (zu lang) – dann genügt auch bei „nur Tastatur“ die Karte
+export function istPruefform(spalten: [string, string, boolean?][], form: PruefForm): boolean {
+  return spalten.some(([t, m, ohneTastatur]) => (m === "tippen" && form !== "nurkarte") || (m === "karte" && (form !== "tastatur" || !t.startsWith("E") || !!ohneTastatur)));
 }
 /** darf diese Antwort NICHT über die Schwelle bzw. eine Stufe höher heben? (nur im Lernmodus) */
-export function aufstiegGesperrt(spalten: [string, string][], r: LernRegeln = lernRegeln()): boolean {
+export function aufstiegGesperrt(spalten: [string, string, boolean?][], r: LernRegeln = lernRegeln()): boolean {
   return r.an && !istPruefform(spalten, r.pruefform);
 }
 /** Gelernt-Stufe 0 … 4 (0 = nicht gelernt) */

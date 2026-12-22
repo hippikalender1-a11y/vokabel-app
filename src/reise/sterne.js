@@ -7,7 +7,7 @@ const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const rad = d => d * Math.PI / 180;
 
 export const MAX_STERNE = 80;
-export const STUFE_K = [1, 1.45, 1.95];   // Größe der angetippten Sterne (Stufe 1–3)
+export const STUFE_K = [1, 1.5, 2.1, 2.9, 3.9];   // Größe der Sterne (Stufe 1–5; 592: zwei größere Stufen – wie Planeten)
 export const STERN_STANDARD = { sternabst: 30, kruemmung: 35 };   // Abstand auf geraden Linien (% der Bildgröße), Richtungsänderung je Stern (Grad)
 
 // Überraschung: die Katze (Himmelskoordinaten, Bild etwa 216 × 200)
@@ -20,7 +20,8 @@ export const KATZE = {
 export function zufall(saat) { let s = (Math.abs(Math.floor(saat)) % 2147483646) + 1; return () => (s = s * 16807 % 2147483647) / 2147483647; }
 
 /**
- * Zeichnung -> Sterne und Linien. teile: [{ art: "strich", pts: [[x, y]…], k }] oder [{ art: "punkt", x, y, stufe, k }] (k = Zoom beim Zeichnen).
+ * Zeichnung -> Sterne und Linien. teile: [{ art: "strich", pts: [[x, y]…], k }] oder [{ art: "punkt", x, y, stufe, k }] (k = Zoom beim Zeichnen)
+ * oder (592) [{ art: "netz", pkt: [[x, y]…], lin: [[a, b]…], stufe: [..] }] – ein schon vereinfachtes, von Hand bearbeitetes Bild: bleibt, wie es ist.
  * Strichenden rasten an nahe Punkte ein; entlang jeder Linie zählen Länge (1 Stern je ABST) und Krümmung (1 Stern je WINK),
  * Ecken, Enden, Abzweige und angetippte Sterne bleiben. Ergebnis { pkt, lin, stufe } oder null.
  */
@@ -30,6 +31,12 @@ export function vereinfache(liste, opt = {}) {
   liste.forEach((t, k) => {
     const z = t.k || 1;
     if (t.art === "punkt") { P.push([t.x, t.y]); zk.push(z); wurzel.push(P.length - 1); vonStrich.push(-1 - k); idx.push(0); fest.push(true); stufe.push(t.stufe || 1); return; }
+    if (t.art === "netz") {   // 592: jeder Punkt fest, Linien direkt
+      const b = P.length;
+      (t.pkt || []).forEach(([x, y], j) => { P.push([x, y]); zk.push(z); wurzel.push(P.length - 1); vonStrich.push(-1 - k); idx.push(j); fest.push(true); stufe.push(t.stufe?.[j] || 1); });
+      for (const [a, c] of t.lin || []) if (a !== c && t.pkt[a] && t.pkt[c]) kanten.push([b + a, b + c]);
+      return;
+    }
     const st = t.pts || [], meine = []; let letzt = null;
     st.forEach((p, j) => {
       if (letzt && Math.hypot(p[0] - letzt[0], p[1] - letzt[1]) < 4 / z && j < st.length - 1) return;
@@ -122,6 +129,20 @@ export function vereinfache(liste, opt = {}) {
   const pkt = [...neu.keys()].map(i => P[i]), st = [...neu.keys()].map(i => stufe[i]), lin = [];
   for (const [i, a] of neu) for (const j of nb[i]) if (neu.has(j) && j > i) lin.push([a, neu.get(j)]);
   return { pkt, lin, stufe: st };
+}
+
+/** 592: Stern aus dem Netz nehmen; lag er mitten in einer Linie (2 Nachbarn), läuft die Linie direkt weiter */
+export function ohneStern(n, i) {
+  const nach = [...new Set(n.lin.filter(l => l.includes(i)).map(([a, b]) => a === i ? b : a))];
+  const lin = n.lin.filter(l => !l.includes(i));
+  if (nach.length === 2 && !lin.some(([a, b]) => (a === nach[0] && b === nach[1]) || (a === nach[1] && b === nach[0]))) lin.push([nach[0], nach[1]]);
+  const neu = j => j > i ? j - 1 : j;
+  return { ...n, pkt: n.pkt.filter((_, j) => j !== i), stufe: n.stufe.filter((_, j) => j !== i), lin: lin.map(([a, b]) => [neu(a), neu(b)]) };
+}
+/** 592: Stern p in die Linie a–b einfügen – die Linie läuft durch ihn */
+export function sternInLinie(n, a, b, p) {
+  const neu = n.pkt.length, lin = n.lin.filter(([u, v]) => !((u === a && v === b) || (u === b && v === a)));
+  return { ...n, pkt: [...n.pkt, p], stufe: [...n.stufe, 1], lin: [...lin, [a, neu], [neu, b]] };
 }
 
 /** Bildschirm-Punkte -> Himmelskoordinaten (Seitenverhältnis bleibt, Bild füllt etwa die Fläche der Katze) */

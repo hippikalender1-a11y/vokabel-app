@@ -1,4 +1,4 @@
-import { AKZENTE_FUER_LISTE, AKZENT_HINWEIS, LIGATUR_TEILE, MC_FEHLKLICK_HINWEIS, REKORDE_KEY, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, memoryPaare, akzentOhneAnteil, antwortSpaltenFuer, aufstiegGesperrt, berechneDiktatScore, berechneNeuenScore, ersteAlt, generiereButtons, gewichtetWaehlen, hatAkzente, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, loeseSpaltenModusAuf, modiVon, ohneHinweis, speichereAkzentScore, speichereDiktatScore, speichereScore } from "../quiz.jsx";
+import { AKZENTE_FUER_LISTE, AKZENT_HINWEIS, LIGATUR_TEILE, MC_FEHLKLICK_HINWEIS, REKORDE_KEY, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, memoryPaare, akzentOhneAnteil, antwortSpaltenFuer, aufstiegGesperrt, berechneDiktatScore, berechneNeuenScore, ersteAlt, generiereButtons, gewichtetWaehlen, hatAkzente, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, loeseSpaltenModusAuf, modiVon, tastaturZuLang, ohneHinweis, speichereAkzentScore, speichereDiktatScore, speichereScore } from "../quiz.jsx";
 import { aeusserung, aktiveStimmen, gewaehlteStimme, sprich, stimmenFuerSprache } from "../sprache.js";
 import { TYPEN } from "../speicher.js";
 import { istSynonymSpalte, synonymeAus } from "../saetze.js";
@@ -427,7 +427,7 @@ export function spaltenAbschluss(app, ergebnis, karteUrteil = null) {
     // 175: Stand vor der Antwort + Ergebnis je Teil – für das nachträgliche Umwerten
     // 503: Prüfform – hebt diese Antwort über die Gelernt-Schwelle bzw. eine Stufe höher?
     const normalIdx = alle.map((_, i) => i).filter(i => !istAkzent(i));
-    const ohneAufstieg = aufstiegGesperrt(normalIdx.map(i => { const t = quiz.antwortTypen[i]; return [t, quiz.spalteModus?.[t] || STANDARD_ANTWORT_MODUS]; }));
+    const ohneAufstieg = aufstiegGesperrt(normalIdx.map(i => { const t = quiz.antwortTypen[i]; return [t, quiz.spalteModus?.[t] || STANDARD_ANTWORT_MODUS, tastaturZuLang(aktVok, t)]; }));   // 592
     const letzteWertung = { vorher: { fortschritt: aktVok.fortschritt, akzentFortschritt: aktVok.akzentFortschritt },
       normal: normal.length ? gesamt(normal) : null, akzent: akzent.length ? (gesamt(akzent) === "richtig" ? "richtig" : "aufgedeckt") : null,
       modus: quizRegeln().aufdeckenAbzug ? "schwer" : "einfach", falschAbzug: quizRegeln().falschAbzug, ohneAufstieg };

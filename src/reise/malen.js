@@ -1,7 +1,10 @@
 // 587 Reise: Bild zu Tagesbeginn malen (Canvas). Strich ziehen = Linie, kurz antippen = Stern, Stern nochmal antippen = größer
-// (3 Stufen, dann wieder klein), Stern ziehen = verschieben; zwei Finger bzw. Mausrad = Zoom (1–5-fach).
+// (592: 5 Stufen, dann wieder klein), Stern ziehen = verschieben; zwei Finger bzw. Mausrad = Zoom (1–5-fach).
+// 592: Stern in einer Linie: 1. Antippen wählt ihn aus (dann auch ziehen), 2. Antippen nimmt ihn heraus (Linie läuft weiter);
+// Linie antippen = dort einen Stern einfügen; freistehender Stern: jedes Antippen eine Stufe größer, nach der 5. ist er weg.
+// Sobald ein Stern bearbeitet wird, wird das Bild zum festen Netz (art "netz"). ↶ nimmt den letzten Schritt zurück (Verlauf).
 // Die Vorschau zeigt laufend, welche Sterne aus dem Bild werden. wandeln(): Striche verblassen, die Sterne steigen an ihren Platz am Himmel.
-import { STUFE_K, himmelPos, vereinfache } from "./sterne.js";
+import { STUFE_K, himmelPos, ohneStern, sternInLinie, vereinfache } from "./sterne.js";
 
 const VW = 390, ZOOM_MAX = 5;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -17,9 +20,15 @@ export function starteMalen(cv, cb = {}) {
   const rahmen = () => ({ x0: 16, y0: 96, x1: W - 16, y1: H - 104 });
   let s0 = 77; const zuf = () => (s0 = s0 * 16807 % 2147483647) / 2147483647;
   const HIMMEL = Array.from({ length: 70 }, () => [zuf() * VW, 50 + zuf() * 700, zuf()]);
-  let ansicht = { k: 1, x: 0, y: 0 }, teile = [], strich = null, griff = null, vorschau = null, wandel = null;
+  let ansicht = { k: 1, x: 0, y: 0 }, teile = [], strich = null, griff = null, vorschau = null, wandel = null, verlauf = [], wahl = -1, tippStern = -1;
+  const kopie = l => JSON.parse(JSON.stringify(l));
+  const grad = i => (vorschau?.lin || []).filter(l => l.includes(i)).length;   // 0 = freistehender Stern
+  const merke = (vorher = teile) => { verlauf.push(kopie(vorher)); if (verlauf.length > 80) verlauf.shift(); };
+  // 592: Bild als festes Netz – so wie die Vorschau es zeigt; danach lassen sich alle Sterne einzeln bearbeiten
+  const netz = () => { if (!vorschau) return null; if (!(teile.length === 1 && teile[0].art === "netz"))
+    teile = [{ art: "netz", pkt: vorschau.pkt.map(p => [...p]), lin: vorschau.lin.map(l => [...l]), stufe: [...vorschau.stufe], k: 1 }]; return teile[0]; };
   const welt = ([x, y]) => [(x - ansicht.x) / ansicht.k, (y - ansicht.y) / ansicht.k], schirm = ([x, y]) => [x * ansicht.k + ansicht.x, y * ansicht.k + ansicht.y];
-  const melde = () => cb.aenderung?.({ n: vorschau ? vorschau.pkt.length : 0, teile: teile.length, zoom: ansicht.k });
+  const melde = () => cb.aenderung?.({ n: vorschau ? vorschau.pkt.length : 0, teile: teile.length, schritte: verlauf.length, zoom: ansicht.k, wahl });
   const neuVorschau = () => { vorschau = teile.length ? vereinfache(teile) : null; melde(); };
 
   const kreis = (x, y, r, farbe, a = 1) => { g.globalAlpha = a; g.fillStyle = farbe; g.beginPath(); g.arc(x, y, Math.max(.1, r), 0, 7); g.fill(); g.globalAlpha = 1; };
@@ -34,7 +43,10 @@ export function starteMalen(cv, cb = {}) {
     g.lineCap = g.lineJoin = "round"; const z = ansicht.k; g.save(); g.translate(ansicht.x, ansicht.y); g.scale(z, z);
     for (const st of [...teile.filter(t => t.art === "strich").map(t => t.pts), ...(strich ? [strich] : [])])
       for (const [b, al] of [[9, .12], [3.5, .55]]) { g.globalAlpha = al * a; g.strokeStyle = "#aabfff"; g.lineWidth = b / z; g.beginPath(); st.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
-    for (const t of teile) if (t.art === "punkt") { g.globalAlpha = .35 * a * (griff && teile[griff.k] === t ? 2 : 1); g.strokeStyle = "#aabfff"; g.lineWidth = 1.5 / z; g.beginPath(); g.arc(t.x, t.y, (10 + 5 * STUFE_K[t.stufe - 1]) / z, 0, 7); g.stroke(); }
+    // Ring um freistehende Sterne (Größe) und – kräftig, pulsierend – um den ausgewählten
+    const ring = (x, y, st, hell) => { g.globalAlpha = (hell ? .6 + .3 * Math.sin(UHR * 6) : .35) * a; g.strokeStyle = hell ? "#fff" : "#aabfff"; g.lineWidth = (hell ? 2.2 : 1.5) / z;
+      g.beginPath(); g.arc(x, y, (10 + 5 * (STUFE_K[st - 1] || 1)) / z, 0, 7); g.stroke(); };
+    if (vorschau && !strich) vorschau.pkt.forEach(([x, y], i) => { if (i === wahl || !grad(i)) ring(x, y, vorschau.stufe[i], i === wahl); });
     g.globalAlpha = 1; g.restore();
   }
   function sterne(pos, lin, linA, sternA, gr) {
@@ -64,16 +76,25 @@ export function starteMalen(cv, cb = {}) {
 
   // ── Eingabe ──
   const imBild = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / S, (e.clientY - r.top) / S]; };
-  const sternBei = (x, y) => { let k = -1, bd = 24 / ansicht.k; teile.forEach((t, i) => { if (t.art !== "punkt") return; const d = Math.hypot(t.x - x, t.y - y); if (d < bd) { bd = d; k = i; } }); return k; };
+  // 592: Stern der Vorschau (Index) bzw. Linie (Index in vorschau.lin + Lage t) in der Nähe
+  const sternBei = (x, y) => { let k = -1, bd = 24 / ansicht.k; (vorschau?.pkt || []).forEach(([px, py], i) => { const d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; k = i; } }); return k; };
+  const linieBei = (x, y) => { let best = null, bd = 16 / ansicht.k; const P = vorschau?.pkt || [];
+    (vorschau?.lin || []).forEach(([a, b], j) => { const [ax, ay] = P[a], [bx, by] = P[b], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+      const t = clamp(((x - ax) * dx + (y - ay) * dy) / l2), d = Math.hypot(ax + t * dx - x, ay + t * dy - y); if (d < bd && t > .08 && t < .92) { bd = d; best = { j, x: ax + t * dx, y: ay + t * dy }; } });
+    return best; };
   const finger = new Map(); let zwei = null, sperre = false;
   const ansichtSetzen = (k, x, y) => { k = clamp(k, 1, ZOOM_MAX); ansicht = { k, x: clamp(x, W - W * k, 0), y: clamp(y, H - H * k, 0) }; melde(); };
   const runter = e => {
     if (wandel) return; const ps = imBild(e); finger.set(e.pointerId, ps); try { cv.setPointerCapture(e.pointerId); } catch { /* egal */ }
-    if (finger.size === 2) { strich = null; griff = null; sperre = true; const [a, b] = [...finger.values()];
+    if (finger.size === 2) { if (griff?.vorher) { teile = griff.vorher; neuVorschau(); }   // gefasster Stern: zurück wie vorher
+      strich = null; griff = null; sperre = true; const [a, b] = [...finger.values()];
       zwei = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]), k0: ansicht.k, w: welt([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) }; return; }
     if (finger.size > 2 || sperre) return;
-    const p = welt(ps), k = sternBei(...p);
-    if (k >= 0) griff = { k, x: ps[0], y: ps[1], dx: teile[k].x - p[0], dy: teile[k].y - p[1], bewegt: false }; else strich = [p];
+    const p = welt(ps), k = sternBei(...p); tippStern = -1;
+    // freistehender oder ausgewählter Stern: fassen (ziehen = verschieben, antippen = größer bzw. heraus); sonst beginnt hier ein Strich
+    if (k >= 0 && (k === wahl || !grad(k))) { const vorher = kopie(teile), n = netz(), [sx, sy] = n.pkt[k];
+      griff = { i: k, frei: !grad(k), vorher, x: ps[0], y: ps[1], dx: sx - p[0], dy: sy - p[1], bewegt: false }; }
+    else { strich = [p]; tippStern = k; }
   };
   const bewegt = e => {
     if (wandel) return; const ps = imBild(e); if (finger.has(e.pointerId)) finger.set(e.pointerId, ps);
@@ -81,16 +102,28 @@ export function starteMalen(cv, cb = {}) {
       ansichtSetzen(k, mx - zwei.w[0] * k, my - zwei.w[1] * k); return; }
     const p = welt(ps);
     if (griff) { if (!griff.bewegt && Math.hypot(ps[0] - griff.x, ps[1] - griff.y) > 6) griff.bewegt = true;
-      if (griff.bewegt) { teile[griff.k].x = p[0] + griff.dx; teile[griff.k].y = p[1] + griff.dy; neuVorschau(); } return; }
+      if (griff.bewegt) { teile[0].pkt[griff.i] = [p[0] + griff.dx, p[1] + griff.dy]; neuVorschau(); } return; }
     if (!strich) return; const l = strich[strich.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) * ansicht.k > 1.5) strich.push(p);
   };
   const hoch = e => {
     if (wandel) return; finger.delete(e.pointerId); if (finger.size < 2) zwei = null;
     if (!finger.size) { const war = sperre; sperre = false; if (war) return; }
-    if (griff) { const t = teile[griff.k]; if (!griff.bewegt) t.stufe = t.stufe % 3 + 1; griff = null; neuVorschau(); return; }
+    if (griff) {
+      const n = teile[0], i = griff.i;
+      if (!griff.bewegt) {
+        if (griff.frei && n.stufe[i] < STUFE_K.length) n.stufe[i]++;   // freistehend: eine Stufe größer …
+        else { const r = ohneStern(n, i); teile = r.pkt.length ? [r] : []; wahl = -1; }   // … nach der 5. weg; ausgewählter Linien-Stern: heraus
+      }
+      merke(griff.vorher); griff = null; neuVorschau(); return;
+    }
     if (!strich) return; let lang = 0; for (let i = 1; i < strich.length; i++) lang += Math.hypot(strich[i][0] - strich[i - 1][0], strich[i][1] - strich[i - 1][1]);
-    teile.push(lang * ansicht.k < 8 ? { art: "punkt", x: strich[0][0], y: strich[0][1], stufe: 1, k: ansicht.k } : { art: "strich", pts: strich, k: ansicht.k });
-    strich = null; neuVorschau();
+    const tipp = lang * ansicht.k < 8, li = tipp && tippStern < 0 ? linieBei(...strich[0]) : null, st = strich, p0 = st[0]; strich = null;
+    if (tipp && tippStern >= 0) { wahl = tippStern; neuVorschau(); return; }   // Stern in einer Linie: auswählen
+    if (li) {   // Linie antippen – dort einen Stern einfügen (Sterne behalten im Netz ihre Nummer)
+      const vorher = kopie(teile), [a, b] = vorschau.lin[li.j]; teile = [sternInLinie(netz(), a, b, [li.x, li.y])]; merke(vorher);
+    } else if (tipp && wahl >= 0) { wahl = -1; neuVorschau(); return; }       // daneben tippen hebt die Auswahl nur auf
+    else { merke(); teile.push(tipp ? { art: "punkt", x: p0[0], y: p0[1], stufe: 1, k: ansicht.k } : { art: "strich", pts: st, k: ansicht.k }); }
+    wahl = -1; neuVorschau();
   };
   const rad = e => { if (wandel) return; e.preventDefault(); const [mx, my] = imBild(e), [wx, wy] = welt([mx, my]), k = clamp(ansicht.k * Math.exp(-e.deltaY * .0015), 1, ZOOM_MAX); ansichtSetzen(k, mx - wx * k, my - wy * k); };
   cv.addEventListener("pointerdown", runter); cv.addEventListener("pointermove", bewegt); cv.addEventListener("pointerup", hoch); cv.addEventListener("pointercancel", hoch);
@@ -99,11 +132,15 @@ export function starteMalen(cv, cb = {}) {
   return {
     stop() { lauf = false; cancelAnimationFrame(id); removeEventListener("resize", groesse);
       cv.removeEventListener("pointerdown", runter); cv.removeEventListener("pointermove", bewegt); cv.removeEventListener("pointerup", hoch); cv.removeEventListener("pointercancel", hoch); cv.removeEventListener("wheel", rad); },
-    rueckgaengig() { teile.pop(); neuVorschau(); },
-    leeren() { teile = []; neuVorschau(); },
+    rueckgaengig() { if (verlauf.length) teile = verlauf.pop(); else teile.pop(); wahl = -1; neuVorschau(); },
+    leeren() { if (teile.length) merke(); teile = []; wahl = -1; neuVorschau(); },
     einsZuEins() { ansichtSetzen(1, 0, 0); },
     teile: () => teile.map(t => ({ ...t })),
-    setzeTeile(neu) { teile = neu.map(t => ({ ...t })); neuVorschau(); },   // für Tests
+    setzeTeile(neu) { teile = kopie(neu); verlauf = []; wahl = -1; neuVorschau(); },   // für Tests
+    vorschau: () => vorschau && kopie(vorschau),   // für Tests
+    zustand: () => ({ wahl, schritte: verlauf.length }),   // für Tests
+    /** für Tests: Weltpunkt -> Bildschirm (CSS-Pixel relativ zur Malfläche) */
+    aufSchirm: p => schirm(p).map(v => v * S),
     /** bild = bildAus(teile): Sterne fliegen an ihren Platz; danach fertig() */
     wandeln(bild, fertig) { const v = vereinfache(teile); if (!v) { fertig?.(); return; } wandel = { t: 0, v, bild, cb: fertig }; },
   };

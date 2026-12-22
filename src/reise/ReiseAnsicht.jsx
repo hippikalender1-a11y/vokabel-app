@@ -5,6 +5,8 @@ import { sprich } from "../sprache.js";
 import { reiseFarbe, starteBuehne } from "./buehne.js";
 import { starteMalen } from "./malen.js";
 import { bildAus, sternZustaende, wortZustand } from "./sterne.js";
+import { waehleMotiv } from "./motive.js";
+import { SK, lsGet } from "../speicher.js";
 
 // 587 Reise: Flugansicht über die ganze Seite.
 //  phase "malen": Bild zu Tagesbeginn malen (oder Überraschung) -> onBild(bild)
@@ -43,11 +45,11 @@ function Malen({ reise, onBild, onZurueck, tt }) {
       {!wandelt && <>
         <div className="reise-mal-oben">
           {st.zoom > 1.01 && <button className="reise-rund" data-reise-eins onClick={() => mRef.current?.einsZuEins()} {...tt("Zoom zurücksetzen")}>1:1</button>}
-          <button className="reise-rund" data-reise-rueckgaengig disabled={!st.teile} onClick={() => mRef.current?.rueckgaengig()} {...tt("Letzten Strich oder Stern zurücknehmen")}>↶</button>
+          <button className="reise-rund" data-reise-rueckgaengig disabled={!st.schritte && !st.teile} onClick={() => mRef.current?.rueckgaengig()} {...tt("Letzten Schritt zurücknehmen")}>↶</button>
           <button className="reise-rund" data-reise-leeren disabled={!st.teile} onClick={() => mRef.current?.leeren()} {...tt("Alles löschen")}>🗑</button>
         </div>
         <div className="reise-mal-unten">
-          <button className="reise-pille" data-reise-ueberraschung onClick={() => onBild(bildAus(null))} {...tt("Ohne Malen: ein Überraschungsbild")}>🎁 Überraschung</button>
+          <button className="reise-pille" data-reise-ueberraschung onClick={() => onBild(waehleMotiv((lsGet(SK.himmel(reise.ordnerId), null)?.bilder || []).map(b => b.n)))} {...tt("Ohne Malen: ein Überraschungsbild")}>🎁 Überraschung</button>
           <button className="reise-pille reise-los" data-reise-los disabled={!st.teile} onClick={los} {...tt("Das Bild wird zum Sternbild des Tages")}>✓ Los</button>
         </div>
       </>}

@@ -1,6 +1,6 @@
 // 503 Schritt 1: Lernmodus (Antwortarten, Prüffrage, Leicht vor mittel, Neustart des Abstands, Fällig ab ⅔) – Vorgabe aus = bisheriges Verhalten
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LERN_ARTEN_STANDARD, MODI_REIHENFOLGE, aufstiegGesperrt, berechneNeuenScore, istFaellig, istPruefform, lernArten, lernModusSpalten, lernRegeln, loeseSpaltenModusAuf, reiseFolgeFilter, reiseTagesGrenze, setzeReiseBuch, steigendStufe, wiederholTage } from "../quiz.jsx";
+import { LERN_ARTEN_STANDARD, MODI_REIHENFOLGE, aufstiegGesperrt, berechneNeuenScore, istFaellig, istPruefform, lernArten, lernModusSpalten, lernRegeln, loeseSpaltenModusAuf, reiseArten, reiseFolgeFilter, reiseTagesGrenze, setzeLetzteTastatur, setzeReiseBuch, steigendStufe, wiederholTage, einzelnesWort } from "../quiz.jsx";
 
 // Node ohne Browser-Speicher: einfacher Ersatz
 const speicher = new Map();
@@ -15,7 +15,7 @@ afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
 
 describe("538 Vorgabe: Lernmodus an, Prüffrage nur Karte, Tastatur aus", () => {
   it("lernRegeln ohne Einstellung", () => {
-    expect(lernRegeln()).toEqual({ an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: false, reiseMix: false });
+    expect(lernRegeln()).toEqual({ an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: false, reiseMix: false, tastaturKurz: false });
     expect(lernArten()).toEqual(MODI_REIHENFOLGE.filter(m => m !== "tippen"));
   });
   it("richtig vor der Fälligkeit: der Abstand beginnt immer neu – auch ohne Lernmodus", () => {
@@ -171,5 +171,58 @@ describe("Reise-Folge (590)", () => {
     expect(folge.filter(a => a === "tippen").length).toBeLessThanOrEqual(3);
     expect(folge.some((a, i) => a === "tippen" && folge[i + 1] === "tippen")).toBe(false);
     expect(JSON.parse(localStorage.getItem("vokabel_reise590_buch")).tag.tippen).toBe(folge.filter(a => a === "tippen").length);
+  });
+});
+
+// 592: Tastatur nur bei einzelnen Wörtern, nie zweimal hintereinander (Einstellung tastaturKurz)
+describe("Tastatur nur einzelne Wörter (592)", () => {
+  const v = (wert, f) => ({ id: "v", E1: { wert }, D1: { wert: "x" }, fortschritt: f });
+  it("was ein einzelnes Wort ist", () => {
+    expect(einzelnesWort("dog")).toBe(true);
+    expect(einzelnesWort("l'école")).toBe(true);
+    expect(einzelnesWort("to go")).toBe(true);
+    expect(einzelnesWort("le chat", "fr")).toBe(true);
+    expect(einzelnesWort("se laver", "fr")).toBe(true);
+    expect(einzelnesWort("blow (out)")).toBe(true);
+    expect(einzelnesWort("go/went/gone")).toBe(false);
+    expect(einzelnesWort("I don't know")).toBe(false);
+    expect(einzelnesWort("il fait beau; beau")).toBe(true);
+  });
+  it("aus: Tastatur auch bei Sätzen und hintereinander", () => {
+    regeln({ an: true }); setzeLetzteTastatur(false);
+    const folge = Array.from({ length: 80 }, () => loeseSpaltenModusAuf({ E1: ["karte", "tippen"] }, v("I don't know"), "D1", "E1").E1);
+    expect(folge.includes("tippen")).toBe(true);
+    expect(folge.some((a, i) => a === "tippen" && folge[i + 1] === "tippen")).toBe(true);
+  });
+  it("an: bei Sätzen nie Tastatur, bei Wörtern nie zweimal hintereinander", () => {
+    regeln({ an: true, tastaturKurz: true }); setzeLetzteTastatur(false);
+    const satz = Array.from({ length: 60 }, () => loeseSpaltenModusAuf({ E1: ["karte", "tippen"] }, v("I don't know"), "D1", "E1").E1);
+    expect(satz.includes("tippen")).toBe(false);
+    const wort = Array.from({ length: 80 }, () => loeseSpaltenModusAuf({ E1: ["tippen", "mc"] }, v("dog"), "D1", "E1").E1);
+    expect(wort.includes("tippen")).toBe(true);
+    expect(wort.some((a, i) => a === "tippen" && wort[i + 1] === "tippen")).toBe(false);
+  });
+  it("an: zwei Antwortspalten in einer Frage – höchstens eine mit Tastatur", () => {
+    regeln({ an: true, tastaturKurz: true });
+    for (let i = 0; i < 40; i++) {
+      setzeLetzteTastatur(false);
+      const r = loeseSpaltenModusAuf({ E1: ["tippen", "mc"], E2: ["tippen", "mc"] }, { E1: { wert: "dog" }, E2: { wert: "cat" }, D1: { wert: "x" } }, "D1", "E1");
+      expect(r.E1 === "tippen" && r.E2 === "tippen").toBe(false);
+    }
+  });
+  it("an: Prüffrage „nur Tastatur“ – Satz bekommt die Karte und die zählt", () => {
+    regeln({ an: true, tastaturKurz: true, pruefform: "tastatur" }); setzeLetzteTastatur(false);
+    expect(loeseSpaltenModusAuf({ E1: ["karte", "tippen", "mc"] }, v("I don't know", { score: 2 }), "D1", "E1").E1).toBe("karte");
+    expect(aufstiegGesperrt([["E1", "karte", true]])).toBe(false);
+    expect(aufstiegGesperrt([["E1", "karte", false]])).toBe(true);
+    // ein Wort: bleibt Tastatur, auch direkt nach einer Tastatur-Frage (geht nicht anders)
+    setzeLetzteTastatur(true);
+    expect(loeseSpaltenModusAuf({ E1: ["karte", "tippen", "mc"] }, v("dog", { score: 2 }), "D1", "E1").E1).toBe("tippen");
+  });
+  it("an: Reise je Planet eine Art – kein Tastatur-Planet", () => {
+    regeln({ an: true, tastaturKurz: true });
+    expect(reiseArten(v("dog"), "E1", "D1", ["karte", "tippen", "mc"])).not.toContain("tippen");
+    regeln({ an: true });
+    expect(reiseArten(v("dog"), "E1", "D1", ["karte", "tippen", "mc"])).toContain("tippen");
   });
 });

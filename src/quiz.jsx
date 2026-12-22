@@ -247,6 +247,21 @@ export function passtRichtung(m, antwortTyp, frageTyp) {
 export const NUR_FREMD = ["tippen", "akzent", "puzzle", "luecke", "artikel", "satzfinden", "satzbauen", "lueckensatz"];
 export const NUR_DEUTSCH = ["hoeren"];
 export const modusErlaubt = (antwortTyp, m) => antwortTyp.startsWith("E") ? !NUR_DEUTSCH.includes(m) : !NUR_FREMD.includes(m);
+// 592: Tastatur nur bei einzelnen Wörtern – ein Artikel, „to“ oder „se“ davor zählt nicht mit; „/“ (mehrere verlangte Teile) und
+// Leerzeichen machen es zu mehreren Wörtern; bei Alternativen („;“) genügt eine. Dazu nie zweimal hintereinander (Einstellung tastaturKurz).
+export function einzelnesWort(wert, sprache) {
+  return alternativen(wert).some(a => {
+    if (a.includes("/")) return false;
+    let w = ohneHinweis(a);
+    const ai = artikelInfo(w, sprache);
+    if (ai) w = ai.rest.trim();
+    w = w.replace(/^(?:to|se)\s+/i, "");
+    return !!w && !/\s/.test(w);
+  });
+}
+export const tastaturZuLang = (vok, t, r = lernRegeln()) => !!r.tastaturKurz && !!t && !einzelnesWort(vok?.[t]?.wert, vokSprache(vok));
+let letzteMitTastatur = false;   // 592: kam in der vorigen Frage die Tastatur dran?
+export function setzeLetzteTastatur(w) { letzteMitTastatur = !!w; }
 // 503 Lernmodus: Antwortarten des Modus (angehakt, Vorgabe alle) – ersetzen beim Start eines Übersetzungs-Quiz die Auswahl des Quiz
 // 538: Vorgabe (arten null) = alle außer Tastatur
 export const LERN_ARTEN_STANDARD = MODI_REIHENFOLGE.filter(m => m !== "tippen");
@@ -263,10 +278,12 @@ export function setzeReiseArt(art) { reiseArtWert = art || null; }
  *  nur wirklich mögliche (Akzente, Artikel, Beispielsätze, Richtung, Sprache) und passend zum Lernstand (leicht/mittel/Prüffrage) */
 export function reiseArten(vok, t, frageTyp, arten) {
   const regeln = lernRegeln(), stufe = regeln.an ? steigendStufe(vok?.fortschritt) : null;
-  const moeglich = arten.filter(x => modusErlaubt(t, x) && (x !== "akzent" || (t.startsWith("E") && hatAkzente(vok?.[t]?.wert) && AKZENTE_FUER_LISTE(vok?._listeId)))
+  const moeglich = arten.filter(x => modusErlaubt(t, x) && (x !== "tippen" || !tastaturZuLang(vok, t, regeln)) && (x !== "akzent" || (t.startsWith("E") && hatAkzente(vok?.[t]?.wert) && AKZENTE_FUER_LISTE(vok?._listeId)))
     && (x !== "artikel" || !!artikelInfo(vok?.[t]?.wert, vokSprache(vok))) && (!SATZ_ARTEN.includes(x) || hatSaetze(vok)) && (!frageTyp || passtRichtung(x, t, frageTyp)));
   if (!moeglich.length) return [STANDARD_ANTWORT_MODUS];
-  return stufe ? steigendKandidaten(moeglich, stufe, t, regeln) : moeglich;
+  const k = stufe ? steigendKandidaten(moeglich, stufe, t, regeln, moeglich.includes("tippen")) : moeglich;
+  // 592: je Planet eine Art – ein Tastatur-Planet wären lauter Eingaben hintereinander; bleibt nur, wenn es nicht anders geht
+  return regeln.tastaturKurz && k.length > 1 ? k.filter(x => x !== "tippen") : k;
 }
 // 590: gemischte Planeten der Reise – Grenzen für die Folge der Antwortarten über den ganzen Tag (alle Planeten zusammen):
 // Tastatur und Memory nie zweimal hintereinander und höchstens reiseTagesGrenze(n) mal am Tag; keine Art öfter als 4-mal hintereinander.
@@ -310,10 +327,10 @@ export function steigendStufe(f) {
   if (sc === GELERNT_SCHWELLE - 1 || istFaellig(f)) return "pruef";
   return null;
 }
-function steigendKandidaten(kand, stufe, t, regeln) {
+function steigendKandidaten(kand, stufe, t, regeln, tippOk = modusErlaubt(t, "tippen")) {   // tippOk: Tastatur für dieses Wort möglich (592: nicht zu lang)
   if (!stufe) return kand;
   if (stufe === "pruef") {
-    const tippenOk = modusErlaubt(t, "tippen") && regeln.pruefform !== "nurkarte", nurTippen = regeln.pruefform === "tastatur" && tippenOk;   // 538: nur Karte
+    const tippenOk = tippOk && modusErlaubt(t, "tippen") && regeln.pruefform !== "nurkarte", nurTippen = regeln.pruefform === "tastatur" && tippenOk;   // 538: nur Karte
     const pruef = nurTippen ? ["tippen"] : tippenOk ? ["karte", "tippen"] : ["karte"];
     const k = kand.filter(x => pruef.includes(x));
     return k.length ? k : [nurTippen ? "tippen" : "karte"];
@@ -327,8 +344,9 @@ export function loeseSpaltenModusAuf(basis, vok, frageTyp, haupt) {   // haupt: 
   const regeln = lernRegeln();
   const stufe = regeln.an ? steigendStufe(vok?.fortschritt) : null;
   const artikelOk = t => !!artikelInfo(vok?.[t]?.wert, vokSprache(vok));
+  const zuLang = t => tastaturZuLang(vok, t, regeln);
   const kandidaten = (t, m) => {
-    const moeglich = m.filter(x => (x !== "akzent" || (t.startsWith("E") && hatAkzente(vok?.[t]?.wert) && AKZENTE_FUER_LISTE(vok?._listeId))) && (x !== "artikel" || artikelOk(t)) && (!SATZ_ARTEN.includes(x) || hatSaetze(vok)));
+    const moeglich = m.filter(x => (x !== "tippen" || !zuLang(t)) && (x !== "akzent" || (t.startsWith("E") && hatAkzente(vok?.[t]?.wert) && AKZENTE_FUER_LISTE(vok?._listeId))) && (x !== "artikel" || artikelOk(t)) && (!SATZ_ARTEN.includes(x) || hatSaetze(vok)));
     let kand = frageTyp ? moeglich.filter(x => passtRichtung(x, t, frageTyp)) : moeglich;
     if (!kand.length) kand = moeglich;
     if (!kand.length) kand = m.filter(x => x !== "akzent");
@@ -338,17 +356,21 @@ export function loeseSpaltenModusAuf(basis, vok, frageTyp, haupt) {   // haupt: 
   const mitZ = Object.entries(basis || {}).find(([, m]) => Array.isArray(m) && m.some(istRunde));
   const gezogen = mitZ && stufe !== "pruef" && (stufe !== "mittel" || !regeln.leichtMittel) ? gewichtetWaehlen(reiseFolgeFilter(kandidaten(mitZ[0], mitZ[1]))) : null;
   const zuo = istRunde(gezogen) ? gezogen : null;
+  let getippt = false;   // 592: in dieser Frage schon eine Spalte mit Tastatur
   Object.entries(basis || {}).forEach(([t, m]) => {
     if (!Array.isArray(m)) { r[t] = (m === "artikel" && !artikelOk(t)) || (SATZ_ARTEN.includes(m) && !hatSaetze(vok)) ? STANDARD_ANTWORT_MODUS : m; return; }
     if (zuo && m.includes(zuo)) { r[t] = zuo; return; }
     let kand = kandidaten(t, m).filter(x => !istRunde(x));
     if (!kand.length) kand = [STANDARD_ANTWORT_MODUS];
-    if (stufe) kand = steigendKandidaten(kand, stufe, t, regeln);
+    if (stufe) kand = steigendKandidaten(kand, stufe, t, regeln, !zuLang(t));
+    // 592: nie zweimal hintereinander – außer es geht nicht anders (Prüffrage „nur Tastatur“)
+    if (regeln.tastaturKurz && (letzteMitTastatur || getippt) && kand.length > 1) kand = kand.filter(x => x !== "tippen");
     r[t] = gewichtetWaehlen(reiseFolgeFilter(kand));
+    if (r[t] === "tippen") getippt = true;
   });
   // Absicherung (auch für Quiz aus Statistik, Multiquiz, nach dem Lernen): nie Deutsch eintippen, nie Hören bei fremder Antwort
   Object.keys(r).forEach(t => { if (!modusErlaubt(t, r[t])) r[t] = ["tippen", "puzzle", "luecke", "hoeren"].includes(r[t]) ? "mc" : STANDARD_ANTWORT_MODUS; });
-  if (haupt) merkeReiseArt(r[haupt]);   // 590
+  if (haupt) { merkeReiseArt(r[haupt]); letzteMitTastatur = Object.values(r).includes("tippen"); }   // 590, 592
   return r;
 }
 

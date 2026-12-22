@@ -65,6 +65,41 @@ await sleep(300);
 const sternN = await page.evaluate(() => +document.querySelector("[data-reise-sternzahl]")?.dataset.reiseSternzahl || 0);
 ok(sternN >= 4 && sternN <= 20, `Dreieck mit Stern: Vorschau zeigt die Sternzahl (${sternN})`);
 await foto("reise_0_malen");
+// 592: Sterne bearbeiten – echte Klicks auf die Malfläche
+{
+  const M = () => page.evaluate(() => { const m = window.__reiseMalen, r = document.querySelector("[data-reise-malen] canvas").getBoundingClientRect(), v = m.vorschau();
+    return { v, z: m.zustand(), schirm: v.pkt.map(p => { const [x, y] = m.aufSchirm(p); return [r.left + x, r.top + y]; }) }; });
+  const grad = (v, i) => v.lin.filter(l => l.includes(i)).length;
+  let m = await M(); const n0 = m.v.pkt.length;
+  const mitte = m.v.pkt.findIndex((_, i) => grad(m.v, i) === 2);
+  const [mx, my] = m.schirm[mitte];
+  await page.mouse.click(mx, my); await sleep(150); m = await M();
+  ok(m.z.wahl === mitte && m.v.pkt.length === n0, `Stern in der Linie antippen wählt ihn aus (${m.z.wahl}/${mitte})`);
+  await page.mouse.move(mx, my); await page.mouse.down(); await page.mouse.move(mx + 15, my + 10, { steps: 4 }); await page.mouse.move(mx + 30, my + 20, { steps: 4 }); await page.mouse.up(); await sleep(150);
+  const m2 = await M();
+  ok(Math.hypot(m2.schirm[mitte][0] - mx - 30, m2.schirm[mitte][1] - my - 20) < 3 && m2.v.pkt.length === n0 && m2.z.wahl === mitte, `ausgewählten Stern ziehen verschiebt ihn (${m2.schirm[mitte].map(Math.round)})`);
+  await page.mouse.click(mx + 30, my + 20); await sleep(150); m = await M();
+  ok(m.v.pkt.length === n0 - 1 && m.z.wahl === -1, `nochmal antippen nimmt ihn heraus (${n0} → ${m.v.pkt.length})`);
+  ok(m.v.lin.length >= n0 - 2, `die Linie läuft weiter (${m.v.lin.length} Linien)`);
+  const [a, b] = m.v.lin[0];
+  await page.mouse.click((m.schirm[a][0] + m.schirm[b][0]) / 2, (m.schirm[a][1] + m.schirm[b][1]) / 2); await sleep(150); m = await M();
+  ok(m.v.pkt.length === n0, `Linie antippen fügt einen Stern ein (${m.v.pkt.length})`);
+  const frei = m.v.pkt.findIndex((_, i) => !grad(m.v, i)), st0 = m.v.stufe[frei], [fx, fy] = m.schirm[frei];
+  await page.mouse.click(fx, fy); await sleep(120); m = await M();
+  ok(frei >= 0 && m.v.stufe[frei] === st0 + 1, `freistehender Stern antippen: eine Stufe größer (${st0} → ${m.v.stufe[frei]})`);
+  for (let i = m.v.stufe[frei]; i < 5; i++) { await page.mouse.click(fx, fy); await sleep(120); }
+  m = await M(); ok(m.v.stufe[frei] === 5, `bis Stufe 5 (${m.v.stufe[frei]})`);
+  await foto("reise_0b_bearbeitet");
+  await page.mouse.click(fx, fy); await sleep(150); m = await M();
+  ok(m.v.pkt.length === n0 - 1, `nach der 5. Stufe ist er weg (${m.v.pkt.length})`);
+  await page.evaluate(() => document.querySelector("[data-reise-rueckgaengig]").click()); await sleep(150); m = await M();
+  ok(m.v.pkt.length === n0 && m.v.stufe[frei] === 5, `↶ holt ihn zurück (${m.v.pkt.length}, Stufe ${m.v.stufe[frei]})`);
+  await page.evaluate(() => window.__reiseMalen.setzeTeile([
+    { art: "strich", pts: Array.from({ length: 41 }, (_, i) => [100 + i * 5, 400]), k: 1 },
+    { art: "strich", pts: Array.from({ length: 41 }, (_, i) => [300 - i * 2.5, 400 - i * 5]), k: 1 },
+    { art: "strich", pts: Array.from({ length: 41 }, (_, i) => [200 - i * 2.5, 200 + i * 5]), k: 1 },
+    { art: "punkt", x: 200, y: 330, stufe: 2, k: 1 }])); await sleep(200);
+}
 await page.evaluate(() => document.querySelector("[data-reise-los]").click());
 ok(!!(await warteAuf(async () => !(await page.$("[data-reise-malen]")) && (await reise())?.phase, 5000)), "Los: das Bild wird zum Sternbild, die Reise beginnt");
 let r = await warteAuf(reise, 4000);

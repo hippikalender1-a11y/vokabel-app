@@ -56,13 +56,13 @@ for (const neb of [false, true]) {
     panel: !!document.querySelector("[data-lernregeln-einst]"),
     aktiv: [...document.querySelectorAll("[data-lernregel].aktiv")].map(b => `${b.dataset.lernregel}=${b.dataset.lernregelWert}`).join(","),
     arten: document.querySelectorAll("[data-lernmodus-art]").length }));
-  ok(st.panel && st.aktiv === "an=false,planNeuZufall=false,reise=false" && st.arten === 0, `${wo}: Lernmodus – Vorgabe aus, keine Unter-Einstellungen sichtbar, Tagesplan-Zeilen mit Vorgabe (${st.aktiv})`);
+  ok(st.panel && st.aktiv === "an=false,tastaturKurz=false,planNeuZufall=false,reise=false" && st.arten === 0, `${wo}: Lernmodus – Vorgabe aus, keine Unter-Einstellungen sichtbar, Tagesplan-Zeilen mit Vorgabe (${st.aktiv})`);
   await page.click('[data-lernregel="an"][data-lernregel-wert="true"]'); await sleep(300);
   const st2 = await page.evaluate(() => ({
     aktiv: [...document.querySelectorAll("[data-lernregel].aktiv")].map(b => `${b.dataset.lernregel}=${b.dataset.lernregelWert}`).join(","),
     arten: [...document.querySelectorAll("[data-lernmodus-art]")].map(b => b.dataset.an).join(","),
     zeile: document.querySelector('[data-einst-unter="lernregeln"]')?.textContent.trim() || "" }));
-  ok(st2.aktiv === "an=true,pruefform=karte,leichtMittel=false,planNeuZufall=false,reise=false", `${wo}: An – Unter-Einstellungen erscheinen (${st2.aktiv})`);
+  ok(st2.aktiv === "an=true,pruefform=karte,leichtMittel=false,tastaturKurz=false,planNeuZufall=false,reise=false", `${wo}: An – Unter-Einstellungen erscheinen (${st2.aktiv})`);
   ok(st2.arten.split(",").length === 13 && st2.arten.split(",").filter(x => x === "aus").length === 1 && /An/.test(st2.zeile), `${wo}: 538 – 12 von 13 Antwortarten angehakt (Tastatur aus), Zeile „An“ (${st2.arten})`);
   await page.click('[data-lernmodus-art="mc"]'); await sleep(250);
   const r = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).lernRegeln);
@@ -76,7 +76,7 @@ await page.evaluate(() => { localStorage.setItem("e2e_vorgabe", "echt"); const e
 await einstUnter(page, "lernen", "lernregeln");
 const vg = await page.evaluate(() => ({ aktiv: [...document.querySelectorAll("[data-lernregel].aktiv")].map(b => `${b.dataset.lernregel}=${b.dataset.lernregelWert}`).join(","),
   tippen: document.querySelector('[data-lernmodus-art="tippen"]')?.dataset.an, zeilen: [...document.querySelectorAll("[data-lernregel]")].map(b => b.dataset.lernregel).filter((x, i, a) => a.indexOf(x) === i).join(",") }));
-ok(vg.aktiv === "an=true,pruefform=nurkarte,leichtMittel=false,planNeuZufall=false,reise=false" && vg.tippen === "aus", `538: Vorgabe – Lernmodus an, nur Karte, Tastatur aus (${JSON.stringify(vg)})`);
+ok(vg.aktiv === "an=true,pruefform=nurkarte,leichtMittel=false,tastaturKurz=false,planNeuZufall=false,reise=false" && vg.tippen === "aus", `538: Vorgabe – Lernmodus an, nur Karte, Tastatur aus (${JSON.stringify(vg)})`);
 ok(!/neustart|fastFaellig|planReihenfolge/.test(vg.zeilen), `538: keine Zeilen „Abstand neu starten“, „Fällig ab ⅔“, „Reihenfolge der Runde“ (${vg.zeilen})`);
 await page.evaluate(() => localStorage.removeItem("e2e_vorgabe"));
 
