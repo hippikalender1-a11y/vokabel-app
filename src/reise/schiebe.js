@@ -1,5 +1,5 @@
-// Entwurf Spielstation Schiebepuzzle: die Buchstaben eines kurzen Worts füllen das ganze Feld, ein Platz ist frei. Antippen oder wischen schiebt
-// die Kachel – oder gleich die ganze Reihe – in die Lücke, bis das Wort zeilenweise dasteht. Es gibt nur Buchstaben des Worts; deshalb gehen nur
+// Spielstation Schiebepuzzle: die Buchstaben eines kurzen Worts füllen das ganze Feld, ein Platz ist frei. Antippen oder wischen schiebt
+// die Kachel – oder gleich die ganze Reihe – in die Lücke, bis das Wort zeilenweise dasteht und der freie Platz unten rechts am Ende ist. Es gibt nur Buchstaben des Worts; deshalb gehen nur
 // Wörter, die genau passen: 5 (3×2), 7 (4×2), 8 (3×3), 11 (4×3) oder 15 Kacheln (4×4); der Artikel zählt mit, wenn es damit aufgeht – als eine
 // Kachel oder Buchstabe für Buchstabe, immer blau. Stets nur ein Wort. Gemischt wird aus der
 // Lösung heraus, jede Stellung ist also lösbar. Der Tank füllt sich mit jedem Buchstaben am richtigen Platz, am Ende hebt die Rakete ab.
@@ -13,8 +13,8 @@ export function kachelnFuer({ art, wort }) {
   const b = [...wort], wahl = [...(art ? [{ z: [art, ...b], art: 1 }] : []), ...(/^\p{L}{2,}$/u.test(art || "") ? [{ z: [...art, ...b], art: [...art].length }] : []), { z: b, art: 0 }];
   return wahl.find(w => RASTER[w.z.length]) || null;
 }
-/** Wort lesbar? In Lesereihenfolge, die Lücke darf überall sein */
-export const liest = (feld, kacheln, ziel) => { const l = feld.flat().filter(k => k != null); return l.length === ziel.length && l.every((k, i) => kacheln[k].z === ziel[i]); };
+/** Gelöst? Alle Buchstaben in Lesereihenfolge und der freie Platz am Ende */
+export const liest = (feld, kacheln, ziel) => { const l = feld.flat(); return l.at(-1) == null && ziel.every((z, i) => l[i] != null && kacheln[l[i]].z === z); };
 /**
  * Brett: feld[r][c] = Kachelnummer oder null (Lücke); kacheln[i] = { z: Zeichen }.
  * ziel = Zeichen in Lesereihenfolge; zuege = Mischzüge als angetippte Felder (rückwärts gespielt = eine Lösung, für Tests)

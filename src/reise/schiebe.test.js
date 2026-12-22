@@ -23,5 +23,9 @@ describe("Schiebepuzzle", () => {
       expect(liest(b.feld, b.kacheln, ziel)).toBe(true);
     }
   });
+  it("gelöst erst, wenn der freie Platz am Ende steht", () => {
+    const k = [..."jouer"].map(z => ({ z })), z = [..."jouer"];
+    expect(liest([[0, 1, 2], [3, 4, null]], k, z)).toBe(true); expect(liest([[0, 1, 2], [3, null, 4]], k, z)).toBe(false); expect(liest([[null, 0, 1], [2, 3, 4]], k, z)).toBe(false); expect(liest([[1, 0, 2], [3, 4, null]], k, z)).toBe(false);
+  });
   it("nur in der Reihe oder Spalte der Lücke", () => { const f = [[0, 1, 2], [3, null, 4]]; expect(schiebe(f, [1, 1], [0, 0])).toBe(false); expect(schiebe(f, [1, 1], [1, 1])).toBe(false); expect(schiebe(f, [1, 1], [1, 2])).toBe(true); expect(f[1]).toEqual([3, 4, null]); });
 });
