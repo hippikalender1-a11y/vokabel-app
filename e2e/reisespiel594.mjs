@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { menueShim } from "./hilfen.mjs";
+import { einstUnter, menueShim } from "./hilfen.mjs";
 
 // 594: Spielstationen – mit „Reise: Spielstationen“ kommt je 25 Wörter des Tages eine Station (Labyrinth) zwischen die Planeten.
 // Station antippen öffnet das Labyrinth (Wörter der Planeten davor), ‹ zurück lässt die Station warten, „überspringen ›“ und „Weiter“ führen
@@ -128,6 +128,14 @@ ok(!!(await warteAuf(() => page.$('[data-reise-spiel="labyrinth"]'), 5000)), "na
 await page.click("[data-reise-spiel-ueberspringen]");
 ok(!!(await warteAuf(() => page.evaluate(() => !document.querySelector("[data-reise-spiel]") && JSON.parse(localStorage.getItem("vokabel_reise587")).idx), 5000)) &&
   (await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")).idx)) === S + 1, "„überspringen ›“: weiter zum nächsten Planeten");
+
+// 602: Wörter je Spiel in den Einstellungen wählen; die alte Einstellung „an“ steht auf 25
+await warteAuf(() => page.$("[data-reise-zurueck]"), 5000); await page.click("[data-reise-zurueck]"); await sleep(600);
+await einstUnter(page, "lernen", "lernregeln");
+const wahl = () => page.evaluate(() => [...document.querySelectorAll('[data-lernregel="reiseSpiele"]')].map(b => b.dataset.lernregelWert + (b.classList.contains("aktiv") ? "*" : "")).join(","));
+ok(await wahl() === "false,10,15,20,25*,30,40,50", `Wörter je Spiel wählbar (${await wahl()})`);
+await page.click('[data-lernregel="reiseSpiele"][data-lernregel-wert="10"]'); await sleep(300); await foto("reise602_einstellung");
+ok((await wahl()).includes("10*") && await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).lernRegeln.reiseSpiele) === 10, "auf 10 gestellt und gespeichert");
 
 ok(!fehlerSeite.length, `keine Seitenfehler (${fehlerSeite.length})`);
 console.log(fehler ? `\n${fehler} FEHLER` : "\nalles OK");

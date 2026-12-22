@@ -18,6 +18,10 @@ describe("538 Vorgabe: Lernmodus an, Prüffrage nur Karte, Tastatur aus", () => 
     expect(lernRegeln()).toEqual({ an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: false, reiseMix: false, reiseSpiele: false, tastaturKurz: false });
     expect(lernArten()).toEqual(MODI_REIHENFOLGE.filter(m => m !== "tippen"));
   });
+  it("602: Wörter je Spielstation – die alte Einstellung „an“ gilt als 25", () => {
+    regeln({ reiseSpiele: true }); expect(lernRegeln().reiseSpiele).toBe(25);
+    regeln({ reiseSpiele: 15 }); expect(lernRegeln().reiseSpiele).toBe(15);
+  });
   it("richtig vor der Fälligkeit: der Abstand beginnt immer neu – auch ohne Lernmodus", () => {
     expect(Date.parse(berechneNeuenScore({ score: 3, stufeSeit: vorTagen(1) }, "richtig", "schwer").stufeSeit)).toBe(JETZT);
     regeln({ an: false });

@@ -110,6 +110,13 @@ describe("594 Spielstationen", () => {
     expect(z.n).toBe(2); expect(z.abschnitte.map(a => a.art)).toEqual(["mc", "mc", "spiel", "mc", "mc", "spiel", "mc", "mc"]);
     expect(z.abschnitte.filter(istSpiel).every(a => a.keys.length === 0)).toBe(true);
   });
+  it("602: Wörter je Station einstellbar, nie zwei Stationen hintereinander", () => {
+    const a = ab(8, 8, 8, 8);
+    for (const [je, n] of [[10, 3], [15, 2], [30, 1], [40, 0]]) {
+      const e = fuegeSpieleEin(a, 32, je); expect(e.n).toBe(n); expect(e.abschnitte[0].art).toBe("mc");
+      for (let i = 1; i < e.abschnitte.length; i++) expect(istSpiel(e.abschnitte[i]) && istSpiel(e.abschnitte[i - 1])).toBe(false);
+    }
+  });
   it("höchstens eine je Lücke; ein einziger Planet: Station danach (vor der Rakete)", () => {
     expect(fuegeSpieleEin(ab(30), 30).abschnitte.map(a => a.art)).toEqual(["mc", "spiel"]);
     const e = fuegeSpieleEin(ab(40, 40), 80);

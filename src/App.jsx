@@ -1418,11 +1418,11 @@ export default function VokabelApp() {
     const plan = planeStrecke(lernRegeln().reiseMix ? eintraege.map(e => ({ ...e, art: "mix" })) : waehleArten(eintraege));
     const miniTore = reiseTore(alle, plan.minispiel, t0);
     if (!plan.abschnitte.length && !miniTore.length) return;
-    // 594/595: Spielstationen zwischen den Planeten (höchstens eine je 25 Wörter des Tages); Vorrat = Wörter der Planeten davor,
+    // 594/595: Spielstationen zwischen den Planeten (höchstens eine je so viele Wörter des Tages wie eingestellt); Vorrat = Wörter der Planeten davor,
     // das Spiel passend dazu, sonst zufällig, nie zweimal dasselbe hintereinander
     let abschnitte = plan.abschnitte;
     if (lernRegeln().reiseSpiele) {
-      const e = fuegeSpieleEin(abschnitte, new Set([...abschnitte.flatMap(a => a.keys), ...plan.minispiel.gewertet]).size), byId = new Map(alle.map(v => [v.id, v]));
+      const e = fuegeSpieleEin(abschnitte, new Set([...abschnitte.flatMap(a => a.keys), ...plan.minispiel.gewertet]).size, lernRegeln().reiseSpiele), byId = new Map(alle.map(v => [v.id, v]));
       const tore = new Map((e.n ? reiseTore(alle, { gewertet: [...new Set(abschnitte.flatMap(a => a.keys))], extra: [] }, t0) : []).map(x => [x.key, x]));
       let zuletzt = lsGet(SK.reiseSpielZuletzt, null);
       abschnitte = e.abschnitte.map((a, i) => {

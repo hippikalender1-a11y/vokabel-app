@@ -54,8 +54,8 @@ export interface LernRegeln {
   reise?: boolean;
   /** 589 (Test): Reise – Antwortarten innerhalb eines Planeten gemischt (je Frage wie im Lernmodus) statt je Planet eine Art */
   reiseMix?: boolean;
-  /** 594 (Test): Reise – Spielstationen zwischen den Planeten (je 25 Wörter des Tages eine; Minispiele reihum, die Rakete bleibt am Ende) */
-  reiseSpiele?: boolean;
+  /** 594 (Test): Reise – Spielstationen zwischen den Planeten (höchstens eine je so viele Wörter des Tages, die Rakete bleibt am Ende); 602: Anzahl wählbar, true = alte Einstellung (25) */
+  reiseSpiele?: boolean | number;
   /** 538: entfallen – die Runde im Schulordner fragt immer zufällig ab */
   planReihenfolge?: string;
 }
@@ -63,7 +63,8 @@ export interface LernRegeln {
 export const LERN_REGELN_STANDARD: LernRegeln = { an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: false, reiseMix: false, reiseSpiele: false, tastaturKurz: false };
 export function lernRegeln(einst: Einst = lsGet(SK.einstellungen) as Einst): LernRegeln {
   const r = einst?.lernRegeln;
-  return { ...LERN_REGELN_STANDARD, ...(r && typeof r === "object" ? r : {}) };
+  const erg: LernRegeln = { ...LERN_REGELN_STANDARD, ...(r && typeof r === "object" ? r : {}) };
+  return erg.reiseSpiele === true ? { ...erg, reiseSpiele: 25 } : erg;
 }
 /** Prüffrage erfüllt? spalten = [Antwort-Spalte, Antwortart] der gewerteten Spalten. Tastatur: bei deutscher Antwort genügt die Karte (Deutsch wird nie getippt); nur Karte: die Karte */
 // 592: dritter Wert = Tastatur war für diese Antwort ausgeschlossen (zu lang) – dann genügt auch bei „nur Tastatur“ die Karte
