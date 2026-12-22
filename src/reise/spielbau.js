@@ -45,3 +45,18 @@ export function endeBild(g, W, H, u, sterne) {
   textFeld(g, "Geschafft!", W / 2, y, W - 40, 60, 30, "#fff", 900); if (sterne) textFeld(g, sterne, W / 2, y + 44, W - 40, 40, 23, "#ffd76a", 700);
   g.fillStyle = "#7c6bff"; g.beginPath(); g.roundRect(W / 2 - 80, y + 78, 160, 44, 22); g.fill(); textFeld(g, "Weiter", W / 2, y + 101, 140, 40, 17, "#fff", 700); g.globalAlpha = 1; return y + 100;
 }
+
+// ── Buchstabenspiele: andere Artikel und leicht verwechselbare Buchstaben der Sprache ──
+export const ARTIKEL = { fr: [["le", "la", "l'", "les"], ["un", "une", "des"]], de: [["der", "die", "das"], ["ein", "eine"]], en: [["the", "a", "to", "an"]], es: [["el", "la", "los", "las"], ["un", "una"]],
+  it: [["il", "la", "lo", "l'", "gli"], ["un", "una", "uno"]], nl: [["de", "het"]], pt: [["o", "a"], ["um", "uma"]] };
+const NAH = { a: "oe", e: "ai", i: "ey", o: "au", u: "ov", y: "ij", c: "ks", s: "cz", z: "s", b: "dp", d: "bt", p: "bq", m: "n", n: "m", f: "v", v: "fw", w: "v", g: "j", j: "gi", t: "d", l: "r", r: "l", h: "n", x: "s", k: "c", q: "k" };
+// Zeichen mit Akzent bzw. Umlaut gibt es nur in ihrer Sprache – ein „ê“ in einem deutschen Wort wäre sofort als falsch zu erkennen
+const NAH_SPRACHE = {
+  fr: { e: "éèê", é: "eèê", è: "eéê", ê: "eéè", ë: "eéè", a: "àâ", à: "aâ", â: "aà", o: "ô", ô: "o", u: "ùû", ù: "uû", û: "uù", i: "î", î: "i", ï: "iî", c: "ç", ç: "cs" },
+  de: { a: "ä", ä: "ae", o: "ö", ö: "oü", u: "ü", ü: "uö", s: "ß", ß: "s" },
+  es: { a: "á", á: "a", e: "é", é: "e", i: "í", í: "i", o: "ó", ó: "o", u: "ú", ú: "u", n: "ñ", ñ: "n" },
+  it: { a: "à", à: "a", e: "èé", è: "eé", é: "eè", i: "ì", ì: "i", o: "ò", ò: "o", u: "ù", ù: "u" },
+  pt: { a: "ãá", ã: "aá", á: "aã", â: "aã", e: "éê", é: "eê", ê: "eé", i: "í", í: "i", o: "óõ", ó: "oõ", õ: "oó", c: "ç", ç: "c" },
+};
+/** Verwechselbare Buchstaben zu z in dieser Sprache (klein), Akzent-Varianten zuerst; ohne Treffer null */
+export function verwechselbar(z, sprache) { const k = String(z).toLowerCase(), v = (NAH_SPRACHE[sprache]?.[k] || "") + (NAH[k] || ""); return (z === k ? v : v.replace("ß", "")) || null; }   // ß gibt es nicht groß

@@ -2,12 +2,9 @@
 // passenden antippen – er platzt, der Buchstabe fällt in sein Feld. Falsche steigen lassen, Verpasstes kommt wieder. Der Artikel ist ein ganzer Ballon.
 // Gestaltung (Ballons, Blasen, Laternen) je Spiel zufällig, nie zweimal dieselbe hintereinander. Die Markierung rückt erst weiter, wenn der
 // Buchstabe in seinem Feld angekommen ist (der nächste zählt trotzdem schon im Flug). ★ = Wort ohne Fehlgriff. Zählt nicht im Lernstand.
-import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, hsl, lerp, machSterne, mische, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
+import { ARTIKEL, KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, hsl, lerp, machSterne, mische, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld, verwechselbar } from "./spielbau.js";
 
-const ARTIKEL = { fr: [["le", "la", "l'", "les"], ["un", "une", "des"]], de: [["der", "die", "das"], ["ein", "eine"]], en: [["the", "a", "to", "an"]], es: [["el", "la", "los", "las"], ["un", "una"]],
-  it: [["il", "la", "lo", "l'", "gli"], ["un", "una", "uno"]], nl: [["de", "het"]], pt: [["o", "a"], ["um", "uma"]] };
 let letzteGestaltung = null;
-const VERWECHSELT = { e: "éèê", é: "eèê", è: "eéê", ê: "eéè", a: "àâo", o: "ôau", u: "ùûo", i: "îyj", y: "ij", c: "çks", ç: "cs", s: "czx", b: "dp", d: "bt", p: "bq", m: "n", n: "m", f: "v", v: "f", g: "j", j: "g", t: "d", l: "r", r: "l", h: "n", x: "s" };
 const ABC = "abcdefghijlmnoprstuvz";
 const FARBEN = [352, 24, 145, 190, 214, 262, 318];   // Farbton der Ballons – hat nichts mit richtig/falsch zu tun
 const HIMMEL = { ballon: ["#0b1446", "#2a2f86", "#5a4aa8"], blase: ["#0a0b2c", "#231a5e", "#46307f"], laterne: ["#080a24", "#1f1a4c", "#6b3a55"] };
@@ -25,7 +22,7 @@ const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ stern
 
 function neuesWort() {
   const { frage, art, wort, sprache } = woerter[runde];
-  S = { frage, artikel: ((ARTIKEL[sprache] || []).find(l => l.includes(art.toLowerCase())) || []), felder: [...(art ? [art] : []), ...wort].map((z, i) => ({ z, artikel: !!art && !i, reserviert: false, da: null })), ballons: [], fallend: [], teile: [], fehler: 0, naechster: .1, gestartet: 0, fertig: null, ruck: null, beginn: UHR, zuletztFalsch: 0 };
+  S = { frage, sprache, artikel: ((ARTIKEL[sprache] || []).find(l => l.includes(art.toLowerCase())) || []), felder: [...(art ? [art] : []), ...wort].map((z, i) => ({ z, artikel: !!art && !i, reserviert: false, da: null })), ballons: [], fallend: [], teile: [], fehler: 0, naechster: .1, gestartet: 0, fertig: null, ruck: null, beginn: UHR, zuletztFalsch: 0 };
 }
 const offen = () => S.felder.filter(f => !f.reserviert);
 const gesucht = z => offen()[0]?.z === z;
@@ -52,7 +49,7 @@ function waehleZeichen() {
   for (let k = 0; k < 30; k++) {
     const f = S.felder[rnd(S.felder.length)], gross = f.z !== f.z.toLowerCase();
     if (f.artikel && (f.reserviert || S.artikel.length < 2)) continue;   // Artikel steht schon: keine Artikel-Ballons mehr
-    const v = VERWECHSELT[f.z.toLowerCase()]; let z = f.artikel ? S.artikel[rnd(S.artikel.length)] : Math.random() < .6 && v ? v[rnd(v.length)] : ABC[rnd(ABC.length)];
+    const v = verwechselbar(f.z, S.sprache); let z = f.artikel ? S.artikel[rnd(S.artikel.length)] : Math.random() < .6 && v ? v[rnd(v.length)] : ABC[rnd(ABC.length)];
     if (gross) z = f.artikel ? z[0].toUpperCase() + z.slice(1) : z.toUpperCase();
     if (!verboten(z)) return z;
   }

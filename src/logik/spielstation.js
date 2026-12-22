@@ -74,9 +74,9 @@ export function baueGitter(woerter, { anzahl = KREUZ_WOERTER, zuf = Math.random,
   return bestes;
 }
 
-/** Welche Spiele gehen mit diesem Vorrat? Labyrinth immer (auch Sätze), Ballons und Kreuzworträtsel brauchen einzelne Wörter */
+/** Welche Spiele gehen mit diesem Vorrat? Labyrinth immer (auch Sätze), die anderen brauchen einzelne Wörter */
 export function passendeSpiele(vorrat, zuf = Math.random) {
-  const da = { labyrinth: vorrat.some(e => e.w?.length === 3), ballons: vorrat.filter(ballonWort).length >= 2, kreuzwort: false };
+  const da = { labyrinth: vorrat.some(e => e.w?.length === 3), ballons: vorrat.filter(ballonWort).length >= 2, kreuzwort: false, katze: vorrat.filter(ballonWort).length >= 2 };
   const k = vorrat.filter(kreuzWort);
   if (k.length >= KREUZ_MIN) { const z = gitterZeichen(k); da.kreuzwort = (baueGitter(k.map(e => ({ z: z(e) })), { zuf, versuche: 40 })?.liste.length || 0) >= KREUZ_MIN; }
   return SPIEL_ARTEN.filter(a => da[a]);
@@ -94,13 +94,13 @@ export function waehleSpiel(passend, zuletzt, zuf = Math.random) {
 export function spielInhalt(spiel, vorrat, erst = {}, zuf = Math.random) {
   const bedarf = e => erst[e.key] === "falsch" || erst[e.key] === "nachgeholt";
   const l = mische(vorrat, zuf).sort((a, b) => bedarf(b) - bedarf(a));
-  if (spiel === "ballons") return { woerter: mische(l.filter(ballonWort).slice(0, BALLON_WOERTER), zuf).map(e => ({ frage: e.f, art: e.art, wort: e.wort, sprache: e.sprache })) };
+  if (spiel === "ballons" || spiel === "katze") return { woerter: mische(l.filter(ballonWort).slice(0, BALLON_WOERTER), zuf).map(e => ({ frage: e.f, art: e.art, wort: e.wort, sprache: e.sprache })) };
   if (spiel === "kreuzwort") {
     const k = l.filter(kreuzWort), z = gitterZeichen(k), g = baueGitter(k.map(e => ({ z: z(e), bedarf: bedarf(e) })), { zuf });
     if (g && g.liste.length >= 2) {
       const drin = new Set(g.liste.map(q => z(k[q.i]).join("")));
       const frei = k.filter(e => !drin.has(z(e).join("")));
-      return { R: g.R, C: g.C, woerter: g.liste.map(({ i, r, c, s }) => ({ frage: k[i].f, antwort: k[i].a, z: z(k[i]), r, c, s, einsetzen: !!k[i].neu })),   // neue Wörter fertig einsetzen, bekannte aus Buchstaben legen
+      return { R: g.R, C: g.C, woerter: g.liste.map(({ i, r, c, s }) => ({ frage: k[i].f, antwort: k[i].a, sprache: k[i].sprache, z: z(k[i]), r, c, s, einsetzen: !!k[i].neu })),   // neue Wörter fertig einsetzen, bekannte aus Buchstaben legen
         weitere: frei.map(e => ({ frage: e.f, antwort: e.a, z: z(e) })), fragen: [...new Set(vorrat.map(e => e.f))] };
     }
   }

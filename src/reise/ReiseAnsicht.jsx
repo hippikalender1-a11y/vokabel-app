@@ -9,11 +9,12 @@ import { waehleMotiv } from "./motive.js";
 import { SK, lsGet } from "../speicher.js";
 import { spielInhalt } from "../logik/spielstation.js";
 import { starteBallons } from "./ballons.js";
+import { starteKatze } from "./katze.js";
 import { starteKreuzwort } from "./kreuzwort.js";
 import { starteLabyrinth } from "./labyrinth.js";
 
 // 594/595: Spielstationen – Name und Farbton des Asteroiden
-export const SPIELE = { labyrinth: { name: "Labyrinth", h: 262, starte: starteLabyrinth }, ballons: { name: "Luftballons", h: 335, starte: starteBallons }, kreuzwort: { name: "Kreuzworträtsel", h: 38, starte: starteKreuzwort } };
+export const SPIELE = { labyrinth: { name: "Labyrinth", h: 262, starte: starteLabyrinth }, ballons: { name: "Luftballons", h: 335, starte: starteBallons }, kreuzwort: { name: "Kreuzworträtsel", h: 38, starte: starteKreuzwort }, katze: { name: "Weltraumkatze", h: 178, starte: starteKatze } };
 
 // 587 Reise: Flugansicht über die ganze Seite.
 //  phase "malen": Bild zu Tagesbeginn malen (oder Überraschung) -> onBild(bild)

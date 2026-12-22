@@ -1,7 +1,7 @@
 import puppeteer from "puppeteer-core";
 import { menueShim } from "./hilfen.mjs";
 
-// 595: Spielstationen Luftballons und Kreuzworträtsel – Spiel passend zu den Wörtern (nie dasselbe wie zuletzt), Wörter mit Fehlern zuerst;
+// 595/596: Spielstationen Luftballons, Kreuzworträtsel und Weltraumkatze – Spiel passend zu den Wörtern (nie dasselbe wie zuletzt), Wörter mit Fehlern zuerst;
 // Ballons: Buchstaben der Reihe nach, Markierung rückt erst nach der Landung weiter; Kreuzworträtsel: neue Wörter einsetzen (antippen, ziehen),
 // bekannte aus Buchstaben legen, Lösungswort am Ende; beides zählt nicht im Lernstand
 const URL = process.env.URL || "http://localhost:4199/vokabel-app/";
@@ -48,7 +48,7 @@ ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().p
 const g = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")));
 const S = g.abschnitte.findIndex(a => a.art === "spiel"), sp = g.abschnitte[S];
 ok(S > 0 && g.abschnitte.filter(a => a.art === "spiel").length === 1, `eine Spielstation (${g.abschnitte.map(a => a.art === "spiel" ? a.spiel : a.keys.length)})`);
-ok(["ballons", "kreuzwort"].includes(sp.spiel), `zuletzt Labyrinth, jetzt ein anderes Spiel (${sp.spiel})`);
+ok(["ballons", "kreuzwort", "katze"].includes(sp.spiel), `zuletzt Labyrinth, jetzt ein anderes Spiel (${sp.spiel})`);
 const v = k => sp.vorrat.find(e => e.a === k);
 ok(sp.vorrat.length >= 12 && sp.vorrat.every(e => e.wort && !/\s/.test(e.wort)) && sp.vorrat.filter(e => e.a.startsWith("la ")).every(e => e.art === "la") && sp.vorrat.filter(e => e.a.startsWith("l'")).every(e => e.art === "l'"), "Vorrat: Wörter und Artikel getrennt");
 const stand = () => page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("vokabel_liste_l_en")).vokabeln.map(v => v.fortschritt || null)));
@@ -121,6 +121,23 @@ ok(await oeffne("kreuzwort", {}, "(e, i) => { const [art, wort] = e.f.includes('
 s = await z(); ok(s.woerter.length >= 3 && s.woerter.every(w => w.wort === [...w.wort].map(c => c === "ß" ? c : c.toUpperCase()).join("")), `deutsche Wörter in Großbuchstaben (${s.woerter.map(w => w.wort)})`);
 await kreuz("reise595_kreuz_deutsch"); s = await z(); ok(s.woerter.every(w => w.geloest), "auch deutsch lösbar");
 await page.click("[data-reise-spiel-ueberspringen]"); await zurueckInReise("„überspringen ›“ geht auch hier");
+
+// ── Rettet die Weltraumkatze ──
+ok(await oeffne("katze", { [bedarf[0].key]: "falsch" }), "Weltraumkatze öffnet sich an der Station");
+s = await z(); ok(s.spiel === "katze" && s.runden === 4 && s.straenge === 6, `vier Katzen, sechs Stränge (${s.runden}, ${s.straenge})`);
+const bauart = x => page.evaluate(x => window.__reiseSpiel.bauart(x), x), bau = await bauart(); ok(["roehre", "iris", "luke"].includes(bau), `eine der drei Stationen (${bau})`);
+if (SHOT) for (const b of ["roehre", "iris", "luke"]) { await bauart(b); await sleep(2300); await foto(`reise596_tor_${b}`); } await bauart("luke"); await sleep(1800);
+ok(s.tafel.filter(t => !t.artikel).every(t => /^[a-zà-ÿœ]$/i.test(t.z)) && s.tafel.filter(t => t.artikel).every(t => ["le", "la", "l'", "les", "der", "die", "das"].includes(t.z)), "Tafel: Artikel und Buchstaben");
+const tippe = async richtig => { const q = (await z()).tafel.find(t => !t.zustand && t.richtig === richtig); if (q) await page.mouse.click(q.x, q.y); await sleep(90); return q; };
+const w1 = await tippe(true); s = await z(); ok(s.felder.filter(f => f.res).length === s.felder.filter(f => f.z === w1.z).length, `richtiger Buchstabe (${w1.z}) an allen Stellen zugleich`);
+await tippe(false); await tippe(false); s = await z(); ok(s.straenge === 4 && s.fehler === 2, "zwei falsche: zwei Stränge gerissen"); await sleep(1300); await foto("reise596_katze");
+for (let i = 0; i < 4; i++) await tippe(false);
+s = await z(); ok(s.ausgang === "weg" && s.straenge === 0 && !s.gerettet.length, "Seil gerissen: die Katze treibt davon");
+const verloren = s.frage; ok(!!(await warteAuf(async () => { const q = await z(); return q.nr === 1 && q.runden === 5; }, 8000)), "das Wort kommt am Ende noch einmal");
+let letzte = "", rett = 0;
+for (const t0 = Date.now(); Date.now() - t0 < 90000;) { s = await z(); if (s.ende) break; letzte = s.frage; if (!s.ausgang) await tippe(true); else { if (++rett === 6) await foto("reise596_rettung"); await sleep(200); } }
+s = await z(); ok(s.ende && letzte === verloren && s.gerettet.length === 4 && s.sterne === 3, `alle vier gerettet, ★ für die drei beim ersten Versuch (${s.gerettet.length}, ${s.sterne})`);
+await sleep(700); s = await z(); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
 ok(await stand() === vorher, "die Spiele zählen nicht im Lernstand");
 
 ok(!fehlerSeite.length, `keine Seitenfehler (${fehlerSeite.length})`);

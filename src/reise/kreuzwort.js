@@ -2,11 +2,10 @@
 // Neue Wörter: fertige Wörter antippen oder auf ihre Zeile ziehen. Bekannte Wörter: Buchstabensteine antippen, sie fliegen ins nächste freie Feld;
 // die volle Zeile wird geprüft – Falsches fliegt zurück, Richtiges bleibt. Gelöst = in diesem Teil der Station geht das Licht an.
 // Am Ende ergeben die nummerierten Felder ein weiteres Wort; gefragt ist seine Bedeutung. ★ = Wort ohne Fehler. Zählt nicht im Lernstand.
-import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, mische, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
+import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, mische, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld, verwechselbar } from "./spielbau.js";
 
-const VERWECHSELT = { e: "éèê", é: "eè", è: "eé", ê: "eè", a: "oe", o: "au", u: "oi", i: "ey", c: "ks", s: "cz", b: "dp", d: "bt", p: "bq", m: "n", n: "m", f: "v", v: "f", g: "j", j: "g", t: "d", l: "r", r: "l", h: "n" };
 /**
- * inhalt (spielstation.js): { R, C, woerter: [{ frage, antwort, z: [Zeichen], r, c, s: 0 → | 1 ↓, einsetzen }], weitere: [{ frage, antwort, z }], fragen: [alle Fragen] }
+ * inhalt (spielstation.js): { R, C, woerter: [{ frage, antwort, sprache, z: [Zeichen], r, c, s: 0 → | 1 ↓, einsetzen }], weitere: [{ frage, antwort, z }], fragen: [alle Fragen] }
  * cb: { fertig({ sterne, fehler }) }
  */
 export function starteKreuzwort(cv, inhalt, cb = {}) {
@@ -36,7 +35,7 @@ function waehle(i) {
   K.aktiv = i; K.pruef = null; const w = K.woerter[i], fs = felderVon(w);
   K.eingabe = fs.map(() => null);
   const fehlt = w.z.filter((_, j) => !K.zellen.get(fs[j]).licht), extra = [];
-  for (let k = 0; k < 40 && extra.length < (fehlt.length > 4 ? 3 : 2); k++) { const b = fehlt[rnd(fehlt.length)], v = VERWECHSELT[b.toLowerCase()] || "aeirt", v1 = v[rnd(v.length)], z = b !== b.toLowerCase() ? v1.toUpperCase() : v1; if (!extra.includes(z) && !fehlt.includes(z)) extra.push(z); }
+  for (let k = 0; k < 40 && extra.length < (fehlt.length > 4 ? 3 : 2); k++) { const b = fehlt[rnd(fehlt.length)], v = verwechselbar(b, w.sprache) || "aeirt", v1 = v[rnd(v.length)], z = b !== b.toLowerCase() ? v1.toUpperCase() : v1; if (!extra.includes(z) && !fehlt.includes(z)) extra.push(z); }
   K.steine = mische([...fehlt, ...extra]).map(z => ({ z, weg: false, t: UHR }));
 }
 

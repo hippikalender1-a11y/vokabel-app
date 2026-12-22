@@ -31,8 +31,8 @@ describe("595 Spielstationen", () => {
   });
   it("Spiel passend zu den Wörtern: Sätze nur Labyrinth, einzelne Wörter alle", () => {
     expect(passendeSpiele([satz, { ...satz, key: "s2" }], saat(1))).toEqual(["labyrinth"]);
-    expect(passendeSpiele(vorrat, saat(1))).toEqual(["labyrinth", "ballons", "kreuzwort"]);
-    expect(passendeSpiele(vorrat.slice(0, 2), saat(1))).toEqual(["labyrinth", "ballons"]);
+    expect(passendeSpiele(vorrat, saat(1))).toEqual(["labyrinth", "ballons", "kreuzwort", "katze"]);
+    expect(passendeSpiele(vorrat.slice(0, 2), saat(1))).toEqual(["labyrinth", "ballons", "katze"]);
   });
   it("nie zweimal hintereinander dasselbe – außer es passt nur eines", () => {
     let z = null; const gesehen = new Set(), zuf = saat(5);
@@ -43,7 +43,7 @@ describe("595 Spielstationen", () => {
   it("Inhalt: Wörter mit Fehlern zuerst; neue Wörter einsetzen, bekannte legen", () => {
     const erst = { k3: "falsch", k7: "nachgeholt", k1: "richtig" };
     for (let n = 1; n < 12; n++) {
-      const b = spielInhalt("ballons", [satz, ...vorrat], erst, saat(n)); expect(b.woerter).toHaveLength(4);
+      const b = spielInhalt("ballons", [satz, ...vorrat], erst, saat(n)); expect(b.woerter).toHaveLength(4); expect(spielInhalt("katze", vorrat, erst, saat(n)).woerter.map(w => w.wort)).toEqual(expect.arrayContaining(["plage", "jouer"]));
       expect(b.woerter.map(w => w.wort)).toEqual(expect.arrayContaining(["plage", "jouer"]));
       const l = spielInhalt("labyrinth", [satz, ...vorrat], erst, saat(n)); expect(l.fragen).toHaveLength(3); expect(l.fragen.map(f => f.key)).toEqual(expect.arrayContaining(["k3", "k7"]));
       const k = spielInhalt("kreuzwort", [satz, ...vorrat], erst, saat(n)); expect(k.woerter.length).toBeGreaterThanOrEqual(4);
