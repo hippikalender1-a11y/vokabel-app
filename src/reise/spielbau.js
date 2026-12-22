@@ -24,7 +24,8 @@ export function hoereZeiger(cv, { ab, bew, los }) {
 }
 /** Text mittig in ein Feld: so groß wie möglich, bricht an Leerzeichen um, bevor er zu klein wird */
 export function textFeld(g, t, x, y, maxW, maxH, fs, farbe = "#fff", gewicht = 800) {
-  const woerter = String(t).split(/\s+/); let zeilen = [String(t)], f = fs;
+  const woerter = String(t).split(/[ \t\n]+/);   // geschütztes Leerzeichen hält Artikel und Wort zusammen
+  let zeilen = [String(t)], f = fs;
   for (; f >= 8; f -= .5) {
     g.font = `${gewicht} ${f}px ${SCHRIFT}`; zeilen = [];
     for (const w of woerter) { const z = zeilen.length ? zeilen[zeilen.length - 1] + " " + w : w; if (zeilen.length && g.measureText(z).width <= maxW) zeilen[zeilen.length - 1] = z; else zeilen.push(w); }

@@ -9,7 +9,7 @@ import { ARTIKEL, KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, m
 export const STRAENGE = 6, BAUARTEN = ["roehre", "iris", "luke"];
 let letzteBauart = null;
 // Katzen: Fell, dunkler Ton, Bauch/Schnauze, Augen, Farbe am Anzug
-const FELLE = [
+export const FELLE = [
   { fell: "#2b2d42", dunkel: "#1b1c2e", hell: "#4a4d6b", auge: "#7dfbd0", akzent: "#7c6bff" },   // schwarz
   { fell: "#e8924a", dunkel: "#c26b28", hell: "#ffe3c2", auge: "#8be36b", akzent: "#00c9ba", streifen: true },   // rot getigert
   { fell: "#8f98b3", dunkel: "#636c8a", hell: "#e3e8f6", auge: "#ffd35c", akzent: "#ff6fa5", streifen: true },   // grau getigert
@@ -18,7 +18,7 @@ const FELLE = [
 const ABC = "abcdefghijlmnopqrstuvz";
 
 /** Katzenkopf (Mitte 0/0, Radius r); sorge 0 fröhlich … 1 ängstlich, freut = Augen zu vor Freude */
-function kopfMalen(g, r, f, { sorge = 0, freut = false, blinzelt = false, blick = [0, 0] } = {}) {
+export function kopfMalen(g, r, f, { sorge = 0, freut = false, blinzelt = false, blick = [0, 0] } = {}) {
   const oval = (x, y, a, b, w = 0) => { g.beginPath(); g.ellipse(x, y, a, b, w, 0, 7); g.fill(); };
   for (const m of [-1, 1]) {   // Ohren: bei Angst zur Seite gelegt
     g.save(); g.translate(m * r * .56, -r * .52); g.rotate(m * (.16 + sorge * .55)); g.lineJoin = "round";
