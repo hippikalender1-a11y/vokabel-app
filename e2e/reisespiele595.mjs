@@ -127,7 +127,7 @@ ok(await oeffne("katze", { [bedarf[0].key]: "falsch" }), "Weltraumkatze öffnet 
 s = await z(); ok(s.spiel === "katze" && s.runden === 4 && s.straenge === 6, `vier Katzen, sechs Stränge (${s.runden}, ${s.straenge})`);
 const bauart = x => page.evaluate(x => window.__reiseSpiel.bauart(x), x), bau = await bauart(); ok(["roehre", "iris", "luke"].includes(bau), `eine der drei Stationen (${bau})`);
 if (SHOT) for (const b of ["roehre", "iris", "luke"]) { await bauart(b); await sleep(2300); await foto(`reise596_tor_${b}`); } await bauart("luke"); await sleep(1800);
-ok(s.tafel.filter(t => !t.artikel).every(t => /^[a-zà-ÿœ]$/i.test(t.z)) && s.tafel.filter(t => t.artikel).every(t => ["le", "la", "l'", "les", "der", "die", "das"].includes(t.z)), "Tafel: Artikel und Buchstaben");
+ok(s.tafel.filter(t => !t.artikel).every(t => /^[a-zßà-ÿœ]$/i.test(t.z)) && s.tafel.filter(t => t.artikel).every(t => ["le", "la", "l'", "les", "der", "die", "das"].includes(t.z)), "Tafel: Artikel und Buchstaben");
 const tippe = async richtig => { const q = (await z()).tafel.find(t => !t.zustand && t.richtig === richtig); if (q) await page.mouse.click(q.x, q.y); await sleep(90); return q; };
 const w1 = await tippe(true); s = await z(); ok(s.felder.filter(f => f.res).length === s.felder.filter(f => f.z === w1.z).length, `richtiger Buchstabe (${w1.z}) an allen Stellen zugleich`);
 await tippe(false); await tippe(false); s = await z(); ok(s.straenge === 4 && s.fehler === 2, "zwei falsche: zwei Stränge gerissen"); await sleep(1300); await foto("reise596_katze");
