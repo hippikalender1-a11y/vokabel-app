@@ -13,10 +13,12 @@ import { starteKatze } from "./katze.js";
 import { starteKreuzwort } from "./kreuzwort.js";
 import { starteSchiebe } from "./schiebe.js";
 import { starteSudoku } from "./sudoku.js";
+import { starteWortlegen } from "./wortlegen.js";
+import { flaggeInhalt } from "../logik/flaggeWoerter.js";
 import { starteLabyrinth } from "./labyrinth.js";
 
 // 594/595: Spielstationen – Name und Farbton des Asteroiden
-export const SPIELE = { labyrinth: { name: "Labyrinth", h: 262, starte: starteLabyrinth }, ballons: { name: "Luftballons", h: 335, starte: starteBallons }, kreuzwort: { name: "Kreuzworträtsel", h: 38, starte: starteKreuzwort }, katze: { name: "Weltraumkatze", h: 178, starte: starteKatze }, schiebe: { name: "Schiebepuzzle", h: 210, starte: starteSchiebe }, sudoku: { name: "Sudoku", h: 145, starte: starteSudoku } };
+export const SPIELE = { labyrinth: { name: "Labyrinth", h: 262, starte: starteLabyrinth }, ballons: { name: "Luftballons", h: 335, starte: starteBallons }, kreuzwort: { name: "Kreuzworträtsel", h: 38, starte: starteKreuzwort }, katze: { name: "Weltraumkatze", h: 178, starte: starteKatze }, schiebe: { name: "Schiebepuzzle", h: 210, starte: starteSchiebe }, sudoku: { name: "Sudoku", h: 145, starte: starteSudoku }, flagge: { name: "Flagge hissen", h: 290, starte: starteWortlegen } };
 
 // 587 Reise: Flugansicht über die ganze Seite.
 //  phase "malen": Bild zu Tagesbeginn malen (oder Überraschung) -> onBild(bild)
@@ -131,10 +133,11 @@ export function SpielStation({ reise, onFertig, onZurueck, tt = () => ({}) }) {
   const a = reise.abschnitte[reise.spiel?.i] || {};
   useEffect(() => {
     // Inhalt erst beim Öffnen: Wörter, die auf den Planeten falsch waren, kommen zuerst
-    const inhalt = a.vorrat ? spielInhalt(a.spiel, a.vorrat, reise.erst) : { fragen: a.fragen || [] };
-    const s = (inhalt.fragen && !inhalt.woerter ? starteLabyrinth : SPIELE[a.spiel].starte)(ref.current, inhalt, { fertig: () => fertigRef.current?.() });
-    window.__reiseSpiel = s;   // für Tests
-    return () => { s.stop(); if (window.__reiseSpiel === s) window.__reiseSpiel = null; };
+    let s = null, weg = false; const cb = { fertig: () => fertigRef.current?.() };
+    const los = (starte, inhalt) => { if (weg) return; s = starte(ref.current, inhalt, cb); window.__reiseSpiel = s; };   // __reiseSpiel: für Tests
+    if (a.spiel === "flagge" && a.vorrat) flaggeInhalt(a.vorrat, reise.erst).then(inhalt => los(starteWortlegen, inhalt));   // lädt die Wortliste nach
+    else { const inhalt = a.vorrat ? spielInhalt(a.spiel, a.vorrat, reise.erst) : { fragen: a.fragen || [] }; los(inhalt.fragen && !inhalt.woerter ? starteLabyrinth : SPIELE[a.spiel].starte, inhalt); }
+    return () => { weg = true; s?.stop(); if (window.__reiseSpiel === s) window.__reiseSpiel = null; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="reise" data-reise data-reise-spiel={a.spiel || ""}>

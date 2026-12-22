@@ -31,7 +31,7 @@ describe("595 Spielstationen", () => {
   });
   it("Spiel passend zu den Wörtern: Sätze nur Labyrinth, einzelne Wörter alle", () => {
     expect(passendeSpiele([satz, { ...satz, key: "s2" }], saat(1))).toEqual(["labyrinth"]);
-    expect(passendeSpiele(vorrat, saat(1))).toEqual(["labyrinth", "ballons", "kreuzwort", "katze", "schiebe"]);
+    expect(passendeSpiele(vorrat, saat(1))).toEqual(["labyrinth", "ballons", "kreuzwort", "katze", "schiebe", "flagge"]);
     expect(passendeSpiele(vorrat.slice(0, 2), saat(1))).toEqual(["labyrinth", "ballons", "katze", "schiebe"]);
   });
   it("Sudoku nur mit Wörtern mit negativem Stand, das schwierigste zuerst", () => {

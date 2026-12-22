@@ -1,4 +1,4 @@
-// Entwurf Spielstation „Flagge hissen“ (Wörter legen): neun Buchstaben, daraus ein beliebiges Wort der Sprache legen. Je länger das Wort, desto
+// Spielstation „Flagge hissen“ (Wörter legen): neun Buchstaben, daraus ein beliebiges Wort der Sprache legen. Je länger das Wort, desto
 // höher zieht die Weltraumkatze die Flagge. Verbrauchte Buchstaben werden so ersetzt, dass wieder ein Wort aus den eigenen Vokabeln möglich ist.
 // Buchstaben ohne Akzent (é = e); beim Hissen erscheint das Wort richtig geschrieben und mit Bedeutung. Unbekanntes ist kein Fehler.
 // Drei Wörter, jedes wird ein Streifen der Flagge in eigener Farbe (je Spiel andere); die Buchstaben wehen mit dem Stoff mit. Zählt nicht im Lernstand.
@@ -19,7 +19,7 @@ const VOKALE = "aeiouy";
 export function fuelleHand(rest, vokabeln, gelegt = new Set(), n = VORRAT, zuf = Math.random) {
   const hand = [...rest], liste = vokabeln.map(v => ({ v, g: grund(v.wort) })).filter(x => x.g.length >= 3 && x.g.length <= n && !gelegt.has(x.g)); let ziel = null;
   for (;;) {
-    let best = -1; ziel = null; for (const x of liste) { if (fehltVon(x.g, hand).length > n - hand.length) continue; const p = Math.min(x.g.length, 7) + (x.v.bedarf ? 1.5 : 0) + zuf() * 3; if (p > best) { best = p; ziel = x; } }
+    let best = -1; ziel = null; for (const x of liste) { if (fehltVon(x.g, hand).length > n - hand.length) continue; const p = Math.min(x.g.length, 7) + (x.v.not ? 2.5 : x.v.bedarf ? 1.5 : 0) + zuf() * 3; if (p > best) { best = p; ziel = x; } }
     if ((ziel && ziel.g.length >= 4) || !hand.length) break; hand.splice(Math.floor(zuf() * hand.length), 1);
   }
   if (ziel) hand.push(...fehltVon(ziel.g, hand));
@@ -50,7 +50,7 @@ export function sammleWoerter({ vokabeln = [], formen = [], saetze = [], sprache
 const FARBEN = [["#ff8fb8", "#e0578c"], ["#ffd76a", "#f0a63a"], ["#a99bff", "#6f5fe6"], ["#5fe6d6", "#17a99c"], ["#7cc0ff", "#3b7fd6"], ["#ffab7a", "#e8703c"], ["#f4f1ff", "#c3bdea"]];   // je Spiel drei verschiedene
 
 /**
- * inhalt: { vokabeln: [{ wort, art, frage, bedarf }], erlaubt: [Wort oder { wort, art, frage }] }
+ * inhalt (flaggeWoerter.js): { vokabeln: [{ wort, art, frage, bedarf: vom Tag, not: heute falsch }], erlaubt: [Wort oder { wort, art, frage }] }
  * cb: { fertig({ sterne, fehler, hoehe: 0..1, woerter }) }
  */
 export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {

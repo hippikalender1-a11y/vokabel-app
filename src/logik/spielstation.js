@@ -81,7 +81,7 @@ export function baueGitter(woerter, { anzahl = KREUZ_WOERTER, zuf = Math.random,
 
 /** Welche Spiele gehen mit diesem Vorrat? Labyrinth immer (auch Sätze), die anderen brauchen einzelne Wörter */
 export function passendeSpiele(vorrat, zuf = Math.random) {
-  const da = { labyrinth: vorrat.some(e => e.w?.length === 3), ballons: vorrat.filter(ballonWort).length >= 2, kreuzwort: false, katze: vorrat.filter(ballonWort).length >= 2, schiebe: vorrat.some(schiebeWort), sudoku: false };
+  const da = { labyrinth: vorrat.some(e => e.w?.length === 3), ballons: vorrat.filter(ballonWort).length >= 2, kreuzwort: false, katze: vorrat.filter(ballonWort).length >= 2, schiebe: vorrat.some(schiebeWort), sudoku: false, flagge: vorrat.filter(e => ballonWort(e) && e.wort.length >= 3 && e.wort.length <= 9).length >= 3 };
   const su = vorrat.filter(sudokuWort); da.sudoku = su.some(e => sudokuGroesse(e) === 4) || (su.length > 0 && zuf() < SECHS_ALLEIN);
   const k = vorrat.filter(kreuzWort);
   if (k.length >= KREUZ_MIN) { const z = gitterZeichen(k); da.kreuzwort = (baueGitter(k.map(e => ({ z: z(e) })), { zuf, versuche: 40 })?.liste.length || 0) >= KREUZ_MIN; }

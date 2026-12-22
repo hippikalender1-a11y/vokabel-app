@@ -1,7 +1,7 @@
 import puppeteer from "puppeteer-core";
 import { menueShim } from "./hilfen.mjs";
 
-// 595/596: Spielstationen Luftballons, Kreuzworträtsel, Weltraumkatze, Schiebepuzzle und Sudoku – Spiel passend zu den Wörtern (nie dasselbe wie zuletzt), Wörter mit Fehlern zuerst;
+// 595/596: Spielstationen Luftballons, Kreuzworträtsel, Weltraumkatze, Schiebepuzzle, Sudoku und Flagge hissen – Spiel passend zu den Wörtern (nie dasselbe wie zuletzt), Wörter mit Fehlern zuerst;
 // Ballons: Buchstaben der Reihe nach, Markierung rückt erst nach der Landung weiter; Kreuzworträtsel: neue Wörter einsetzen (antippen, ziehen),
 // bekannte aus Buchstaben legen, Lösungswort am Ende; beides zählt nicht im Lernstand
 const URL = process.env.URL || "http://localhost:4199/vokabel-app/";
@@ -48,7 +48,7 @@ ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().p
 const g = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")));
 const S = g.abschnitte.findIndex(a => a.art === "spiel"), sp = g.abschnitte[S];
 ok(S > 0 && g.abschnitte.filter(a => a.art === "spiel").length === 1, `eine Spielstation (${g.abschnitte.map(a => a.art === "spiel" ? a.spiel : a.keys.length)})`);
-ok(["ballons", "kreuzwort", "katze", "schiebe", "sudoku"].includes(sp.spiel), `zuletzt Labyrinth, jetzt ein anderes Spiel (${sp.spiel})`);
+ok(["ballons", "kreuzwort", "katze", "schiebe", "sudoku", "flagge"].includes(sp.spiel), `zuletzt Labyrinth, jetzt ein anderes Spiel (${sp.spiel})`);
 const v = k => sp.vorrat.find(e => e.a === k);
 ok(sp.vorrat.length >= 12 && sp.vorrat.every(e => e.wort && !/\s/.test(e.wort)) && sp.vorrat.filter(e => e.a.startsWith("la ")).every(e => e.art === "la") && sp.vorrat.filter(e => e.a.startsWith("l'")).every(e => e.art === "l'"), "Vorrat: Wörter und Artikel getrennt");
 const stand = () => page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("vokabel_liste_l_en")).vokabeln.map(v => v.fortschritt || null)));
@@ -157,6 +157,16 @@ const verlauf = [goldVor]; for (const i of frei) { await page.mouse.click(...s.m
 ok(verlauf.at(-1) === N && new Set(verlauf).size > 2 && verlauf.every((q, i) => !i || q >= verlauf[i - 1]), `goldene Reihe füllt sich von selbst (${[...new Set(verlauf)]})`);
 await sleep(500); s = await z(); ok(s.geloest && s.sterne === 1, "gelöst, ★ ohne Tipp"); ok(!!(await warteAuf(async () => (await z()).ende, 12000)), "Funkspruch geht hinaus, Ende");
 await sleep(700); s = await z(); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
+
+// ── Flagge hissen ──
+ok(await oeffne("flagge"), "Flagge hissen öffnet sich an der Station"); s = await warteAuf(z, 8000); const sprache = await page.evaluate(S => JSON.parse(localStorage.getItem("vokabel_reise587")).abschnitte[S].vorrat[0].sprache, S);
+ok(s?.spiel === "wortlegen" && s.hand.length === 9 && s.buch > 5000, `neun Buchstaben, ${s?.buch} gültige Wörter (${sprache})`);
+const kennt = w => page.evaluate(w => window.__reiseSpiel.kennt(w), w), formen = { fr: ["maisons", "enfants", "fenêtre"], de: ["Häuser", "Kinder", "Fenster"], en: ["houses", "went", "window"] }[sprache];
+ok((await Promise.all(formen.map(kennt))).every(Boolean) && !(await kennt("xqzt")), `Formen und Satzwörter gelten (${formen}), Unsinn nicht`);
+await page.mouse.click(...s.knoepfe.tipp); await sleep(150); ok((await z()).tipp === 1 && !(await z()).reihe, "erster Tipp legt nichts (Anfangsbuchstabe leuchtet)");
+for (let r = 0; r < 3; r++) { await warteAuf(async () => { const q = await z(); return !q.hisst && q.hand.length === 9; }, 6000); await sleep(700); s = await z(); const vorH = s.zielHoch, w = s.ziel.wort.toLowerCase().replace(/ß/g, "ss").replace(/œ/g, "oe").normalize("NFD").replace(/\p{M}/gu, "");
+  for (const c of w) { const q = (await z()).hand.find(h => h.z === c && !h.liegt); await page.mouse.click(q.x, q.y); await sleep(200); } if (r === 1) await foto("reise599_flagge"); await page.mouse.click(...s.knoepfe.hiss); await sleep(200); s = await z(); ok(s.gelegt.length === r + 1 && s.zielHoch > vorH || s.zielHoch === 1, `${s.gelegt.at(-1)}: Flagge steigt (${vorH.toFixed(2)} → ${s.zielHoch.toFixed(2)})`); }
+ok(!!(await warteAuf(async () => (await z()).knopf, 12000)), "nach drei Wörtern fertig"); await sleep(500); s = await z(); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
 ok(await stand() === vorher, "die Spiele zählen nicht im Lernstand");
 
 ok(!fehlerSeite.length, `keine Seitenfehler (${fehlerSeite.length})`);
