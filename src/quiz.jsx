@@ -259,8 +259,10 @@ export function einzelnesWort(wert, sprache) {
     return !!w && !/\s/.test(w);
   });
 }
+// 593: Antwortarten mit Eingabe (Tastatur bzw. Buchstaben legen) – mit tastaturKurz nie zwei Fragen hintereinander
+export const EINGABE_ARTEN = ["tippen", "puzzle", "luecke", "lueckensatz"];
 export const tastaturZuLang = (vok, t, r = lernRegeln()) => !!r.tastaturKurz && !!t && !einzelnesWort(vok?.[t]?.wert, vokSprache(vok));
-let letzteMitTastatur = false;   // 592: kam in der vorigen Frage die Tastatur dran?
+let letzteMitTastatur = false;   // 592/593: kam in der vorigen Frage eine Eingabe-Art dran?
 export function setzeLetzteTastatur(w) { letzteMitTastatur = !!w; }
 // 503 Lernmodus: Antwortarten des Modus (angehakt, Vorgabe alle) – ersetzen beim Start eines Übersetzungs-Quiz die Auswahl des Quiz
 // 538: Vorgabe (arten null) = alle außer Tastatur
@@ -282,8 +284,9 @@ export function reiseArten(vok, t, frageTyp, arten) {
     && (x !== "artikel" || !!artikelInfo(vok?.[t]?.wert, vokSprache(vok))) && (!SATZ_ARTEN.includes(x) || hatSaetze(vok)) && (!frageTyp || passtRichtung(x, t, frageTyp)));
   if (!moeglich.length) return [STANDARD_ANTWORT_MODUS];
   const k = stufe ? steigendKandidaten(moeglich, stufe, t, regeln, moeglich.includes("tippen")) : moeglich;
-  // 592: je Planet eine Art – ein Tastatur-Planet wären lauter Eingaben hintereinander; bleibt nur, wenn es nicht anders geht
-  return regeln.tastaturKurz && k.length > 1 ? k.filter(x => x !== "tippen") : k;
+  // 592/593: je Planet eine Art – ein Planet mit Eingabe-Art wären lauter Eingaben hintereinander; bleibt nur, wenn es nicht anders geht
+  const ohne = k.filter(x => !EINGABE_ARTEN.includes(x));
+  return regeln.tastaturKurz && ohne.length ? ohne : k;
 }
 // 590: gemischte Planeten der Reise – Grenzen für die Folge der Antwortarten über den ganzen Tag (alle Planeten zusammen):
 // Tastatur und Memory nie zweimal hintereinander und höchstens reiseTagesGrenze(n) mal am Tag; keine Art öfter als 4-mal hintereinander.
@@ -356,21 +359,21 @@ export function loeseSpaltenModusAuf(basis, vok, frageTyp, haupt) {   // haupt: 
   const mitZ = Object.entries(basis || {}).find(([, m]) => Array.isArray(m) && m.some(istRunde));
   const gezogen = mitZ && stufe !== "pruef" && (stufe !== "mittel" || !regeln.leichtMittel) ? gewichtetWaehlen(reiseFolgeFilter(kandidaten(mitZ[0], mitZ[1]))) : null;
   const zuo = istRunde(gezogen) ? gezogen : null;
-  let getippt = false;   // 592: in dieser Frage schon eine Spalte mit Tastatur
+  let getippt = false;   // 592/593: in dieser Frage schon eine Spalte mit Eingabe-Art
   Object.entries(basis || {}).forEach(([t, m]) => {
     if (!Array.isArray(m)) { r[t] = (m === "artikel" && !artikelOk(t)) || (SATZ_ARTEN.includes(m) && !hatSaetze(vok)) ? STANDARD_ANTWORT_MODUS : m; return; }
     if (zuo && m.includes(zuo)) { r[t] = zuo; return; }
     let kand = kandidaten(t, m).filter(x => !istRunde(x));
     if (!kand.length) kand = [STANDARD_ANTWORT_MODUS];
     if (stufe) kand = steigendKandidaten(kand, stufe, t, regeln, !zuLang(t));
-    // 592: nie zweimal hintereinander – außer es geht nicht anders (Prüffrage „nur Tastatur“)
-    if (regeln.tastaturKurz && (letzteMitTastatur || getippt) && kand.length > 1) kand = kand.filter(x => x !== "tippen");
+    // 592/593: Eingabe-Arten nie zweimal hintereinander – außer es geht nicht anders (Prüffrage „nur Tastatur“)
+    if (regeln.tastaturKurz && (letzteMitTastatur || getippt)) { const ohne = kand.filter(x => !EINGABE_ARTEN.includes(x)); if (ohne.length) kand = ohne; }
     r[t] = gewichtetWaehlen(reiseFolgeFilter(kand));
-    if (r[t] === "tippen") getippt = true;
+    if (EINGABE_ARTEN.includes(r[t])) getippt = true;
   });
   // Absicherung (auch für Quiz aus Statistik, Multiquiz, nach dem Lernen): nie Deutsch eintippen, nie Hören bei fremder Antwort
   Object.keys(r).forEach(t => { if (!modusErlaubt(t, r[t])) r[t] = ["tippen", "puzzle", "luecke", "hoeren"].includes(r[t]) ? "mc" : STANDARD_ANTWORT_MODUS; });
-  if (haupt) { merkeReiseArt(r[haupt]); letzteMitTastatur = Object.values(r).includes("tippen"); }   // 590, 592
+  if (haupt) { merkeReiseArt(r[haupt]); letzteMitTastatur = Object.values(r).some(m => EINGABE_ARTEN.includes(m)); }   // 590, 592/593
   return r;
 }
 

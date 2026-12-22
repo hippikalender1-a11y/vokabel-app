@@ -75,10 +75,20 @@ for (const c of [...ziel]) { await page.evaluate(c => [...document.querySelector
 await sleep(400);
 ok(!(await page.$("[data-puzzle]")) && await score(ziel) === 1, `richtig gelegt: „${ziel}“, Score +1`);
 
+// 593: lange Antworten – umgebrochen wird nur zwischen den Wörtern, nie im Wort
+{
+  const SATZ = ["je ne comprends absolument rien aujourd'hui", "malheureusement extraordinairement compliqué", "nous préférons attendre", "il fait beau", "anticonstitutionnellement", "c'est la vie"];
+  ok(await starte("puzzle", SATZ), "Puzzle mit langen Antworten");
+  const z = await page.evaluate(() => [...document.querySelectorAll("[data-puzzle-wortgruppe]")].map(g => { const t = [...g.querySelectorAll(".puzzle-feld")].map(f => Math.round(f.getBoundingClientRect().top)); const r = g.getBoundingClientRect(); return { n: t.length, zeilen: new Set(t).size, rechts: Math.round(r.right), breit: innerWidth }; }));
+  const zeilen = await page.evaluate(() => new Set([...document.querySelectorAll("[data-puzzle-wort] .puzzle-feld")].map(f => Math.round(f.getBoundingClientRect().top))).size);
+  ok(z.length >= 1 && z.every(g => g.zeilen === 1 && g.rechts <= g.breit), `jedes Wort in einer Zeile und im Bild (${JSON.stringify(z.map(g => g.n + ":" + g.zeilen))}, ${zeilen} Zeilen)`);
+  ok(await page.evaluate(() => [...document.querySelectorAll("[data-puzzle-wort] .puzzle-feld")].findIndex(s => s.hasAttribute("data-puzzle-jetzt"))) === 0, "das nächste freie Feld ist das erste");
+}
+
 // ── Lücken ──
 ok(await starte("luecke"), "Modus-Knopf „Lücken“");
 frage = await frageText(); ziel = zielVon(frage);
-const felder = await page.evaluate(() => [...document.querySelectorAll("[data-luecke-wort] span")].map(s => s.hasAttribute("data-luecke-feld") ? "_" : s.textContent));
+const felder = await page.evaluate(() => [...document.querySelectorAll("[data-luecke-wort] .puzzle-feld")].map(s => s.hasAttribute("data-luecke-feld") ? "_" : s.textContent));
 ok(felder.length === [...ziel].length && felder[0] !== "_" && felder.includes("_"), `„${ziel}“ mit Lücken, erster Buchstabe steht (${felder.join("")})`);
 const fehlend = [...ziel].filter((c, i) => felder[i] === "_").join("");
 // 508: die Lücke, in die als Nächstes getippt wird, ist hervorgehoben – erst die erste, nach einem Buchstaben die zweite

@@ -133,19 +133,19 @@ ok(await variable("haupt") === "#2d6a4f" && !(await page.$("[data-farbmodus-uebe
 // erneut: ändern und übernehmen (Vorlage Natur → Kopie mit Namen)
 await clickText(".tab", "Einstellungen"); await oeffneEinst("farben");
 await farbZeige(page, "[data-farbmodus-start]"); await page.evaluate(() => document.querySelector("[data-farbmodus-start]").click()); await sleep(300);
-const sektion = await page.evaluate(() => { const r = document.querySelector(".bereich-leiste .tab.aktiv").getBoundingClientRect();   /* 583: der weiße Streifen der Leiste (Symbol oben ohne Schrift) */ return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+const sektion = await page.evaluate(() => { const r = document.querySelector(".kopf-bereich.aktiv").getBoundingClientRect();   /* 593: in den Einstellungen ruht die Leiste – das gewählte Symbol oben zeigt tab-aktiv */ return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
 await rechtsklick(sektion.x, sektion.y);
 console.log("     Farbfeld Tab:", (await feldZeilen()).join(" | "));
-await setzeFarbe("tab-aktiv", "#123456"); await sleep(200);
+await setzeFarbe("tab-aktiv-flaeche", "#eaf5ee"); await sleep(200);
 await clickText("[data-farbfeld] button", "Schließen", true);
 await page.click("[data-farbmodus-uebernehmen]"); await sleep(300);
 ok(await page.evaluate(() => document.querySelector("[data-farb-name] input")?.value) === "Natur (Kopie)", "Vorlage aktiv: Name für die Kopie vorgeschlagen");
 await page.click("[data-farb-name-speichern]"); await sleep(400);
 const eig = await eigene();
-ok(eig.length === 1 && eig[0].farben["tab-aktiv"] === "#123456" && await variable("tab-aktiv") === "#123456" && !(await page.$("[data-farbmodus-uebernehmen]")),
+ok(eig.length === 1 && eig[0].farben["tab-aktiv-flaeche"] === "#eaf5ee" && await variable("tab-aktiv-flaeche") === "#eaf5ee" && !(await page.$("[data-farbmodus-uebernehmen]")),
   "„Farben übernehmen“: neues Schema „Natur (Kopie)“ gespeichert und gewählt, Farbmodus aus");
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
-ok(await variable("tab-aktiv") === "#123456", "nach Neuladen: eigene Farben bleiben");
+ok(await variable("tab-aktiv-flaeche") === "#eaf5ee", "nach Neuladen: eigene Farben bleiben");
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

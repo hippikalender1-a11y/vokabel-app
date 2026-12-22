@@ -28,6 +28,13 @@ const ART_KOPF = {
   satzbauen: ["Satz bauen", "Tippe die Wörter in der richtigen Reihenfolge an."],
   lueckensatz: ["Lückensatz", "Schreibe das fehlende Wort in der passenden Form."],
 };
+// 593: Buchstabenfelder (Puzzle, Lücken) je Wort zusammenhalten – umgebrochen wird nur zwischen den Wörtern
+function jeWort(zeichen, feld) {
+  const teile = [];
+  zeichen.forEach((c, i) => { if (c === " ") teile.push({ leer: i }); else if (teile.length && !("leer" in teile[teile.length - 1])) teile[teile.length - 1].i.push(i); else teile.push({ i: [i] }); });
+  return teile.map(t => "leer" in t ? feld(" ", t.leer) : <span key={"w" + t.i[0]} className="puzzle-wortgruppe" data-puzzle-wortgruppe>{t.i.map(i => feld(zeichen[i], i))}</span>);
+}
+
 export function AbfrageAnsicht(app) {
   const { starteNochmal, markiereVokabel, setzeQuizFort, aendereStimmen, akzentStand, beendeQuiz, beendeVerzoegerung, bewerteKarte, blitzKey, brecheQuizAb, brecheWiederholungAb, deckeKarteAuf, eingabeRef, einstellungen, farbModusUI, farbRadUI, geheZurueck, getAktVok, kachelMitAkzent, karteWeiter, klickeButton, memoryTippe, naechsteVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeAkzente, pruefeAntwort, quiz, quizRegeln, renderKopfFortschritt, renderPaketLeiste, renderRundenErgebnis, renderVokabelEditor, sessionAuswertungSeite, setQuiz, setQuizPaketGroesse, setzeAkzentVariante, speichereEinst, starteQuiz, starteWiederholung, tt, ttFeld, ueberspringeWeitere, updateSessionSlotFortschritt, verlasseRunde, vokLang, waehleAkzentKachel, wechsleStimme, weiterZurAuswertung, zeigeLosung, zuordnungMixWeiter, zuordnungRunde, zuordnungTippe, zurRundenStatistik, zurueckZumLernen, zurueckZurStatistik } = app;
   const neb = istNebula(einstellungen);   // 468: Oberfläche Nebula – eigene Symbole und Rundknöpfe
@@ -717,7 +724,7 @@ export function AbfrageAnsicht(app) {
                           };
                           return (
                             <div data-puzzle onClick={e => e.stopPropagation()} style={{marginTop:6}}>
-                              <div className="puzzle-zeile" data-puzzle-wort>{anzeige.map((c, i) => { const jetzt = c === "_" && i === anzeige.indexOf("_");   // 508: nächstes freies Feld hervorgehoben
+                              <div className="puzzle-zeile" data-puzzle-wort>{jeWort(anzeige, (c, i) => { const jetzt = c === "_" && i === anzeige.indexOf("_");   // 508: nächstes freies Feld hervorgehoben
                                 return <span key={i} className={`puzzle-feld${c === "_" ? " frei" : ""}${c === " " ? " luecke-leer" : ""}${jetzt ? " jetzt" : ""}`} data-puzzle-jetzt={jetzt ? "" : undefined}>{c === "_" ? "" : c}</span>; })}</div>
                               {einstellungen.puzzleTastatur ? (() => {   // 505: Puzzle als Tastatur – die Buchstaben des Worts eingefärbt
                                 const frei = new Map();
@@ -746,7 +753,7 @@ export function AbfrageAnsicht(app) {
                         let q = 0;
                         return (
                           <div data-luecke onClick={e => e.stopPropagation()} style={{marginTop:6}}>
-                            <div className="puzzle-zeile" data-luecke-wort>{[...ziel].map((c, i) => {
+                            <div className="puzzle-zeile" data-luecke-wort>{jeWort([...ziel], (c, i) => {
                               if (!pos.includes(i)) return <span key={i} className={`puzzle-feld fest${c === " " ? " luecke-leer" : ""}`}>{c}</span>;
                               const jetzt = q === buchst.length, b = buchst[q++];   // 508: Lücke, in die als Nächstes getippt wird, hervorgehoben
                               return <span key={i} className={`puzzle-feld${b ? "" : " frei"}${jetzt ? " jetzt" : ""}`} data-luecke-feld data-luecke-jetzt={jetzt ? "" : undefined}>{b || ""}</span>;

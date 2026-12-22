@@ -226,3 +226,24 @@ describe("Tastatur nur einzelne Wörter (592)", () => {
     expect(reiseArten(v("dog"), "E1", "D1", ["karte", "tippen", "mc"])).toContain("tippen");
   });
 });
+
+// 593: alle Arten mit Eingabe (Tastatur, Puzzle, Lücken, Lückensatz) nie zweimal hintereinander
+describe("Eingabe-Arten nie hintereinander (593)", () => {
+  const v = { id: "v", E1: { wert: "dog" }, D1: { wert: "Hund" } };
+  it("an: Puzzle, Lücken, Tastatur nie zweimal hintereinander", () => {
+    regeln({ an: true, tastaturKurz: true }); setzeLetzteTastatur(false);
+    const folge = Array.from({ length: 120 }, () => loeseSpaltenModusAuf({ E1: ["tippen", "puzzle", "luecke", "mc"] }, v, "D1", "E1").E1);
+    const ein = a => ["tippen", "puzzle", "luecke", "lueckensatz"].includes(a);
+    expect(folge.some(ein)).toBe(true);
+    expect(folge.some((a, i) => ein(a) && ein(folge[i + 1]))).toBe(false);
+  });
+  it("aus: wie bisher", () => {
+    regeln({ an: true }); setzeLetzteTastatur(false);
+    const folge = Array.from({ length: 120 }, () => loeseSpaltenModusAuf({ E1: ["puzzle", "luecke", "mc"] }, v, "D1", "E1").E1);
+    expect(folge.some((a, i) => a !== "mc" && folge[i + 1] !== "mc" && i < folge.length - 1)).toBe(true);
+  });
+  it("an: Reise je Planet eine Art – keine Planeten mit Eingabe-Art", () => {
+    regeln({ an: true, tastaturKurz: true });
+    expect(reiseArten(v, "E1", "D1", ["karte", "tippen", "puzzle", "luecke", "mc"])).toEqual(["karte", "mc"]);
+  });
+});

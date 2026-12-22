@@ -2950,7 +2950,7 @@ export default function VokabelApp() {
             </button>
           )}
         </div>
-        {!statistikVollbild && <BereichLeiste bereich={leisteBereich} nebula={nebula} tt={tt} wahl={b => geheZuBereich(b)} quizTab={() => tab === "listen" ? zuEinstListen() : handleTabWechsel("quiz")}
+        {!statistikVollbild && <BereichLeiste bereich={leisteBereich} ruhend={tab === "statistik" || tab === "einstellungen"} nebula={nebula} tt={tt} wahl={b => geheZuBereich(b)} quizTab={() => tab === "listen" ? zuEinstListen() : handleTabWechsel("quiz")}
           flagge={sprachFilter !== "alle" ? sprachInfo(sprachFilter).flagge : null}
           aktivTipp={tab === "einstellungen" ? " – antippen: zurück" : `${vorhandeneSprachen.length > 1 ? ` – antippen: Sprache wählen (${sprachFilter === "alle" ? "jetzt alle" : `jetzt ${sprachInfo(sprachFilter).name}`}; gilt für alle Bereiche)` : ""}${tab === "quiz" ? `${vorhandeneSprachen.length > 1 ? ";" : " –"} lang drücken: Quiz- bzw. Listenansicht` : ""}` || null}
           lang={tab === "quiz" ? () => { const s = auswahlStufe === 0 || auswahlStufe === 3; anordnenEintrag(s ? "slot" : "liste", s ? slotOrdner || null : auswahlStufe === 2 ? null : listenOrdnerOffen || null).fn(); } : null}/>}   {/* 582; lang drücken (Quiz-Rubriken): Quiz- bzw. Listenansicht wie früher die Rubrik-Zeile */}

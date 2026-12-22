@@ -210,6 +210,10 @@ export function starteBuehne(cv, daten, cb = {}) {
     g.beginPath(); g.ellipse(x, y, r * 1.75, r * .42, -.12, Math.PI, 2 * Math.PI); g.stroke();
     const gr = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); farben.forEach((c, k) => gr.addColorStop(k / 2, c));
     g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    // 594: Randlicht – weiche helle Sichel oben rechts, gegenüber dem Hauptlicht: Kreis minus versetzter Kreis, in Lagen nach innen auslaufend
+    g.fillStyle = satt ? hsl(h, 95, 90, .12) : hsl(h, 35, 80, .06); g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip();
+    for (let k = 1; k <= 10; k++) { const d = r * .028 * k; g.beginPath(); g.arc(x, y, r, 0, 7); g.arc(x - d * .7, y + d * .7, r, 0, 7); g.fill("evenodd"); }
+    g.restore();
     g.beginPath(); g.ellipse(x, y, r * 1.75, r * .42, -.12, 0, Math.PI); g.stroke();
     g.restore();
     if (Zr < 7) { g.globalAlpha = boden; g.fillStyle = satt ? hsl(h, 80, 80) : "#9aa8d6"; g.font = `${satt ? 700 : 400} ${Math.max(9, Math.min(13, 28 / Zr))}px ${SCHRIFT}`; g.textAlign = "center";

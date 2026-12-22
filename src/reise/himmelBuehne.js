@@ -38,9 +38,9 @@ export function himmelPlaetze(anz) {
 // Landschaft: drei Schichten, ringsum geschlossen (alle Formen periodisch in az), hinten heller (Dunst), vorn dunkler
 const kamm = (az, a, b) => 1 - Math.abs(Math.sin(az * a + b));
 const SCHICHTEN = [
-  { farbe: ["#1a1e4c", "#0c0e2c"], hoehe: az => (4.2 + 2.2 * Math.sin(2 * az + .5) + 2.6 * kamm(az, 3, 1.1) * (.6 + .4 * Math.sin(az + 2)) + 1.1 * kamm(az, 8, .3) + .35 * Math.sin(23 * az)) * RAD, baeume: 0 },
-  { farbe: ["#0e1135", "#06071c"], hoehe: az => (2.1 + 1.1 * Math.sin(3 * az + 2) + .5 * Math.sin(8 * az + .7)) * RAD, baeume: 420, bh: [1, 2.1], bw: [.28, .48], wald: az => Math.sin(2 * az + 1) + .5 * Math.sin(5 * az) > -.2 },
-  { farbe: ["#0b0d2e", "#05061a"], hoehe: az => (.5 + .7 * Math.sin(2 * az + 4) + .3 * Math.sin(5 * az + 1)) * RAD, baeume: 34, bh: [3.5, 7], bw: [.9, 1.5], wald: az => Math.sin(az + .3) > .1 },
+  { farbe: ["#1a1e4c", "#0c0e2c"], hoehe: az => (4.2 + 2.2 * Math.sin(2 * az + .5) + 2.6 * kamm(az, 3, 1.1) * (.6 + .4 * Math.sin(az + 2)) + 1.1 * kamm(az, 8, .3) + .35 * Math.sin(23 * az)) * RAD, baeume: 0, licht: ["165,165,245", 1, 3.5] },
+  { farbe: ["#0e1135", "#06071c"], hoehe: az => (2.1 + 1.1 * Math.sin(3 * az + 2) + .5 * Math.sin(8 * az + .7)) * RAD, baeume: 420, bh: [1, 2.1], bw: [.28, .48], wald: az => Math.sin(2 * az + 1) + .5 * Math.sin(5 * az) > -.2, licht: ["135,140,230", .7, 1.8] },
+  { farbe: ["#0b0d2e", "#05061a"], hoehe: az => (.5 + .7 * Math.sin(2 * az + 4) + .3 * Math.sin(5 * az + 1)) * RAD, baeume: 34, bh: [3.5, 7], bw: [.9, 1.5], wald: az => Math.sin(az + .3) > .1, licht: ["115,120,210", .45, 1.2] },
 ];
 SCHICHTEN.forEach((sch, k) => {
   const r = zufall(900 + k); sch.liste = [];
@@ -259,14 +259,21 @@ export function starteHimmel(cv, daten, cb = {}) {
       g.fillStyle = gl; g.fillRect(0, hy - glow, W, glow + 4);
       const von = cam.yaw - cam.fov * .85, bis = cam.yaw + cam.fov * .85, schritte = 160;
       for (const sch of SCHICHTEN) {
-        g.beginPath(); let erst = true;
-        for (let i = 0; i <= schritte; i++) { const az = von + (bis - von) * i / schritte, q = proj(dir(az, sch.hoehe(az))); if (!q) continue;
+        g.beginPath(); let erst = true; const kammPkt = [];
+        for (let i = 0; i <= schritte; i++) { const az = von + (bis - von) * i / schritte, q = proj(dir(az, sch.hoehe(az))); if (!q) continue; kammPkt.push(q);
           if (erst) { g.moveTo(-60, q[1]); g.lineTo(q[0], q[1]); erst = false; } else g.lineTo(q[0], q[1]); }
         if (erst) continue;
         g.lineTo(W + 60, H + 60); g.lineTo(-60, H + 60); g.closePath();
         const fd = g.createLinearGradient(0, hy - F * Math.tan(4 * RAD), 0, Math.max(hy + 10, H));
         fd.addColorStop(0, sch.farbe[0]); fd.addColorStop(1, sch.farbe[1]);
         g.fillStyle = fd; g.fill();
+        // 594: dezenter heller Verlauf von der Kammlinie nach unten (keine Kantenlinie) – weiche Striche entlang des Kamms, auf die Bergfläche beschnitten
+        if (sch.licht && kammPkt.length > 1) {
+          const u = F * Math.tan(RAD), kp = new Path2D(); kp.moveTo(kammPkt[0][0], kammPkt[0][1]); for (const q of kammPkt) kp.lineTo(q[0], q[1]);
+          g.save(); g.clip(); g.lineJoin = g.lineCap = "round";
+          for (let k = 0; k < 20; k++) { g.lineWidth = sch.licht[2] * 2 * u * (1 - k / 20); g.strokeStyle = `rgba(${sch.licht[0]},${.012 * sch.licht[1]})`; g.stroke(kp); }   // 20 Lagen: oben am hellsten, nach unten gleichmäßig auslaufend
+          g.restore();
+        }
         g.beginPath();
         for (const b of sch.liste) {
           if (Math.abs(winkelDiff(cam.yaw, b.az)) > cam.fov * .85) continue;

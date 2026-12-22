@@ -70,6 +70,7 @@ export const CSS_BASIS = `
   .tab.bereich-knopf .bereich-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
   .tab.bereich-knopf.aktiv{width:auto;padding:0 18px 0 14px;box-shadow:inset 0 0 0 1.5px var(--tab-flaeche);}
   .tab.bereich-knopf.aktiv .bereich-name{position:static;width:auto;height:auto;overflow:visible;clip-path:none;}
+  .bereich-leiste.ruhend .tab.bereich-knopf.aktiv{background:var(--tab-flaeche);color:var(--tab-schrift);box-shadow:none;}   /* 593: Statistik/Einstellungen offen – wie inaktiv */
   @media (prefers-reduced-motion: reduce){.bereich-reihe{transition:none;}}
   .sektion{padding:20px 16px 0;}
   .sektion-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
@@ -782,6 +783,8 @@ export const CSS_BASIS = `
   .puzzle-zeile{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:4px 0 10px;}
   .puzzle-feld{min-width:24px;height:34px;border-bottom:2.5px solid var(--haupt);display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:700;color:var(--abfrage-schrift, var(--text-stark));}
   .puzzle-feld.frei{border-bottom-color:var(--rahmen);}
+  .puzzle-wortgruppe{display:flex;flex-wrap:nowrap;gap:4px;max-width:100%;}   /* 593: ein Wort bricht nicht um – zu lange Wörter werden schmaler */
+  .puzzle-wortgruppe .puzzle-feld{min-width:0;flex:0 1 24px;}
   .puzzle-feld.fest{border-bottom-color:transparent;}
   .puzzle-feld.luecke-leer{min-width:12px;border-bottom-color:transparent;}
   .puzzle-feld.jetzt{background:var(--haupt-zart);border-bottom:3px solid var(--haupt);border-radius:5px 5px 0 0;animation:luecke-jetzt 1.1s ease-in-out infinite;}   /* 508 */
@@ -1019,6 +1022,7 @@ export const CSS_NEBULA = `
   .ober-nebula .tabs.bereich-leiste{padding:0 2px;}   /* 582 */
   .ober-nebula .tab.bereich-knopf{flex:none;padding:0;background:transparent;}
   .ober-nebula .tab.bereich-knopf.aktiv{padding:0 18px 0 14px;}
+  .ober-nebula .bereich-leiste.ruhend .tab.bereich-knopf.aktiv{background:transparent;box-shadow:none;color:var(--tab-schrift);}   /* 593 */
   .ober-nebula .tab.bereich-knopf svg.nsym{display:inline;width:20px;height:20px;}
   .ober-nebula .topbar .tab.kopf-bereich{flex:none;padding:0;min-width:0;}
   .ober-nebula .topbar .tab.kopf-bereich svg.nsym{display:inline;width:20px;height:20px;}

@@ -366,8 +366,8 @@ export function EinstellungenTab(app) {
                       "Antwortarten vor der Prüffrage nach dem Stand der Vokabel staffeln")}
                   </>)}
                   {zeile("tastaturKurz", "Tastatur", [[false, "Immer", "die Tastatur kann bei jeder Vokabel kommen, auch bei langen Sätzen"],
-                    [true, "Nur einzelne Wörter", "nur bei einem Wort (Artikel davor zählt nicht mit) und nie zweimal hintereinander"]],
-                    "Wann die Tastatur als Antwortart gezogen wird – lange Sätze tippen ist ermüdend")}
+                    [true, "Nur einzelne Wörter", "nur bei einem Wort (Artikel davor zählt nicht mit); Arten mit Eingabe (Tastatur, Puzzle, Lücken, Lückensatz) nie zweimal hintereinander"]],
+                    "Wann die Tastatur und die anderen Arten mit Eingabe gezogen werden – lange Sätze tippen ist ermüdend")}
                   {/* 511: Tagesplan im Schulordner */}
                   <div data-plan-einst style={{borderTop:"1px solid var(--rahmen)", paddingTop:10, marginTop:4}}>
                     {zeile("planNeuZufall", "Tagesplan: neue Wörter", [[false, "Listen-Reihenfolge", "Lektion für Lektion, wie in den Listen"],
