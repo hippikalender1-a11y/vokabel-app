@@ -44,7 +44,7 @@ export function kopfMalen(g, r, f, { sorge = 0, freut = false, blinzelt = false,
   g.strokeStyle = "rgba(255,255,255,.65)"; g.lineWidth = r * .028; for (const m of [-1, 1]) for (const w of [-.12, .06, .24]) { g.beginPath(); g.moveTo(m * r * .42, r * (.32 + w * .3)); g.lineTo(m * r * .86, r * (.3 + w)); g.stroke(); }
 }
 /** Katze im Raumanzug; r = Helmradius, Mitte des Helms bei 0/0 */
-function katzeMalen(g, r, f, o) {
+export function katzeMalen(g, r, f, o) {
   const t = o.t, weiss = (x, y, h) => { const v = g.createLinearGradient(x - r * .5, y, x + r * .7, y + h); v.addColorStop(0, "#ffffff"); v.addColorStop(1, "#a9b3d6"); return v; };
   const glied = (x0, y0, x1, y1, x2, y2, b, ende) => { g.lineCap = g.lineJoin = "round"; for (const [farbe, br] of [["#7d88b3", b + r * .07], ["#e9edfb", b]]) { g.strokeStyle = farbe; g.lineWidth = br; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x1, y1, x2, y2); g.stroke(); } g.fillStyle = ende; g.beginPath(); g.arc(x2, y2, b * .6, 0, 7); g.fill(); };
   const zap = o.sorge * Math.sin(t * 9) * .2;
