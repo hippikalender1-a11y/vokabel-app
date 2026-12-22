@@ -1,6 +1,7 @@
-// Entwurf Spielstation Buchstaben-Sudoku: statt Zahlen die Buchstaben eines Worts (alle verschieden), 4×4 oder 6×6. In jeder Reihe, Spalte und
+// Spielstation Buchstaben-Sudoku: statt Zahlen die Buchstaben eines Worts (alle verschieden), 4×4 oder 6×6. In jeder Reihe, Spalte und
 // jedem Block kommt jeder Buchstabe genau einmal vor; die golden markierte Reihe ergibt das Wort. Feld antippen, dann den Buchstaben.
-// Lösbar ist es Schritt für Schritt ohne Raten, auch ohne das Wort zu kennen – wer es kennt, kommt schneller ans Ziel. Doppelte werden rot.
+// In der goldenen Reihe wird nichts eingegeben: sie füllt sich selbst – sobald ein Buchstabe in allen anderen Reihen richtig liegt, erscheint er
+// dort. Lösbar ist es Schritt für Schritt ohne Raten und ohne Einträge in der goldenen Reihe; wer das Wort kennt, hat eine Hilfe mehr. Doppelte werden rot.
 // Mit jedem Feld richtet sich das Radioteleskop auf, am Ende geht das Wort als Funkspruch hinaus. Stets nur ein Wort, bevorzugt eines mit
 // negativem Stand. ★ = ohne Tipp gelöst. Zählt nicht im Lernstand.
 import { FELLE, kopfMalen } from "./katze.js";
@@ -16,14 +17,18 @@ export function sudokuZeichen({ art, wort }) {
 export function tastenFolge(z) { const l = z.map((_, i) => i).sort((a, b) => z[a].localeCompare(z[b], "fr")); return l.every((v, i) => v === i) ? l.reverse() : l; }
 const nachbarn = N => { const [br, bc] = BLOCK[N]; return Array.from({ length: N * N }, (_, i) => { const r = Math.floor(i / N), c = i % N, l = []; for (let j = 0; j < N * N; j++) { const y = Math.floor(j / N), x = j % N; if (j !== i && (y === r || x === c || (Math.floor(y / br) === Math.floor(r / br) && Math.floor(x / bc) === Math.floor(c / bc)))) l.push(j); } return l; }); };
 const einheiten = N => { const [br, bc] = BLOCK[N], l = []; for (let k = 0; k < N; k++) { l.push(Array.from({ length: N }, (_, i) => k * N + i), Array.from({ length: N }, (_, i) => i * N + k)); const r0 = Math.floor(k / (N / bc)) * br, c0 = k % (N / bc) * bc; l.push(Array.from({ length: N }, (_, i) => (r0 + Math.floor(i / bc)) * N + c0 + i % bc)); } return l; };
-/** nächster sicherer Schritt { i, w }: nur ein Zeichen passt ins Feld, oder ein Zeichen passt in Reihe/Spalte/Block nur an eine Stelle */
-export function naechsterSchritt(feld, N) {
+/** Wortreihe selbst füllen: Zeichen w steht dort, sobald es in allen anderen Reihen an seinem Platz liegt; Ergebnis: neues Feld */
+export function fuelleWortreihe(feld, loesung, reihe, N) {
+  const f = [...feld]; for (let w = 0; w < N; w++) { const p = reihe * N + w; f[p] = null; let ok = true; for (let i = 0; i < N * N && ok; i++) if (Math.floor(i / N) !== reihe && (feld[i] === w) !== (loesung[i] === w)) ok = false; if (ok) f[p] = w; } return f;
+}
+/** nächster sicherer Schritt { i, w } außerhalb der Wortreihe: nur ein Zeichen passt ins Feld, oder ein Zeichen passt in Reihe/Spalte/Block nur an eine Stelle */
+export function naechsterSchritt(feld, N, reihe) {
   const nb = nachbarn(N), kand = feld.map((v, i) => { if (v != null) return []; const weg = new Set(nb[i].map(j => feld[j])); return Array.from({ length: N }, (_, w) => w).filter(w => !weg.has(w)); });
-  const eins = kand.findIndex(k => k.length === 1); if (eins >= 0) return { i: eins, w: kand[eins][0] };
-  for (const e of einheiten(N)) for (let w = 0; w < N; w++) { const l = e.filter(i => kand[i].includes(w)); if (l.length === 1) return { i: l[0], w }; }
+  const frei = i => Math.floor(i / N) !== reihe, eins = kand.findIndex((k, i) => k.length === 1 && frei(i)); if (eins >= 0) return { i: eins, w: kand[eins][0] };
+  for (const e of einheiten(N)) for (let w = 0; w < N; w++) { const l = e.filter(i => kand[i].includes(w)); if (l.length === 1 && frei(l[0])) return { i: l[0], w }; }
   return null;
 }
-const loesbar = (feld, N) => { const f = [...feld]; for (let s; (s = naechsterSchritt(f, N));) f[s.i] = s.w; return f.every(v => v != null); };
+const loesbar = (feld, N, loesung, reihe) => { let f = fuelleWortreihe(feld, loesung, reihe, N); for (let s; (s = naechsterSchritt(f, N, reihe));) { f[s.i] = s.w; f = fuelleWortreihe(f, loesung, reihe, N); } return f.every(v => v != null); };
 /** { loesung, vor: Vorgaben (null = leer), reihe: markierte Reihe } – Werte sind Nummern der Zeichen, die markierte Reihe ist 0, 1, 2 … */
 export function baueSudoku(N, zuf = Math.random) {
   const nb = nachbarn(N), mische = l => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(zuf() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }, zahlen = Array.from({ length: N }, (_, i) => i);
@@ -32,8 +37,8 @@ export function baueSudoku(N, zuf = Math.random) {
     const reihe = Math.floor(zuf() * N), f = Array(N * N).fill(null); zahlen.forEach(i => { f[reihe * N + i] = i; });
     const fuelle = i => { if (i === N * N) return true; if (f[i] != null) return fuelle(i + 1); for (const w of mische(zahlen)) if (!nb[i].some(j => f[j] === w)) { f[i] = w; if (fuelle(i + 1)) return true; f[i] = null; } return false; };
     if (!fuelle(0)) continue;
-    const vor = [...f]; zahlen.forEach(i => { vor[reihe * N + i] = null; }); if (!loesbar(vor, N)) continue;   // die Wortreihe ist immer ganz leer
-    for (const i of mische(vor.map((_, i) => i))) { if (vor.filter(x => x != null).length <= ziel) break; if (vor[i] == null) continue; const w = vor[i]; vor[i] = null; if (!loesbar(vor, N)) vor[i] = w; }
+    const vor = [...f]; zahlen.forEach(i => { vor[reihe * N + i] = null; }); if (!loesbar(vor, N, f, reihe)) continue;   // die Wortreihe ist immer ganz leer
+    for (const i of mische(vor.map((_, i) => i))) { if (vor.filter(x => x != null).length <= ziel) break; if (vor[i] == null) continue; const w = vor[i]; vor[i] = null; if (!loesbar(vor, N, f, reihe)) vor[i] = w; }
     const n = vor.filter(x => x != null).length; if (!bestes || n < bestes.n) bestes = { loesung: f, vor, reihe, n }; if (n <= ziel) break;
   }
   return bestes;
@@ -48,17 +53,19 @@ export function starteSudoku(cv, inhalt, cb = {}) {
   let W = 390, H = 800, UHR = 0, hoch = 0, geloest = null, ende = null, beendet = false, hilfe = false, tippT = -9;
   const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: geloest && !hilfe ? 1 : 0, fehler: 0 }); };
   if (!w) { setTimeout(beenden, 0); return { stop() {}, weiter: beenden, zustand: () => ({ spiel: "sudoku", ende: true }) }; }
-  const { z, art } = sudokuZeichen(w), N = z.length, [BR, BC] = BLOCK[N], S = baueSudoku(N), folge = tastenFolge(z), feld = [...S.vor], seit = feld.map(() => -9), nb = nachbarn(N), leer = S.vor.filter(v => v == null).length;
+  const { z, art } = sudokuZeichen(w), N = z.length, [BR, BC] = BLOCK[N], S = baueSudoku(N), folge = tastenFolge(z), feld = fuelleWortreihe(S.vor, S.loesung, S.reihe, N), seit = feld.map(() => -9), nb = nachbarn(N), leer = S.vor.filter(v => v == null).length;
   let wahl = null, letztes = null;   // gewähltes Feld; zuletzt berührtes Zeichen (gleiche leuchten mit)
   const antwort = w.art ? (/['’]$/.test(w.art) ? w.art : w.art + "\u00a0") + w.wort : w.wort;
+  const gesperrt = i => S.vor[i] != null || Math.floor(i / N) === S.reihe;   // Vorgaben und Wortreihe
   const doppelt = i => feld[i] != null && nb[i].some(j => feld[j] === feld[i]);
   function setze(v) {
-    if (wahl == null || S.vor[wahl] != null || geloest) return; feld[wahl] = feld[wahl] === v ? null : v; seit[wahl] = UHR; letztes = feld[wahl];
-    if (feld.every((x, i) => x != null && !doppelt(i))) { geloest = UHR + .25; wahl = null; letztes = null; }
+    if (wahl == null || gesperrt(wahl) || geloest) return; feld[wahl] = feld[wahl] === v ? null : v; seit[wahl] = UHR; letztes = feld[wahl];
+    fuelleWortreihe(feld, S.loesung, S.reihe, N).forEach((x, i) => { if (Math.floor(i / N) === S.reihe && feld[i] !== x) { feld[i] = x; seit[i] = UHR + .12; } });
+    if (feld.every((x, i) => x != null && !doppelt(i))) { geloest = UHR + .6; wahl = null; letztes = null; }
   }
   function tipp() {   // füllt ein Feld: das gewählte, sonst das nächste sichere; Falsches wird zuerst berichtigt
     if (geloest) return; hilfe = true; tippT = UHR; const falsch = feld.findIndex((v, i) => v != null && v !== S.loesung[i]);
-    const i = falsch >= 0 ? falsch : wahl != null && feld[wahl] == null ? wahl : naechsterSchritt(feld, N)?.i ?? feld.findIndex(v => v == null); if (i < 0) return; wahl = i; if (feld[i] !== S.loesung[i]) { feld[i] = null; setze(S.loesung[i]); }
+    const i = falsch >= 0 ? falsch : wahl != null && feld[wahl] == null && !gesperrt(wahl) ? wahl : naechsterSchritt(feld, N, S.reihe)?.i ?? feld.findIndex((v, i) => v == null && !gesperrt(i)); if (i < 0) return; wahl = i; if (feld[i] !== S.loesung[i]) { feld[i] = null; setze(S.loesung[i]); }
   }
   const ZEIT = { leuchten: .9, flug: 1.3, funk: 1.7 };
 
@@ -108,7 +115,8 @@ export function starteSudoku(cv, inhalt, cb = {}) {
       if (letztes != null && v === letztes && !geloest) { g.fillStyle = "rgba(0,229,212,.2)"; g.fill(); }
       if (gold) { g.globalAlpha = gold; const gv = g.createLinearGradient(0, -q / 2, 0, q / 2); gv.addColorStop(0, "#ffe9a8"); gv.addColorStop(1, "#ffc65c"); g.fillStyle = gv; g.shadowColor = "rgba(255,205,100,.7)"; g.shadowBlur = 12; g.fill(); g.shadowBlur = 0; g.globalAlpha = 1; }
       if (d) { g.strokeStyle = "#ff6b81"; g.lineWidth = 2; g.stroke(); } else if (i === wahl) { g.strokeStyle = "#d6ccff"; g.lineWidth = 2.4; g.stroke(); }
-      if (v != null) { g.scale(pr, pr); zeichen(z[v], groesse(z[v], kg), gold > .4 ? "#3a2404" : d ? "#ffb3bf" : vor ? "#ffffff" : "#c9c0ff"); } g.restore();
+      const neu = wort && v != null && !geloest ? (UHR - seit[i]) / .7 : 1; if (neu >= 0 && neu < 1) { g.strokeStyle = `rgba(255,224,138,${1 - neu})`; g.lineWidth = 3; g.shadowColor = "#ffe08a"; g.shadowBlur = 14; const e = q * (1 + neu * .45); g.beginPath(); g.roundRect(-e / 2, -e / 2, e, e, 8); g.stroke(); g.shadowBlur = 0; }   // Buchstabe erscheint von selbst
+      if (v != null && UHR >= seit[i]) { g.scale(pr, pr); zeichen(z[v], groesse(z[v], kg), gold > .4 ? "#3a2404" : d ? "#ffb3bf" : wort ? "#ffe08a" : vor ? "#ffffff" : "#c9c0ff"); } g.restore();
     }
     g.strokeStyle = "rgba(200,212,255,.75)"; g.lineWidth = 2; for (let k = 1; k < N / BR; k++) { g.beginPath(); g.moveTo(x0, y0 + k * BR * kg); g.lineTo(x0 + b, y0 + k * BR * kg); g.stroke(); } for (let k = 1; k < N / BC; k++) { g.beginPath(); g.moveTo(x0 + k * BC * kg, y0); g.lineTo(x0 + k * BC * kg, y0 + b); g.stroke(); }
     g.strokeStyle = "#ffd76a"; g.lineWidth = 3; g.shadowColor = "rgba(255,215,106,.6)"; g.shadowBlur = 8; g.beginPath(); g.roundRect(x0 - 3, ry - 1, b + 6, kg + 2, 9); g.stroke(); g.shadowBlur = 0;   // hier entsteht das Wort
@@ -118,7 +126,7 @@ export function starteSudoku(cv, inhalt, cb = {}) {
     for (let c = 0; c < N; c++) { const u = clamp((t - c * .1) / (ZEIT.flug * .7)); if (u <= 0 || u >= 1) continue; const e = u * u * (3 - 2 * u), [x0, y0] = mitte(S.reihe * N + c, m); g.save(); g.translate(lerp(x0, s.fx, e) + Math.sin(u * Math.PI) * 30 * (c < N / 2 ? -1 : 1), lerp(y0, s.fy, e)); g.scale(1 - e * .75, 1 - e * .75); g.shadowColor = "#ffe08a"; g.shadowBlur = 12; zeichen(z[c], groesse(z[c], m.kg), "#fff1c0"); g.shadowBlur = 0; g.restore(); }
   }
   function leiste(m) {
-    if (geloest) return; tafel(m).forEach(p => { const fertig = p.v != null && feld.filter(x => x === p.v).length >= N, an = wahl != null && S.vor[wahl] == null, blau = art && p.v === 0; g.globalAlpha = fertig ? .32 : an ? 1 : .55;
+    if (geloest) return; tafel(m).forEach(p => { const fertig = p.v != null && feld.filter(x => x === p.v).length >= N, an = wahl != null && !gesperrt(wahl), blau = art && p.v === 0; g.globalAlpha = fertig ? .32 : an ? 1 : .55;
       g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.roundRect(p.x - m.tg / 2, p.y - m.tg / 2 + 3, m.tg, m.tg, 11); g.fill(); const v = g.createLinearGradient(0, p.y - m.tg / 2, 0, p.y + m.tg / 2); v.addColorStop(0, p.v == null ? "#56618f" : blau ? "#4a86d8" : "#6f63e0"); v.addColorStop(1, p.v == null ? "#353f6c" : blau ? "#2f5fae" : "#4b40b0");
       schild(g, p.x - m.tg / 2, p.y - m.tg / 2, m.tg, m.tg, 11, v, p.v === letztes && p.v != null ? "#7dfbd0" : p.v == null ? "#9aa6d6" : blau ? "#a9cbff" : "#b6acff", 1.5); g.save(); g.translate(p.x, p.y);
       if (p.v == null) { const q = m.tg * .2; g.strokeStyle = "#fff"; g.lineWidth = 2.2; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(-q * 1.5, 0); g.lineTo(-q * .6, -q); g.lineTo(q * 1.4, -q); g.lineTo(q * 1.4, q); g.lineTo(-q * .6, q); g.closePath(); g.moveTo(-q * .1, -q * .4); g.lineTo(q * .7, q * .4); g.moveTo(q * .7, -q * .4); g.lineTo(-q * .1, q * .4); g.stroke(); } else zeichen(z[p.v], groesse(z[p.v], m.tg), "#fff"); g.restore(); g.globalAlpha = 1; });
@@ -131,8 +139,8 @@ export function starteSudoku(cv, inhalt, cb = {}) {
   const ab = hoereZeiger(cv, { ab(x, y) {
     if (ende) { if (ende.knopf && Math.abs(y - ende.knopf) < 32) beenden(); return; } if (geloest) return; const m = masse();
     if (Math.abs(x - m.tipp[0]) < 50 && Math.abs(y - m.tipp[1]) < 19) return tipp();
-    const p = tafel(m).find(p => Math.abs(x - p.x) < m.tg / 2 + 3 && Math.abs(y - p.y) < m.tg / 2 + 5); if (p) { if (p.v == null) { if (wahl != null && feld[wahl] != null) setze(feld[wahl]); } else if (wahl != null && S.vor[wahl] == null) setze(p.v); else letztes = p.v; return; }
-    const c = Math.floor((x - m.x0) / m.kg), r = Math.floor((y - m.y0) / m.kg); if (r < 0 || c < 0 || r >= N || c >= N) { wahl = letztes = null; return; } wahl = r * N + c; letztes = feld[wahl];
+    const p = tafel(m).find(p => Math.abs(x - p.x) < m.tg / 2 + 3 && Math.abs(y - p.y) < m.tg / 2 + 5); if (p) { if (p.v == null) { if (wahl != null && feld[wahl] != null) setze(feld[wahl]); } else if (wahl != null && !gesperrt(wahl)) setze(p.v); else letztes = p.v; return; }
+    const c = Math.floor((x - m.x0) / m.kg), r = Math.floor((y - m.y0) / m.kg); if (r < 0 || c < 0 || r >= N || c >= N) { wahl = letztes = null; return; } wahl = r * N + c; letztes = feld[wahl]; if (r === S.reihe) wahl = null;   // goldene Reihe: nur ansehen
   } });
   const lw = starteLeinwand(cv, { groesse(b, h) { W = b; H = h; }, zeichne(dt) {
     UHR += dt; const p = geloest ? 1 : feld.filter((v, i) => S.vor[i] == null && v != null && !doppelt(i)).length / leer; hoch += (p - hoch) * clamp(dt * 3);

@@ -1,8 +1,9 @@
 // 595 Spielstationen der Reise: welches Minispiel passt zu den Wörtern, und welche Wörter kommen hinein.
 // Rein rechnend. Ein Eintrag des Vorrats (Wörter der Planeten davor):
-//   { key, f: Frage, a: Antwort, w: [3 Antworten], ok: Index der richtigen, sprache: "fr", art: Artikel ("" ohne), wort: einzelnes Wort ("" bei Sätzen), neu: noch kaum gekonnt }
+//   { key, f: Frage, a: Antwort, w: [3 Antworten], ok: Index der richtigen, sprache: "fr", art: Artikel ("" ohne), wort: einzelnes Wort ("" bei Sätzen), neu: noch kaum gekonnt, stand: Lernstand −6…+6 }
 import { alternativen, artikelInfo, ohneHinweis } from "../quiz.jsx";
 import { kachelnFuer } from "../reise/schiebe.js";
+import { sudokuZeichen } from "../reise/sudoku.js";
 import { SPIEL_ARTEN, SPIEL_RUNDEN } from "./strecke.js";
 
 export const BALLON_WOERTER = 4, KREUZ_WOERTER = 5, KREUZ_MIN = 3, KREUZ_C = 8, KREUZ_R = 9;
@@ -25,6 +26,7 @@ export function zerlegeWort(wert, sprache) {
 }
 const ballonWort = e => !!e.wort && [...e.wort].length >= 2 && [...e.wort].length <= 11;
 const schiebeWort = e => !!e.wort && !!kachelnFuer(e);   // füllt das Feld genau
+const sudokuWort = e => !!e.wort && (e.stand ?? 0) < 0 && !!sudokuZeichen(e);   // nur Wörter mit negativem Stand: man hat sie lange vor Augen
 const kreuzWort = e => !!e.wort && [...e.wort].length >= 3 && [...e.wort].length <= KREUZ_C;
 
 /** Zeichen fürs Gitter: klein, wie im Wörterbuch – hat ein Wort Großbuchstaben (deutsche Nomen), stehen alle groß (sonst kreuzen sie sich nie) */
@@ -78,7 +80,7 @@ export function baueGitter(woerter, { anzahl = KREUZ_WOERTER, zuf = Math.random,
 
 /** Welche Spiele gehen mit diesem Vorrat? Labyrinth immer (auch Sätze), die anderen brauchen einzelne Wörter */
 export function passendeSpiele(vorrat, zuf = Math.random) {
-  const da = { labyrinth: vorrat.some(e => e.w?.length === 3), ballons: vorrat.filter(ballonWort).length >= 2, kreuzwort: false, katze: vorrat.filter(ballonWort).length >= 2, schiebe: vorrat.some(schiebeWort) };
+  const da = { labyrinth: vorrat.some(e => e.w?.length === 3), ballons: vorrat.filter(ballonWort).length >= 2, kreuzwort: false, katze: vorrat.filter(ballonWort).length >= 2, schiebe: vorrat.some(schiebeWort), sudoku: vorrat.some(sudokuWort) };
   const k = vorrat.filter(kreuzWort);
   if (k.length >= KREUZ_MIN) { const z = gitterZeichen(k); da.kreuzwort = (baueGitter(k.map(e => ({ z: z(e) })), { zuf, versuche: 40 })?.liste.length || 0) >= KREUZ_MIN; }
   return SPIEL_ARTEN.filter(a => da[a]);
@@ -98,6 +100,7 @@ export function spielInhalt(spiel, vorrat, erst = {}, zuf = Math.random) {
   const l = mische(vorrat, zuf).sort((a, b) => bedarf(b) - bedarf(a));
   if (spiel === "ballons" || spiel === "katze") return { woerter: mische(l.filter(ballonWort).slice(0, BALLON_WOERTER), zuf).map(e => ({ frage: e.f, art: e.art, wort: e.wort, sprache: e.sprache })) };
   if (spiel === "schiebe" && l.some(schiebeWort)) return { woerter: l.filter(schiebeWort).slice(0, 1).map(e => ({ frage: e.f, art: e.art, wort: e.wort })) };   // stets nur ein Wort
+  if (spiel === "sudoku" && l.some(sudokuWort)) return { woerter: l.filter(sudokuWort).sort((a, b) => a.stand - b.stand).slice(0, 1).map(e => ({ frage: e.f, art: e.art, wort: e.wort })) };   // das schwierigste
   if (spiel === "kreuzwort") {
     const k = l.filter(kreuzWort), z = gitterZeichen(k), g = baueGitter(k.map(e => ({ z: z(e), bedarf: bedarf(e) })), { zuf });
     if (g && g.liste.length >= 2) {

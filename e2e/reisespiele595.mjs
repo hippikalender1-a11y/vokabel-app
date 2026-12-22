@@ -1,7 +1,7 @@
 import puppeteer from "puppeteer-core";
 import { menueShim } from "./hilfen.mjs";
 
-// 595/596: Spielstationen Luftballons, Kreuzworträtsel, Weltraumkatze und Schiebepuzzle – Spiel passend zu den Wörtern (nie dasselbe wie zuletzt), Wörter mit Fehlern zuerst;
+// 595/596: Spielstationen Luftballons, Kreuzworträtsel, Weltraumkatze, Schiebepuzzle und Sudoku – Spiel passend zu den Wörtern (nie dasselbe wie zuletzt), Wörter mit Fehlern zuerst;
 // Ballons: Buchstaben der Reihe nach, Markierung rückt erst nach der Landung weiter; Kreuzworträtsel: neue Wörter einsetzen (antippen, ziehen),
 // bekannte aus Buchstaben legen, Lösungswort am Ende; beides zählt nicht im Lernstand
 const URL = process.env.URL || "http://localhost:4199/vokabel-app/";
@@ -48,7 +48,7 @@ ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().p
 const g = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")));
 const S = g.abschnitte.findIndex(a => a.art === "spiel"), sp = g.abschnitte[S];
 ok(S > 0 && g.abschnitte.filter(a => a.art === "spiel").length === 1, `eine Spielstation (${g.abschnitte.map(a => a.art === "spiel" ? a.spiel : a.keys.length)})`);
-ok(["ballons", "kreuzwort", "katze", "schiebe"].includes(sp.spiel), `zuletzt Labyrinth, jetzt ein anderes Spiel (${sp.spiel})`);
+ok(["ballons", "kreuzwort", "katze", "schiebe", "sudoku"].includes(sp.spiel), `zuletzt Labyrinth, jetzt ein anderes Spiel (${sp.spiel})`);
 const v = k => sp.vorrat.find(e => e.a === k);
 ok(sp.vorrat.length >= 12 && sp.vorrat.every(e => e.wort && !/\s/.test(e.wort)) && sp.vorrat.filter(e => e.a.startsWith("la ")).every(e => e.art === "la") && sp.vorrat.filter(e => e.a.startsWith("l'")).every(e => e.art === "l'"), "Vorrat: Wörter und Artikel getrennt");
 const stand = () => page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("vokabel_liste_l_en")).vokabeln.map(v => v.fortschritt || null)));
@@ -146,6 +146,17 @@ await sleep(500); await foto("reise597_schiebe"); const zurueckZuege = [...s.zue
 for (const [i, p] of zurueckZuege.entries()) { ok(!(await z()).geloest || i === zurueckZuege.length, `Zug ${i + 1}: noch nicht gelöst`); await page.mouse.click(...s.mitte[p[0]][p[1]]); await sleep(170); }
 s = await z(); ok(s.geloest && s.feld.at(-1).at(-1) == null && s.sterne === 1, "gelöst: Wort steht, freies Feld unten rechts, ★ ohne Tipp");
 ok(!!(await warteAuf(async () => (await z()).ende, 12000)), "die Rakete hebt ab, Ende"); await sleep(700); s = await z(); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
+
+// ── Sudoku ──
+ok(sp.vorrat.every(e => typeof e.stand === "number"), "Vorrat kennt den Lernstand");
+ok(await oeffne("sudoku", {}, "e => ({ ...e, stand: -2 })"), "Sudoku öffnet sich an der Station");
+s = await z(); const N = s.N, frei = s.vor.map((q, i) => q == null && Math.floor(i / N) !== s.reihe ? i : -1).filter(i => i >= 0), gold = q => q.feld.slice(q.reihe * N, q.reihe * N + N).filter(x => x != null).length;
+ok([4, 6].includes(N) && s.vor.slice(s.reihe * N, s.reihe * N + N).every(q => q == null), `Feld ${N}×${N}, goldene Reihe ohne Vorgaben (${s.antwort})`);
+const goldVor = gold(s); await page.mouse.click(...s.mitte[s.reihe * N]); await page.mouse.click(...s.tafel[1]); await sleep(120); ok(gold(await z()) === goldVor, "goldene Reihe nimmt keine Eingabe an"); await foto("reise598_sudoku");
+const verlauf = [goldVor]; for (const i of frei) { await page.mouse.click(...s.mitte[i]); await sleep(30); await page.mouse.click(...s.tafel[s.loesung[i]]); await sleep(50); verlauf.push(gold(await z())); }
+ok(verlauf.at(-1) === N && new Set(verlauf).size > 2 && verlauf.every((q, i) => !i || q >= verlauf[i - 1]), `goldene Reihe füllt sich von selbst (${[...new Set(verlauf)]})`);
+await sleep(500); s = await z(); ok(s.geloest && s.sterne === 1, "gelöst, ★ ohne Tipp"); ok(!!(await warteAuf(async () => (await z()).ende, 12000)), "Funkspruch geht hinaus, Ende");
+await sleep(700); s = await z(); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
 ok(await stand() === vorher, "die Spiele zählen nicht im Lernstand");
 
 ok(!fehlerSeite.length, `keine Seitenfehler (${fehlerSeite.length})`);

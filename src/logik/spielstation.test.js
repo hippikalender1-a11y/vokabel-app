@@ -34,6 +34,12 @@ describe("595 Spielstationen", () => {
     expect(passendeSpiele(vorrat, saat(1))).toEqual(["labyrinth", "ballons", "kreuzwort", "katze", "schiebe"]);
     expect(passendeSpiele(vorrat.slice(0, 2), saat(1))).toEqual(["labyrinth", "ballons", "katze", "schiebe"]);
   });
+  it("Sudoku nur mit Wörtern mit negativem Stand, das schwierigste zuerst", () => {
+    const mit = o => vorrat.map(e => ({ ...e, stand: o[e.wort] ?? 1 }));
+    expect(passendeSpiele(mit({ lune: -1 }), saat(1))).toContain("sudoku"); expect(passendeSpiele(mit({}), saat(1))).not.toContain("sudoku");
+    expect(passendeSpiele(mit({ fenêtre: -6 }), saat(1))).not.toContain("sudoku");   // passt nicht: Buchstabe doppelt
+    for (let n = 1; n < 6; n++) expect(spielInhalt("sudoku", mit({ lune: -1, jardin: -4, fenêtre: -6 }), {}, saat(n)).woerter).toEqual([{ frage: "der Garten", art: "le", wort: "jardin" }]);
+  });
   it("nie zweimal hintereinander dasselbe – außer es passt nur eines", () => {
     let z = null; const gesehen = new Set(), zuf = saat(5);
     for (let i = 0; i < 60; i++) { const s = waehleSpiel(["labyrinth", "ballons", "kreuzwort"], z, zuf); expect(s).not.toBe(z); gesehen.add(s); z = s; }

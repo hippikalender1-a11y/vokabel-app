@@ -1429,7 +1429,7 @@ export default function VokabelApp() {
         if (!istSpiel(a)) return a;
         const vorrat = [...new Set(e.abschnitte.slice(0, i).flatMap(x => x.keys))].map(k => tore.get(k)).filter(Boolean).map(({ key, frage, w, ok }) => {
           const v = byId.get(key), sprache = vokLang(v, t0).slice(0, 2), t = zerlegeWort(w[ok], sprache);
-          return { key, f: frage, a: w[ok], w, ok, sprache, art: t?.art || "", wort: t?.wort || "", neu: steigendStufe(v.fortschritt) === "leicht" };
+          return { key, f: frage, a: w[ok], w, ok, sprache, art: t?.art || "", wort: t?.wort || "", neu: steigendStufe(v.fortschritt) === "leicht", stand: v.fortschritt?.score ?? 0 };
         });
         const spiel = waehleSpiel(passendeSpiele(vorrat), zuletzt); if (spiel) zuletzt = spiel;
         return { ...a, spiel, vorrat };

@@ -7,7 +7,7 @@ export const MUEDE_ARTEN = ["tippen"];                 // ermüdend: nie zwei Ab
 // leicht -> schwer: Erkennen, Bauen, Sätze, Abrufen
 export const ART_STUFE = { mc: 1, hoeren: 1, artikel: 1, zuordnung: 1, memory: 1, puzzle: 2, luecke: 2, akzent: 2, satzfinden: 3, lueckensatz: 3, satzbauen: 3, karte: 4, tippen: 4 };
 // 594: Spielstationen zwischen den Planeten – je SPIEL_JE Wörter des Tages eine, welches Minispiel, entscheidet spielstation.js (die Rakete bleibt am Ende)
-export const SPIEL_ARTEN = ["labyrinth", "ballons", "kreuzwort", "katze", "schiebe"];
+export const SPIEL_ARTEN = ["labyrinth", "ballons", "kreuzwort", "katze", "schiebe", "sudoku"];
 export const SPIEL_JE = 25, SPIEL_RUNDEN = 3;
 export const istSpiel = a => a?.art === "spiel";
 export const STRECKE_STANDARD = { wunsch: 8, wiederholNach: 1, maxNachholen: 3, reihenfolge: "leicht", minispielMin: 3 };
