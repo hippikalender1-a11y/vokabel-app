@@ -108,16 +108,12 @@ describe("594 Spielstationen", () => {
     expect(e.n).toBe(1); expect(e.abschnitte.map(a => a.art)).toEqual(["mc", "mc", "spiel", "mc", "mc"]);
     const z = fuegeSpieleEin(ab(9, 9, 9, 9, 9, 9), 54);
     expect(z.n).toBe(2); expect(z.abschnitte.map(a => a.art)).toEqual(["mc", "mc", "spiel", "mc", "mc", "spiel", "mc", "mc"]);
-    expect(z.abschnitte.filter(istSpiel).every(a => a.keys.length === 0 && a.spiel === "labyrinth")).toBe(true);
+    expect(z.abschnitte.filter(istSpiel).every(a => a.keys.length === 0)).toBe(true);
   });
   it("höchstens eine je Lücke; ein einziger Planet: Station danach (vor der Rakete)", () => {
     expect(fuegeSpieleEin(ab(30), 30).abschnitte.map(a => a.art)).toEqual(["mc", "spiel"]);
     const e = fuegeSpieleEin(ab(40, 40), 80);
     expect(e.n).toBe(2); expect(e.abschnitte.map(a => a.art)).toEqual(["mc", "spiel", "mc", "spiel"]);
-  });
-  it("Minispiele wechseln reihum ab dem Zähler", () => {
-    const e = fuegeSpieleEin(ab(9, 9, 9, 9, 9, 9), 54, 1, 25, ["a", "b"]);
-    expect(e.abschnitte.filter(istSpiel).map(a => a.spiel)).toEqual(["b", "a"]);
   });
   it("Nachholen überspringt Spielstationen", () => {
     const l = [{ art: "mc", keys: ["a"] }, { art: "spiel", spiel: "labyrinth", keys: [] }, { art: "tippen", keys: ["b"] }];

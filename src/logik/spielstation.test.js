@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { KREUZ_C, KREUZ_R, baueGitter, gitterZeichen, passendeSpiele, spielInhalt, waehleSpiel, zerlegeWort } from "./spielstation.js";
+
+const saat = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
+const W = [["das Fenster", "la", "fenêtre"], ["die Katze", "le", "chat"], ["die Schule", "l'", "école"], ["der Strand", "la", "plage"], ["das Buch", "le", "livre"], ["die Sonne", "le", "soleil"], ["der Bruder", "le", "frère"],
+  ["spielen", "", "jouer"], ["das Haus", "la", "maison"], ["der Garten", "le", "jardin"], ["die Tür", "la", "porte"], ["der Mond", "la", "lune"]];
+const vorrat = W.map(([f, art, wort], i) => ({ key: "k" + i, f, a: wort, w: [wort, "x", "y"], ok: 0, art, wort, neu: i % 2 === 0 }));
+const satz = { key: "s", f: "Ich gehe.", a: "Je vais à l'école.", w: ["a", "b", "c"], ok: 0, art: "", wort: "" };
+
+describe("595 Spielstationen", () => {
+  it("Antwort in Artikel und Wort zerlegen", () => {
+    expect(zerlegeWort("la fenêtre", "fr")).toEqual({ art: "la", wort: "fenêtre" });
+    expect(zerlegeWort("l'école", "fr")).toEqual({ art: "l'", wort: "école" });
+    expect(zerlegeWort("les gens", "fr")).toEqual({ art: "les", wort: "gens" });
+    expect(zerlegeWort("die Katze", "de")).toEqual({ art: "die", wort: "Katze" });
+    expect(zerlegeWort("to go", "en")).toEqual({ art: "to", wort: "go" });
+    expect(zerlegeWort("jouer", "fr")).toEqual({ art: "", wort: "jouer" });
+    expect(zerlegeWort("give up; stop", "en")).toEqual({ art: "", wort: "stop" });   // Alternative, die ein einzelnes Wort ist
+    for (const x of ["Je vais à l'école.", "I am", "beau/belle", "word12", ""]) expect(zerlegeWort(x, x === "I am" ? "en" : "fr")).toBe(null);
+  });
+  it("Gitter: Kreuzungen stimmen, keine zufälligen Nachbarwörter, zusammenhängend, Größe passt", () => {
+    for (let n = 1; n <= 40; n++) {
+      const z = vorrat.map(e => ({ z: [...e.wort] })), g = baueGitter(z, { zuf: saat(n), versuche: 30 }), f = new Map();
+      expect(g.liste.length).toBeGreaterThanOrEqual(4); expect(g.R).toBeLessThanOrEqual(KREUZ_R); expect(g.C).toBeLessThanOrEqual(KREUZ_C);
+      const soll = new Set(g.liste.map(q => [q.r, q.c, q.s, z[q.i].z.join("")].join()));
+      for (const q of g.liste) z[q.i].z.forEach((b, j) => { const k = (q.r + (q.s ? j : 0)) + "," + (q.c + (q.s ? 0 : j)); if (f.has(k)) expect(f.get(k)).toBe(b); f.set(k, b); });
+      for (const k of f.keys()) { const [r, c] = k.split(",").map(Number); for (const s of [0, 1]) { if (f.has((r - s) + "," + (c - 1 + s))) continue; let t = "", y = r, x = c; while (f.has(y + "," + x)) { t += f.get(y + "," + x); y += s; x += 1 - s; } if (t.length > 1) expect(soll.has([r, c, s, t].join())).toBe(true); } }
+      const seen = new Set(), q = [[...f.keys()][0]]; while (q.length) { const k = q.pop(); if (seen.has(k) || !f.has(k)) continue; seen.add(k); const [r, c] = k.split(",").map(Number); q.push((r + 1) + "," + c, (r - 1) + "," + c, r + "," + (c + 1), r + "," + (c - 1)); }
+      expect(seen.size).toBe(f.size);
+    }
+  });
+  it("Spiel passend zu den Wörtern: Sätze nur Labyrinth, einzelne Wörter alle", () => {
+    expect(passendeSpiele([satz, { ...satz, key: "s2" }], saat(1))).toEqual(["labyrinth"]);
+    expect(passendeSpiele(vorrat, saat(1))).toEqual(["labyrinth", "ballons", "kreuzwort"]);
+    expect(passendeSpiele(vorrat.slice(0, 2), saat(1))).toEqual(["labyrinth", "ballons"]);
+  });
+  it("nie zweimal hintereinander dasselbe – außer es passt nur eines", () => {
+    let z = null; const gesehen = new Set(), zuf = saat(5);
+    for (let i = 0; i < 60; i++) { const s = waehleSpiel(["labyrinth", "ballons", "kreuzwort"], z, zuf); expect(s).not.toBe(z); gesehen.add(s); z = s; }
+    expect(gesehen.size).toBe(3);
+    expect(waehleSpiel(["labyrinth"], "labyrinth")).toBe("labyrinth"); expect(waehleSpiel([], null)).toBe(null);
+  });
+  it("Inhalt: Wörter mit Fehlern zuerst; neue Wörter einsetzen, bekannte legen", () => {
+    const erst = { k3: "falsch", k7: "nachgeholt", k1: "richtig" };
+    for (let n = 1; n < 12; n++) {
+      const b = spielInhalt("ballons", [satz, ...vorrat], erst, saat(n)); expect(b.woerter).toHaveLength(4);
+      expect(b.woerter.map(w => w.wort)).toEqual(expect.arrayContaining(["plage", "jouer"]));
+      const l = spielInhalt("labyrinth", [satz, ...vorrat], erst, saat(n)); expect(l.fragen).toHaveLength(3); expect(l.fragen.map(f => f.key)).toEqual(expect.arrayContaining(["k3", "k7"]));
+      const k = spielInhalt("kreuzwort", [satz, ...vorrat], erst, saat(n)); expect(k.woerter.length).toBeGreaterThanOrEqual(4);
+      for (const w of k.woerter) expect(w.einsetzen).toBe(vorrat.find(e => e.wort === w.z.join("")).neu);
+      expect(k.weitere.some(w => k.woerter.some(q => q.z.join("") === w.z.join("")))).toBe(false);
+    }
+  });
+  it("deutsche Nomen im Gitter: alles groß, ß bleibt", () => {
+    const l = [{ wort: "Straße" }, { wort: "gehen" }], z = gitterZeichen(l); expect(z(l[0]).join("")).toBe("STRAßE"); expect(z(l[1]).join("")).toBe("GEHEN");
+    expect(gitterZeichen([{ wort: "école" }])({ wort: "école" }).join("")).toBe("école");
+  });
+});

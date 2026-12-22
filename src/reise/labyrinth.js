@@ -4,6 +4,8 @@
 // Nebel: nur die Umgebung der Rakete ist klar, besuchte Felder bleiben schwach sichtbar. Bonussterne in Sackgassen.
 // Zählt nicht im Lernstand. Läuft wie die Bühne unabhängig von React.
 
+import { textFeld } from "./spielbau.js";
+
 const D = [[-1, 0, 1, 4], [0, 1, 2, 8], [1, 0, 4, 1], [0, -1, 8, 2]];   // dr, dc, eigenes Bit, Bit beim Nachbarn (N1 O2 S4 W8)
 export const LAB_GROESSEN = [[7, 9], [8, 10], [9, 12], [10, 13], [11, 14]];
 const SCHRIFT = "system-ui,-apple-system,'Segoe UI',sans-serif";
@@ -77,7 +79,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
   }
   function layout() {
     if (!M) return;
-    const oben = 62, frageH = 50, labelH = 40, unten = 26, frei = oben + frageH + 22;
+    const oben = 62, frageH = 50, labelH = 46, unten = 26, frei = oben + frageH + 22;
     const verfuegbarH = H - frei - unten - labelH - 8, cell = Math.min((W - 24) / M.C, verfuegbarH / (M.R + 1.1));
     const mw = cell * M.C, mh = cell * M.R, block = labelH + cell * 1.1 + mh;
     const labelTop = frei + Math.max(0, (H - frei - unten - block) / 2), y0 = labelTop + labelH + cell * 1.1;
@@ -151,7 +153,6 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
 
   // ---------- Zeichnen ----------
   const rrect = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
-  function textIn(t, x, y, maxW, fs, gewicht = 800) { g.font = `${gewicht} ${fs}px ${SCHRIFT}`; const w = g.measureText(t).width; if (w > maxW) { fs *= maxW / w; g.font = `${gewicht} ${fs}px ${SCHRIFT}`; } g.fillText(t, x, y); }
   function hintergrund() {
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0b0820"); bg.addColorStop(1, "#140c2a"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     const neb = g.createRadialGradient(W * .8, H * .25, 0, W * .8, H * .25, W * .9); neb.addColorStop(0, "rgba(124,107,255,.16)"); neb.addColorStop(1, "rgba(124,107,255,0)"); g.fillStyle = neb; g.fillRect(0, 0, W, H);
@@ -159,11 +160,11 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
     g.globalAlpha = 1;
   }
   function kopf() {
-    const { oben, frageH } = M.L, bw = Math.min(W - 40, 260);
+    const { oben, frageH } = M.L, bw = Math.min(W - 130, 300);
     g.fillStyle = "rgba(14,22,62,.94)"; g.strokeStyle = "#a99bff"; g.lineWidth = 2; rrect(W / 2 - bw / 2, oben, bw, frageH, 25); g.fill(); g.stroke();
-    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; textIn(M.frage, W / 2, oben + frageH / 2 + 1, bw - 30, 24, 900);
+    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; textFeld(g, M.frage, W / 2, oben + frageH / 2 + 1, bw - 30, frageH - 8, 24, "#fff", 900);
     for (let i = 0; i < RUNDEN; i++) { g.fillStyle = i < runde ? "#00e5d4" : i === runde ? "#a99bff" : "rgba(169,155,255,.3)"; g.beginPath(); g.arc(W / 2 + (i - (RUNDEN - 1) / 2) * 13, oben + frageH + 9, 3.2, 0, 7); g.fill(); }
-    g.textAlign = "right"; g.fillStyle = "#ffd76a"; g.font = `700 14px ${SCHRIFT}`; g.fillText("★ " + sterneGes, W - 14, oben + frageH / 2);
+    g.textAlign = "right"; g.textBaseline = "middle"; g.fillStyle = "#ffd76a"; g.font = `700 14px ${SCHRIFT}`; g.fillText("★ " + sterneGes, W - 14, oben + frageH / 2);
     g.textBaseline = "alphabetic";
   }
   const lw = () => Math.min((W - 28) / 3, 140);
@@ -179,8 +180,8 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
       g.globalAlpha = zu && !b ? .55 : 1;
       g.fillStyle = farbe ? `rgba(${farbe},.3)` : "rgba(19,40,74,.97)"; g.strokeStyle = farbe ? `rgb(${farbe})` : "#7c6bff"; g.lineWidth = 2;
       rrect(lx - b0 / 2, labelTop, b0, labelH, 14); g.fill(); g.stroke();
-      g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; textIn(M.woerter[i], lx, labelTop + labelH / 2 + 1, b0 - 16, 16);
-      if (zu) { const tw = Math.min(b0 - 16, g.measureText(M.woerter[i]).width); g.strokeStyle = "rgba(255,107,129,.9)"; g.lineWidth = 2; g.beginPath(); g.moveTo(lx - tw / 2, labelTop + labelH / 2 + 1); g.lineTo(lx + tw / 2, labelTop + labelH / 2 + 1); g.stroke(); }
+      g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; const tw = textFeld(g, M.woerter[i], lx, labelTop + labelH / 2 + 1, b0 - 12, labelH - 6, 16);
+      if (zu) { g.strokeStyle = "rgba(255,107,129,.9)"; g.lineWidth = 2; g.beginPath(); g.moveTo(lx - tw / 2, labelTop + labelH / 2 + 1); g.lineTo(lx + tw / 2, labelTop + labelH / 2 + 1); g.stroke(); }
       g.globalAlpha = 1; g.textBaseline = "alphabetic";
     });
   }

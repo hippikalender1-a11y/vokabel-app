@@ -15,7 +15,7 @@ export const SK = {
   sicherungSpaeter: "vokabel_sicherung_spaeter", // Erinnerung „Später“ gedrückt (für einen Tag still)
   reise:         "vokabel_reise587",          // 587: laufende Weltraum-Reise des Tages (Schulordner)
   reiseMini:     "vokabel_reise587_mini",     // 587: Minispiel – Frage zeigen / vorlesen
-  reiseSpielNr:  "vokabel_reise594_spielnr",  // 594: Spielstationen – Zähler, damit die Minispiele reihum wechseln
+  reiseSpielZuletzt: "vokabel_reise595_spiel", // 595: Spielstationen – zuletzt gewähltes Minispiel (nie zweimal dasselbe hintereinander)
   reiseBuch:     "vokabel_reise590_buch",     // 590: Folge der Antwortarten des Tages (gemischte Planeten)
   himmelEinst:   "vokabel_himmel591_einst",   // 591: Sternenhimmel – Milchstraße / Sternschnuppen
   himmel: (id) => `vokabel_himmel591_${id}`,   // 591: Sternbilder eines Schulordners { bilder: [...] } (himmel.js)

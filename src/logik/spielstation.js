@@ -1,0 +1,108 @@
+// 595 Spielstationen der Reise: welches Minispiel passt zu den Wörtern, und welche Wörter kommen hinein.
+// Rein rechnend. Ein Eintrag des Vorrats (Wörter der Planeten davor):
+//   { key, f: Frage, a: Antwort, w: [3 Antworten], ok: Index der richtigen, sprache: "fr", art: Artikel ("" ohne), wort: einzelnes Wort ("" bei Sätzen), neu: noch kaum gekonnt }
+import { alternativen, artikelInfo, ohneHinweis } from "../quiz.jsx";
+import { SPIEL_ARTEN, SPIEL_RUNDEN } from "./strecke.js";
+
+export const BALLON_WOERTER = 4, KREUZ_WOERTER = 5, KREUZ_MIN = 3, KREUZ_C = 8, KREUZ_R = 9;
+// was artikelInfo nicht kennt: Mehrzahl-Artikel, l', „to“, „se“
+const VORNE = { fr: /^(les\s|des\s|se\s|l['’]|s['’])\s*(.+)$/i, en: /^(to\s|the\s|an?\s)\s*(.+)$/i, es: /^(los\s|las\s)\s*(.+)$/i, it: /^(gli\s|i\s|le\s|l['’])\s*(.+)$/i };
+const NUR_BUCHSTABEN = /^\p{L}+$/u;
+const mische = (l, zuf) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(zuf() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/** Antwort in Artikel (bzw. „to“, „se“, „l'“) und einzelnes Wort zerlegen; mehrere Wörter, „/“ oder Zeichen außer Buchstaben -> null */
+export function zerlegeWort(wert, sprache) {
+  for (const a of alternativen(wert)) {
+    if (a.includes("/")) continue;
+    let w = ohneHinweis(a), art = "";
+    const ai = artikelInfo(w, sprache);
+    if (ai) { art = w.slice(0, w.length - ai.rest.length).trim(); w = ai.rest.trim(); }
+    else { const m = VORNE[sprache] && w.match(VORNE[sprache]); if (m) { art = m[1].trim(); w = m[2].trim(); } }
+    if (NUR_BUCHSTABEN.test(w)) return { art, wort: w };
+  }
+  return null;
+}
+const ballonWort = e => !!e.wort && [...e.wort].length >= 2 && [...e.wort].length <= 11;
+const kreuzWort = e => !!e.wort && [...e.wort].length >= 3 && [...e.wort].length <= KREUZ_C;
+
+/** Zeichen fürs Gitter: klein, wie im Wörterbuch – hat ein Wort Großbuchstaben (deutsche Nomen), stehen alle groß (sonst kreuzen sie sich nie) */
+export function gitterZeichen(liste) {
+  const gross = liste.some(e => e.wort !== e.wort.toLowerCase());
+  return e => [...e.wort].map(c => c === "ß" ? "ß" : gross ? c.toUpperCase() : c);
+}
+
+/**
+ * Kreuzwortgitter: möglichst `anzahl` Wörter, zusammenhängend, höchstens KREUZ_C × KREUZ_R Felder.
+ * woerter: [{ z: [Zeichen], bedarf }] – Wörter mit bedarf kommen bevorzugt hinein.
+ * Ergebnis: { R, C, liste: [{ i: Index, r, c, s: 0 waagrecht | 1 senkrecht }] }
+ */
+export function baueGitter(woerter, { anzahl = KREUZ_WOERTER, zuf = Math.random, versuche = 200 } = {}) {
+  let bestes = null;
+  const alle = woerter.map((w, i) => ({ ...w, i })).filter(w => w.z.length <= KREUZ_C);
+  const doppelt = new Set(), einmal = alle.filter(w => { const k = w.z.join(""); if (doppelt.has(k)) return false; doppelt.add(k); return true; });
+  for (let v = 0; v < versuche && einmal.length; v++) {
+    const pool = [...mische(einmal.filter(w => w.bedarf), zuf), ...mische(einmal.filter(w => !w.bedarf), zuf)].slice(0, 26), z = new Map(), liste = [];
+    let kreuz = 0, r0 = 0, r1 = 0, c0 = 0, c1 = 0, bedarf = 0;
+    const at = (r, c) => z.get(r + "," + c);
+    const setze = (w, r, c, s) => {
+      w.z.forEach((b, i) => { const k = (r + (s ? i : 0)) + "," + (c + (s ? 0 : i)), e = z.get(k); if (e) e.s.push(s); else z.set(k, { b, s: [s] }); });
+      liste.push({ i: w.i, r, c, s }); if (w.bedarf) bedarf++;
+      const n = w.z.length - 1; r0 = Math.min(r0, r); c0 = Math.min(c0, c); r1 = Math.max(r1, r + (s ? n : 0)); c1 = Math.max(c1, c + (s ? 0 : n));
+    };
+    const erst = pool.splice(Math.floor(zuf() * Math.min(pool.length, 6)), 1)[0]; setze(erst, 0, 0, zuf() < .5 ? 0 : 1);
+    for (const q of pool) {
+      if (liste.length >= anzahl) break;
+      let gut = null; const n = q.z.length;
+      for (const [k, e] of z) {
+        if (e.s.length > 1) continue;
+        const s = e.s[0] ? 0 : 1, dr = s, dc = 1 - s, [zr, zc] = k.split(",").map(Number);   // quer zum vorhandenen Wort
+        q.z.forEach((b, i) => {
+          if (b !== e.b) return;
+          const r = zr - dr * i, c = zc - dc * i; if (at(r - dr, c - dc) || at(r + dr * n, c + dc * n)) return;
+          let kr = 0;
+          for (let j = 0; j < n; j++) { const y = r + dr * j, x = c + dc * j, o = at(y, x);
+            if (o) { if (o.b !== q.z[j] || o.s.includes(s)) return; kr++; } else if (at(y + dc, x + dr) || at(y - dc, x - dr)) return; }
+          const R = Math.max(r1, r + dr * (n - 1)) - Math.min(r0, r) + 1, C = Math.max(c1, c + dc * (n - 1)) - Math.min(c0, c) + 1; if (R > KREUZ_R || C > KREUZ_C) return;
+          const p = kr * 9 - R * C * .3 + zuf() * 3; if (!gut || p > gut.p) gut = { p, r, c, s, kr };
+        });
+      }
+      if (gut) { setze(q, gut.r, gut.c, gut.s); kreuz += gut.kr; }
+    }
+    const p = liste.length * 100 + bedarf * 18 + kreuz * 10 - (r1 - r0 + 1) * (c1 - c0 + 1) * .4 + zuf() * 6;
+    if (!bestes || p > bestes.p) bestes = { p, R: r1 - r0 + 1, C: c1 - c0 + 1, liste: liste.map(q => ({ ...q, r: q.r - r0, c: q.c - c0 })) };
+  }
+  return bestes;
+}
+
+/** Welche Spiele gehen mit diesem Vorrat? Labyrinth immer (auch Sätze), Ballons und Kreuzworträtsel brauchen einzelne Wörter */
+export function passendeSpiele(vorrat, zuf = Math.random) {
+  const da = { labyrinth: vorrat.some(e => e.w?.length === 3), ballons: vorrat.filter(ballonWort).length >= 2, kreuzwort: false };
+  const k = vorrat.filter(kreuzWort);
+  if (k.length >= KREUZ_MIN) { const z = gitterZeichen(k); da.kreuzwort = (baueGitter(k.map(e => ({ z: z(e) })), { zuf, versuche: 40 })?.liste.length || 0) >= KREUZ_MIN; }
+  return SPIEL_ARTEN.filter(a => da[a]);
+}
+/** Zufällig unter den passenden, nicht zweimal hintereinander dasselbe (solange es eine Wahl gibt) */
+export function waehleSpiel(passend, zuletzt, zuf = Math.random) {
+  const l = passend.length > 1 ? passend.filter(s => s !== zuletzt) : passend;
+  return l[Math.floor(zuf() * l.length)] || null;
+}
+
+/**
+ * Inhalt beim Öffnen der Station: Wörter mit Bedarf (auf den Planeten falsch oder erst nachgeholt) zuerst, sonst zufällig.
+ * erst: { key: "richtig" | "falsch" | "nachgeholt" }
+ */
+export function spielInhalt(spiel, vorrat, erst = {}, zuf = Math.random) {
+  const bedarf = e => erst[e.key] === "falsch" || erst[e.key] === "nachgeholt";
+  const l = mische(vorrat, zuf).sort((a, b) => bedarf(b) - bedarf(a));
+  if (spiel === "ballons") return { woerter: mische(l.filter(ballonWort).slice(0, BALLON_WOERTER), zuf).map(e => ({ frage: e.f, art: e.art, wort: e.wort, sprache: e.sprache })) };
+  if (spiel === "kreuzwort") {
+    const k = l.filter(kreuzWort), z = gitterZeichen(k), g = baueGitter(k.map(e => ({ z: z(e), bedarf: bedarf(e) })), { zuf });
+    if (g && g.liste.length >= 2) {
+      const drin = new Set(g.liste.map(q => z(k[q.i]).join("")));
+      const frei = k.filter(e => !drin.has(z(e).join("")));
+      return { R: g.R, C: g.C, woerter: g.liste.map(({ i, r, c, s }) => ({ frage: k[i].f, antwort: k[i].a, z: z(k[i]), r, c, s, einsetzen: !!k[i].neu })),   // neue Wörter fertig einsetzen, bekannte aus Buchstaben legen
+        weitere: frei.map(e => ({ frage: e.f, antwort: e.a, z: z(e) })), fragen: [...new Set(vorrat.map(e => e.f))] };
+    }
+  }
+  return { fragen: l.filter(e => e.w?.length === 3).slice(0, SPIEL_RUNDEN).map(e => ({ key: e.key, frage: e.f, w: e.w, ok: e.ok })) };
+}

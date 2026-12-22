@@ -6,8 +6,8 @@ export const RUNDEN_ARTEN = ["zuordnung", "memory"];   // bearbeiten viele Wört
 export const MUEDE_ARTEN = ["tippen"];                 // ermüdend: nie zwei Abschnitte direkt hintereinander
 // leicht -> schwer: Erkennen, Bauen, Sätze, Abrufen
 export const ART_STUFE = { mc: 1, hoeren: 1, artikel: 1, zuordnung: 1, memory: 1, puzzle: 2, luecke: 2, akzent: 2, satzfinden: 3, lueckensatz: 3, satzbauen: 3, karte: 4, tippen: 4 };
-// 594: Spielstationen zwischen den Planeten – je SPIEL_JE Wörter des Tages eine, Minispiele reihum (die Rakete bleibt am Ende)
-export const SPIEL_ARTEN = ["labyrinth"];
+// 594: Spielstationen zwischen den Planeten – je SPIEL_JE Wörter des Tages eine, welches Minispiel, entscheidet spielstation.js (die Rakete bleibt am Ende)
+export const SPIEL_ARTEN = ["labyrinth", "ballons", "kreuzwort"];
 export const SPIEL_JE = 25, SPIEL_RUNDEN = 3;
 export const istSpiel = a => a?.art === "spiel";
 export const STRECKE_STANDARD = { wunsch: 8, wiederholNach: 1, maxNachholen: 3, reihenfolge: "leicht", minispielMin: 3 };
@@ -106,12 +106,12 @@ export function waehleArten(eintraege, opt = {}) {
 
 /**
  * 594: Spielstationen einfügen – je volle `je` Wörter eine, gleichmäßig zwischen die Planeten verteilt (nach den Wörtern k/(n+1)),
- * höchstens eine je Lücke, nie vor dem ersten Planeten. Die Minispiele wechseln reihum ab `nr`.
+ * höchstens eine je Lücke, nie vor dem ersten Planeten. Das Spiel selbst wird danach passend zu den Wörtern gewählt (595).
  * Ergebnis: { abschnitte, n } – n = eingefügte Stationen
  */
-export function fuegeSpieleEin(abschnitte, woerter, nr = 0, je = SPIEL_JE, arten = SPIEL_ARTEN) {
+export function fuegeSpieleEin(abschnitte, woerter, je = SPIEL_JE) {
   const S = abschnitte.length, soll = Math.min(Math.floor(woerter / je), S);
-  if (!soll || !arten.length) return { abschnitte, n: 0 };
+  if (!soll) return { abschnitte, n: 0 };
   const kum = []; let s = 0; for (const a of abschnitte) { s += a.keys.length; kum.push(s); }
   const nach = new Set();
   for (let k = 1; k <= soll; k++) {
@@ -121,6 +121,6 @@ export function fuegeSpieleEin(abschnitte, woerter, nr = 0, je = SPIEL_JE, arten
     nach.add(i);
   }
   const neu = []; let n = 0;
-  abschnitte.forEach((a, i) => { neu.push(a); if (nach.has(i)) neu.push({ art: "spiel", spiel: arten[(nr + n++) % arten.length], keys: [] }); });
+  abschnitte.forEach((a, i) => { neu.push(a); if (nach.has(i)) { neu.push({ art: "spiel", keys: [] }); n++; } });
   return { abschnitte: neu, n };
 }

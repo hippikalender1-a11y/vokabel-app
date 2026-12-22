@@ -44,7 +44,8 @@ import { analysiereImport as analysiereImportTeil, autoMappeKolumnen as autoMapp
 import { aendereListenEintrag as aendereListenEintragTeil, aktiviereSlotFortschritt as aktiviereSlotFortschrittTeil, aktuelleKonfiguration as aktuelleKonfigurationTeil, applyKonfiguration as applyKonfigurationTeil, artEinstellungenJetzt as artEinstellungenJetztTeil, benenneOrdnerUm as benenneOrdnerUmTeil, erstelleQuiz as erstelleQuizTeil, erstelleVerlaufEintrag as erstelleVerlaufEintragTeil, faelligeSchluessel as faelligeSchluesselTeil, getSlotEintrag as getSlotEintragTeil, getSlotsData as getSlotsDataTeil, gruppiere as gruppiereTeil, ladeFaellige as ladeFaelligeTeil, ladeSlot as ladeSlotTeil, ladeSlotStatistik as ladeSlotStatistikTeil, listeAlsQuizVorbereiten as listeAlsQuizVorbereitenTeil, loeseOrdnerAuf as loeseOrdnerAufTeil, loescheOrdnerKomplett as loescheOrdnerKomplettTeil, merkeRundeImVerlauf as merkeRundeImVerlaufTeil, rasterEinordnen as rasterEinordnenTeil, schliesseSlotsVerzoegert as schliesseSlotsVerzoegertTeil, setSlotsData as setSlotsDataTeil, setzeSlotPlaetze as setzeSlotPlaetzeTeil, speichereListenKonfig as speichereListenKonfigTeil, toggleInfoSpalte as toggleInfoSpalteTeil, toggleQuizSpalte as toggleQuizSpalteTeil, toggleSpalteRolle as toggleSpalteRolleTeil, toggleVokCheckbox as toggleVokCheckboxTeil, verschiebeInOrdner as verschiebeInOrdnerTeil, wendeArtEinstellungenAn as wendeArtEinstellungenAnTeil, zurUebersetzung as zurUebersetzungTeil } from "./logik/slots.jsx";
 import { istSchulordner, schulordnerVon, tagIso } from "./logik/schule.js";
 import { lernArten, lernRegeln, reiseArten, reiseTagesGrenze, setzeReiseArt, setzeReiseBuch, steigendStufe } from "./quiz.jsx";
-import { fuegeSpieleEin, istSpiel, nachholen, planeStrecke, SPIEL_RUNDEN, waehleArten } from "./logik/strecke.js";
+import { fuegeSpieleEin, istSpiel, nachholen, planeStrecke, waehleArten } from "./logik/strecke.js";
+import { passendeSpiele, waehleSpiel, zerlegeWort } from "./logik/spielstation.js";
 import { ReiseAnsicht, SpielStation } from "./reise/ReiseAnsicht.jsx";
 import { HimmelAnsicht } from "./reise/HimmelAnsicht.jsx";
 import { himmelEintrag, merkeImHimmel, schliesseLuecke } from "./reise/himmel.js";
@@ -1417,16 +1418,23 @@ export default function VokabelApp() {
     const plan = planeStrecke(lernRegeln().reiseMix ? eintraege.map(e => ({ ...e, art: "mix" })) : waehleArten(eintraege));
     const miniTore = reiseTore(alle, plan.minispiel, t0);
     if (!plan.abschnitte.length && !miniTore.length) return;
-    // 594: Spielstationen zwischen den Planeten (je 25 Wörter des Tages eine, Minispiele reihum); sie üben die Wörter der Planeten davor
+    // 594/595: Spielstationen zwischen den Planeten (höchstens eine je 25 Wörter des Tages); Vorrat = Wörter der Planeten davor,
+    // das Spiel passend dazu, sonst zufällig, nie zweimal dasselbe hintereinander
     let abschnitte = plan.abschnitte;
     if (lernRegeln().reiseSpiele) {
-      const nr = Number(lsGet(SK.reiseSpielNr, 0)) || 0, e = fuegeSpieleEin(abschnitte, new Set([...abschnitte.flatMap(a => a.keys), ...plan.minispiel.gewertet]).size, nr);
+      const e = fuegeSpieleEin(abschnitte, new Set([...abschnitte.flatMap(a => a.keys), ...plan.minispiel.gewertet]).size), byId = new Map(alle.map(v => [v.id, v]));
+      const tore = new Map((e.n ? reiseTore(alle, { gewertet: [...new Set(abschnitte.flatMap(a => a.keys))], extra: [] }, t0) : []).map(x => [x.key, x]));
+      let zuletzt = lsGet(SK.reiseSpielZuletzt, null);
       abschnitte = e.abschnitte.map((a, i) => {
         if (!istSpiel(a)) return a;
-        const davor = [...new Set(e.abschnitte.slice(0, i).filter(x => !istSpiel(x)).flatMap(x => x.keys))].sort(() => Math.random() - .5);
-        return { ...a, fragen: reiseTore(alle, { gewertet: davor.slice(0, SPIEL_RUNDEN), extra: [] }, t0).map(({ key, frage, w, ok }) => ({ key, frage, w, ok })) };
-      }).filter(a => !istSpiel(a) || a.fragen.length);
-      if (e.n) lsSet(SK.reiseSpielNr, nr + e.n);
+        const vorrat = [...new Set(e.abschnitte.slice(0, i).flatMap(x => x.keys))].map(k => tore.get(k)).filter(Boolean).map(({ key, frage, w, ok }) => {
+          const v = byId.get(key), sprache = vokLang(v, t0).slice(0, 2), t = zerlegeWort(w[ok], sprache);
+          return { key, f: frage, a: w[ok], w, ok, sprache, art: t?.art || "", wort: t?.wort || "", neu: steigendStufe(v.fortschritt) === "leicht" };
+        });
+        const spiel = waehleSpiel(passendeSpiele(vorrat), zuletzt); if (spiel) zuletzt = spiel;
+        return { ...a, spiel, vorrat };
+      }).filter(a => !istSpiel(a) || a.spiel);
+      if (e.n) lsSet(SK.reiseSpielZuletzt, zuletzt);
     }
     setReise({ ordnerId, datum: tagIso(), phase: "malen", abschnitte, minispiel: plan.minispiel, miniTore, mini: {}, miniExtra: {},
       versuche: {}, ruht: [], erst: {}, idx: 0, oben: [], unterwegs: [], startNr: 1, sichtbar: true, miniEinst: lsGet(SK.reiseMini, null) || undefined });

@@ -47,10 +47,10 @@ ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().p
 const g = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")));
 const S = g.abschnitte.findIndex(a => a.art === "spiel"), sp = g.abschnitte[S];
 ok(g.abschnitte.filter(a => a.art === "spiel").length === 1 && S > 0 && S < g.abschnitte.length, `eine Spielstation zwischen den Planeten (${g.abschnitte.map(a => a.art === "spiel" ? "SPIEL" : a.keys.length)})`);
-ok(sp?.spiel === "labyrinth" && sp.keys.length === 0 && sp.fragen?.length === 3 && sp.fragen.every(f => f.w.length === 3 && f.ok >= 0 && f.ok < 3), "Station: Labyrinth mit 3 Fragen (je 3 Antworten), keine eigenen Wörter");
+ok(sp?.spiel === "labyrinth" && sp.keys.length === 0 && sp.vorrat?.length > 3 && sp.vorrat.every(f => f.w.length === 3 && f.ok >= 0 && f.ok < 3 && !f.wort), "Station: Labyrinth (Wörter mit Ziffern passen in kein anderes Spiel), Vorrat je mit 3 Antworten, keine eigenen Wörter");
 const davor = new Set(g.abschnitte.slice(0, S).flatMap(a => a.keys));
-ok(sp.fragen.every(f => davor.has(f.key)), "die Fragen stammen von den Planeten davor");
-ok(await page.evaluate(() => localStorage.getItem("vokabel_reise594_spielnr")) === "1", "Zähler für den Wechsel der Minispiele weitergezählt");
+ok(sp.vorrat.every(f => davor.has(f.key)) && sp.vorrat.length === davor.size, "die Wörter stammen von den Planeten davor");
+ok(await page.evaluate(() => localStorage.getItem("vokabel_reise595_spiel")) === '"labyrinth"', "zuletzt gewähltes Spiel gemerkt");
 
 // Planeten bis zur Station spielen
 async function planet() {
@@ -73,13 +73,13 @@ for (let i = 0; i < S; i++) await planet();
 const r1 = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")));
 ok(r1.idx === S, `nach ${S} Planeten wartet die Station (idx ${r1.idx})`);
 await foto("reise594_station");
-const stand = () => page.evaluate(keys => { const l = JSON.parse(localStorage.getItem("vokabel_liste_l_en")); return keys.map(k => JSON.stringify(l.vokabeln.find(v => v.id === Number(k.split("__")[1]))?.fortschritt || null)).join("|"); }, sp.fragen.map(f => f.key));
+const stand = () => page.evaluate(keys => { const l = JSON.parse(localStorage.getItem("vokabel_liste_l_en")); return keys.map(k => JSON.stringify(l.vokabeln.find(v => v.id === Number(k.split("__")[1]))?.fortschritt || null)).join("|"); }, sp.vorrat.map(f => f.key));
 const vorher = await stand();
 
 // öffnen, ‹ zurück, wieder öffnen
 await page.evaluate(() => window.__reiseBuehne.antippen());
 ok(!!(await warteAuf(() => page.$('[data-reise-spiel="labyrinth"]'), 5000)), "Station antippen: das Labyrinth öffnet");
-const z0 = await page.evaluate(() => window.__reiseLabyrinth.zustand());
+const z0 = await page.evaluate(() => window.__reiseSpiel.zustand());
 ok(z0.runde === 0 && z0.runden === 3 && z0.C === 7 && z0.R === 9, `erste Runde 7×9 (${z0.C}×${z0.R}, ${z0.runden} Runden)`);
 await page.click("[data-reise-zurueck]");
 ok(!!(await warteAuf(() => page.evaluate(() => !document.querySelector("[data-reise-spiel]") && window.__reiseBuehne?.zustand().phase === "warten"), 6000)), "‹ zurück: die Reise wartet wieder an der Station");
@@ -91,22 +91,22 @@ await sleep(400); await foto("reise594_labyrinth");
 const wische = async (dx, dy) => { await page.mouse.move(195, 760); await page.mouse.down(); for (let i = 1; i <= 10; i++) await page.mouse.move(195 + dx * i / 10, 760 + dy * i / 10); await page.mouse.up(); await sleep(1300); };
 let bewegt = 0, halt = true;
 for (const [dx, dy] of [[0, -200], [200, 0], [-200, 0], [0, -200], [200, 0]]) {
-  const v = await page.evaluate(() => window.__reiseLabyrinth.zustand().pos.join()); await wische(dx, dy);
-  const n = await page.evaluate(() => { const z = window.__reiseLabyrinth.zustand(); return { pos: z.pos, fahrt: z.fahrt, grad: window.__reiseLabyrinth.grad(z.pos) }; });
+  const v = await page.evaluate(() => window.__reiseSpiel.zustand().pos.join()); await wische(dx, dy);
+  const n = await page.evaluate(() => { const z = window.__reiseSpiel.zustand(); return { pos: z.pos, fahrt: z.fahrt, grad: window.__reiseSpiel.grad(z.pos) }; });
   if (n.pos.join() !== v) { bewegt++; if (n.fahrt || n.grad === 2) halt = false; }
 }
 ok(bewegt >= 2 && halt, `Wischen: Rakete fliegt (${bewegt}×) und hält jedes Mal an Abzweigung, Sackgasse oder Ausgang`);
 
 // falscher Ausgang schließt sich, dann alle Runden richtig
-const r0 = await page.evaluate(() => window.__reiseLabyrinth.zustand().richtig);
-await page.evaluate(i => window.__reiseLabyrinth.gehe(i), (r0 + 1) % 3);
-ok(!!(await warteAuf(() => page.evaluate(() => { const z = window.__reiseLabyrinth.zustand(); return z.zu.length === 1 && z.fehler === 1 && z.fahrt === 0 && z.pos[0] !== -1; }), 15000)), "falscher Ausgang: rot, schließt sich, Rakete zurück zur Abzweigung");
+const r0 = await page.evaluate(() => window.__reiseSpiel.zustand().richtig);
+await page.evaluate(i => window.__reiseSpiel.gehe(i), (r0 + 1) % 3);
+ok(!!(await warteAuf(() => page.evaluate(() => { const z = window.__reiseSpiel.zustand(); return z.zu.length === 1 && z.fehler === 1 && z.fahrt === 0 && z.pos[0] !== -1; }), 15000)), "falscher Ausgang: rot, schließt sich, Rakete zurück zur Abzweigung");
 for (const t0 = Date.now(); Date.now() - t0 < 60000;) {   // so lange zum richtigen Ausgang, bis alle Runden geschafft sind
-  const z = await page.evaluate(() => window.__reiseLabyrinth.zustand()); if (z.ende) break;
-  if (z.fahrt === 0 && z.pos[0] !== -1) await page.evaluate(() => window.__reiseLabyrinth.gehe(window.__reiseLabyrinth.zustand().richtig));
+  const z = await page.evaluate(() => window.__reiseSpiel.zustand()); if (z.ende) break;
+  if (z.fahrt === 0 && z.pos[0] !== -1) await page.evaluate(() => window.__reiseSpiel.gehe(window.__reiseSpiel.zustand().richtig));
   await sleep(500);
 }
-const ze = await page.evaluate(() => window.__reiseLabyrinth.zustand());
+const ze = await page.evaluate(() => window.__reiseSpiel.zustand());
 ok(ze.ende && ze.runde === 3, "drei Labyrinthe geschafft");
 await foto("reise594_geschafft");
 // „Weiter“ auf dem Bildschirm (Leinwand)

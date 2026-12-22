@@ -7,9 +7,13 @@ import { starteMalen } from "./malen.js";
 import { bildAus, sternZustaende, wortZustand } from "./sterne.js";
 import { waehleMotiv } from "./motive.js";
 import { SK, lsGet } from "../speicher.js";
+import { spielInhalt } from "../logik/spielstation.js";
+import { starteBallons } from "./ballons.js";
+import { starteKreuzwort } from "./kreuzwort.js";
 import { starteLabyrinth } from "./labyrinth.js";
 
-export const SPIEL_NAMEN = { labyrinth: "Labyrinth" };   // 594: Spielstationen
+// 594/595: Spielstationen – Name und Farbton des Asteroiden
+export const SPIELE = { labyrinth: { name: "Labyrinth", h: 262, starte: starteLabyrinth }, ballons: { name: "Luftballons", h: 335, starte: starteBallons }, kreuzwort: { name: "Kreuzworträtsel", h: 38, starte: starteKreuzwort } };
 
 // 587 Reise: Flugansicht über die ganze Seite.
 //  phase "malen": Bild zu Tagesbeginn malen (oder Überraschung) -> onBild(bild)
@@ -67,7 +71,7 @@ function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, t
   const [einst, setEinst] = useState(() => ({ zeigen: true, vorlesen: false, ...(reise.miniEinst || {}) }));
   cbRef.current = { onPlanet, onZiel, onMini };
   useEffect(() => {
-    const stationen = reise.abschnitte.map((a, i) => a.art === "spiel" ? { name: SPIEL_NAMEN[a.spiel] || "Spiel", h: 262, spiel: a.spiel }
+    const stationen = reise.abschnitte.map((a, i) => a.art === "spiel" ? { name: SPIELE[a.spiel]?.name || "Spiel", h: SPIELE[a.spiel]?.h ?? 262, spiel: a.spiel }
       : { name: a.art === "mix" ? "Gemischt" : ANTWORT_MODUS_NAMEN[a.art] || a.art, h: reiseFarbe(a.art, i) });
     const saat = [...(reise.datum || "")].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) >>> 0;
     const alleKeys = [...new Set((reise.sterne || []).flat())], woerter = Object.fromEntries(alleKeys.map(k => [k, wortZustand(reise, k)]));
@@ -123,9 +127,11 @@ export function SpielStation({ reise, onFertig, onZurueck, tt = () => ({}) }) {
   fertigRef.current = onFertig;
   const a = reise.abschnitte[reise.spiel?.i] || {};
   useEffect(() => {
-    const l = starteLabyrinth(ref.current, { fragen: a.fragen || [] }, { fertig: () => fertigRef.current?.() });
-    window.__reiseLabyrinth = l;   // für Tests
-    return () => { l.stop(); if (window.__reiseLabyrinth === l) window.__reiseLabyrinth = null; };
+    // Inhalt erst beim Öffnen: Wörter, die auf den Planeten falsch waren, kommen zuerst
+    const inhalt = a.vorrat ? spielInhalt(a.spiel, a.vorrat, reise.erst) : { fragen: a.fragen || [] };
+    const s = (inhalt.fragen && !inhalt.woerter ? starteLabyrinth : SPIELE[a.spiel].starte)(ref.current, inhalt, { fertig: () => fertigRef.current?.() });
+    window.__reiseSpiel = s;   // für Tests
+    return () => { s.stop(); if (window.__reiseSpiel === s) window.__reiseSpiel = null; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="reise" data-reise data-reise-spiel={a.spiel || ""}>
