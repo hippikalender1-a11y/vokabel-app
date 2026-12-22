@@ -1,11 +1,11 @@
 // Entwurf Spielstation „Flagge hissen“ (Wörter legen): neun Buchstaben, daraus ein beliebiges Wort der Sprache legen. Je länger das Wort, desto
 // höher zieht die Weltraumkatze die Flagge. Verbrauchte Buchstaben werden so ersetzt, dass wieder ein Wort aus den eigenen Vokabeln möglich ist.
 // Buchstaben ohne Akzent (é = e); beim Hissen erscheint das Wort richtig geschrieben und mit Bedeutung. Unbekanntes ist kein Fehler.
-// Jedes Wort wird ein Streifen der Flagge, seine Farbe zeigt die Länge. Zählt nicht im Lernstand.
+// Drei Wörter, jedes wird ein Streifen der Flagge in eigener Farbe (je Spiel andere); die Buchstaben wehen mit dem Stoff mit. Zählt nicht im Lernstand.
 import { FELLE, katzeMalen } from "./katze.js";
 import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, mische, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
 
-export const VORRAT = 9, RUNDEN = 5, HOCH = 28;   // Buchstaben auf der Hand, Wörter je Spiel, „Höhe“ bis zur Spitze (je Wort Länge − 1)
+export const VORRAT = 9, RUNDEN = 3, HOCH = 16;   // Buchstaben auf der Hand, Wörter je Spiel, „Höhe“ bis zur Spitze (je Wort Länge − 1)
 /** Grundbuchstaben: klein, ohne Akzente; ß = ss, œ = oe */
 export const grund = w => String(w).toLowerCase().replace(/ß/g, "ss").replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/\p{M}/gu, "");
 export const hoehe = w => Math.max(1, [...grund(w)].length - 1);
@@ -33,14 +33,14 @@ export function fuelleHand(rest, vokabeln, gelegt = new Set(), n = VORRAT, zuf =
 /** Nachschlagen: Grundform -> [{ wort, art, frage }]; eigene Vokabeln vor der mitgelieferten Liste */
 export function baueWoerterbuch(vokabeln, erlaubt = []) { const m = new Map(); for (const v of [...vokabeln, ...erlaubt.map(e => typeof e === "string" ? { wort: e } : e)]) { const g = grund(v.wort); if (!/^[a-z]{2,}$/.test(g)) continue; if (!m.has(g)) m.set(g, []); m.get(g).push(v); } return m; }
 
-const STREIFEN = l => l >= 7 ? ["#ff8fb8", "#e0578c"] : l === 6 ? ["#ffd76a", "#f0a63a"] : l === 5 ? ["#a99bff", "#6f5fe6"] : l === 4 ? ["#5fe6d6", "#17a99c"] : ["#a9b8ea", "#6a7cc0"];
+const FARBEN = [["#ff8fb8", "#e0578c"], ["#ffd76a", "#f0a63a"], ["#a99bff", "#6f5fe6"], ["#5fe6d6", "#17a99c"], ["#7cc0ff", "#3b7fd6"], ["#ffab7a", "#e8703c"], ["#f4f1ff", "#c3bdea"]];   // je Spiel drei verschiedene
 
 /**
  * inhalt: { vokabeln: [{ wort, art, frage, bedarf }], erlaubt: [Wort oder { wort, art, frage }] }
  * cb: { fertig({ sterne, fehler, hoehe: 0..1, woerter }) }
  */
 export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
-  const g = cv.getContext("2d"), HSTERNE = machSterne(150), buch = baueWoerterbuch(vokabeln, erlaubt), fell = FELLE[rnd(FELLE.length)], gelegt = [], schon = new Set();
+  const g = cv.getContext("2d"), HSTERNE = machSterne(150), buch = baueWoerterbuch(vokabeln, erlaubt), fell = FELLE[rnd(FELLE.length)], gelegt = [], schon = new Set(), farben = mische(FARBEN).slice(0, RUNDEN);
   let W = 390, H = 800, UHR = 0, hand = [], ziel = null, reihe = [], hoch = 0, zielHoch = 0, meldung = null, ruck = -9, hisst = null, ende = null, beendet = false, tipp = 0, funken = [];
   const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: 0, fehler: 0, hoehe: zielHoch, woerter: gelegt.map(w => w.wort) }); };
   const voll = w => (w.art ? (/['’]$/.test(w.art) ? w.art : w.art + "\u00a0") : "") + w.wort;
@@ -86,7 +86,7 @@ export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
   }
   const bodenBei = (x, m) => { const R = W * 1.25; return m.boden + R - Math.sqrt(R * R - (x - W / 2) ** 2); };
   function mast(m) {
-    const px = W * .58, unten = bodenBei(px, m) + 3, r = Math.min(30, (m.boden - m.oben) / 8.4), oben = m.oben + 12, fb = Math.min(W * .3, 128), fh = fb * .62, weg = unten - oben - fh - r * 1.2, yF = h => unten - r * 1.2 - fh - h * weg;   // yF: Oberkante der Flagge
+    const px = W * .58, unten = bodenBei(px, m) + 3, r = Math.min(30, (m.boden - m.oben) / 8.4), oben = m.oben + 12, fb = Math.min(W * .37, 170), fh = fb * .62, weg = unten - oben - fh - r * 1.2, yF = h => unten - r * 1.2 - fh - h * weg;   // yF: Oberkante der Flagge
     const zieht = hisst && UHR - hisst.t > .8 && hoch < zielHoch - .002, takt = UHR * 7;
     // Seil, Mast, Knauf
     const v = g.createLinearGradient(px - 4, 0, px + 4, 0); v.addColorStop(0, "#8f9ac8"); v.addColorStop(.4, "#fff"); v.addColorStop(1, "#7a85b5"); g.fillStyle = "#4d4690"; g.beginPath(); g.ellipse(px, unten, 17, 6, 0, 0, 7); g.fill(); g.fillStyle = v; g.fillRect(px - 3.5, oben, 7, unten - oben); const gl = g.createRadialGradient(px - 2, oben - 6, 1, px, oben - 4, 9); gl.addColorStop(0, "#fff3c4"); gl.addColorStop(1, "#e0a63e"); g.fillStyle = gl; if (hoch > .995) { g.shadowColor = "#ffe08a"; g.shadowBlur = 20; } g.beginPath(); g.arc(px, oben - 4, 8, 0, 7); g.fill(); g.shadowBlur = 0;
@@ -94,10 +94,12 @@ export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
     // so hoch käme die Flagge mit dem Wort, das gerade liegt
     if (reihe.length >= 2 && !hisst) { const y = yF(clamp(zielHoch + hoehe("x".repeat(reihe.length)) / HOCH)); g.strokeStyle = "rgba(255,215,106,.85)"; g.lineWidth = 2; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(px - fb - 8, y); g.lineTo(px + 14, y); g.stroke(); g.setLineDash([]); }
     // Flagge: je Wort ein Streifen, weht nach links
-    const y0 = yF(hoch), da = gelegt.filter(w => UHR >= w.t), n = RUNDEN, welle = (u, y) => Math.sin(u * 5.2 - UHR * 4.2 + y * .35) * 6 * u;
+    const y0 = yF(hoch), da = gelegt.filter(w => UHR >= w.t), n = RUNDEN, welle = (u, y) => Math.sin(u * 5.2 - UHR * 4.2 + y * .35) * 7 * u, neigung = (u, y) => { const w = u * 5.2 - UHR * 4.2 + y * .35; return -Math.atan((Math.cos(w) * 5.2 * 7 * u + Math.sin(w) * 7) / fb); };
     const form = (a, b) => { g.beginPath(); for (let i = 0; i <= 14; i++) { const u = i / 14; g.lineTo(px - 4 - u * fb, y0 + a * fh + welle(u, a)); } for (let i = 14; i >= 0; i--) { const u = i / 14; g.lineTo(px - 4 - u * fb, y0 + b * fh + welle(u, b)); } g.closePath(); };
     form(0, 1); g.fillStyle = "rgba(30,34,92,.92)"; g.fill();
-    da.forEach((w, i) => { const e = clamp((UHR - w.t) / .4), [c1, c2] = STREIFEN(w.l); g.save(); g.globalAlpha = e; form(i / n, (i + 1) / n); const f = g.createLinearGradient(px, 0, px - fb, 0); f.addColorStop(0, c1); f.addColorStop(1, c2); g.fillStyle = f; g.fill(); const fs = fh / n * .72; g.font = `800 ${fs}px ${SCHRIFT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "rgba(20,16,58,.88)"; g.fillText(w.wort, px - 4 - fb * .5, y0 + (i + .5) / n * fh + welle(.5, (i + .5) / n) + .5, fb * .86); g.textBaseline = "alphabetic"; g.restore(); });
+    da.forEach((w, i) => { const e = clamp((UHR - w.t) / .4), [c1, c2] = farben[i]; g.save(); g.globalAlpha = e; form(i / n, (i + 1) / n); const f = g.createLinearGradient(px, 0, px - fb, 0); f.addColorStop(0, c1); f.addColorStop(1, c2); g.fillStyle = f; g.fill(); let fs = fh / n * .74; g.font = `800 ${fs}px ${SCHRIFT}`; const zs = [...w.wort], breite = () => zs.reduce((s, z) => s + g.measureText(z).width, 0) + (zs.length - 1) * fs * .06; if (breite() > fb * .86) { fs *= fb * .86 / breite(); g.font = `800 ${fs}px ${SCHRIFT}`; }
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "rgba(20,16,58,.9)"; const mi = (i + .5) / n; let x = px - 4 - fb / 2 - breite() / 2;   // jeder Buchstabe sitzt auf der Welle und neigt sich mit ihr
+      for (const z of zs) { const b = g.measureText(z).width, u = (px - 4 - x - b / 2) / fb; g.save(); g.translate(x + b / 2, y0 + mi * fh + welle(u, mi)); g.rotate(neigung(u, mi)); g.fillText(z, 0, fs * .04); g.restore(); x += b + fs * .06; } g.textBaseline = "alphabetic"; g.restore(); });
     form(0, 1); g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.4; g.stroke();
     g.fillStyle = "rgba(12,8,40,.35)"; g.beginPath(); g.ellipse(kx, bodenBei(kx, m) + 1, r * 1.1, r * .26, 0, 0, 7); g.fill();
     g.save(); g.translate(kx, ky); const jubel = hoch > .995 || !!ende; if (jubel) g.translate(0, -Math.abs(Math.sin(UHR * 5)) * r * .35); katzeMalen(g, r, fell, { t: UHR, sorge: 0, freut: zieht || jubel, blinzelt: UHR % 3.9 < .12, blick: [-.6, reihe.length ? .8 : -.7], haelt: "oben", winkt: jubel }); g.restore();
@@ -115,7 +117,7 @@ export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
   }
   function kopf() {
     const b = Math.min(W - 40, 330), me = meldung && UHR - meldung.t < 1.6 ? meldung.text : null, t = hisst ? (hisst.w.frage ? `${voll(hisst.w)} – ${hisst.w.frage}` : voll(hisst.w)) : me || (tipp && ziel ? `Tipp: ${ziel.frage} (${grund(ziel.wort).length})` : ende ? (zielHoch >= 1 ? "Ganz oben!" : "Die Flagge weht") : "Lege ein Wort");
-    schild(g, W / 2 - b / 2, KOPF_Y, b, KOPF_H, 25, "rgba(14,22,62,.96)", hisst ? "#00e5d4" : me ? "#ff9f7d" : tipp ? "#ffd76a" : "#a99bff"); textFeld(g, t, W / 2, KOPF_Y + KOPF_H / 2 + 1, b - 30, KOPF_H - 8, 22, tipp && !hisst && !me ? "#ffe39a" : "#fff", 900); punkte(g, W, RUNDEN, i => i < gelegt.length ? STREIFEN(gelegt[i].l)[0] : i === gelegt.length ? "#c9bfff" : "rgba(201,191,255,.35)");
+    schild(g, W / 2 - b / 2, KOPF_Y, b, KOPF_H, 25, "rgba(14,22,62,.96)", hisst ? "#00e5d4" : me ? "#ff9f7d" : tipp ? "#ffd76a" : "#a99bff"); textFeld(g, t, W / 2, KOPF_Y + KOPF_H / 2 + 1, b - 30, KOPF_H - 8, 22, tipp && !hisst && !me ? "#ffe39a" : "#fff", 900); punkte(g, W, RUNDEN, i => i < gelegt.length ? farben[i][0] : i === gelegt.length ? "#c9bfff" : "rgba(201,191,255,.35)");
   }
 
   const ab = hoereZeiger(cv, { ab(x, y) {

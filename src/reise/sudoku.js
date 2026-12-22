@@ -15,8 +15,9 @@ export function sudokuZeichen({ art, wort }) {
 }
 /** Reihenfolge der Tasten: alphabetisch – nie wie im Wort, sonst stünde die Lösung schon da */
 export function tastenFolge(z) { const l = z.map((_, i) => i).sort((a, b) => z[a].localeCompare(z[b], "fr")); return l.every((v, i) => v === i) ? l.reverse() : l; }
-const nachbarn = N => { const [br, bc] = BLOCK[N]; return Array.from({ length: N * N }, (_, i) => { const r = Math.floor(i / N), c = i % N, l = []; for (let j = 0; j < N * N; j++) { const y = Math.floor(j / N), x = j % N; if (j !== i && (y === r || x === c || (Math.floor(y / br) === Math.floor(r / br) && Math.floor(x / bc) === Math.floor(c / bc)))) l.push(j); } return l; }); };
-const einheiten = N => { const [br, bc] = BLOCK[N], l = []; for (let k = 0; k < N; k++) { l.push(Array.from({ length: N }, (_, i) => k * N + i), Array.from({ length: N }, (_, i) => i * N + k)); const r0 = Math.floor(k / (N / bc)) * br, c0 = k % (N / bc) * bc; l.push(Array.from({ length: N }, (_, i) => (r0 + Math.floor(i / bc)) * N + c0 + i % bc)); } return l; };
+const merke = f => { const m = {}; return N => m[N] ||= f(N); };   // je Größe nur einmal rechnen
+const nachbarn = merke(N => { const [br, bc] = BLOCK[N]; return Array.from({ length: N * N }, (_, i) => { const r = Math.floor(i / N), c = i % N, l = []; for (let j = 0; j < N * N; j++) { const y = Math.floor(j / N), x = j % N; if (j !== i && (y === r || x === c || (Math.floor(y / br) === Math.floor(r / br) && Math.floor(x / bc) === Math.floor(c / bc)))) l.push(j); } return l; }); });
+const einheiten = merke(N => { const [br, bc] = BLOCK[N], l = []; for (let k = 0; k < N; k++) { l.push(Array.from({ length: N }, (_, i) => k * N + i), Array.from({ length: N }, (_, i) => i * N + k)); const r0 = Math.floor(k / (N / bc)) * br, c0 = k % (N / bc) * bc; l.push(Array.from({ length: N }, (_, i) => (r0 + Math.floor(i / bc)) * N + c0 + i % bc)); } return l; });
 /** Wortreihe selbst füllen: Zeichen w steht dort, sobald es in allen anderen Reihen an seinem Platz liegt; Ergebnis: neues Feld */
 export function fuelleWortreihe(feld, loesung, reihe, N) {
   const f = [...feld]; for (let w = 0; w < N; w++) { const p = reihe * N + w; f[p] = null; let ok = true; for (let i = 0; i < N * N && ok; i++) if (Math.floor(i / N) !== reihe && (feld[i] === w) !== (loesung[i] === w)) ok = false; if (ok) f[p] = w; } return f;
