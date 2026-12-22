@@ -379,6 +379,9 @@ export function EinstellungenTab(app) {
                     {r.reise && zeile("reiseMix", "Reise: Antwortarten", [[false, "Je Planet eine", "jeder Planet hat seine eigene Antwortart"],
                       [true, "Gemischt", "auf jedem Planeten wechseln die Antwortarten von Frage zu Frage"]],
                       "Ob ein Planet nur eine Antwortart abfragt oder die Antwortarten des Lernmodus wild mischt")}
+                    {r.reise && zeile("reiseSpiele", "Reise: Spielstationen", [[false, "Keine", "nur Planeten, am Ende die Rakete"],
+                      [true, "Je 25 Wörter eine", "zwischen den Planeten eine Station mit einem Minispiel (Labyrinth) – je 25 Wörter des Tages eine; die Rakete bleibt am Ende"]],
+                      "Minispiele als eigene Stationen zwischen den Planeten; sie üben die Wörter davor und zählen nicht im Lernstand")}
                   </div>
                 </div>
               );

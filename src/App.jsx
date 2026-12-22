@@ -44,8 +44,8 @@ import { analysiereImport as analysiereImportTeil, autoMappeKolumnen as autoMapp
 import { aendereListenEintrag as aendereListenEintragTeil, aktiviereSlotFortschritt as aktiviereSlotFortschrittTeil, aktuelleKonfiguration as aktuelleKonfigurationTeil, applyKonfiguration as applyKonfigurationTeil, artEinstellungenJetzt as artEinstellungenJetztTeil, benenneOrdnerUm as benenneOrdnerUmTeil, erstelleQuiz as erstelleQuizTeil, erstelleVerlaufEintrag as erstelleVerlaufEintragTeil, faelligeSchluessel as faelligeSchluesselTeil, getSlotEintrag as getSlotEintragTeil, getSlotsData as getSlotsDataTeil, gruppiere as gruppiereTeil, ladeFaellige as ladeFaelligeTeil, ladeSlot as ladeSlotTeil, ladeSlotStatistik as ladeSlotStatistikTeil, listeAlsQuizVorbereiten as listeAlsQuizVorbereitenTeil, loeseOrdnerAuf as loeseOrdnerAufTeil, loescheOrdnerKomplett as loescheOrdnerKomplettTeil, merkeRundeImVerlauf as merkeRundeImVerlaufTeil, rasterEinordnen as rasterEinordnenTeil, schliesseSlotsVerzoegert as schliesseSlotsVerzoegertTeil, setSlotsData as setSlotsDataTeil, setzeSlotPlaetze as setzeSlotPlaetzeTeil, speichereListenKonfig as speichereListenKonfigTeil, toggleInfoSpalte as toggleInfoSpalteTeil, toggleQuizSpalte as toggleQuizSpalteTeil, toggleSpalteRolle as toggleSpalteRolleTeil, toggleVokCheckbox as toggleVokCheckboxTeil, verschiebeInOrdner as verschiebeInOrdnerTeil, wendeArtEinstellungenAn as wendeArtEinstellungenAnTeil, zurUebersetzung as zurUebersetzungTeil } from "./logik/slots.jsx";
 import { istSchulordner, schulordnerVon, tagIso } from "./logik/schule.js";
 import { lernArten, lernRegeln, reiseArten, reiseTagesGrenze, setzeReiseArt, setzeReiseBuch, steigendStufe } from "./quiz.jsx";
-import { nachholen, planeStrecke, waehleArten } from "./logik/strecke.js";
-import { ReiseAnsicht } from "./reise/ReiseAnsicht.jsx";
+import { fuegeSpieleEin, istSpiel, nachholen, planeStrecke, SPIEL_RUNDEN, waehleArten } from "./logik/strecke.js";
+import { ReiseAnsicht, SpielStation } from "./reise/ReiseAnsicht.jsx";
 import { HimmelAnsicht } from "./reise/HimmelAnsicht.jsx";
 import { himmelEintrag, merkeImHimmel, schliesseLuecke } from "./reise/himmel.js";
 import { reiseFarbe } from "./reise/buehne.js";
@@ -1400,7 +1400,7 @@ export default function VokabelApp() {
   function starteReise(ordnerId, keys, opt = {}) {
     const r = reise;
     if (r && r.ordnerId === ordnerId && r.datum === tagIso() && !r.fertig) {   // laufende Reise von heute: weiter, wo die Rakete steht
-      setReise({ ...r, sichtbar: true, startNr: (r.startNr || 0) + 1, start: reiseStart(r), unterwegs: [], einblenden: false });
+      setReise({ ...r, sichtbar: true, startNr: (r.startNr || 0) + 1, start: reiseStart(r), unterwegs: [], einblenden: false, spiel: null });
       return;
     }
     reiseStartRef.current = { ordnerId, keys }; startePlanRunde(keys, opt);
@@ -1417,7 +1417,18 @@ export default function VokabelApp() {
     const plan = planeStrecke(lernRegeln().reiseMix ? eintraege.map(e => ({ ...e, art: "mix" })) : waehleArten(eintraege));
     const miniTore = reiseTore(alle, plan.minispiel, t0);
     if (!plan.abschnitte.length && !miniTore.length) return;
-    setReise({ ordnerId, datum: tagIso(), phase: "malen", abschnitte: plan.abschnitte, minispiel: plan.minispiel, miniTore, mini: {}, miniExtra: {},
+    // 594: Spielstationen zwischen den Planeten (je 25 Wörter des Tages eine, Minispiele reihum); sie üben die Wörter der Planeten davor
+    let abschnitte = plan.abschnitte;
+    if (lernRegeln().reiseSpiele) {
+      const nr = Number(lsGet(SK.reiseSpielNr, 0)) || 0, e = fuegeSpieleEin(abschnitte, new Set([...abschnitte.flatMap(a => a.keys), ...plan.minispiel.gewertet]).size, nr);
+      abschnitte = e.abschnitte.map((a, i) => {
+        if (!istSpiel(a)) return a;
+        const davor = [...new Set(e.abschnitte.slice(0, i).filter(x => !istSpiel(x)).flatMap(x => x.keys))].sort(() => Math.random() - .5);
+        return { ...a, fragen: reiseTore(alle, { gewertet: davor.slice(0, SPIEL_RUNDEN), extra: [] }, t0).map(({ key, frage, w, ok }) => ({ key, frage, w, ok })) };
+      }).filter(a => !istSpiel(a) || a.fragen.length);
+      if (e.n) lsSet(SK.reiseSpielNr, nr + e.n);
+    }
+    setReise({ ordnerId, datum: tagIso(), phase: "malen", abschnitte, minispiel: plan.minispiel, miniTore, mini: {}, miniExtra: {},
       versuche: {}, ruht: [], erst: {}, idx: 0, oben: [], unterwegs: [], startNr: 1, sichtbar: true, miniEinst: lsGet(SK.reiseMini, null) || undefined });
   }
   // Minispiel: je Wort ein Tor mit drei Antworten (die richtige und zwei ähnlich aussehende aus denselben Listen); langsam -> schnell
@@ -1490,6 +1501,7 @@ export default function VokabelApp() {
   }
   function starteAbschnitt(i) {
     const a = reise?.abschnitte[i]; if (!a) return;
+    if (istSpiel(a)) { setReise(r => ({ ...r, idx: i, spiel: { i }, einblenden: false })); return; }   // 594: Spielstation
     const frueher = new Set(reise.abschnitte.slice(0, i).flatMap(x => x.keys));
     reiseAbschnittRef.current = { i, art: a.art, vorgewertet: a.keys.filter(k => frueher.has(k)), tagN: new Set(reise.abschnitte.flatMap(x => x.keys)).size };
     setReise(r => ({ ...r, sichtbar: false, idx: i, einblenden: false }));
@@ -1513,6 +1525,9 @@ export default function VokabelApp() {
     const sz = sternZustaende(neu), oben = new Set(neu.oben || []), unterwegs = sz.map((z, j) => z && !oben.has(j) ? j : -1).filter(j => j >= 0);
     setReise({ ...neu, idx: i + 1, oben: [...oben, ...unterwegs], unterwegs, start: { modus: "rueck", von: i, nach: i + 1 } });
   }, [quiz?.phase, quiz?.reise]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // 594: Spielstation geschafft oder übersprungen – weiter zum nächsten Planeten (zählt nicht im Lernstand); ‹ = zurück zur Station
+  const reiseSpielEnde = i => setReise(r => r && { ...r, spiel: null, idx: i + 1, startNr: (r.startNr || 0) + 1, unterwegs: [], einblenden: false, start: { modus: "rueck", von: i, nach: i + 1 } });
+  const reiseSpielPause = i => setReise(r => r && { ...r, spiel: null, startNr: (r.startNr || 0) + 1, unterwegs: [], einblenden: false, start: { modus: "warten", von: i - 1, nach: i } });
   const reiseZurueck = () => { setReise(r => r && { ...r, sichtbar: false, ...(r.ziel ? { fertig: true } : {}) }); zuPlanZurueck(); };
   // 591: nach „Fertig“ der ganze Himmel – das neue Bild schwebt an seinen Platz
   const reiseFertig = () => { const id = reise?.ordnerId; setReise(r => r && { ...r, sichtbar: false, fertig: true }); zuPlanZurueck(); if (id && himmelBilder(id).length) oeffneHimmel(id, true); };
@@ -2836,6 +2851,8 @@ export default function VokabelApp() {
     titel={schulordnerVon(slots.ordner, himmel.ordnerId)?.name || ""} einst={lsGet(SK.himmelEinst, null)} onEinst={e => lsSet(SK.himmelEinst, e)}
     onZurueck={() => setHimmel(null)} onUmbenennen={(d, n) => aendereHimmelBild(himmel.ordnerId, d, b => ({ ...b, n }))}
     onLuecke={(d, stern, k) => aendereHimmelBild(himmel.ordnerId, d, b => schliesseLuecke(b, stern, k))}/></>;   // 591
+  if (reise?.sichtbar && reise.spiel && !(ansicht === "quiz" && quiz)) return <><style>{CSS}</style><SpielStation key={"s" + reise.startNr} reise={reise} tt={tt}
+    onFertig={() => reiseSpielEnde(reise.spiel.i)} onZurueck={() => reiseSpielPause(reise.spiel.i)}/></>;   // 594
   if (reise?.sichtbar && !(ansicht === "quiz" && quiz)) return <><style>{CSS}</style><ReiseAnsicht key={reise.startNr} reise={reise} tt={tt} onPlanet={starteAbschnitt}
     onZiel={() => { archiviereHimmel({ ...reise, ziel: true }); setReise(r => r && { ...r, ziel: true }); }} onZurueck={reiseZurueck} onFertig={reiseFertig} onBild={reiseBild} onMini={reiseMini}
     onEinst={e => { lsSet(SK.reiseMini, e); setReise(r => r && { ...r, miniEinst: e }); }}/></>;   // 587

@@ -197,6 +197,23 @@ export function starteBuehne(cv, daten, cb = {}) {
     g.globalAlpha = 1;
   }
   const planetGeo = (z, skal) => { const Zr = z - camZ, [x, y0] = proj(pfadX(z), Zr, .08), r = 40 / Zr * skal; return { Zr, x, y0, r, y: y0 - r * .55 }; };
+  // 594: Spielstation – unregelmäßiger Felsbrocken mit Kratern, dreht sich langsam; Randlicht wie bei den Planeten
+  function asteroid(x, y, r, h, satt, i) {
+    const pk = 13, ph = i * 1.7, p = new Path2D(), pts = [];
+    for (let k = 0; k < pk; k++) { const w = k / pk * 2 * Math.PI + UHR * .12, f = .84 + .1 * Math.sin(k * 2.7 + ph) + .06 * Math.cos(k * 5.1 + ph); pts.push([x + Math.cos(w) * r * f * 1.1, y + Math.sin(w) * r * f * .92]); }
+    pts.forEach((q, k) => { const n = pts[(k + 1) % pk], m = [(q[0] + n[0]) / 2, (q[1] + n[1]) / 2]; if (!k) p.moveTo(m[0], m[1]); else p.quadraticCurveTo(q[0], q[1], m[0], m[1]); });
+    p.quadraticCurveTo(pts[0][0], pts[0][1], (pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2); p.closePath();
+    const farben = satt ? [hsl(h, 32, 64), hsl(h, 26, 38), hsl(h, 30, 16)] : [hsl(h, 10, 52), hsl(h, 10, 30), hsl(h, 12, 13)];
+    const gr = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r * 1.1); farben.forEach((c, k) => gr.addColorStop(k / 2, c));
+    g.fillStyle = gr; g.fill(p);
+    g.save(); g.clip(p);
+    for (let k = 0; k < 5; k++) { const w = k * 1.9 + ph + UHR * .12, d = r * (.2 + .45 * ((k * .37 + .2) % 1)), cr = r * (.1 + .07 * (k % 3)), cx = x + Math.cos(w) * d, cy = y + Math.sin(w) * d * .85;
+      g.fillStyle = "rgba(10,6,25,.35)"; g.beginPath(); g.ellipse(cx, cy, cr, cr * .8, 0, 0, 7); g.fill();
+      g.strokeStyle = satt ? hsl(h, 30, 75, .35) : "rgba(200,200,230,.15)"; g.lineWidth = Math.max(1, cr * .18); g.beginPath(); g.ellipse(cx, cy, cr, cr * .8, 0, .2, 1.9); g.stroke(); }
+    g.fillStyle = satt ? hsl(h, 60, 90, .12) : hsl(h, 25, 80, .06);
+    for (let k = 1; k <= 10; k++) { const d = r * .028 * k, q = new Path2D(p); q.addPath(p, new DOMMatrix().translate(-d * .7, d * .7)); g.fill(q, "evenodd"); }
+    g.restore();
+  }
   function planet(i, art, skal, wackel, boden) {
     const z = stationZ(i), { Zr, x, y0, r, y } = planetGeo(z, skal); if (Zr < .1) return;
     const h = stationen[i].h, satt = !!art;
@@ -205,16 +222,19 @@ export function starteBuehne(cv, daten, cb = {}) {
     g.save();
     if (wackel) { const [dy, rot, sk] = wackel(r); g.translate(x, y + dy); g.rotate(rot); g.scale(sk, sk); g.translate(-x, -y); }
     if (art === "aktiv") { const gr = g.createRadialGradient(x, y, 0, x, y, r * 2.3); gr.addColorStop(0, hsl(h, 90, 60, .38 + .12 * Math.sin(UHR * 2.6))); gr.addColorStop(1, hsl(h, 90, 60, 0)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * (2.1 + .25 * Math.sin(UHR * 2.6)), 0, 7); g.fill(); }
-    const farben = satt ? [hsl(h, 85, 72), hsl(h, 60, 42), hsl(h, 60, 18)] : [hsl(h, 18, 58), hsl(h, 18, 34), hsl(h, 22, 16)];
-    g.strokeStyle = satt ? hsl(h, 90, 62) : hsl(h, 15, 52); g.lineWidth = Math.max(1, 4.5 / Zr * skal);
-    g.beginPath(); g.ellipse(x, y, r * 1.75, r * .42, -.12, Math.PI, 2 * Math.PI); g.stroke();
-    const gr = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); farben.forEach((c, k) => gr.addColorStop(k / 2, c));
-    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-    // 594: Randlicht – weiche helle Sichel oben rechts, gegenüber dem Hauptlicht: Kreis minus versetzter Kreis, in Lagen nach innen auslaufend
-    g.fillStyle = satt ? hsl(h, 95, 90, .12) : hsl(h, 35, 80, .06); g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip();
-    for (let k = 1; k <= 10; k++) { const d = r * .028 * k; g.beginPath(); g.arc(x, y, r, 0, 7); g.arc(x - d * .7, y + d * .7, r, 0, 7); g.fill("evenodd"); }
-    g.restore();
-    g.beginPath(); g.ellipse(x, y, r * 1.75, r * .42, -.12, 0, Math.PI); g.stroke();
+    if (stationen[i].spiel) asteroid(x, y, r, h, satt, i);   // 594: Spielstation als Asteroid
+    else {
+      const farben = satt ? [hsl(h, 85, 72), hsl(h, 60, 42), hsl(h, 60, 18)] : [hsl(h, 18, 58), hsl(h, 18, 34), hsl(h, 22, 16)];
+      g.strokeStyle = satt ? hsl(h, 90, 62) : hsl(h, 15, 52); g.lineWidth = Math.max(1, 4.5 / Zr * skal);
+      g.beginPath(); g.ellipse(x, y, r * 1.75, r * .42, -.12, Math.PI, 2 * Math.PI); g.stroke();
+      const gr = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); farben.forEach((c, k) => gr.addColorStop(k / 2, c));
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+      // 594: Randlicht – weiche helle Sichel oben rechts, gegenüber dem Hauptlicht: Kreis minus versetzter Kreis, in Lagen nach innen auslaufend
+      g.fillStyle = satt ? hsl(h, 95, 90, .12) : hsl(h, 35, 80, .06); g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip();
+      for (let k = 1; k <= 10; k++) { const d = r * .028 * k; g.beginPath(); g.arc(x, y, r, 0, 7); g.arc(x - d * .7, y + d * .7, r, 0, 7); g.fill("evenodd"); }
+      g.restore();
+      g.beginPath(); g.ellipse(x, y, r * 1.75, r * .42, -.12, 0, Math.PI); g.stroke();
+    }
     g.restore();
     if (Zr < 7) { g.globalAlpha = boden; g.fillStyle = satt ? hsl(h, 80, 80) : "#9aa8d6"; g.font = `${satt ? 700 : 400} ${Math.max(9, Math.min(13, 28 / Zr))}px ${SCHRIFT}`; g.textAlign = "center";
       g.fillText(stationen[i].name, x, y0 + Math.max(12, r * .45 + 11)); }

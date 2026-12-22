@@ -6,6 +6,10 @@ export const RUNDEN_ARTEN = ["zuordnung", "memory"];   // bearbeiten viele Wört
 export const MUEDE_ARTEN = ["tippen"];                 // ermüdend: nie zwei Abschnitte direkt hintereinander
 // leicht -> schwer: Erkennen, Bauen, Sätze, Abrufen
 export const ART_STUFE = { mc: 1, hoeren: 1, artikel: 1, zuordnung: 1, memory: 1, puzzle: 2, luecke: 2, akzent: 2, satzfinden: 3, lueckensatz: 3, satzbauen: 3, karte: 4, tippen: 4 };
+// 594: Spielstationen zwischen den Planeten – je SPIEL_JE Wörter des Tages eine, Minispiele reihum (die Rakete bleibt am Ende)
+export const SPIEL_ARTEN = ["labyrinth"];
+export const SPIEL_JE = 25, SPIEL_RUNDEN = 3;
+export const istSpiel = a => a?.art === "spiel";
 export const STRECKE_STANDARD = { wunsch: 8, wiederholNach: 1, maxNachholen: 3, reihenfolge: "leicht", minispielMin: 3 };
 
 /** n Wörter in möglichst gleich große Abschnitte nah an der Wunschmenge (kein kleiner Rest) */
@@ -69,7 +73,7 @@ export function nachholen(abschnitte, index, falsche, versuche = {}, opt = {}) {
   for (const k of falsche) { const n = (v[k] || 0) + 1; if (n > o.maxNachholen) ruht.push(k); else { v[k] = n; neu.push(k); } }
   const l = abschnitte.map(a => ({ ...a, keys: [...a.keys] }));
   if (neu.length) {
-    const ziel = index + o.wiederholNach;
+    let ziel = index; for (let s = o.wiederholNach; s > 0 && ziel < l.length;) { ziel++; if (ziel < l.length && !istSpiel(l[ziel])) s--; }   // 594: Spielstationen zählen nicht
     if (ziel < l.length) l[ziel].keys.push(...neu.filter(k => !l[ziel].keys.includes(k)));
     else { const art = l[index]?.art; l.push({ art: !art || istRundenArt(art) ? "mc" : art, keys: neu, nachholen: true }); }
   }
@@ -98,4 +102,25 @@ export function waehleArten(eintraege, opt = {}) {
     }
   }
   return eintraege.map(e => ({ ...e, art: e.wdh ? "karte" : art.get(e.key) ?? (e.moeglich || [])[0] ?? "karte" }));
+}
+
+/**
+ * 594: Spielstationen einfügen – je volle `je` Wörter eine, gleichmäßig zwischen die Planeten verteilt (nach den Wörtern k/(n+1)),
+ * höchstens eine je Lücke, nie vor dem ersten Planeten. Die Minispiele wechseln reihum ab `nr`.
+ * Ergebnis: { abschnitte, n } – n = eingefügte Stationen
+ */
+export function fuegeSpieleEin(abschnitte, woerter, nr = 0, je = SPIEL_JE, arten = SPIEL_ARTEN) {
+  const S = abschnitte.length, soll = Math.min(Math.floor(woerter / je), S);
+  if (!soll || !arten.length) return { abschnitte, n: 0 };
+  const kum = []; let s = 0; for (const a of abschnitte) { s += a.keys.length; kum.push(s); }
+  const nach = new Set();
+  for (let k = 1; k <= soll; k++) {
+    let i = kum.findIndex(x => x >= s * k / (soll + 1)); if (i < 0) i = S - 1;
+    while (nach.has(i) && i < S - 1) i++;
+    if (nach.has(i)) { i = S - 1; while (nach.has(i) && i > 0) i--; }
+    nach.add(i);
+  }
+  const neu = []; let n = 0;
+  abschnitte.forEach((a, i) => { neu.push(a); if (nach.has(i)) neu.push({ art: "spiel", spiel: arten[(nr + n++) % arten.length], keys: [] }); });
+  return { abschnitte: neu, n };
 }

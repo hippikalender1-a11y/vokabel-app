@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nachholen, planeStrecke, teileGleich, waehleArten } from "./strecke.js";
+import { fuegeSpieleEin, istSpiel, nachholen, planeStrecke, teileGleich, waehleArten } from "./strecke.js";
 
 const e = (art, n, start = 0, wdh = false) => Array.from({ length: n }, (_, i) => ({ key: `${art}${start + i}`, art, wdh }));
 
@@ -95,5 +95,35 @@ describe("587 Strecke – Antwortart je Abschnitt", () => {
     const s = planeStrecke(waehleArten(w("leicht", 24, ["mc", "puzzle", "hoeren", "memory"]), { zufall: () => .5 }));
     expect(s.abschnitte.length).toBe(3);
     expect(s.abschnitte.every(a => a.keys.length === 8)).toBe(true);
+  });
+});
+
+describe("594 Spielstationen", () => {
+  const ab = (...n) => n.map((k, i) => ({ art: "mc", keys: Array.from({ length: k }, (_, j) => `w${i}_${j}`) }));
+  it("unter 25 Wörtern keine Station", () => {
+    const a = ab(8, 8, 8); expect(fuegeSpieleEin(a, 24)).toEqual({ abschnitte: a, n: 0 });
+  });
+  it("je volle 25 Wörter eine, gleichmäßig zwischen den Planeten, nie vor dem ersten", () => {
+    const e = fuegeSpieleEin(ab(8, 8, 8, 8), 32);
+    expect(e.n).toBe(1); expect(e.abschnitte.map(a => a.art)).toEqual(["mc", "mc", "spiel", "mc", "mc"]);
+    const z = fuegeSpieleEin(ab(9, 9, 9, 9, 9, 9), 54);
+    expect(z.n).toBe(2); expect(z.abschnitte.map(a => a.art)).toEqual(["mc", "mc", "spiel", "mc", "mc", "spiel", "mc", "mc"]);
+    expect(z.abschnitte.filter(istSpiel).every(a => a.keys.length === 0 && a.spiel === "labyrinth")).toBe(true);
+  });
+  it("höchstens eine je Lücke; ein einziger Planet: Station danach (vor der Rakete)", () => {
+    expect(fuegeSpieleEin(ab(30), 30).abschnitte.map(a => a.art)).toEqual(["mc", "spiel"]);
+    const e = fuegeSpieleEin(ab(40, 40), 80);
+    expect(e.n).toBe(2); expect(e.abschnitte.map(a => a.art)).toEqual(["mc", "spiel", "mc", "spiel"]);
+  });
+  it("Minispiele wechseln reihum ab dem Zähler", () => {
+    const e = fuegeSpieleEin(ab(9, 9, 9, 9, 9, 9), 54, 1, 25, ["a", "b"]);
+    expect(e.abschnitte.filter(istSpiel).map(a => a.spiel)).toEqual(["b", "a"]);
+  });
+  it("Nachholen überspringt Spielstationen", () => {
+    const l = [{ art: "mc", keys: ["a"] }, { art: "spiel", spiel: "labyrinth", keys: [] }, { art: "tippen", keys: ["b"] }];
+    const n = nachholen(l, 0, ["a"]);
+    expect(n.abschnitte[1].keys).toEqual([]); expect(n.abschnitte[2].keys).toEqual(["b", "a"]);
+    const m = nachholen(l.slice(0, 2), 0, ["a"]);
+    expect(m.abschnitte.length).toBe(3); expect(m.abschnitte[2]).toMatchObject({ art: "mc", keys: ["a"], nachholen: true });
   });
 });

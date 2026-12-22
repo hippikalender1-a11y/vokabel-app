@@ -7,6 +7,9 @@ import { starteMalen } from "./malen.js";
 import { bildAus, sternZustaende, wortZustand } from "./sterne.js";
 import { waehleMotiv } from "./motive.js";
 import { SK, lsGet } from "../speicher.js";
+import { starteLabyrinth } from "./labyrinth.js";
+
+export const SPIEL_NAMEN = { labyrinth: "Labyrinth" };   // 594: Spielstationen
 
 // 587 Reise: Flugansicht über die ganze Seite.
 //  phase "malen": Bild zu Tagesbeginn malen (oder Überraschung) -> onBild(bild)
@@ -18,10 +21,10 @@ export function ReiseAnsicht({ reise, onPlanet, onZiel, onZurueck, onFertig, onB
     : <Flug reise={reise} onPlanet={onPlanet} onZiel={onZiel} onZurueck={onZurueck} onFertig={onFertig} onMini={onMini} onEinst={onEinst} tt={tt}/>;
 }
 
-function Kopf({ reise, onZurueck, tt, rechts }) {
+function Kopf({ reise, onZurueck, tt, rechts, zurueckTipp = "Zurück zum Schulordner – die Reise bleibt stehen und geht mit „Weiter ▶“ weiter" }) {
   return (
     <div className="reise-kopf">
-      <button className="rundknopf reise-zurueck" data-reise-zurueck onClick={onZurueck} {...tt("Zurück zum Schulordner – die Reise bleibt stehen und geht mit „Weiter ▶“ weiter")}>‹</button>
+      <button className="rundknopf reise-zurueck" data-reise-zurueck onClick={onZurueck} {...tt(zurueckTipp)}>‹</button>
       <b>Schule</b><span className="reise-datum">· {datumKurz(reise.datum)}</span>
       <span style={{ flex: 1 }}/>
       {rechts}
@@ -64,7 +67,8 @@ function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, t
   const [einst, setEinst] = useState(() => ({ zeigen: true, vorlesen: false, ...(reise.miniEinst || {}) }));
   cbRef.current = { onPlanet, onZiel, onMini };
   useEffect(() => {
-    const stationen = reise.abschnitte.map((a, i) => ({ name: a.art === "mix" ? "Gemischt" : ANTWORT_MODUS_NAMEN[a.art] || a.art, h: reiseFarbe(a.art, i) }));
+    const stationen = reise.abschnitte.map((a, i) => a.art === "spiel" ? { name: SPIEL_NAMEN[a.spiel] || "Spiel", h: 262, spiel: a.spiel }
+      : { name: a.art === "mix" ? "Gemischt" : ANTWORT_MODUS_NAMEN[a.art] || a.art, h: reiseFarbe(a.art, i) });
     const saat = [...(reise.datum || "")].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) >>> 0;
     const alleKeys = [...new Set((reise.sterne || []).flat())], woerter = Object.fromEntries(alleKeys.map(k => [k, wortZustand(reise, k)]));
     const unterwegs = reise.unterwegs || [], oben = (reise.oben || []).filter(i => !unterwegs.includes(i));
@@ -109,6 +113,25 @@ function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, t
           <button className="btn btn-primary" data-reise-fertig onClick={onFertig}>Fertig</button>
         </div>
       )}
+    </div>
+  );
+}
+
+// 594: Spielstation – das Minispiel über die ganze Seite; „überspringen ›“ oben rechts, ‹ zurück zur Station (die Reise bleibt stehen)
+export function SpielStation({ reise, onFertig, onZurueck, tt = () => ({}) }) {
+  const ref = useRef(null), fertigRef = useRef(onFertig);
+  fertigRef.current = onFertig;
+  const a = reise.abschnitte[reise.spiel?.i] || {};
+  useEffect(() => {
+    const l = starteLabyrinth(ref.current, { fragen: a.fragen || [] }, { fertig: () => fertigRef.current?.() });
+    window.__reiseLabyrinth = l;   // für Tests
+    return () => { l.stop(); if (window.__reiseLabyrinth === l) window.__reiseLabyrinth = null; };
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="reise" data-reise data-reise-spiel={a.spiel || ""}>
+      <canvas ref={ref} className="reise-buehne" data-reise-buehne/>
+      <Kopf reise={reise} onZurueck={onZurueck} tt={tt} zurueckTipp="Zurück zur Reise – die Station wartet" rechts={
+        <button className="reise-ueberspringen" data-reise-spiel-ueberspringen onClick={onFertig} {...tt("Spiel überspringen – weiter zum nächsten Planeten")}>überspringen ›</button>}/>
     </div>
   );
 }
