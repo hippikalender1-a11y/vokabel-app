@@ -4,7 +4,7 @@
 // Tipp = der nächste Buchstabe eines möglichen Worts leuchtet (Wort und Bedeutung bleiben geheim), jeder kostet Höhe.
 // Antippen legt einen Buchstaben bzw. nimmt ihn zurück; ziehen ordnet den Vorrat und die gelegte Reihe von Hand.
 // Buchstaben ohne Akzent (é = e); beim Hissen erscheint das Wort richtig geschrieben (ohne Bedeutung, die wird am Schluss abgefragt). Unbekanntes ist kein Fehler.
-// Drei Wörter, jedes wird ein Streifen der Flagge in eigener Farbe (je Spiel andere); die Buchstaben wehen mit dem Stoff mit. Zählt nicht im Lernstand.
+// Drei Wörter, jedes wird ein Streifen der Flagge in eigener Farbe (je Spiel andere); die Buchstaben wehen mit dem Stoff mit. Zählt im Lernstand wie eine leichte Frage.
 import { FELLE, katzeMalen } from "./katze.js";
 import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, mische, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
 
@@ -77,7 +77,7 @@ const FARBEN = [["#ff8fb8", "#e0578c"], ["#ffd76a", "#f0a63a"], ["#a99bff", "#6f
 export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
   const g = cv.getContext("2d"), HSTERNE = machSterne(150), buch = baueWoerterbuch(vokabeln, erlaubt), fell = FELLE[rnd(FELLE.length)], gelegt = [], schon = new Set(), farben = mische(FARBEN).slice(0, RUNDEN);
   let W = 390, H = 800, UHR = 0, hand = [], ziel = null, reihe = [], hoch = 0, zielHoch = 0, meldung = null, ruck = -9, hisst = null, ende = null, beendet = false, tipp = 0, tippStein = null, fertigT = -9, fragen = null, zug = null, kopfText = "", fragNr = 0, gewusst = 0, luecke = 0, funken = [];
-  const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: 0, fehler: 0, hoehe: zielHoch, woerter: gelegt.map(w => w.wort) }); };
+  const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: 0, fehler: 0, hoehe: zielHoch, woerter: gelegt.map(w => w.wort), ergebnis: (fragen || []).filter(f => f.wahl != null).map(f => ({ key: f.v.key, ok: f.wahl === f.ok })) }); };
   const voll = w => (w.art ? (/['’]$/.test(w.art) ? w.art : w.art + "\u00a0") : "") + w.wort;
   function auffuellen(rest) { const f = fuelleHand(rest.map(s => s.z), vokabeln, schon), neu = [...f.hand]; const behalten = rest.filter(s => { const i = neu.indexOf(s.z); if (i < 0) return false; neu.splice(i, 1); return true; });
     ziel = f.ziel; tipp = 0; tippStein = null; const frei = Array.from({ length: VORRAT }, (_, i) => i).filter(i => !behalten.some(s => s.platz === i));   // die eigene Ordnung bleibt, Neues füllt die Lücken

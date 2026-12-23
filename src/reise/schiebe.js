@@ -3,7 +3,7 @@
 // Wörter, die genau passen: 5 (3×2), 7 (4×2), 8 (3×3), 11 (4×3) oder 15 Kacheln (4×4); der Artikel zählt mit, wenn es damit aufgeht – als eine
 // Kachel oder Buchstabe für Buchstabe, immer blau. Stets nur ein Wort. Gemischt wird aus der
 // Lösung heraus, jede Stellung ist also lösbar. Der Tank füllt sich mit jedem Buchstaben am richtigen Platz, am Ende hebt die Rakete ab.
-// ★ = ohne Tipp gelöst. Zählt nicht im Lernstand.
+// ★ = ohne Tipp gelöst. Zählt im Lernstand wie eine leichte Frage.
 import { FELLE, kopfMalen } from "./katze.js";
 import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
 
@@ -44,8 +44,8 @@ export function schiebe(feld, luecke, p) {
 export function starteSchiebe(cv, inhalt, cb = {}) {
   const woerter = inhalt.woerter.filter(kachelnFuer);
   const g = cv.getContext("2d"), HSTERNE = machSterne(140), RUNDEN = woerter.length, fell = FELLE[rnd(FELLE.length)];
-  let W = 390, H = 800, UHR = 0, nr = 0, sterne = 0, S = null, ende = null, start = null, voll = 0, beendet = false, leuchtet = true;
-  const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne, fehler: 0 }); };
+  let W = 390, H = 800, UHR = 0, nr = 0, sterne = 0, S = null, ende = null, start = null, voll = 0, beendet = false, leuchtet = true; const ergebnis = [];
+  const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne, fehler: 0, ergebnis }); };
   const voller = w => w.art ? (/['’]$/.test(w.art) ? w.art : w.art + "\u00a0") + w.wort : w.wort;
 
   function neuesWort() {
@@ -57,7 +57,7 @@ export function starteSchiebe(cv, inhalt, cb = {}) {
   function zug(p) {
     if (!S || S.geloest || start || UHR - S.beginn < .3) return false;
     if (!schiebe(S.feld, S.luecke, p)) { const k = S.feld[p[0]]?.[p[1]]; if (k != null) S.stups = { k, t: UHR }; return false; }
-    S.luecke = p; if (liest(S.feld, S.kacheln, S.ziel)) { S.geloest = UHR + .16; if (!S.hilfe) sterne++; } return true;
+    S.luecke = p; if (liest(S.feld, S.kacheln, S.ziel)) { S.geloest = UHR + .16; if (!S.hilfe) sterne++; ergebnis.push({ key: S.w.key, ok: S.hilfe ? null : true }); } return true;
   }
   const FERTIG = 2.6, FLUG = 3.6;
   function schritt(dt) {

@@ -381,7 +381,7 @@ export function EinstellungenTab(app) {
                       "Ob ein Planet nur eine Antwortart abfragt oder die Antwortarten des Lernmodus wild mischt")}
                     {r.reise && zeile("reiseSpiele", "Reise: ein Spiel je … Wörter", [[false, "Keine", "nur Planeten, am Ende die Rakete"],
                       ...[10, 15, 20, 25, 30, 40, 50].map(n => [n, String(n), `höchstens ein Spiel je ${n} Wörter des Tages, unter ${n} Wörtern keines`])],
-                      "Minispiele als eigene Stationen zwischen den Planeten (Labyrinth, Luftballons, Kreuzworträtsel, Weltraumkatze, Schiebepuzzle, Sudoku, Flagge hissen oder Vereiste Fenster, passend zu den Wörtern); sie üben die Wörter davor und zählen nicht im Lernstand")}
+                      "Minispiele als eigene Stationen zwischen den Planeten (Labyrinth, Luftballons, Kreuzworträtsel, Weltraumkatze, Schiebepuzzle, Sudoku, Flagge hissen oder Vereiste Fenster, passend zu den Wörtern); sie üben die Wörter davor und zählen wie leichte Fragen")}
                   </div>
                 </div>
               );

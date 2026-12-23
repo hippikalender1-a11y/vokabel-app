@@ -73,8 +73,8 @@ for (const neb of [true, false]) {
   await wisch(-150); l = await leiste();
   ok(await akt() === "statistik,quiz", `${wo}: in der Statistik wischt man nicht weiter (${await akt()})`);
   await page.evaluate(() => document.querySelector(".bereich-knopf.aktiv").click()); await sleep(400);
-  ok(!(await page.$("[data-sprach-menue]")) && await akt() === "statistik,quiz", `${wo}: nur eine Sprache – weißer Streifen tut nichts`);
-  await tipp("statistik");
+  ok(!(await page.$("[data-sprach-menue]")) && await akt() === "quiz", `${wo}: 607: in der Statistik führt der Bereich in der Mitte zurück (${await akt()})`);
+  await tipp("statistik"); await tipp("statistik");
   ok(await akt() === "quiz", `${wo}: Statistik nochmal antippen – zurück zu Quiz (${await akt()})`);
   await tipp("einstellungen");
   ok(await akt() === "einstellungen,quiz", `${wo}: Einstellungen antippen (${await akt()})`);

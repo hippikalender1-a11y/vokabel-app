@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KATZE, bildAus, linienTiefe, ohneStern, sternInLinie, sternZustaende, vereinfache, verteileSterne, wortZustand } from "./sterne.js";
+import { bildAus, KATZE, linienTiefe, ohneStern, spielKey, sternInLinie, sternZustaende, vereinfache, verteileReise, verteileSterne, wortZustand } from "./sterne.js";
 
 const linie = (x0, y0, x1, y1, n = 40) => ({ art: "strich", pts: Array.from({ length: n + 1 }, (_, i) => [x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]), k: 1 });
 
@@ -80,5 +80,21 @@ describe("592 Sterne bearbeiten", () => {
     expect(r.pkt[4]).toEqual([150, 0]);
     expect(r.lin).toEqual([[0, 1], [2, 4], [4, 1]]);
     expect(vereinfache([r]).pkt.length).toBe(5);
+  });
+});
+
+describe("606 Sterne der Spielstationen", () => {
+  const keys = Array.from({ length: 30 }, (_, i) => "w" + i);
+  it("je Station eigene Sterne, alle Wörter bleiben verteilt, die Zahl der Sterne gleich", () => {
+    for (const [n, st, je] of [[15, [2], 2], [15, [2, 5], 2], [9, [2], 1], [24, [1, 3, 5], 2]]) {
+      const s = verteileReise(keys, st, n, 5); expect(s).toHaveLength(n); expect(new Set(s.flat().filter(k => k.startsWith("w"))).size).toBe(30);
+      for (const i of st) expect(s.filter(l => l.length === 1 && l[0] === spielKey(i))).toHaveLength(je);
+      expect(s.every(l => l.length)).toBe(true);
+    }
+    expect(verteileReise(keys, [], 15, 5)).toEqual(verteileSterne(keys, 15, 5)); expect(verteileReise(keys, [1, 2, 3], 6, 5).flat().filter(k => k.startsWith("spiel")).length).toBeLessThanOrEqual(2);
+  });
+  it("steigen erst nach dem Spiel auf: hell bzw. schwach", () => {
+    const sterne = [["w0"], [spielKey(1)]], r = erst => sternZustaende({ sterne, erst });
+    expect(r({ w0: "richtig" })).toEqual(["hell", null]); expect(r({ w0: "richtig", [spielKey(1)]: "richtig" })).toEqual(["hell", "hell"]); expect(r({ [spielKey(1)]: "nachgeholt" })).toEqual([null, "schwach"]);
   });
 });

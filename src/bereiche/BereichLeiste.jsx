@@ -20,7 +20,8 @@ export const KOPF_BEREICHE = [
   { id: "einstellungen", name: "Einstellungen", symbol: "einstellungen", emoji: "⚙️", tipp: "Sicherung, Einstellungen, Info und Anleitung" },
 ];
 
-// 593: ruhend = Statistik/Einstellungen offen – der Bereich steht weiter in der Mitte, sieht aber nicht mehr gewählt aus
+// 593: ruhend = Einstellungen offen – der Bereich steht weiter in der Mitte, sieht aber nicht mehr gewählt aus
+// 607: ruhend = "bezug" (Statistik offen) – nur Umriss und zarte Fläche: zu diesem Bereich gehört die Statistik; antippen führt zurück
 export function BereichLeiste({ bereich, wahl, tt, lang = null, quizTab = null, nebula = true, flagge = null, aktivTipp = null, ruhend = false }) {
   const fenster = useRef(null), reihe = useRef(null), erstes = useRef(true);
   useLayoutEffect(() => {
@@ -36,7 +37,7 @@ export function BereichLeiste({ bereich, wahl, tt, lang = null, quizTab = null, 
     return () => window.removeEventListener("resize", setze);
   }, [bereich]);
   return (
-    <div className={`tabs bereich-leiste${ruhend ? " ruhend" : ""}`} data-bereich-leiste={bereich} data-ruhend={ruhend || undefined}>
+    <div className={`tabs bereich-leiste${ruhend ? " ruhend" : ""}${ruhend === "bezug" ? " bezug" : ""}`} data-bereich-leiste={bereich} data-ruhend={ruhend || undefined}>
       {/* unsichtbarer Anker mit dem Verhalten des früheren Quiz-Tabs (zurück in den Quiz-Tab, Rubrik bleibt) – für die älteren Tests */}
       {quizTab && <button className="tab" data-quiz-tab style={{display:"none"}} onClick={quizTab}>Quiz</button>}
       <div ref={fenster} className="bereich-fenster">

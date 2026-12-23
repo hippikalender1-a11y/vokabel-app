@@ -3,7 +3,7 @@
 // Die Katze behält immer ihre Größe; das Tor geht auf, bleibt offen, solange sie draußen ist, und schließt sich hinter ihr. Drei Stationen im
 // Wechsel (je Spiel eine, nie zweimal dieselbe hintereinander): Andockrohr mit Klappe, Rundtor mit Irisblende, Bodenluke.
 // Wort fertig = sie wird hereingezogen und schaut aus einem Fenster; Seil gerissen = Wort wird gezeigt und kommt am Ende noch einmal.
-// Kein Zeitdruck. ★ = beim ersten Versuch gerettet. Zählt nicht im Lernstand.
+// Kein Zeitdruck. ★ = beim ersten Versuch gerettet. Zählt im Lernstand wie eine leichte Frage.
 import { ARTIKEL, KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, mische, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld, verwechselbar } from "./spielbau.js";
 
 export const STRAENGE = 6, BAUARTEN = ["roehre", "iris", "luke"];
@@ -72,9 +72,9 @@ export function katzeMalen(g, r, f, o) {
  */
 export function starteKatze(cv, { woerter }, cb = {}) {
   let bauart = letzteBauart = mische(BAUARTEN.filter(x => x !== letzteBauart))[0];
-  const g = cv.getContext("2d"), HSTERNE = machSterne(150), folge = woerter.map((w, i) => ({ ...w, fell: i % FELLE.length, nochmal: false })), gerettet = [];
+  const g = cv.getContext("2d"), HSTERNE = machSterne(150), folge = woerter.map((w, i) => ({ ...w, fell: i % FELLE.length, nochmal: false })), gerettet = [], ergebnis = [];
   let W = 390, H = 800, UHR = 0, nr = 0, sterne = 0, fehlerGes = 0, S = null, ende = null, beendet = false;
-  const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne, fehler: fehlerGes }); };
+  const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne, fehler: fehlerGes, ergebnis }); };
 
   function neuesWort() {
     const { art, wort, sprache } = folge[nr], felder = [...(art ? [art] : []), ...wort].map((z, i) => ({ z, artikel: !!art && !i, da: null, res: false }));
@@ -101,8 +101,8 @@ export function starteKatze(cv, { woerter }, cb = {}) {
     for (const f of S.fluege) if (UHR - f.t >= f.d && !S.felder[f.j].da) S.felder[f.j].da = UHR;
     S.fluege = S.fluege.filter(f => UHR - f.t < f.d); S.funken = S.funken.filter(f => UHR - f.t < 1);
     const a = S.ausgang; if (!a || UHR < a.t) return; const u = UHR - a.t;
-    if (a.gut && u > .3 + REIN + .35 && !a.drin) { a.drin = UHR; gerettet.push(S.fell); if (!S.nochmal) sterne++; const s = szene(); for (let k = 0; k < 26; k++) { const w = Math.random() * 6.28, v = 40 + Math.random() * 130; S.funken.push({ x: s.anker[0], y: s.anker[1], vx: Math.cos(w) * v, vy: Math.sin(w) * v, t: UHR, h: k % 3 }); } }
-    if (u > (a.gut ? AUS_GUT : AUS_WEG)) { if (!a.gut && !S.nochmal) folge.push({ ...folge[nr], nochmal: true }); nr++; if (nr >= folge.length) ende = { t: UHR }; else neuesWort(); }
+    if (a.gut && u > .3 + REIN + .35 && !a.drin) { a.drin = UHR; gerettet.push(S.fell); if (!S.nochmal) { sterne++; ergebnis.push({ key: S.key, ok: S.fehler < 3 ? true : null }); } const s = szene(); for (let k = 0; k < 26; k++) { const w = Math.random() * 6.28, v = 40 + Math.random() * 130; S.funken.push({ x: s.anker[0], y: s.anker[1], vx: Math.cos(w) * v, vy: Math.sin(w) * v, t: UHR, h: k % 3 }); } }
+    if (u > (a.gut ? AUS_GUT : AUS_WEG)) { if (!a.gut && !S.nochmal) ergebnis.push({ key: S.key, ok: false }), folge.push({ ...folge[nr], nochmal: true }); nr++; if (nr >= folge.length) ende = { t: UHR }; else neuesWort(); }
   }
 
   // ---------- Maße ----------

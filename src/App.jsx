@@ -45,12 +45,12 @@ import { aendereListenEintrag as aendereListenEintragTeil, aktiviereSlotFortschr
 import { istSchulordner, schulordnerVon, tagIso } from "./logik/schule.js";
 import { lernArten, lernRegeln, reiseArten, reiseTagesGrenze, setzeReiseArt, setzeReiseBuch, steigendStufe } from "./quiz.jsx";
 import { fuegeSpieleEin, istSpiel, nachholen, planeStrecke, waehleArten } from "./logik/strecke.js";
-import { passendeSpiele, waehleSpiel, zerlegeWort } from "./logik/spielstation.js";
+import { passendeSpiele, spielWertung, waehleSpiel, zerlegeWort } from "./logik/spielstation.js";
 import { ReiseAnsicht, SpielStation } from "./reise/ReiseAnsicht.jsx";
 import { HimmelAnsicht } from "./reise/HimmelAnsicht.jsx";
 import { bildKennung, himmelEintrag, merkeImHimmel, schliesseLuecke } from "./reise/himmel.js";
 import { reiseFarbe } from "./reise/buehne.js";
-import { sternZustaende, verteileSterne } from "./reise/sterne.js";
+import { sternZustaende, spielKey, verteileReise } from "./reise/sterne.js";
 import { schulwissen } from "./logik/plan.js";
 import { beendeLernen as beendeLernenTeil, beendeQuiz as beendeQuizTeil, benenneSlotUm as benenneSlotUmTeil, dupliziereSlot as dupliziereSlotTeil, erstAusQuiz as erstAusQuizTeil, getKombinierteListe as getKombinierteListeTeil, initQuizDefaults as initQuizDefaultsTeil, klappeUebersichtEin as klappeUebersichtEinTeil, kopieName as kopieNameTeil, legeAufteilenAn as legeAufteilenAnTeil, lernEinstellungen as lernEinstellungenTeil, lernInfoZeigen as lernInfoZeigenTeil, lernPause as lernPauseTeil, lernStandVon as lernStandVonTeil, lernenVor as lernenVorTeil, lernenWeiter as lernenWeiterTeil, lernenZurueck as lernenZurueckTeil, loescheAuswahl as loescheAuswahlTeil, loescheSessionSlot as loescheSessionSlotTeil, loescheSlotEintrag as loescheSlotEintragTeil, multiZusammenstellung as multiZusammenstellungTeil, naechstesLernPaket as naechstesLernPaketTeil, schliesseQuizBereiche as schliesseQuizBereicheTeil, sessionStandImQuiz as sessionStandImQuizTeil, setzeLernEinst as setzeLernEinstTeil, setzeLernStand as setzeLernStandTeil, setzeQuizEinstellungenZurueck as setzeQuizEinstellungenZurueckTeil, speichereAlsGespeichert as speichereAlsGespeichertTeil, starteAufteilen as starteAufteilenTeil, brecheErstellenAb as brecheErstellenAbTeil, starteLernQuiz as starteLernQuizTeil, starteLernen as starteLernenTeil, toggleAbfrageModus as toggleAbfrageModusTeil, toggleEinstellungen as toggleEinstellungenTeil, toggleEinzelauswahl as toggleEinzelauswahlTeil, toggleQuizTabListe as toggleQuizTabListeTeil, toggleReihenfolge as toggleReihenfolgeTeil, toggleSessionBereich as toggleSessionBereichTeil, toggleSlotSektion as toggleSlotSektionTeil, ueberspeichereSession as ueberspeichereSessionTeil, updateSessionSlotFortschritt as updateSessionSlotFortschrittTeil, updateSlotSF as updateSlotSFTeil } from "./logik/lernenSessions.jsx";
 import { auswahlStuecke as auswahlStueckeTeil, einListenName as einListenNameTeil, sessionAuswertungDaten as sessionAuswertungDatenTeil, sessionAuswertungSeite as sessionAuswertungSeiteTeil, sichtbarHalten as sichtbarHaltenTeil, slotNamenVorschlag as slotNamenVorschlagTeil, springeZuTreffer as springeZuTrefferTeil, sprungKnopf as sprungKnopfTeil, suchInfo as suchInfoTeil, suchMarke as suchMarkeTeil, vonBisLangDruck as vonBisLangDruckTeil, zeileImBlick as zeileImBlickTeil, zuEinstListen as zuEinstListenTeil } from "./logik/auswertung.jsx";
@@ -1290,7 +1290,7 @@ export default function VokabelApp() {
   const bereich = tab === "statistik" || tab === "einstellungen" ? tab : leisteBereich;
   function geheZuBereich(b) {
     if (b === bereich && (b === "statistik" || b === "einstellungen")) b = leisteBereich;   // 583: Symbol oben nochmal antippen – zurück
-    else if (b === bereich || (tab === "statistik" && b === leisteBereich)) {   // 583: weißer Streifen = Sprachfilter (eine Sprache: nichts)
+    else if (b === bereich) {   // 583: weißer Streifen = Sprachfilter (eine Sprache: nichts); 607: aus Statistik/Einstellungen führt der erste Tipp zurück
       if (vorhandeneSprachen.length > 1) setSprachMenuOffen(o => !o);
       return;
     }
@@ -1429,7 +1429,7 @@ export default function VokabelApp() {
         if (!istSpiel(a)) return a;
         const vorrat = [...new Set(e.abschnitte.slice(0, i).flatMap(x => x.keys))].map(k => tore.get(k)).filter(Boolean).map(({ key, frage, w, ok }) => {
           const v = byId.get(key), sprache = vokLang(v, t0).slice(0, 2), t = zerlegeWort(w[ok], sprache);
-          return { key, f: frage, a: w[ok], w, ok, sprache, art: t?.art || "", wort: t?.wort || "", neu: steigendStufe(v.fortschritt) === "leicht", stand: v.fortschritt?.score ?? 0 };
+          return { key, f: frage, a: w[ok], w, ok, sprache, listeId: v._listeId || null, origId: v._origId ?? v.id, art: t?.art || "", wort: t?.wort || "", neu: steigendStufe(v.fortschritt) === "leicht", stand: v.fortschritt?.score ?? 0 };
         });
         const spiel = waehleSpiel(passendeSpiele(vorrat), zuletzt); if (spiel) zuletzt = spiel;
         return { ...a, spiel, vorrat };
@@ -1493,7 +1493,7 @@ export default function VokabelApp() {
       const keys = [...new Set([...r.abschnitte.flatMap(a => a.keys), ...r.minispiel.gewertet])];
       const saat = [...(r.datum || "")].reduce((s, c) => s * 31 + c.charCodeAt(0), 11) >>> 0;
       const N = r.abschnitte.length;
-      return { ...r, phase: "flug", bild, sterne: verteileSterne(keys, bild.S.length, saat), oben: [], unterwegs: [], einblenden: true,
+      return { ...r, phase: "flug", bild, sterne: verteileReise(keys, r.abschnitte.map((a, i) => istSpiel(a) ? i : -1).filter(i => i >= 0), bild.S.length, saat), oben: [], unterwegs: [], einblenden: true,
         startNr: (r.startNr || 0) + 1, start: N ? { modus: "anflug", von: -1, nach: 0 } : { modus: "ende", von: -1, nach: 0 } };
     });
   }
@@ -1533,8 +1533,17 @@ export default function VokabelApp() {
     const sz = sternZustaende(neu), oben = new Set(neu.oben || []), unterwegs = sz.map((z, j) => z && !oben.has(j) ? j : -1).filter(j => j >= 0);
     setReise({ ...neu, idx: i + 1, oben: [...oben, ...unterwegs], unterwegs, start: { modus: "rueck", von: i, nach: i + 1 } });
   }, [quiz?.phase, quiz?.reise]);   // eslint-disable-line react-hooks/exhaustive-deps
-  // 594: Spielstation geschafft oder übersprungen – weiter zum nächsten Planeten (zählt nicht im Lernstand); ‹ = zurück zur Station
-  const reiseSpielEnde = i => setReise(r => r && { ...r, spiel: null, idx: i + 1, startNr: (r.startNr || 0) + 1, unterwegs: [], einblenden: false, start: { modus: "rueck", von: i, nach: i + 1 } });
+  // 594: Spielstation geschafft oder übersprungen (erg = null) – weiter zum nächsten Planeten; ‹ = zurück zur Station.
+  // 606: die Vokabeln zählen wie eine leichte Frage (richtig +1, aber nie der letzte Schritt zu „gelernt“; eindeutig falsch −1), und die Sterne
+  // der Station steigen auf dem Weiterflug auf: hell, wenn es gut lief, sonst schwach
+  const reiseSpielEnde = (i, erg) => {
+    const r = reise, a = r?.abschnitte[i]; if (!a) return;
+    const w = spielWertung(erg), von = new Map((a.vorrat || []).map(e => [e.key, e])), jeListe = new Map();
+    for (const { key, ok } of w.worte) { const e = von.get(key); if (e?.listeId) jeListe.set(e.listeId, [...(jeListe.get(e.listeId) || []), { id: e.origId, ok }]); }
+    for (const [id, l] of jeListe) { const liste = lsGet(SK.liste(id)), m = new Map(l.map(x => [x.id, x.ok])); if (liste?.vokabeln) lsSet(SK.liste(id), { ...liste, vokabeln: liste.vokabeln.map(v => m.has(v.id) ? { ...v, fortschritt: berechneNeuenScore(v.fortschritt, m.get(v.id) ? "richtig" : "falsch", undefined, true, undefined, true) } : v) }); }
+    const neu = { ...r, erst: { ...(r.erst || {}), [spielKey(i)]: w.gut ? "richtig" : "nachgeholt" } }, oben = new Set(r.oben || []), unterwegs = sternZustaende(neu).map((z, j) => z && !oben.has(j) ? j : -1).filter(j => j >= 0);
+    setReise({ ...neu, spiel: null, idx: i + 1, startNr: (r.startNr || 0) + 1, oben: [...oben, ...unterwegs], unterwegs, einblenden: false, start: { modus: "rueck", von: i, nach: i + 1 } });
+  };
   const reiseSpielPause = i => setReise(r => r && { ...r, spiel: null, startNr: (r.startNr || 0) + 1, unterwegs: [], einblenden: false, start: { modus: "warten", von: i - 1, nach: i } });
   const reiseZurueck = () => { setReise(r => r && { ...r, sichtbar: false, ...(r.ziel ? { fertig: true } : {}) }); zuPlanZurueck(); };
   // 591: nach „Fertig“ der ganze Himmel – das neue Bild schwebt an seinen Platz
@@ -2860,7 +2869,7 @@ export default function VokabelApp() {
     onZurueck={() => setHimmel(null)} onUmbenennen={(d, n) => aendereHimmelBild(himmel.ordnerId, d, b => ({ ...b, n }))}
     onLuecke={(d, stern, k) => aendereHimmelBild(himmel.ordnerId, d, b => schliesseLuecke(b, stern, k))}/></>;   // 591
   if (reise?.sichtbar && reise.spiel && !(ansicht === "quiz" && quiz)) return <><style>{CSS}</style><SpielStation key={"s" + reise.startNr} reise={reise} tt={tt}
-    onFertig={() => reiseSpielEnde(reise.spiel.i)} onZurueck={() => reiseSpielPause(reise.spiel.i)}/></>;   // 594
+    onFertig={erg => reiseSpielEnde(reise.spiel.i, erg)} onZurueck={() => reiseSpielPause(reise.spiel.i)}/></>;   // 594
   if (reise?.sichtbar && !(ansicht === "quiz" && quiz)) return <><style>{CSS}</style><ReiseAnsicht key={reise.startNr} reise={reise} tt={tt} onPlanet={starteAbschnitt}
     onZiel={() => { archiviereHimmel({ ...reise, ziel: true }); setReise(r => r && { ...r, ziel: true }); }} onZurueck={reiseZurueck} onFertig={reiseFertig} onBild={reiseBild} onMini={reiseMini}
     onEinst={e => { lsSet(SK.reiseMini, e); setReise(r => r && { ...r, miniEinst: e }); }}/></>;   // 587
@@ -2975,9 +2984,9 @@ export default function VokabelApp() {
             </button>
           )}
         </div>
-        {!statistikVollbild && <BereichLeiste bereich={leisteBereich} ruhend={tab === "statistik" || tab === "einstellungen"} nebula={nebula} tt={tt} wahl={b => geheZuBereich(b)} quizTab={() => tab === "listen" ? zuEinstListen() : handleTabWechsel("quiz")}
+        {!statistikVollbild && <BereichLeiste bereich={leisteBereich} ruhend={tab === "statistik" ? "bezug" : tab === "einstellungen"} nebula={nebula} tt={tt} wahl={b => geheZuBereich(b)} quizTab={() => tab === "listen" ? zuEinstListen() : handleTabWechsel("quiz")}
           flagge={sprachFilter !== "alle" ? sprachInfo(sprachFilter).flagge : null}
-          aktivTipp={tab === "einstellungen" ? " – antippen: zurück" : `${vorhandeneSprachen.length > 1 ? ` – antippen: Sprache wählen (${sprachFilter === "alle" ? "jetzt alle" : `jetzt ${sprachInfo(sprachFilter).name}`}; gilt für alle Bereiche)` : ""}${tab === "quiz" ? `${vorhandeneSprachen.length > 1 ? ";" : " –"} lang drücken: Quiz- bzw. Listenansicht` : ""}` || null}
+          aktivTipp={tab === "einstellungen" || tab === "statistik" ? " – antippen: zurück" : `${vorhandeneSprachen.length > 1 ? ` – antippen: Sprache wählen (${sprachFilter === "alle" ? "jetzt alle" : `jetzt ${sprachInfo(sprachFilter).name}`}; gilt für alle Bereiche)` : ""}${tab === "quiz" ? `${vorhandeneSprachen.length > 1 ? ";" : " –"} lang drücken: Quiz- bzw. Listenansicht` : ""}` || null}
           lang={tab === "quiz" ? () => { const s = auswahlStufe === 0 || auswahlStufe === 3; anordnenEintrag(s ? "slot" : "liste", s ? slotOrdner || null : auswahlStufe === 2 ? null : listenOrdnerOffen || null).fn(); } : null}/>}   {/* 582; lang drücken (Quiz-Rubriken): Quiz- bzw. Listenansicht wie früher die Rubrik-Zeile */}
         {sprachMenuOffen && !statistikVollbild && vorhandeneSprachen.length > 1 && (<>   {/* 583: Sprachauswahl unter dem weißen Streifen */}
           <div style={{position:"fixed", inset:0, zIndex:20}} onClick={() => setSprachMenuOffen(false)}/>

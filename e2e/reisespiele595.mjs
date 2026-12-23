@@ -3,7 +3,7 @@ import { menueShim } from "./hilfen.mjs";
 
 // 595/596: Spielstationen Luftballons, Kreuzworträtsel, Weltraumkatze, Schiebepuzzle, Sudoku, Flagge hissen und Vereiste Fenster – Spiel passend zu den Wörtern (nie dasselbe wie zuletzt), Wörter mit Fehlern zuerst;
 // Ballons: Buchstaben der Reihe nach, Markierung rückt erst nach der Landung weiter; Kreuzworträtsel: neue Wörter einsetzen (antippen, ziehen),
-// bekannte aus Buchstaben legen, Lösungswort am Ende; beides zählt nicht im Lernstand
+// bekannte aus Buchstaben legen, Lösungswort am Ende; alle zählen wie eine leichte Frage (606)
 const URL = process.env.URL || "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -57,14 +57,17 @@ const z = () => page.evaluate(() => window.__reiseSpiel?.zustand());
 // Station mit einem bestimmten Spiel öffnen (Planeten davor als erledigt eintragen); aendern: Vorrat anpassen
 async function oeffne(spiel, erst = {}, aendern = "x => x") {
   await page.evaluate((S, spiel, erst, aendern) => { const r = JSON.parse(localStorage.getItem("vokabel_reise587")), f = (0, eval)(aendern);
-    localStorage.setItem("vokabel_reise587", JSON.stringify({ ...r, spiel: null, erst, idx: S, start: { modus: "warten", von: S - 1, nach: S }, abschnitte: r.abschnitte.map((a, i) => i === S ? { ...a, spiel, vorrat: a.vorrat.map(f) } : a) })); }, S, spiel, erst, aendern);
+    localStorage.setItem("vokabel_reise587", JSON.stringify({ ...r, spiel: null, erst, oben: [], unterwegs: [], idx: S, start: { modus: "warten", von: S - 1, nach: S }, abschnitte: r.abschnitte.map((a, i) => i === S ? { ...a, spiel, vorrat: a.vorrat.map(f) } : a) })); }, S, spiel, erst, aendern);
   await page.reload(); await sleep(700);
   await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 8000); await foto(`reise595_station_${spiel}`);
   await page.evaluate(() => window.__reiseBuehne.antippen());
   return !!(await warteAuf(() => page.$(`[data-reise-spiel="${spiel}"]`), 5000));
 }
+// 606: nach dem Spiel sind die eigenen Sterne der Station unterwegs
+const sterneDa = async () => { const r = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587"))), l = r.sterne.map((k, i) => k.includes(`spiel:${S}`) ? i : -1).filter(i => i >= 0); return l.length > 0 && l.every(i => r.unterwegs.includes(i)) ? r.erst[`spiel:${S}`] : null; };
 const zurueckInReise = async text => { ok(!!(await warteAuf(() => page.evaluate(() => !document.querySelector("[data-reise-spiel]") && !!document.querySelector("[data-reise]")), 5000)), text);
-  ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")).idx) === S + 1, "nächster Planet ist dran"); };
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")).idx) === S + 1, "nächster Planet ist dran"); ok(!!(await sterneDa()), `Sterne der Station fliegen auf (${await sterneDa()})`); };
+
 
 // ── Luftballons ──
 const bedarf = [sp.vorrat[2], sp.vorrat[5]];
@@ -184,7 +187,9 @@ await page.mouse.move(fa.x, fa.y + fa.h * .3); await page.mouse.down(); for (con
 s = await z(); ok(s.scheiben.find(q => q.wort === fa.wort).anteil > .9 && !s.scheiben.some(q => q.wahl), "ganz frei, Finger noch auf der Scheibe: noch nicht gewertet"); await page.mouse.up(); await sleep(300); s = await z(); ok(s.fehler === 1 && !s.geloest, "falsche Scheibe ganz frei: Fehler, weiter mit den anderen"); await rubble(ri); await sleep(900); s = await z(); ok(s.geloest && s.sterne === 0, "richtige Scheibe: gelöst, kein ★ nach Fehlversuch"); await foto("reise600_richtig");
 const stufen = ["leicht"]; for (let r = 1; r < 3; r++) { await warteAuf(async () => { const q = await z(); return q.nr === r && !q.geloest; }, 6000); await sleep(500); s = await z(); stufen.push(s.stufe); await rubble(s.scheiben.find(q => q.ok)); await sleep(200); }
 ok(stufen.join() === "leicht,mittel,schwer", `Abfolge ${stufen}`); ok(!!(await warteAuf(async () => (await z()).knopf, 8000)) && (await z()).sterne === 2, "Ende, zwei ★"); await sleep(500); s = await z(); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
-ok(await stand() === vorher, "die Spiele zählen nicht im Lernstand");
+{ // 606: die Vokabeln zählen wie eine leichte Frage – gestiegen wird höchstens bis eine Stufe vor „gelernt“
+  const vor = JSON.parse(vorher), nach = JSON.parse(await stand()), hoch = nach.filter((x, i) => (x?.score ?? 0) > (vor[i]?.score ?? 0)).length, gelernt = nach.filter((x, i) => (x?.score ?? 0) >= 3 && (vor[i]?.score ?? 0) < 3).length;
+  ok(hoch >= 5 && gelernt === 0, `die Spiele zählen im Lernstand (${hoch} Vokabeln gestiegen, keine dadurch gelernt)`); }
 
 ok(!fehlerSeite.length, `keine Seitenfehler (${fehlerSeite.length})`);
 console.log(fehler ? `\n${fehler} FEHLER` : "\nalles OK");

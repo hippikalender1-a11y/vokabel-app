@@ -70,7 +70,8 @@ export const CSS_BASIS = `
   .tab.bereich-knopf .bereich-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
   .tab.bereich-knopf.aktiv{width:auto;padding:0 18px 0 14px;box-shadow:inset 0 0 0 1.5px var(--tab-flaeche);}
   .tab.bereich-knopf.aktiv .bereich-name{position:static;width:auto;height:auto;overflow:visible;clip-path:none;}
-  .bereich-leiste.ruhend .tab.bereich-knopf.aktiv{background:var(--tab-flaeche);color:var(--tab-schrift);box-shadow:none;}   /* 593: Statistik/Einstellungen offen – wie inaktiv */
+  .bereich-leiste.ruhend .tab.bereich-knopf.aktiv{background:var(--tab-flaeche);color:var(--tab-schrift);box-shadow:none;}   /* 593: Einstellungen offen – wie inaktiv */
+  .bereich-leiste.ruhend.bezug .tab.bereich-knopf.aktiv{background:color-mix(in srgb,var(--tab-aktiv-flaeche) 16%,var(--tab-flaeche));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tab-aktiv-flaeche) 75%,var(--tab-schrift));}   /* 607: Statistik offen – Umriss: zu diesem Bereich gehört sie */
   @media (prefers-reduced-motion: reduce){.bereich-reihe{transition:none;}}
   .sektion{padding:20px 16px 0;}
   .sektion-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
@@ -1059,6 +1060,7 @@ export const CSS_NEBULA = `
   .ober-nebula .tab.bereich-knopf{flex:none;padding:0;background:transparent;}
   .ober-nebula .tab.bereich-knopf.aktiv{padding:0 18px 0 14px;}
   .ober-nebula .bereich-leiste.ruhend .tab.bereich-knopf.aktiv{background:transparent;box-shadow:none;color:var(--tab-schrift);}   /* 593 */
+  .ober-nebula .bereich-leiste.ruhend.bezug .tab.bereich-knopf.aktiv{background:color-mix(in srgb,var(--tab-aktiv-flaeche) 14%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tab-aktiv-flaeche) 70%,transparent);}   /* 607 */
   .ober-nebula .tab.bereich-knopf svg.nsym{display:inline;width:20px;height:20px;}
   .ober-nebula .topbar .tab.kopf-bereich{flex:none;padding:0;min-width:0;}
   .ober-nebula .topbar .tab.kopf-bereich svg.nsym{display:inline;width:20px;height:20px;}

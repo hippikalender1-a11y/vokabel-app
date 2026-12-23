@@ -137,7 +137,7 @@ export function SpielStation({ reise, onFertig, onZurueck, tt = () => ({}) }) {
   const a = reise.abschnitte[reise.spiel?.i] || {};
   useEffect(() => {
     // Inhalt erst beim Öffnen: Wörter, die auf den Planeten falsch waren, kommen zuerst
-    let s = null, weg = false; const cb = { fertig: () => fertigRef.current?.() };
+    let s = null, weg = false; const cb = { fertig: erg => fertigRef.current?.(erg) };
     const los = (starte, inhalt) => { if (weg) return; s = starte(ref.current, inhalt, cb); window.__reiseSpiel = s; };   // __reiseSpiel: für Tests
     if (a.spiel === "flagge" && a.vorrat) flaggeInhalt(a.vorrat, reise.erst).then(inhalt => los(starteWortlegen, inhalt));   // lädt die Wortliste nach
     else { const inhalt = a.vorrat ? spielInhalt(a.spiel, a.vorrat, reise.erst) : { fragen: a.fragen || [] }; los(inhalt.fragen && !inhalt.woerter && !inhalt.rubbeln ? starteLabyrinth : SPIELE[a.spiel].starte, inhalt); }
@@ -147,7 +147,7 @@ export function SpielStation({ reise, onFertig, onZurueck, tt = () => ({}) }) {
     <div className="reise" data-reise data-reise-spiel={a.spiel || ""}>
       <canvas ref={ref} className="reise-buehne" data-reise-buehne/>
       <Kopf reise={reise} onZurueck={onZurueck} tt={tt} zurueckTipp="Zurück zur Reise – die Station wartet" rechts={
-        <button className="reise-ueberspringen" data-reise-spiel-ueberspringen onClick={onFertig} {...tt("Spiel überspringen – weiter zum nächsten Planeten")}>überspringen ›</button>}/>
+        <button className="reise-ueberspringen" data-reise-spiel-ueberspringen onClick={() => onFertig(null)} {...tt("Spiel überspringen – weiter zum nächsten Planeten")}>überspringen ›</button>}/>
     </div>
   );
 }

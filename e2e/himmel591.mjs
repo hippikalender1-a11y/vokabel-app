@@ -179,6 +179,12 @@ const pos = await page.evaluate(() => window.__himmel.bildPos?.(0));
 if (pos) { await page.mouse.move(pos[0], pos[1]); await page.mouse.down(); await sleep(700); await page.mouse.up(); await sleep(300); }
 ok(!!pos && !!(await page.$("[data-himmel-karte]")), `langer Druck aufs Bild: Auswertung (${JSON.stringify(pos)})`);
 await foto("himmel_6_karte");
+// 604: am selben Tag noch eine Reise (Morgen vorziehen) – das Bild kommt dazu, das erste bleibt samt Namen
+await page.evaluate(() => { const r = JSON.parse(localStorage.getItem("vokabel_reise587")); localStorage.setItem("vokabel_reise587", JSON.stringify({ ...r, id: "zweite", fertig: false, ziel: false, sichtbar: true, spiel: null, bild: { ...r.bild, eigen: true }, miniTore: [], idx: r.abschnitte.length, start: { modus: "ende", von: r.abschnitte.length - 1, nach: r.abschnitte.length } })); });
+await page.reload();
+ok(!!(await warteAuf(async () => (await himmelArchiv())?.bilder?.length === 2, 20000)), "zweite Reise am selben Tag: zwei Sternbilder im Himmel");
+{ const b = (await himmelArchiv())?.bilder || []; ok(b[0]?.n === "Mein Dreieck" && b[1]?.d === HEUTE && b[1]?.id === "zweite" && b[1]?.n !== b[0]?.n, `das erste bleibt (${b.map(x => x.n).join(", ")})`); }
+
 ok(!fehlerSeite.length, `keine Seitenfehler (${fehlerSeite.length})`);
 console.log(fehler ? `\n${fehler} FEHLER` : "\nalles OK");
 await browser.close();

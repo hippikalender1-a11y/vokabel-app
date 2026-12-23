@@ -3,7 +3,7 @@ import { einstUnter, menueShim } from "./hilfen.mjs";
 
 // 594: Spielstationen – mit „Reise: Spielstationen“ kommt je 25 Wörter des Tages eine Station (Labyrinth) zwischen die Planeten.
 // Station antippen öffnet das Labyrinth (Wörter der Planeten davor), ‹ zurück lässt die Station warten, „überspringen ›“ und „Weiter“ führen
-// zum nächsten Planeten (ohne die Einstellung keine Station: reisemix589/reise587); Wischen = geradeaus bis zur Ecke oder Abzweigung, eine Vokabel je Spiel; falscher Ausgang schließt sich; zählt nicht im Lernstand. Die Rakete bleibt am Ende.
+// zum nächsten Planeten (ohne die Einstellung keine Station: reisemix589/reise587); Wischen = geradeaus bis zur Ecke oder Abzweigung, eine Vokabel je Spiel; falscher Ausgang schließt sich; zählt wie eine leichte Frage, die Station hat eigene Sterne (606). Die Rakete bleibt am Ende.
 const URL = process.env.URL || "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -76,6 +76,9 @@ await foto("reise594_station");
 const stand = () => page.evaluate(keys => { const l = JSON.parse(localStorage.getItem("vokabel_liste_l_en")); return keys.map(k => JSON.stringify(l.vokabeln.find(v => v.id === Number(k.split("__")[1]))?.fortschritt || null)).join("|"); }, sp.vorrat.map(f => f.key));
 const vorher = await stand();
 
+// 605: Anleitung über der Station, sobald sie zu sehen ist
+ok(!!(await warteAuf(() => page.$('[data-reise-anleitung="labyrinth"]'), 3000)), "Kurzanleitung über der Spielstation"); await sleep(1600); await foto("reise605_anleitung");
+{ const l = await page.evaluate(() => { const a = document.querySelector("[data-reise-anleitung]").getBoundingClientRect(), o = window.__reiseBuehne.ort(); return { unten: a.bottom, oben: a.top, links: a.left, rechts: a.right, planet: o.y - o.r }; }); ok(l.unten < l.planet && l.oben > 70 && l.links >= 0 && l.rechts <= 390, `sie steht zwischen Kopfzeile und Station (${Math.round(l.oben)}–${Math.round(l.unten)}, Station ab ${Math.round(l.planet)})`); }
 // öffnen, ‹ zurück, wieder öffnen
 await page.evaluate(() => window.__reiseBuehne.antippen());
 ok(!!(await warteAuf(() => page.$('[data-reise-spiel="labyrinth"]'), 5000)), "Station antippen: das Labyrinth öffnet");
@@ -117,7 +120,10 @@ await page.mouse.click(195, hoehe * .38 + 100);
 ok(!!(await warteAuf(() => page.evaluate(() => !document.querySelector("[data-reise-spiel]") && !!document.querySelector("[data-reise]")), 5000)), "„Weiter“: zurück in der Reise");
 const r2 = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")));
 ok(r2.idx === S + 1 && r2.start?.modus === "rueck", `weiter zum nächsten Planeten (idx ${r2.idx}, ${r2.start?.modus})`);
-ok(await stand() === vorher, "das Labyrinth zählt nicht im Lernstand");
+{ // 606: die Vokabel zählt (hier: erst falscher Ausgang -> eine Stufe zurück), die übrigen bleiben; die Sterne der Station steigen auf
+  const vor = vorher.split("|"), nach = (await stand()).split("|"), anders = nach.map((x, i) => x !== vor[i] ? i : -1).filter(i => i >= 0), sc = x => JSON.parse(x)?.score ?? 0;
+  ok(anders.length === 1 && sc(nach[anders[0]]) === sc(vor[anders[0]]) - 1, `falscher Ausgang: genau diese Vokabel geht eine Stufe zurück (${anders.map(i => vor[i] + " -> " + nach[i])})`);
+  const eigene = r2.sterne.map((l, i) => l.includes(`spiel:${S}`) ? i : -1).filter(i => i >= 0); ok(eigene.length >= 1 && eigene.every(i => r2.unterwegs.includes(i)) && r2.erst[`spiel:${S}`] === "nachgeholt", `Sterne der Station fliegen auf (${eigene}), schwach nach dem Fehler`); }
 ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 8000)), "Rakete wartet am nächsten Planeten");
 
 // überspringen: Station zurücksetzen und neu laden

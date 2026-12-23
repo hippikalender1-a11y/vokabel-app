@@ -27,7 +27,7 @@ export async function flaggeInhalt(vorrat, erst = {}) {
   const a = ausListen(index.map(l => lsGet(SK.liste(l.id))), sprache), db = await Promise.all(index.map(l => saetzeLaden(l.id)));
   for (const x of db) for (const l of Object.values(x)) for (const s of l || []) { const t = sprache === "de" ? s.u : s.s; if (t) a.saetze.push(t); }
   let liste = []; try { liste = liesWortliste((await MITGELIEFERT[sprache]?.())?.default); } catch { /* ohne Netz und noch nicht geladen: dann nur die eigenen */ }
-  const tag = vorrat.filter(e => e.wort).map(e => ({ wort: e.wort, art: e.art, frage: e.f, bedarf: true, not: erst[e.key] === "falsch" || erst[e.key] === "nachgeholt" })), da = new Set(tag.map(v => grund(v.wort)));
+  const tag = vorrat.filter(e => e.wort).map(e => ({ key: e.key, wort: e.wort, art: e.art, frage: e.f, bedarf: true, not: erst[e.key] === "falsch" || erst[e.key] === "nachgeholt" })), da = new Set(tag.map(v => grund(v.wort)));
   const eigen = a.eigen.filter(v => { const g = grund(v.wort); if (da.has(g)) return false; da.add(g); return true; }), vokabeln = [...tag, ...eigen];
   if (vokabeln.length < 40) vokabeln.push(...liste.filter(v => v.frage && !da.has(grund(v.wort))).slice(0, 400));   // sehr kleine Listen: sonst gäbe es zu wenig zu legen
   return { vokabeln, erlaubt: [...sammleWoerter({ sprache, vokabeln, formen: a.formen, saetze: a.saetze }), ...liste] };

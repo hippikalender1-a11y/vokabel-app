@@ -54,8 +54,13 @@ for (const neb of [true, false]) {
   await page.evaluate(() => document.querySelector('[data-bereich="statistik"]').click()); await sleep(800);
   p = await pille();
   ok(p.bereich === "quiz" && await page.evaluate(() => document.querySelector('[data-kopf-bereiche] [data-bereich="statistik"]').classList.contains("aktiv")), `${wo}: Statistik – Symbol oben hervorgehoben, Quiz bleibt weiß`);
+  // 607: Umriss statt voller Fläche; der erste Tipp führt zurück, erst der zweite öffnet den Filter
+  const umriss = await page.evaluate(() => { const l = document.querySelector(".bereich-leiste"), s = getComputedStyle(l.querySelector(".bereich-knopf.aktiv")); return l.classList.contains("bezug") && s.boxShadow.includes("inset"); });
+  ok(umriss, `${wo}: Statistik – der zugehörige Bereich steht als Umriss da`);
+  await tippePille(); await sleep(300);
+  ok(!(await page.$("[data-sprach-menue]")) && !(await page.$("[data-kopf-bereiche] .aktiv")) && !(await page.$(".bereich-leiste.ruhend")), `${wo}: aus der Statistik führt der erste Tipp zurück, kein Filter`);
   await tippePille();
-  ok(await menue() === "alle,en,fr" && await page.$("[data-statistik-tab], [data-kopf-bereiche] .aktiv"), `${wo}: in der Statistik öffnet der Streifen den Filter`);
+  ok(await menue() === "alle,en,fr", `${wo}: der zweite Tipp öffnet den Filter`);
   await page.evaluate(() => document.querySelector('[data-sprache-wahl="alle"]').click()); await sleep(500);
   p = await pille();
   ok(await sprache() === "alle" && p.flagge === null, `${wo}: zurück auf Alle – keine Flagge`);

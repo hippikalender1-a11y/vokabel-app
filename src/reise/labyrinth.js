@@ -2,7 +2,7 @@
 // (überall auf dem Bildschirm) – ein Wisch = geradeaus bis zur nächsten Ecke, Abzweigung, Sackgasse oder zum Ausgang (603: nie von selbst um die Ecke).
 // Richtiger Ausgang = türkis, nächste Runde (Labyrinth wächst). Falscher Ausgang = rot, Ausgang schließt, zurück zur letzten Abzweigung.
 // Nebel: nur die Umgebung der Rakete ist klar, besuchte Felder bleiben schwach sichtbar. Bonussterne in Sackgassen.
-// Zählt nicht im Lernstand. Läuft wie die Bühne unabhängig von React.
+// Zählt im Lernstand wie eine leichte Frage. Läuft wie die Bühne unabhängig von React.
 
 import { textFeld } from "./spielbau.js";
 
@@ -62,7 +62,7 @@ export function erzeugeLabyrinth(C, R, zuf = Math.random, versuche = 260) {
 export function starteLabyrinth(cv, { fragen }, cb = {}) {
   const g = cv.getContext("2d");
   let W = 390, H = 780, UHR = 0, lauf = true, runde = 0, sterneGes = 0, fehlerGes = 0, M = null, ende = null;
-  const RUNDEN = fragen.length;
+  const RUNDEN = fragen.length, ergebnis = [];
   const HSTERNE = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), r: .4 + Math.random() ** 3 * 1.6, a: .25 + Math.random() * .55, ph: Math.random() * 6.3 }));
   const nebelCv = document.createElement("canvas");
   const mische = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -124,6 +124,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
     if (p[0] !== -1) return;
     const i = M.ausg.indexOf(p[1]); M.queue = []; M.wunsch = null;
     if (i === M.richtig) {
+      ergebnis.push({ key: fragen[runde].key, ok: !M.zu.size });
       M.blitz = { ok: true, t: UHR, i, sperre: true }; M.fertig = true; funken(mitte(p), "#00e5d4", 26);
       setTimeout(() => { if (!lauf) return; runde++; if (runde >= RUNDEN) ende = { t: UHR }; else neueRunde(); }, 1300);
     } else {
@@ -149,7 +150,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
   const los = () => { wisch = null; };
   cv.addEventListener("pointerdown", ab); cv.addEventListener("pointermove", bew); cv.addEventListener("pointerup", los); cv.addEventListener("pointercancel", los);
   let beendet = false;
-  const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: sterneGes, fehler: fehlerGes }); };
+  const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: sterneGes, fehler: fehlerGes, ergebnis }); };
 
   // ---------- Zeichnen ----------
   const rrect = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };

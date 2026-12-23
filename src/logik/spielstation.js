@@ -101,21 +101,31 @@ export function waehleSpiel(passend, zuletzt, zuf = Math.random) {
 export function spielInhalt(spiel, vorrat, erst = {}, zuf = Math.random) {
   const bedarf = e => erst[e.key] === "falsch" || erst[e.key] === "nachgeholt";
   const l = mische(vorrat, zuf).sort((a, b) => bedarf(b) - bedarf(a));
-  if (spiel === "ballons" || spiel === "katze") return { woerter: mische(l.filter(ballonWort).slice(0, BALLON_WOERTER), zuf).map(e => ({ frage: e.f, art: e.art, wort: e.wort, sprache: e.sprache })) };
-  if (spiel === "schiebe" && l.some(schiebeWort)) return { woerter: l.filter(schiebeWort).slice(0, 1).map(e => ({ frage: e.f, art: e.art, wort: e.wort })) };   // stets nur ein Wort
-  if (spiel === "rubbeln") { const r = l.filter(rubbelWort).slice(0, 3).sort((a, b) => (a.stand ?? 0) - (b.stand ?? 0)); if (r.length) return { fragen: r.map(e => ({ frage: e.f, w: e.w, ok: e.ok })), rubbeln: true }; }   // leicht → schwer: das am wenigsten gekonnte zuerst
+  if (spiel === "ballons" || spiel === "katze") return { woerter: mische(l.filter(ballonWort).slice(0, BALLON_WOERTER), zuf).map(e => ({ key: e.key, frage: e.f, art: e.art, wort: e.wort, sprache: e.sprache })) };
+  if (spiel === "schiebe" && l.some(schiebeWort)) return { woerter: l.filter(schiebeWort).slice(0, 1).map(e => ({ key: e.key, frage: e.f, art: e.art, wort: e.wort })) };   // stets nur ein Wort
+  if (spiel === "rubbeln") { const r = l.filter(rubbelWort).slice(0, 3).sort((a, b) => (a.stand ?? 0) - (b.stand ?? 0)); if (r.length) return { fragen: r.map(e => ({ key: e.key, frage: e.f, w: e.w, ok: e.ok })), rubbeln: true }; }   // leicht → schwer: das am wenigsten gekonnte zuerst
   if (spiel === "sudoku" && l.some(sudokuWort)) {
     const su = l.filter(sudokuWort), n = zuf() < SECHS_NEBEN_VIER ? 6 : 4, passt = su.filter(e => sudokuGroesse(e) === n);
-    return { woerter: (passt.length ? passt : su).sort((a, b) => a.stand - b.stand).slice(0, 1).map(e => ({ frage: e.f, art: e.art, wort: e.wort })) };   // das schwierigste
+    return { woerter: (passt.length ? passt : su).sort((a, b) => a.stand - b.stand).slice(0, 1).map(e => ({ key: e.key, frage: e.f, art: e.art, wort: e.wort })) };   // das schwierigste
   }
   if (spiel === "kreuzwort") {
     const k = l.filter(kreuzWort), z = gitterZeichen(k), g = baueGitter(k.map(e => ({ z: z(e), bedarf: bedarf(e) })), { zuf });
     if (g && g.liste.length >= 2) {
       const drin = new Set(g.liste.map(q => z(k[q.i]).join("")));
       const frei = k.filter(e => !drin.has(z(e).join("")));
-      return { R: g.R, C: g.C, woerter: g.liste.map(({ i, r, c, s }) => ({ frage: k[i].f, antwort: k[i].a, sprache: k[i].sprache, z: z(k[i]), r, c, s, einsetzen: !!k[i].neu })),   // neue Wörter fertig einsetzen, bekannte aus Buchstaben legen
+      return { R: g.R, C: g.C, woerter: g.liste.map(({ i, r, c, s }) => ({ key: k[i].key, frage: k[i].f, antwort: k[i].a, sprache: k[i].sprache, z: z(k[i]), r, c, s, einsetzen: !!k[i].neu })),   // neue Wörter fertig einsetzen, bekannte aus Buchstaben legen
         weitere: frei.map(e => ({ frage: e.f, antwort: e.a, z: z(e) })), fragen: [...new Set(vorrat.map(e => e.f))] };
     }
   }
   return { fragen: l.filter(e => e.w?.length === 3).slice(0, SPIEL_RUNDEN).map(e => ({ key: e.key, frage: e.f, w: e.w, ok: e.ok })) };
+}
+
+/**
+ * 606 Wertung nach dem Spiel. ergebnis = [{ key, ok: true | false | null }] (null = nicht eindeutig, zählt nicht); jede Vokabel einmal, falsch geht vor.
+ * gut = kein Fehler und mindestens die Hälfte eindeutig richtig -> helle Sterne, sonst schwache; hoehe (Flagge): ganz oben = gut
+ */
+export function spielWertung(erg) {
+  const l = (erg?.ergebnis || []).filter(x => x.key), m = new Map(); for (const x of l) if (x.ok != null) m.set(x.key, m.get(x.key) === false ? false : x.ok);
+  const alle = erg?.ergebnis || [], gut = !!erg && (erg.hoehe != null ? erg.hoehe >= 1 : alle.length > 0 && !alle.some(x => x.ok === false) && alle.filter(x => x.ok).length * 2 >= alle.length);
+  return { gut, worte: [...m].map(([key, ok]) => ({ key, ok })) };
 }

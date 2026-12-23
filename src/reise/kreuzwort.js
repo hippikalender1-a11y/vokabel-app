@@ -1,7 +1,7 @@
 // Spielstation Kreuzworträtsel als Raumstation: Wörter des Tages kreuzen sich. Oben steht die Frage zur gewählten Zeile.
 // Neue Wörter: fertige Wörter antippen oder auf ihre Zeile ziehen. Bekannte Wörter: Buchstabensteine antippen, sie fliegen ins nächste freie Feld;
 // die volle Zeile wird geprüft – Falsches fliegt zurück, Richtiges bleibt. Gelöst = in diesem Teil der Station geht das Licht an.
-// Am Ende ergeben die nummerierten Felder ein weiteres Wort; gefragt ist seine Bedeutung. ★ = Wort ohne Fehler. Zählt nicht im Lernstand.
+// Am Ende ergeben die nummerierten Felder ein weiteres Wort; gefragt ist seine Bedeutung. ★ = Wort ohne Fehler. Zählt im Lernstand wie eine leichte Frage.
 import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, mische, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld, verwechselbar } from "./spielbau.js";
 
 /**
@@ -11,7 +11,7 @@ import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne
 export function starteKreuzwort(cv, inhalt, cb = {}) {
 const g = cv.getContext("2d"), HSTERNE = machSterne(150);
 let W = 390, H = 800, UHR = 0, K = null, beendet = false;
-const sterneN = () => K.woerter.filter(w => !w.fehler).length, beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: sterneN(), fehler: K.woerter.reduce((s, w) => s + w.fehler, 0) }); };
+const sterneN = () => K.woerter.filter(w => !w.fehler).length, beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: sterneN(), fehler: K.woerter.reduce((s, w) => s + w.fehler, 0), ergebnis: K.woerter.map(w => ({ key: w.key, ok: !w.fehler ? true : w.fehler > 1 ? false : null })) }); };
 const felderVon = q => q.z.map((_, i) => (q.r + (q.s ? i : 0)) + "," + (q.c + (q.s ? 0 : i)));
 
 function aufbau() {

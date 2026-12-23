@@ -4,7 +4,7 @@
 // vorher los, friert die Scheibe gleich wieder zu – freirubbeln geht also nur in einem Zug. Drei Runden: leicht, mittel, schwer.
 // Schwierigkeit über die Lage der Kratzer: die obere Hälfte der Buchstaben verrät mehr als die untere. leicht = oben, mittel = Mitte, schwer =
 // unten und schmaler. Immer zeigt ein steiler Kratzer eine Stelle, an der sich die richtige Antwort von jeder falschen unterscheidet.
-// ★ = gleich an der richtigen Scheibe gerubbelt. Zählt nicht im Lernstand.
+// ★ = gleich an der richtigen Scheibe gerubbelt. Zählt im Lernstand wie eine leichte Frage.
 import { FELLE, kopfMalen } from "./katze.js";
 import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, mische, punkte, rnd, schild, starteLeinwand, textFeld } from "./spielbau.js";
 
@@ -26,9 +26,9 @@ export function kratzerFuer(x, stellen, stufe, zuf = Math.random) {
  * cb: { fertig({ sterne, fehler }) }
  */
 export function starteRubbeln(cv, { fragen }, cb = {}) {
-  const g = cv.getContext("2d"), RUNDEN = Math.min(fragen.length, FOLGE.length), felle = mische(FELLE);
+  const g = cv.getContext("2d"), RUNDEN = Math.min(fragen.length, FOLGE.length), felle = mische(FELLE), ergebnis = [];
   let W = 390, H = 800, UHR = 0, nr = 0, sterne = 0, fehler = 0, S = null, ende = null, beendet = false, finger = null, splitter = [];
-  const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne, fehler }); };
+  const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne, fehler, ergebnis }); };
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
 
   function masse() { const oben = KOPF_Y + KOPF_H + 34, frei = H - oben - 26, l = 18, h = Math.min((frei - 2 * l) / 3, W > 600 ? 210 : 172), b = Math.min(W - 44, 520), y0 = oben + (frei - 3 * h - 2 * l) / 2; return { b, h, x0: (W - b) / 2, y: i => y0 + i * (h + l) }; }
@@ -67,7 +67,7 @@ export function starteRubbeln(cv, { fragen }, cb = {}) {
   function schritt(dt) {
     if (ende || !S) return; const r = S.scheiben.find(s => s.ok); for (const s of S.scheiben) s.auf += clamp((s.frei ? 1 : 0) - s.auf, -dt * 2.4, dt * 2.4);
     for (const s of S.scheiben) if (s.friert && UHR - s.friert > .6) fertigFrieren(s);
-    if (r.frei && !S.geloest) { S.geloest = UHR; if (!S.patzer) sterne++; }
+    if (r.frei && !S.geloest) { S.geloest = UHR; if (!S.patzer) sterne++; ergebnis.push({ key: S.f.key, ok: S.scheiben.some(s => !s.ok && s.wahl) ? false : S.patzer ? null : true }); }
     if (S.geloest && UHR - S.geloest > FERTIG) { nr++; if (nr >= RUNDEN) { nr = RUNDEN - 1; ende = { t: UHR }; } else neueRunde(); }
     splitter = splitter.filter(p => UHR - p.t < .9);
   }

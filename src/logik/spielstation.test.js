@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ANLEITUNGEN } from "../reise/Anleitung.jsx";
 import { SPIEL_ARTEN } from "./strecke.js";
-import { KREUZ_C, KREUZ_R, baueGitter, gitterZeichen, passendeSpiele, spielInhalt, waehleSpiel, zerlegeWort } from "./spielstation.js";
+import { KREUZ_C, KREUZ_R, baueGitter, gitterZeichen, passendeSpiele, spielInhalt, spielWertung, waehleSpiel, zerlegeWort } from "./spielstation.js";
 
 const saat = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
 const W = [["das Fenster", "la", "fenêtre"], ["die Katze", "le", "chat"], ["die Schule", "l'", "école"], ["der Strand", "la", "plage"], ["das Buch", "le", "livre"], ["die Sonne", "le", "soleil"], ["der Bruder", "le", "frère"],
@@ -61,7 +61,7 @@ describe("595 Spielstationen", () => {
     for (let n = 1; n < 12; n++) {
       const b = spielInhalt("ballons", [satz, ...vorrat], erst, saat(n)); expect(b.woerter).toHaveLength(4); expect(spielInhalt("katze", vorrat, erst, saat(n)).woerter.map(w => w.wort)).toEqual(expect.arrayContaining(["plage", "jouer"]));
       expect(b.woerter.map(w => w.wort)).toEqual(expect.arrayContaining(["plage", "jouer"]));
-      expect(spielInhalt("schiebe", [satz, ...vorrat], { k7: "falsch" }, saat(n)).woerter).toEqual([{ frage: "spielen", art: "", wort: "jouer" }]);
+      expect(spielInhalt("schiebe", [satz, ...vorrat], { k7: "falsch" }, saat(n)).woerter).toEqual([{ key: "k7", frage: "spielen", art: "", wort: "jouer" }]);
       const l = spielInhalt("labyrinth", [satz, ...vorrat], erst, saat(n)); expect(l.fragen).toHaveLength(1); expect(["k3", "k7"]).toContain(l.fragen[0].key);   // 603: nur eine Vokabel
       const k = spielInhalt("kreuzwort", [satz, ...vorrat], erst, saat(n)); expect(k.woerter.length).toBeGreaterThanOrEqual(4);
       for (const w of k.woerter) expect(w.einsetzen).toBe(vorrat.find(e => e.wort === w.z.join("")).neu);
@@ -71,6 +71,12 @@ describe("595 Spielstationen", () => {
   it("deutsche Nomen im Gitter: alles groß, ß bleibt", () => {
     const l = [{ wort: "Straße" }, { wort: "gehen" }], z = gitterZeichen(l); expect(z(l[0]).join("")).toBe("STRAßE"); expect(z(l[1]).join("")).toBe("GEHEN");
     expect(gitterZeichen([{ wort: "école" }])({ wort: "école" }).join("")).toBe("école");
+  });
+  it("606 Wertung: eindeutig richtig oder falsch zählt, falsch geht vor; gut = kein Fehler und mindestens die Hälfte richtig", () => {
+    expect(spielWertung({ ergebnis: [{ key: "a", ok: true }, { key: "b", ok: null }] })).toEqual({ gut: true, worte: [{ key: "a", ok: true }] });
+    expect(spielWertung({ ergebnis: [{ key: "a", ok: false }, { key: "a", ok: true }, { key: "b", ok: true }] })).toEqual({ gut: false, worte: [{ key: "a", ok: false }, { key: "b", ok: true }] });
+    expect(spielWertung(null)).toEqual({ gut: false, worte: [] }); expect(spielWertung({ ergebnis: [{ ok: null }] }).gut).toBe(false);
+    expect(spielWertung({ hoehe: 1, ergebnis: [] }).gut).toBe(true); expect(spielWertung({ hoehe: .9, ergebnis: [{ key: "a", ok: true }, { ok: true }] })).toEqual({ gut: false, worte: [{ key: "a", ok: true }] });
   });
   it("605: jede Spielart hat Namen und eine kurze Anleitung", () => {
     for (const a of SPIEL_ARTEN) { expect(ANLEITUNGEN[a], a).toBeTruthy(); expect(ANLEITUNGEN[a][1].length, a).toBeLessThanOrEqual(115); expect(["wischen", "tippen", "legen", "schieben", "rubbeln"]).toContain(ANLEITUNGEN[a][0]); }

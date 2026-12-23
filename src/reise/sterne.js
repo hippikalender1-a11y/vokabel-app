@@ -179,6 +179,21 @@ export function verteileSterne(keys, n, saat = 1) {
   return je;
 }
 
+/** 606: Kennung einer Spielstation (Nummer des Abschnitts) – steht in den Sternen wie ein Wort und in „erst“ mit ihrem Ergebnis */
+export const spielKey = i => `spiel:${i}`;
+/**
+ * Sterne auf Wörter und Spielstationen verteilen: je Station zwei Sterne (kleine Bilder einer, zusammen höchstens ein Drittel), der Rest wie bisher
+ * auf die Wörter. stationen = Nummern der Spiel-Abschnitte
+ */
+export function verteileReise(keys, stationen, n, saat = 1) {
+  const je = Math.min(n >= 12 ? 2 : 1, stationen.length ? Math.floor(n / 3 / stationen.length) : 0), m = je * stationen.length;
+  if (!m || !keys.length) return verteileSterne(keys, n, saat);
+  const zuf = zufall(saat + 17), ord = Array.from({ length: n }, (_, i) => [zuf(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]), erg = Array.from({ length: n }, () => []);
+  stationen.forEach((st, k) => { for (let q = 0; q < je; q++) erg[ord[k * je + q]] = [spielKey(st)]; });
+  const rest = ord.slice(m).sort((a, b) => a - b); verteileSterne(keys, rest.length, saat).forEach((l, i) => { erg[rest[i]] = l; });
+  return erg;
+}
+
 /** Stand eines Wortes: "hell" (auf Anhieb / im Minispiel gewusst), "schwach" (nachgeholt), "offen" (ruht bis morgen / im Minispiel falsch), null (noch nicht entschieden) */
 export function wortZustand(reise, key) {
   const e = reise?.erst?.[key];

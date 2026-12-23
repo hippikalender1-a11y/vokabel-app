@@ -1,7 +1,7 @@
 // Spielstation Luftballons: oben die Frage, unten die Lösungszeile. Ballons mit Buchstaben steigen hinter dem Hügel auf; den nächsten
 // passenden antippen – er platzt, der Buchstabe fällt in sein Feld. Falsche steigen lassen, Verpasstes kommt wieder. Der Artikel ist ein ganzer Ballon.
 // Gestaltung (Ballons, Blasen, Laternen) je Spiel zufällig, nie zweimal dieselbe hintereinander. Die Markierung rückt erst weiter, wenn der
-// Buchstabe in seinem Feld angekommen ist (der nächste zählt trotzdem schon im Flug). ★ = Wort ohne Fehlgriff. Zählt nicht im Lernstand.
+// Buchstabe in seinem Feld angekommen ist (der nächste zählt trotzdem schon im Flug). ★ = Wort ohne Fehlgriff. Zählt im Lernstand wie eine leichte Frage.
 import { ARTIKEL, KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, hsl, lerp, machSterne, mische, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld, verwechselbar } from "./spielbau.js";
 
 let letzteGestaltung = null;
@@ -17,8 +17,8 @@ const BERG = { ballon: ["#262a74", "#171b54", "#0d1038"], blase: ["#2a2160", "#1
 export function starteBallons(cv, { woerter }, cb = {}) {
 const g = cv.getContext("2d"), RUNDEN = woerter.length, HSTERNE = machSterne(130).map(s => ({ ...s, y: s.y ** 1.3 }));
 let stil = letzteGestaltung = mische(["ballon", "blase", "laterne"].filter(x => x !== letzteGestaltung))[0];
-let W = 390, H = 800, UHR = 0, runde = 0, sterne = 0, fehlerGes = 0, S = null, ende = null, beendet = false;
-const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne, fehler: fehlerGes }); };
+let W = 390, H = 800, UHR = 0, runde = 0, sterne = 0, fehlerGes = 0, S = null, ende = null, beendet = false; const ergebnis = [];
+const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne, fehler: fehlerGes, ergebnis }); };
 
 function neuesWort() {
   const { frage, art, wort, sprache } = woerter[runde];
@@ -93,7 +93,7 @@ function schritt(dt) {
   for (const f of S.fallend) if (f.i >= 0 && UHR - f.t >= f.d && !S.felder[f.i].da) S.felder[f.i].da = UHR;
   S.fallend = S.fallend.filter(f => f.i >= 0 ? UHR - f.t < f.d : UHR - f.t < (f.aus ? .45 : 2.2));
   S.teile = S.teile.filter(t => UHR - t.t < .7);
-  if (!S.fertig && S.felder.every(f => f.da)) { S.fertig = UHR; if (!S.fehler) sterne++; }
+  if (!S.fertig && S.felder.every(f => f.da)) { S.fertig = UHR; if (!S.fehler) sterne++; ergebnis.push({ key: woerter[runde].key, ok: !S.fehler ? true : S.fehler > 2 ? false : null }); }   // ein, zwei Fehlgriffe: weder richtig noch falsch
   if (S.fertig && UHR - S.fertig > 1) { runde++; if (runde >= RUNDEN) ende = { t: UHR }; else neuesWort(); }
 }
 
