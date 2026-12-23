@@ -5316,3 +5316,7 @@ SAMMELLISTE AENDERUNGEN AN DEN MINISPIELEN (gesammelt beim Testen der 602; am 23
   Wer den Himmel mit einem kurzen Wisch nach links dreht, wechselt im Hintergrund Schule -> Quiz; sichtbar erst nach dem Zurueck. Ohne Wischen stimmt der Rueckweg.
 - Reise (Malflaeche geprueft): wechselt im Hintergrund wohl auch, das Zurueck stellt den Schulordner aber wieder her (zuPlanZurueck).
 - Vorschlag: Wischen sperren, solange Himmel oder Reise offen ist; zusaetzlich fuehrt das Zurueck aus dem Himmel immer in den Schulordner; Test in himmel591 (wischen, dann zurueck).
+
+619 (GESAMMELT, NOCH NICHT GEBAUT): Eigenes Sternbild benennen (Wunsch des Nutzers).
+- Heute: gemaltes Bild heisst automatisch "Bild vom TT.MM." (himmel.js datumName); umbenennen geht nur im Sternenhimmel durch Antippen des Namens (unauffaellig).
+- Vorschlag: freiwilliges Namensfeld auf der Malflaeche bei "Los" (bild.name), leer = wie bisher Datum; himmelEintrag nimmt bei eigenen Bildern bild.name, wenn vorhanden. Name auch auf der Karte "Tagesziel erreicht", dort antippen = aendern. Umbenennen im Himmel bleibt.
