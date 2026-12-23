@@ -5410,3 +5410,4 @@ ARBEITSWEISE (Nutzer, 24.12.): Neue Themen erst SAMMELN; danach alle Themen geme
 - Je Spiel und Frageart: angefangen, geschafft, uebersprungen, abgebrochen, Tipps benutzt, Dauer, Fehler; dazu: Startanimation uebersprungen, wo eine Reise endet (Planet/Spiel/Minispiel), was danach freiwillig weitergespielt wird.
 - Nur auf dem Geraet, nichts wird verschickt; Auswertung je SPIEL, nicht je Person und ohne Uhrzeiten; Seite in den Einstellungen mit Tabelle, Knopf Kopieren (zum Einfuegen im Gespraech) und Loeschen. Neue Regel als Einstellung.
 - Offen: Vorgabe an oder aus; einfache Rueckmeldung nach einem Spiel (Daumen/Katzengesicht, freiwillig, selten)? Empfehlung: frueh einbauen, weil Daten erst ab Einbau entstehen.
+- ENTSCHIEDEN (Nutzer): Die Daten zaehlen erst, wenn alles in die Hauptapp uebertragen ist. Also nicht eilig; muss zur Uebernahme fertig sein und dort leer beginnen (Testdaten nicht mitnehmen).
