@@ -5290,3 +5290,4 @@ SAMMELLISTE AENDERUNGEN AN DEN MINISPIELEN (Nutzer testet seit 23.12. die Testve
 - Labyrinth: nur eine Vokabel abfragen statt drei (also ein Labyrinth je Spiel).
 - Ueberraschungs-Motive: die feinen Motive (ROH_FEIN, im Mittel 38 Sterne, ab 25 Woertern) haben zu viele Sterne – wieder entfernen, ausschliesslich die einfachen verwenden (motive.js: waehleMotiv ohne Woerterzahl, FEIN_AB weg; Tests motive anpassen).
 - Labyrinth, Steuerung: die Rakete fliegt nur noch geradeaus in die gewischte Richtung und haelt auch an Ecken (bisher folgte sie dem Gang um Ecken – verwirrend). Halt also an Ecke, Abzweigung, Sackgasse, Ausgang (labyrinth.js laufWeg; Test reisespiel594 prueft bisher grad ungleich 2 am Halt).
+- Luftballons, Wort geloest: alle uebrigen Ballons platzen sofort (bisher fliegen sie schnell davon), ihre Buchstaben fallen nicht, sondern blenden aus; das naechste Wort beginnt dadurch schneller (ballons.js: Pause nach S.fertig derzeit 1,9 s, kuerzen).
