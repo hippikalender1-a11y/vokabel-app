@@ -5367,4 +5367,4 @@ SAMMELLISTE AENDERUNGEN AN DEN MINISPIELEN (gesammelt beim Testen der 602; am 23
 - Wunsch: Wenn neue Vokabeln hinzugefuegt werden, soll das in der Zuleitung zum Tank effektvoll sichtbar sein.
 - Heute: rampeBuehne.js buch(): 6 Buchstaben fliegen dauernd und gleichmaessig vom Zauberbuch zum Tankstutzen (DOSE), unabhaengig davon, ob etwas dazukommt.
 - Vorschlag: beim Zurueckkommen auf die Rampe nach dem Hinzufuegen klappt das Buch auf, ein dichter leuchtender Buchstabenschwall laeuft durch die Zuleitung, der Stutzen blitzt auf, die Roehren steigen sichtbar, Katze nennt die Zahl (+12). Einmalig, laenger bei mehr Woertern, antippen = ueberspringen; danach wieder der ruhige Fluss.
-- Beim Bauen klaeren: Ausloeser nur neue Aufgabe/Woerter oder auch Vorziehen und mehr Woerter pro Tag; neue Woerter erst fuer spaetere Tage eingeplant -> Tank von heute steigt nicht, der Effekt soll trotzdem kommen.
+- ENTSCHIEDEN (Nutzer): Der Effekt kommt bei allen dreien: neue Woerter/Aufgabe, Vorziehen, mehr Woerter pro Tag. Sind die neuen Woerter erst fuer spaetere Tage eingeplant, kommt der Schwall trotzdem; danach wachsen unten die Balken der betreffenden Tage.
