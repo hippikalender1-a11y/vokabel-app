@@ -310,6 +310,14 @@ export function starteBuehne(cv, daten, cb = {}) {
 
   // Sternbild am Himmel: Sterne, die schon oben sind; die übrigen als zarte Punkte (am Tagesziel: offen = gestrichelter Kreis)
   const T_LINIEN = 2.25, SCHRITT = .26, T_NAME = T_LINIEN + (Math.max(0, ...TIEFE.filter(Number.isFinite)) + 1) * SCHRITT + .3, T_HOCH = T_NAME + .9, T_STAT = T_HOCH + .5;
+  // 608: solange über einer Spielstation die Anleitung im Himmel steht, treten die Sterne dahinter zurück – ein Schleier in der Farbe des Himmels
+  let schleier = 0;
+  function daempfe(dt) {
+    schleier += clamp((phase === "warten" && stationen[nach]?.spiel ? 1 : 0) - schleier, -dt * 3, dt * 1.8); if (schleier <= 0) return;
+    const farbe = y => { const u = clamp(y / HOR), m = (p, q) => Math.round(lerp(p, q, u)); return `${m(13, 27)},${m(16, 24)},${m(51, 88)}`; }, v = g.createLinearGradient(0, 0, 0, HOR);
+    for (const [y, a] of [[0, 0], [22, 0], [60, .4], [104, .84], [HOR - 62, .84], [HOR - 24, 0], [HOR, 0]]) v.addColorStop(clamp(y / HOR), `rgba(${farbe(y)},${a * schleier})`);
+    g.fillStyle = v; g.fillRect(0, 0, W, HOR);
+  }
   function sternbild(boden) {
     const ft = phase === "himmel" ? 99 : fin ? fin.t : -1;
     const u = easeOut(clamp((ft - T_HOCH) / .8)), k = lerp(1, .86, u), dy = lerp(0, -18, u);
@@ -420,7 +428,7 @@ export function starteBuehne(cv, daten, cb = {}) {
       if (phase === "flug" || phase === "abflug" || phase === "mini") for (const w of WEG) if (!w.fertig && z >= w.z) { w.fertig = true; const [x, y] = proj(pfadX(w.z), Math.max(.5, w.z - camZ), .2); if (w.zustand === "offen") oben.add(w.i); else sternSteigt(w.i, x, y); }
     }
     g.restore();
-    sternbild(boden);
+    sternbild(boden); daempfe(dt);
     aufsteigende();
     if (phase === "mini" || (phase === "vorFinale" && MIT_MINI)) miniKopf(letzteRakete[0], letzteRakete[1]);
     // Finale: aus der Bewegung in einem Bogen zum Sternbild
@@ -463,8 +471,8 @@ export function starteBuehne(cv, daten, cb = {}) {
     stop() { lauf = false; cancelAnimationFrame(id); removeEventListener("resize", groesse); removeEventListener("keydown", taste);
       cv.removeEventListener("pointerdown", runter); cv.removeEventListener("pointermove", bewegt); cv.removeEventListener("pointerup", hoch); },
     antippen() { if (phase === "warten") { phase = "zoom"; t = 0; } },
-    /** 605: Lage der Station, an der die Rakete wartet (für die Anleitung darüber) */
-    ort() { if (nach >= N) return null; const p = planetGeo(stationZ(nach), GROSS); return { x: p.x, y: p.y, r: p.r, H }; },
+    /** 605: Lage der Station, an der die Rakete hielt, und des Horizonts – in Bildpunkten der Leinwand (für die Anleitung) */
+    ort() { if (nach >= N) return null; const p = planetGeo(stationZ(nach), GROSS); return { x: p.x * S, y: p.y * S, r: p.r * S, hor: HOR * S }; },
     /** Minispiel überspringen: offene Tore bleiben offen, weiter zum Finale */
     ueberspringen() { if (phase === "mini") { phase = "vorFinale"; t = 0; } },
     setzeEinst(e) { Object.assign(EIN, e); if (e.vorlesen) { const ai = TORE.findIndex((_, i) => !ergebnis[i]); if (ai >= 0) gesprochen.delete(ai); } },

@@ -97,7 +97,7 @@ function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, t
   const gew = (reise.miniTore || []).filter(x => x.gewertet), hoch = gew.filter(x => reise.mini?.[x.key] === true).length, zurueck = gew.filter(x => reise.mini?.[x.key] === false).length;
   const sz = reise.ziel ? sternZustaende(reise, true) : [], zahl = z => sz.filter(x => x === z).length;
   const imMini = phase === "mini";
-  // 605: hält die Rakete an einer Spielstation, erscheint darüber die Anleitung (beim Antippen blendet sie aus)
+  // 605: hält die Rakete an einer Spielstation, erscheint die Anleitung im Himmel (beim Antippen der Station blendet sie aus)
   const station = phase === "warten" || phase === "zoom" ? reise.abschnitte[bRef.current?.zustand().nach] : null, spiel = station?.art === "spiel" ? station.spiel : null;
   return (
     <div className="reise" data-reise data-reise-idx={reise.idx} data-reise-abschnitte={gesamtN} data-reise-phase={phase || ""}>
@@ -105,7 +105,7 @@ function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, t
       <Kopf reise={reise} onZurueck={onZurueck} tt={tt} rechts={imMini
         ? <button className="reise-ueberspringen" data-reise-ueberspringen onClick={() => bRef.current?.ueberspringen()} {...tt("Minispiel überspringen – die übrigen Wiederholungen bleiben fällig")}>überspringen ›</button>
         : gesamtN > 0 && !reise.ziel && <span className="reise-stand" data-reise-stand={`${fertigN}/${gesamtN}`}>{fertigN} / {gesamtN}</span>}/>
-      {spiel && !reise.ziel && <Anleitung key={spiel} spiel={spiel} name={SPIELE[spiel]?.name || ""} ort={bRef.current?.ort()} geht={phase === "zoom"} onStart={() => bRef.current?.antippen()}/>}
+      {spiel && !reise.ziel && <Anleitung key={spiel} spiel={spiel} name={SPIELE[spiel]?.name || ""} hor={bRef.current?.ort()?.hor} geht={phase === "zoom"}/>}
       {imMini && (
         <div className="reise-frag-knoepfe">
           <button className={"reise-rund reise-schalter" + (einst.zeigen ? " an" : "")} data-reise-zeigen={einst.zeigen ? "an" : "aus"} onClick={() => schalte("zeigen")} {...tt("Frage anzeigen")}>Aa</button>

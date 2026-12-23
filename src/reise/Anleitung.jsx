@@ -1,5 +1,5 @@
-// 605: kurze Spielanleitung über der Spielstation, sobald die Rakete dort hält – links die Geste als kleine Schleife, rechts ein, zwei Sätze,
-// die Wort für Wort erscheinen. Antippen startet das Spiel wie das Antippen der Station.
+// 605: kurze Spielanleitung, sobald eine Spielstation zu sehen ist – 608: frei im Himmel über dem Horizont, ohne Fläche dahinter (die Sterne treten
+// so lange zurück, siehe daempfe in buehne.js). Oben die Geste als kleine Schleife, darunter ein, zwei Sätze, die Wort für Wort erscheinen.
 export const ANLEITUNGEN = {
   labyrinth: ["wischen", "Wische: Die Rakete fliegt geradeaus bis zur nächsten Ecke. Such den Ausgang mit der richtigen Antwort."],
   ballons: ["tippen", "Tippe die Ballons mit den Buchstaben des Worts an, der Reihe nach. Falsche lässt du steigen."],
@@ -20,18 +20,15 @@ const GESTEN = {
   rubbeln: <><rect className="geste-feld" x="8" y="18" width="56" height="36" rx="8"/><path className="geste-rubbel" d="M16 26L56 30L16 37L56 42L18 47"/><circle className="geste-finger geste-rubbelt" cx="0" cy="0" r="8"/></>,
 };
 
-/** ort = Lage der Station auf der Leinwand { x, y, r, H }; geht = Station ist angetippt, die Anleitung blendet aus */
-export function Anleitung({ spiel, name, ort, geht = false, onStart }) {
-  const a = ANLEITUNGEN[spiel]; if (!a || !ort) return null;
+/** hor = Höhe des Horizonts auf der Leinwand; geht = Station ist angetippt, die Anleitung blendet aus */
+export function Anleitung({ spiel, name, hor, geht = false }) {
+  const a = ANLEITUNGEN[spiel]; if (!a || !hor) return null;
   const [geste, text] = a;
   return (
-    <button type="button" className={"reise-anleitung" + (geht ? " geht" : "")} data-reise-anleitung={spiel} onClick={onStart} aria-label={`${name}: ${text}`}
-      style={{ bottom: Math.round(ort.H - ort.y + ort.r * 1.35 + 14), "--spitze": `${Math.round(ort.x)}px` }}>
-      <svg className="reise-geste" viewBox="0 0 72 72" width="72" height="72" aria-hidden="true">{GESTEN[geste]}</svg>
-      <span className="reise-anleitung-text" aria-hidden="true">
-        <b>{name}</b>
-        <span>{text.split(" ").map((w, i) => <span key={i} className="reise-wort" style={{ animationDelay: `${.45 + i * .045}s` }}>{w} </span>)}</span>
-      </span>
-    </button>
+    <div role="note" className={"reise-anleitung" + (geht ? " geht" : "")} data-reise-anleitung={spiel} aria-label={`${name}: ${text}`} style={{ height: Math.round(hor - 22) }}>
+      <svg className="reise-geste" viewBox="0 0 72 72" width="68" height="68" aria-hidden="true">{GESTEN[geste]}</svg>
+      <b aria-hidden="true">{name}</b>
+      <span className="reise-anleitung-text" aria-hidden="true">{text.split(" ").map((w, i) => <span key={i} className="reise-wort" style={{ animationDelay: `${.5 + i * .05}s` }}>{w} </span>)}</span>
+    </div>
   );
 }

@@ -485,14 +485,13 @@ export const CSS_BASIS = `
   .reise-schalter.an{background:var(--haupt);color:var(--auf-haupt);border-color:var(--haupt-hell);}
   .reise-schalter:not(.an)::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:2px;background:var(--text3);transform:rotate(-40deg);}
   .reise-malflaeche{cursor:crosshair;}
-  /* 605: Anleitung über der Spielstation */
-  .reise-anleitung{position:absolute;left:50%;width:min(340px,calc(100% - 32px));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:10px 14px 10px 8px;text-align:left;border-radius:20px;border:2px solid var(--rahmen);background:color-mix(in srgb,var(--karte) 93%,transparent);color:var(--text);font:inherit;cursor:pointer;animation:reiseAnleitungAuf .5s cubic-bezier(.2,1.4,.4,1) .15s both;}
-  .reise-anleitung::after{content:"";position:absolute;left:calc(var(--spitze) - (100vw - min(340px,100vw - 32px)) / 2 - 9px);bottom:-10px;width:16px;height:16px;background:inherit;border-right:2px solid var(--rahmen);border-bottom:2px solid var(--rahmen);transform:rotate(45deg);clip-path:polygon(100% 0,100% 100%,0 100%);}
-  .reise-anleitung.geht{animation:reiseAnleitungWeg .22s ease-in both;pointer-events:none;}
-  @keyframes reiseAnleitungAuf{from{opacity:0;transform:translate(-50%,26px) scale(.86);}to{opacity:1;transform:translate(-50%,0) scale(1);}}
-  @keyframes reiseAnleitungWeg{from{opacity:1;transform:translate(-50%,0);}to{opacity:0;transform:translate(-50%,14px) scale(.94);}}
-  .reise-anleitung-text{flex:1;min-width:0;font-size:14px;line-height:1.35;color:var(--text2);}
-  .reise-anleitung-text b{display:block;font-size:16px;color:var(--text-stark);margin-bottom:2px;}
+  /* 605/608: Anleitung zur Spielstation – freier Text im Himmel */
+  .reise-anleitung{position:absolute;left:0;right:0;top:0;box-sizing:border-box;padding:calc(58px + env(safe-area-inset-top)) 28px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;pointer-events:none;color:var(--text-stark);animation:reiseAnleitungAuf .5s ease-out .1s both;}
+  .reise-anleitung.geht{animation:reiseAnleitungWeg .22s ease-in both;}
+  @keyframes reiseAnleitungAuf{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+  @keyframes reiseAnleitungWeg{from{opacity:1;}to{opacity:0;transform:translateY(-10px);}}
+  .reise-anleitung b{font-size:24px;font-weight:800;line-height:1.2;}
+  .reise-anleitung-text{text-wrap:balance;max-width:330px;font-size:17px;line-height:1.38;color:var(--text);}
   .reise-wort{animation:reiseWortAuf .3s ease-out both;}
   @keyframes reiseWortAuf{from{opacity:0;}to{opacity:1;}}
   .reise-geste{flex:none;overflow:visible;}
