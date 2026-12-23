@@ -5405,3 +5405,8 @@ ARBEITSWEISE (Nutzer, 24.12.): Neue Themen erst SAMMELN; danach alle Themen geme
 
 638 (LEITGEDANKE des Nutzers): ABWECHSLUNG IST ALLES. Der Benutzer bleibt lange dabei, wenn er das Gefuehl hat, noch etwas Neues entdecken zu koennen – das koennen auch Kleinigkeiten sein wie die verschiedenen Arten, in die Rakete zu steigen.
 - Ideen dazu (offen): seltene Varianten (z. B. eine besondere Art einzusteigen, die nur ab und zu kommt), neue Spiele erst nach und nach freigeben, kleine Ueberraschungen auf der Startrampe (Sternschnuppe, Besuch einer Freundes-Katze), jahreszeitliche Details.
+
+639 (GESAMMELT): NUTZUNG MITSCHREIBEN, um die App zu verbessern (ausdruecklich NICHT zur Ueberwachung der Tochter).
+- Je Spiel und Frageart: angefangen, geschafft, uebersprungen, abgebrochen, Tipps benutzt, Dauer, Fehler; dazu: Startanimation uebersprungen, wo eine Reise endet (Planet/Spiel/Minispiel), was danach freiwillig weitergespielt wird.
+- Nur auf dem Geraet, nichts wird verschickt; Auswertung je SPIEL, nicht je Person und ohne Uhrzeiten; Seite in den Einstellungen mit Tabelle, Knopf Kopieren (zum Einfuegen im Gespraech) und Loeschen. Neue Regel als Einstellung.
+- Offen: Vorgabe an oder aus; einfache Rueckmeldung nach einem Spiel (Daumen/Katzengesicht, freiwillig, selten)? Empfehlung: frueh einbauen, weil Daten erst ab Einbau entstehen.
