@@ -78,7 +78,9 @@ const vorher = await stand();
 
 // 605: Anleitung über der Station, sobald sie zu sehen ist
 ok(!!(await warteAuf(() => page.$('[data-reise-anleitung="labyrinth"]'), 3000)), "Kurzanleitung über der Spielstation"); await sleep(1600); await foto("reise605_anleitung");
-{ const l = await page.evaluate(() => { const a = document.querySelector("[data-reise-anleitung]").getBoundingClientRect(), o = window.__reiseBuehne.ort(); return { unten: a.bottom, oben: a.top, links: a.left, rechts: a.right, planet: o.y - o.r }; }); ok(l.unten < l.planet && l.oben > 70 && l.links >= 0 && l.rechts <= 390, `sie steht zwischen Kopfzeile und Station (${Math.round(l.oben)}–${Math.round(l.unten)}, Station ab ${Math.round(l.planet)})`); }
+// 608: freier Text im Himmel – ohne Fläche dahinter, zwischen Kopf und Horizont, Tippen geht hindurch
+const an = await page.evaluate(() => { const e = document.querySelector("[data-reise-anleitung]"), r = { top: e.firstElementChild.getBoundingClientRect().top, bottom: e.lastElementChild.getBoundingClientRect().bottom }, s = getComputedStyle(e), c = document.querySelector("[data-reise] canvas").getBoundingClientRect(); return { oben: r.top, unten: r.bottom, hor: c.top + window.__reiseBuehne.ort().hor, bg: s.backgroundColor, bild: s.backgroundImage, pe: s.pointerEvents }; });
+ok(an.oben > 50 && an.unten <= an.hor + 2 && an.bg === "rgba(0, 0, 0, 0)" && an.bild === "none" && an.pe === "none", `Anleitung als freier Text im Himmel (${JSON.stringify(an)})`);
 // öffnen, ‹ zurück, wieder öffnen
 await page.evaluate(() => window.__reiseBuehne.antippen());
 ok(!!(await warteAuf(() => page.$('[data-reise-spiel="labyrinth"]'), 5000)), "Station antippen: das Labyrinth öffnet");
