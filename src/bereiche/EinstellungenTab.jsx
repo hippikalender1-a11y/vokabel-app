@@ -376,6 +376,8 @@ export function EinstellungenTab(app) {
                     {zeile("reise", "Tagesplan als Reise", anAus("die Wörter von heute in einer Runde",
                       "Abschnitte nach Antwortart als Planeten, dazwischen fliegt die Rakete (nur Nebula, Test)"),
                       "„Weiter ▶“ im Schulordner startet eine Weltraum-Reise: je Antwortart ein Planet; Falsches kommt im nächsten Abschnitt wieder")}
+                    {r.reise && zeile("reiseRampe", "Reise: Startbildschirm", [[true, "Startrampe", "Rakete, Katze und Sternbild; unten die Tage"], [false, "Karte", "die Karte „Heute“ mit Balken und Knopf"]],
+                      "Wie der Schulordner aussieht, bevor die Reise losgeht")}
                     {r.reise && zeile("reiseMix", "Reise: Antwortarten", [[false, "Je Planet eine", "jeder Planet hat seine eigene Antwortart"],
                       [true, "Gemischt", "auf jedem Planeten wechseln die Antwortarten von Frage zu Frage"]],
                       "Ob ein Planet nur eine Antwortart abfragt oder die Antwortarten des Lernmodus wild mischt")}

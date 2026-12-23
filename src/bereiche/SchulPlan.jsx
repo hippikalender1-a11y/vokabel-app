@@ -33,7 +33,7 @@ export function planFuer(app, ordner, plan = ordner?.plan || {}, bis = null) {
   const erg = woerter.length ? planBerechnen({ woerter, heute, plan, tests, bis, regeln: planRegeln(app.einstellungen) }) : null;
   return { heute, woerter, tests, plan, erg };
 }
-function speicherePlan(app, ordnerId, plan) {
+export function speicherePlan(app, ordnerId, plan) {
   const d = app.getSlotsData(), heute = tagIso();
   // Vergangenes fällt weg; 526: frühere „neu: n“ je Tag – nur „Lerntag“ bleibt (an einem freien Wochentag), sonst weg
   const tage = Object.entries(plan.tage || {}).filter(([k]) => k >= heute).map(([k, t]) => [k, t && "neu" in t ? ((plan.freiWochentage || []).includes(isoZuDatum(k).getDay()) ? { lern: true } : null) : t]).filter(([, t]) => t);
@@ -56,7 +56,7 @@ function aufteilen(n, mengen) {
 // tag = festgehaltene Tagesaufgabe. 568: vorgezogene Tage wandern sofort in den Heute-Balken (blau = heute abgefragt), die vorgezogenen
 // Tage sind bis „Fertig für heute“ leer, die übrigen zeigen den Vorher-Stand; nach „Fertig“ zeigt heute nur noch das Erledigte –
 // Offenes ist auf die kommenden Tage zurückgerechnet
-function saeulenDaten(erg, heute, tag, fVon) {
+export function saeulenDaten(erg, heute, tag, fVon) {
   const aktiv = tag?.datum === heute, fertig = aktiv && !!tag.fertig;
   const vor = aktiv && !fertig ? (tag.vor || []).filter(v => !v.alt) : [];
   const vorher = vor.length && tag.vorher ? new Map(tag.vorher.map(v => [v.datum, v])) : null;
@@ -184,7 +184,7 @@ export function planSaeulen(erg, heute, onTag, markiert = null, tt = () => ({}),
 
 // 541: heute abgefragte Wörter des Schulordners am Plan merken (einmal je Stand, nach dem Zeichnen)
 const verlaufGemerkt = new Set();
-function merkeVerlauf(app, ordnerId, heute, n) {
+export function merkeVerlauf(app, ordnerId, heute, n) {
   const k = `${ordnerId}|${heute}|${n}`;
   if (verlaufGemerkt.has(k)) return;
   verlaufGemerkt.add(k);
@@ -198,28 +198,8 @@ function merkeVerlauf(app, ordnerId, heute, n) {
   }, 0);
 }
 
-// Heute-Karte samt Säulen (544): Zeile 1 Tag + Wörter pro Tag, Zeile 2 Phase bzw. Aufteilung + nächste Schulaufgabe,
-// Zeile 3 Fortschritt, dann „Los ▶“. 530/539: ein Tag wird direkt unter den Säulen eingestellt (schulFenster typ "tag" als Entwurf).
-// 522: nurAnsehen (Statistik-Tab) – dieselbe Karte ohne Knöpfe; die Säulen zeigen die Auswertung des Schulordners (536)
-export function SchulPlan(app, ordner, nurAnsehen = false) {
-  const { tt } = app;
-  const fen = !nurAnsehen && app.schulFenster?.typ === "tag" && app.schulFenster.ordnerId === ordner.id ? app.schulFenster : null;
-  const gespeichertPlan = ordner.plan || {}, heute0 = tagIso();
-  const p = fen?.entwurf || gespeichertPlan;
-  // so wird der Plan gespeichert: heute bzw. die Wunschmenge geändert – die festgehaltene Tagesaufgabe wird neu bestimmt
-  const alsGespeichert = q => {
-    const mengeNeu = (q.menge || null) !== (gespeichertPlan.menge || null);   // 518
-    let neu = fen?.datum === heute0 || mengeNeu ? (({ tag: _t, ...r }) => r)(q) : q;
-    if (fen?.entwurf && neu.tag?.vorher) { const { vorher: _v, vor: _w, ...rest } = neu.tag; neu = { ...neu, tag: rest }; }   // 510
-    return neu;
-  };
-  const { heute, woerter, tests, plan, erg } = planFuer(app, ordner, fen?.entwurf ? alsGespeichert(p) : gespeichertPlan, tagVerschieben(heute0, PLAN_SICHT_MAX));
-  if (!erg) return null;
-  const t = erg.heute, test = tests[0] || null, offen = t.gesamt - t.erledigt;
-  const geschafft = t.lerntag && offen <= 0;
-  const fVon = new Map(woerter.map(w => [w.key, w.f]));
-  const abgefragt = woerter.filter(w => heuteAbgefragt(w.f)).length;
-  if (abgefragt !== (gespeichertPlan.verlauf?.[heute] || 0)) merkeVerlauf(app, ordner.id, heute, abgefragt);
+// Was man mit der Tagesaufgabe tun kann (630: gemeinsam für die Plan-Karte und die Startrampe): abfragen, neue Wörter ansehen, vorziehen, abschließen
+export function planHandlungen(app, ordner, { heute, woerter, plan, erg, fVon }) {
   const tag = plan.tag?.datum === heute ? tagNorm(plan.tag) : null;
   const tagJetzt = () => tagFesthalten(erg, woerter, heute, plan.tag);
   // 509: der Knopf nennt den Tag, aus dem die Wörter kommen (Morgen, Übermorgen, sonst Wochentag und Datum); 568: er holt den ganzen Tag
@@ -246,6 +226,32 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
   const zieheVor = () => speicherePlan(app, ordner.id, { ...plan, tag: vorziehen(erg, woerter, tagJetzt(), heute) });
   // 571: Tag abschließen – Offenes wird auf die kommenden Tage zurückgerechnet; gesperrt wird nichts
   const fertigMachen = () => speicherePlan(app, ordner.id, { ...plan, tag: { ...tagJetzt(), fertig: true } });
+  return { tag, ziel, vorN, zielName, weiter, lernNeu, lerne, zieheVor, fertigMachen };
+}
+
+// Heute-Karte samt Säulen (544): Zeile 1 Tag + Wörter pro Tag, Zeile 2 Phase bzw. Aufteilung + nächste Schulaufgabe,
+// Zeile 3 Fortschritt, dann „Los ▶“. 530/539: ein Tag wird direkt unter den Säulen eingestellt (schulFenster typ "tag" als Entwurf).
+// 522: nurAnsehen (Statistik-Tab) – dieselbe Karte ohne Knöpfe; die Säulen zeigen die Auswertung des Schulordners (536)
+export function SchulPlan(app, ordner, nurAnsehen = false) {
+  const { tt } = app;
+  const fen = !nurAnsehen && app.schulFenster?.typ === "tag" && app.schulFenster.ordnerId === ordner.id ? app.schulFenster : null;
+  const gespeichertPlan = ordner.plan || {}, heute0 = tagIso();
+  const p = fen?.entwurf || gespeichertPlan;
+  // so wird der Plan gespeichert: heute bzw. die Wunschmenge geändert – die festgehaltene Tagesaufgabe wird neu bestimmt
+  const alsGespeichert = q => {
+    const mengeNeu = (q.menge || null) !== (gespeichertPlan.menge || null);   // 518
+    let neu = fen?.datum === heute0 || mengeNeu ? (({ tag: _t, ...r }) => r)(q) : q;
+    if (fen?.entwurf && neu.tag?.vorher) { const { vorher: _v, vor: _w, ...rest } = neu.tag; neu = { ...neu, tag: rest }; }   // 510
+    return neu;
+  };
+  const { heute, woerter, tests, plan, erg } = planFuer(app, ordner, fen?.entwurf ? alsGespeichert(p) : gespeichertPlan, tagVerschieben(heute0, PLAN_SICHT_MAX));
+  if (!erg) return null;
+  const t = erg.heute, test = tests[0] || null, offen = t.gesamt - t.erledigt;
+  const geschafft = t.lerntag && offen <= 0;
+  const fVon = new Map(woerter.map(w => [w.key, w.f]));
+  const abgefragt = woerter.filter(w => heuteAbgefragt(w.f)).length;
+  if (abgefragt !== (gespeichertPlan.verlauf?.[heute] || 0)) merkeVerlauf(app, ordner.id, heute, abgefragt);
+  const { tag, ziel, vorN, zielName, weiter, lernNeu, lerne, zieheVor, fertigMachen } = planHandlungen(app, ordner, { heute, woerter, plan, erg, fVon });
 
   // Einstellen (530/539): Entwurf im schulFenster; antippen = Tag wählen, nochmal antippen = Lerntag/frei, lang = jede Woche
   const setze = entwurf => app.setSchulFenster(x => ({ ...x, entwurf }));

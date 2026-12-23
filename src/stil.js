@@ -526,6 +526,128 @@ export const CSS_BASIS = `
   @keyframes gesteRubbelt{0%,8%{offset-distance:0%;opacity:1;}70%,85%{offset-distance:100%;opacity:1;}100%{offset-distance:100%;opacity:0;}}
   @media (prefers-reduced-motion:reduce){.reise-anleitung,.reise-wort,.reise-geste *{animation:none!important;}}
   /* 591 Sternenhimmel: Bühne wie die Reise; Name/Datum/Sterne unten, Lücken-Quiz als Karte unten, Auswertung (langer Druck) in der Mitte */
+  /* 630 Startrampe */
+  .rampe{color:var(--text-stark);user-select:none;-webkit-user-select:none;}
+  .rampe .rampe-kopf{z-index:3;}
+  .rampe-sym{background:none;border:none;color:var(--haupt);padding:8px;line-height:0;}
+  .rampe-ziel{position:absolute;transform:translate(-50%,-50%);background:none;border:none;padding:0;border-radius:40%;-webkit-tap-highlight-color:transparent;}
+  .rampe-ziel:focus-visible{outline:2px solid var(--haupt);}
+  .rampe-rede{position:absolute;z-index:4;background:var(--text-stark);color:var(--hintergrund);font-weight:700;font-size:calc(14.5px*var(--gr,1));line-height:1.3;padding:.62em .9em;border-radius:18px;box-shadow:0 8px 26px rgba(4,6,40,.35);cursor:pointer;white-space:nowrap;}
+  .rampe-rede>span{display:block;}
+  .rampe-rede::after{content:"";position:absolute;left:var(--spitze,40px);bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top:11px solid var(--text-stark);}
+  .rampe-rede.breit{padding:11px 14px 12px;text-align:center;}
+  .rampe-rede div{display:flex;align-items:center;justify-content:center;gap:12px;margin:7px 0 4px;}
+  .rampe-rede div b{font-size:2.35em;line-height:1;min-width:1.55em;font-weight:850;}
+  .rampe-rede div button,.rampe-ja{height:calc(44px*var(--gr,1));border-radius:calc(22px*var(--gr,1));border:none;background:var(--haupt);color:var(--auf-haupt);font:800 1.8em/1 system-ui,sans-serif;}
+  .rampe-rede div button{width:calc(44px*var(--gr,1));padding:0;}
+  .rampe-rede div button:disabled{opacity:.35;}
+  .rampe-ja{font-size:1.1em;padding:0 22px;margin-top:9px;}
+  .rampe-rede small{font-size:.9em;opacity:.75;}
+  .rampe-plan{position:absolute;left:0;right:0;bottom:0;z-index:2;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;border-top:1.5px solid var(--rahmen);border-radius:22px 22px 0 0;background:linear-gradient(color-mix(in srgb,var(--hintergrund) 74%,transparent),color-mix(in srgb,var(--hintergrund) 94%,transparent));padding-bottom:env(safe-area-inset-bottom);}
+  .rampe-zeile{flex:none;height:36px;display:flex;gap:min(11px,2.5vw);align-items:center;justify-content:center;font-size:min(13px,3.35vw);font-weight:650;color:var(--text);white-space:nowrap;padding:6px 6px 0;box-sizing:border-box;}
+  .rampe-zeile b{color:var(--text-stark);font-size:min(15px,3.9vw);}
+  .rampe-zeile i{font-style:normal;color:var(--gelb);margin-left:6px;}
+  .rampe-zeile span{display:flex;align-items:center;gap:5px;}
+  .rampe-zeile u,.ts-legende u{width:10px;height:10px;border-radius:3px;text-decoration:none;}
+  .rampe-test{color:var(--gelb);}
+  .rt-neu{background:var(--arbeit);}.rt-ueben{background:var(--haupt);}.rt-wdh{background:var(--langzeit);}.rt-nur{background:var(--haupt-hell);}
+  .rampe-tage{flex:1;min-height:0;position:relative;display:flex;align-items:flex-end;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;}
+  .rampe-tage::-webkit-scrollbar{display:none;}
+  .rampe-tage>button{flex:0 0 46px;height:100%;padding:0 0 4px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:none;background:none;border-radius:13px;position:relative;z-index:1;color:var(--text);}
+  .rampe-tage>.an{background:color-mix(in srgb,var(--text-stark) 11%,transparent);}
+  .rampe-tage>.jetzt{background:color-mix(in srgb,var(--haupt) 17%,transparent);}
+  .rampe-tage>.jetzt.an{background:color-mix(in srgb,var(--haupt) 25%,transparent);}
+  .rampe-tage em{position:relative;z-index:1;font-style:normal;font-weight:800;font-size:13px;line-height:17px;color:var(--text-stark);margin-bottom:3px;display:flex;flex-direction:column;align-items:center;}
+  .rampe-tage b{font-size:13px;line-height:16px;color:var(--text-stark);margin-top:3px;}
+  .rampe-tage small{font-size:11.5px;line-height:15px;color:var(--text2);}
+  .rampe-turm{width:20px;flex:none;display:flex;flex-direction:column;gap:2px;position:relative;}
+  .rampe-turm u{display:block;min-height:2px;text-decoration:none;}
+  .rampe-turm u:first-child{border-radius:4px 4px 0 0;}
+  .rampe-turm i{position:absolute;left:-5px;bottom:0;width:3px;border-radius:2px;background:var(--gelb);}
+  .rampe-tage .plan .rampe-turm{opacity:.62;}
+  .rampe-punkt{width:7px;height:7px;flex:none;border-radius:50%;background:var(--rahmen);margin-bottom:3px;}
+  .rampe-frei{flex:none;color:var(--text2);margin-bottom:2px;}
+  .rampe-linie{position:absolute;left:0;border-top:1px solid color-mix(in srgb,var(--text) 34%,transparent);pointer-events:none;}
+  .rampe-fuss{flex:none;height:48px;display:flex;align-items:center;gap:8px;padding:0 12px 6px;box-sizing:border-box;}
+  .rampe-heute-platz{flex:none;width:88px;}
+  .rampe-plan.test .rampe-heute-platz{width:auto;margin-left:108px;}   /* Testversion: links steht das Schild mit dem Datum */
+  .rampe-plan.test .rampe-heute-platz button:not(.da){display:none;}
+  .rampe-fuss button{height:36px;border-radius:18px;border:1.5px solid var(--rahmen);background:var(--karte);color:var(--text-stark);font:700 13.5px system-ui,sans-serif;padding:0 13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+  .rampe-heute-platz button{visibility:hidden;border-color:var(--haupt);}
+  .rampe-heute-platz button.da{visibility:visible;}
+  .rampe-chip svg{color:var(--haupt);}
+  .rampe-fuss .nur-bild{padding:0 10px;}
+  .rampe.flug .rampe-kopf,.rampe.flug .rampe-rede,.rampe.flug .rampe-plan,.rampe.flug .rampe-ziel:not(.rampe-rakete){opacity:0;pointer-events:none;}
+  .rampe.flug .rampe-kopf button{pointer-events:none;}
+  .rampe-kopf,.rampe-rede,.rampe-plan{transition:opacity .25s;}
+  .rampe-schleier{position:absolute;inset:0;z-index:5;background:rgba(4,5,24,.6);}
+  .rampe-blatt{position:absolute;left:0;right:0;bottom:0;z-index:6;max-width:560px;max-height:76%;margin:auto;box-sizing:border-box;overflow:auto;touch-action:pan-y;padding:16px 18px calc(24px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:var(--karte);animation:reiseZielAuf .3s ease-out both;}
+  .rampe-blatt h2{margin:4px 0 14px;font-size:23px;color:var(--text-stark);}
+  .rampe-welten{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .rampe-welten button{background:var(--flaeche);border:2px solid transparent;border-radius:22px;padding:6px 6px 13px;text-align:center;color:var(--text-stark);min-width:0;}
+  .rampe-welten .an{border-color:var(--haupt);}
+  .rampe-welten canvas{width:110px;height:88px;display:block;margin:auto;}
+  .rampe-welten b{display:block;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;}
+  .rampe-leerplanet{display:grid;place-items:center;width:52px;height:52px;margin:18px auto;border-radius:50%;border:2px dashed var(--rahmen);color:var(--haupt);font-size:24px;}
+  .schul-zur-rampe{flex:0 0 46px;border-style:solid;font-size:1.3rem;padding:4px 0;}
+  /* 630 Statistik je Tag */
+  .reise.ts{overflow:auto;touch-action:pan-y;padding:calc(10px + env(safe-area-inset-top)) 14px calc(56px + env(safe-area-inset-bottom));color:var(--text);background:radial-gradient(420px 300px at 0 0,color-mix(in srgb,var(--verlauf-1) 34%,transparent),transparent),radial-gradient(420px 380px at 100% 100%,color-mix(in srgb,var(--verlauf-2) 26%,transparent),transparent),var(--hintergrund);}
+  .ts>*{max-width:560px;margin-left:auto;margin-right:auto;box-sizing:border-box;}
+  .ts header{display:flex;align-items:center;gap:10px;}
+  .ts h1{flex:1;margin:0;font-size:27px;color:var(--text-stark);}
+  .ts-katze{width:60px;height:52px;}
+  .ts-wahl{display:flex;background:var(--flaeche);border:1.5px solid var(--rahmen);border-radius:24px;padding:4px;margin-top:8px;margin-bottom:12px;}
+  .ts-wahl button{flex:1;padding:10px;border:none;border-radius:20px;background:none;color:var(--text);font:700 15.5px system-ui,sans-serif;}
+  .ts-wahl .an{background:var(--text-stark);color:var(--hintergrund);}
+  .ts section{background:var(--karte);border:1.5px solid var(--rahmen);border-radius:24px;padding:14px;margin-bottom:12px;}
+  .ts-blaettern{display:flex;align-items:center;gap:8px;text-align:center;}
+  .ts-blaettern div{flex:1;}
+  .ts-blaettern b{display:block;color:var(--text-stark);font-size:17px;}
+  .ts-blaettern small{color:var(--text2);font-size:13.5px;}
+  .ts-blaettern button{width:42px;height:42px;flex:none;border-radius:50%;border:1.5px solid var(--rahmen);background:none;color:var(--text-stark);font-size:22px;line-height:1;}
+  .ts-blaettern button:disabled{opacity:.25;}
+  .ts-saeulen{position:relative;display:flex;margin-top:10px;padding-right:24px;}
+  .ts-saeulen button{flex:1;padding:0;border:none;background:none;color:var(--text);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;border-radius:14px;}
+  .ts-saeulen button.an{background:color-mix(in srgb,var(--haupt) 15%,transparent);}
+  .ts-saeulen button:disabled{opacity:.4;}
+  .ts-saeulen em{font-style:normal;font-weight:800;font-size:14px;color:var(--text-stark);margin-bottom:4px;}
+  .ts-saeulen b{height:30px;line-height:30px;font-size:13.5px;}
+  .ts-linie{position:absolute;left:0;right:0;border-top:1px solid color-mix(in srgb,var(--text) 34%,transparent);}
+  .ts-linie span{position:absolute;right:0;top:-9px;font-size:12px;color:var(--text2);background:var(--karte);padding-left:4px;}
+  .ts-legende{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin-top:12px;font-size:13px;color:var(--text2);font-weight:600;}
+  .ts-legende span{display:flex;align-items:center;gap:6px;}
+  .ts-legende .rund{border-radius:50%;}
+  .ts-kalender{display:grid;grid-template-columns:repeat(7,1fr);margin-top:12px;text-align:center;row-gap:3px;}
+  .ts-kalender>small{color:var(--text2);font-size:12px;font-weight:700;padding-bottom:4px;}
+  .ts-kalender button{height:55px;padding:0;border:none;background:none;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:13px;gap:2px;}
+  .ts-kalender button.an{background:color-mix(in srgb,var(--haupt) 18%,transparent);}
+  .ts-kalender button:disabled{opacity:.3;}
+  .ts-kalender span{border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:800;margin:auto 0;}
+  .ts-kalender small{font-size:11px;color:var(--text2);}
+  .ts-voll{background:var(--haupt);color:var(--auf-haupt);}.ts-halb{background:color-mix(in srgb,var(--haupt) 34%,var(--karte));color:var(--text-stark);}.ts-leer{background:var(--rahmen);}
+  .ts-titel{font-weight:700;margin:10px 2px 2px;color:var(--text-stark);font-size:15px;}
+  .ts-kurve{width:100%;display:block;touch-action:pan-y;}
+  .ts-kurve line{stroke:var(--rahmen);}.ts-kurve text{fill:var(--text2);font-size:11.5px;}.ts-kurve .flaeche{fill:var(--haupt);opacity:.13;}.ts-kurve .strich{fill:none;stroke:var(--haupt);stroke-width:2.2;stroke-linejoin:round;}.ts-kurve .lot{stroke:var(--text2);}.ts-kurve circle{fill:var(--haupt);stroke:var(--karte);stroke-width:2.5;}
+  .ts-kacheln{display:flex;gap:8px;margin-top:12px;}
+  .ts-kacheln div{flex:1;background:var(--flaeche);border-radius:16px;padding:11px 4px;text-align:center;}
+  .ts-kacheln b{display:block;font-size:21px;color:var(--text-stark);}
+  .ts-kacheln span{font-size:12.5px;color:var(--text2);}
+  .ts-held{display:flex;align-items:center;justify-content:space-between;min-height:84px;padding:6px 6px 0;}
+  .ts-held>div{display:flex;align-items:center;gap:12px;}
+  .ts-held strong{font-size:58px;line-height:1;color:var(--text-stark);font-weight:850;}
+  .ts-held span{font-size:17px;font-weight:700;line-height:1.3;}
+  .ts-held em{display:block;font-style:normal;font-size:13.5px;color:var(--haupt);}
+  .ts-bild{width:132px;height:106px;}
+  .ts-teil{display:flex;gap:2px;height:28px;margin-top:12px;}
+  .ts-teil u{display:block;text-decoration:none;border-radius:4px;font-size:14px;line-height:28px;color:var(--auf-haupt);font-weight:800;padding-left:9px;min-width:4px;box-sizing:border-box;}
+  .ts-teil .rt-wdh{color:var(--text-stark);}
+  .ts-mehr{width:100%;margin-top:12px;padding:12px;border-radius:18px;border:1.5px solid var(--rahmen);background:none;color:var(--text);font:700 15px system-ui,sans-serif;}
+  .ts-woerter div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--rahmen);}
+  .ts-woerter b{color:var(--text-stark);display:block;}
+  .ts-woerter span{font-size:14px;color:var(--text2);}
+  .ts-woerter em{flex:none;font-style:normal;font-size:13px;color:var(--text2);}
+  .ts-woerter .gut{color:var(--gelb);}.ts-woerter .schwer{color:var(--orange);}
+  .ts-frei{text-align:center;color:var(--text2);padding:22px 0;margin:0;}
   .himmel-schalter{width:40px;height:40px;font-size:17px;opacity:.5;}
   .himmel-schalter.an{opacity:1;border-color:var(--haupt-hell);}
   .himmel-schild{position:absolute;left:12px;right:12px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--text-stark);text-align:center;animation:reiseZielAuf .35s ease-out both;pointer-events:none;}

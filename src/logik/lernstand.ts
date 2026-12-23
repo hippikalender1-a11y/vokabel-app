@@ -59,12 +59,13 @@ export interface LernRegeln {
   /** 617 (Test): Aussehen der Reise – Windung der Bahn, Stärke des Nebels, Ringe der Planeten */
   reiseBahn?: "ohne" | "leicht" | "mittel" | "wild";
   reiseNebel?: "zart" | "mittel" | "kraeftig";
+  reiseRampe?: boolean;   // 630: Startrampe statt der Plan-Karte
   reiseRing?: "schlicht" | "fein" | "eis" | "licht" | "mond" | "gemischt";
   /** 538: entfallen – die Runde im Schulordner fragt immer zufällig ab */
   planReihenfolge?: string;
 }
 // 538: Lernmodus von Anfang an an, Prüffrage nur Karte (Tastatur ist bei den Antwortarten von Anfang an aus – siehe lernArten)
-export const LERN_REGELN_STANDARD: LernRegeln = { an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: false, reiseMix: false, reiseSpiele: false, reiseBahn: "wild", reiseNebel: "zart", reiseRing: "gemischt", tastaturKurz: false };
+export const LERN_REGELN_STANDARD: LernRegeln = { an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: false, reiseMix: false, reiseSpiele: false, reiseRampe: true, reiseBahn: "wild", reiseNebel: "zart", reiseRing: "gemischt", tastaturKurz: false };
 export function lernRegeln(einst: Einst = lsGet(SK.einstellungen) as Einst): LernRegeln {
   const r = einst?.lernRegeln;
   const erg: LernRegeln = { ...LERN_REGELN_STANDARD, ...(r && typeof r === "object" ? r : {}) };

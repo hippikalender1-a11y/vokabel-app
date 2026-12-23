@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { BLITZ_MS, SK, TYPEN, lsGet, lsLesen } from "../speicher.js";
 import { listenInhalt } from "../saetze.js";
 import { GRUPPE, gruppe, inGruppe, schliesseInfo, zeigeInfo } from "../infoEreignisse.js";
-import { GRUPPEN_NAMEN, heuteAnteil, istFaellig, slotKonfigArt, slotSFAlle, tagesSperre , vokStand } from "../quiz.jsx";
+import { GRUPPEN_NAMEN, heuteAnteil, istFaellig, lernRegeln, slotKonfigArt, slotSFAlle, tagesSperre , vokStand } from "../quiz.jsx";
 import { sprachKuerzelFuer } from "../sprache.js";
 import { istNebula } from "../farben.js";
 import { datumKurz, datumName, eintragDatum, istSchulordner, istTest, relativTag, schulordnerVon, schulReihe, tagIso, testArtName, testName } from "../logik/schule.js";
@@ -966,6 +966,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
         {schule && !app.schulListe && (tab === "quiz" || tab === "statistik") && SchulPlan(app, ordnerOffen, tab === "statistik")}   {/* 522: in der Statistik nur ansehen */}
         {schule && app.schulListe && tab === "quiz" && (
           <div className="schul-aktionen" data-schul-aktionen>
+            {istNebula(einstellungen) && lernRegeln(einstellungen).reise && lernRegeln(einstellungen).reiseRampe && <button className="schul-neu schul-zur-rampe" data-schul-rampe onClick={() => app.setSchulListe(false)} aria-label="Zurück" {...tt("Zurück zur Startrampe")}>‹</button>}
             <button className="schul-neu" data-schul-neu="aufgabe" onClick={() => app.starteAufgabe({ ordnerId: ordnerOffen.id })}
               {...tt("Neue Aufgabe: erst die Listen (die der letzten Aufgabe sind angehakt), dann die Wörter, die heute aufgegeben wurden – Datum ist eingetragen; Wörter antippen, lang drücken für Von–Bis")}>＋ Aufgegeben</button>
             <button className="schul-neu schul-neu-test" data-schul-neu="test" onClick={() => app.setSchulFenster({ ordnerId: ordnerOffen.id, typ: "test" })}

@@ -19,6 +19,7 @@ export const SK = {
   reiseBuch:     "vokabel_reise590_buch",     // 590: Folge der Antwortarten des Tages (gemischte Planeten)
   himmelEinst:   "vokabel_himmel591_einst",   // 591: Sternenhimmel – Milchstraße / Sternschnuppen
   himmel: (id) => `vokabel_himmel591_${id}`,   // 591: Sternbilder eines Schulordners { bilder: [...] } (himmel.js)
+  tagebuch: (id) => `vokabel_tagebuch630_${id}`,   // 630: Tagebuch eines Schulordners (logik/tagebuch.js)
   liste: (id)  => `vokabel_liste_${id}`,
 };
 export function lsGet(key, fallback = null) {
