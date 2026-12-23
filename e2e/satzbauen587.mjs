@@ -46,9 +46,9 @@ await page.evaluate(() => document.querySelector('[data-auswahl-stufe="schule"]'
 
 const warteAuf = async (f, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await f(); if (v) return v; await sleep(100); } return null; };
 await page.evaluate(() => document.querySelector("[data-plan-weiter]")?.click());
-ok(!!(await warteAuf(() => page.$("[data-reise-ueberraschung]"), 4000)), "Reise startet mit der Malfläche");
+ok(!!(await warteAuf(() => page.$("[data-reise-ueberraschung]"), 12000)), "Reise startet mit der Malfläche");
 await page.evaluate(() => document.querySelector("[data-reise-ueberraschung]").click());
-ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 8000)), "Überraschung: Rakete fliegt zum ersten Planeten");
+ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 24000)), "Überraschung: Rakete fliegt zum ersten Planeten");
 const arten = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")).abschnitte.map(a => a.art));
 ok(arten.length && arten.every(a => a === "satzbauen"), `Abschnitte: Satz bauen (${arten})`);
 await page.evaluate(() => window.__reiseBuehne.antippen());

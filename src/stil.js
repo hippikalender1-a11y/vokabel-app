@@ -458,6 +458,7 @@ export const CSS_BASIS = `
   /* 587 Reise: Flugansicht über die ganze Seite (Weltraum-Szene im Canvas, Bedienelemente in den Farbrollen) */
   .reise{position:fixed;inset:0;z-index:60;background:var(--hintergrund);overflow:hidden;touch-action:none;}
   .reise-buehne{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  .reise-nebel{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;}
   .reise-kopf{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;color:var(--text-stark);font-size:17px;pointer-events:none;}
   .reise-kopf button{pointer-events:auto;}
   .reise-datum{color:var(--text2);font-size:15px;}

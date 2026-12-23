@@ -6,10 +6,16 @@
 //   "rueck"   aus der Abfrage zurück: Farbfläche löst sich, Planet hüpft, Rakete fliegt weiter (zum nächsten Planeten oder ins Ende)
 //   "ende"    alle Abschnitte geschafft: Minispiel (falls Wiederholungen da sind), dann Finale
 //   "himmel"  Tagesziel schon erreicht: das fertige Sternbild
+// 617 Achterbahn: Die Strecke schraubt sich um eine Achse, jede Station hat ihre eigene Drehung; beim Anflug dreht sich die Kamera in deren Lage.
+//   Antippen = Landung (landung), danach geht es immer vorwärts weiter (abheben) – zum nächsten Planeten, ins Minispiel oder ins Finale.
+//   Der Nebel liegt als eigene Fläche hinter der Bühne (nebel.js), Ringe der Planeten: ringe.js. Einstellbar über daten.optik { bahn, nebel, ring }.
+//   Bei reduzierter Bewegung: gerade Strecke, statt Landung und Abheben nur Überblenden.
 // Ende: Minispiel (drei Bahnen, Wiederholungen; cb.mini(key, ok)), dann Bogen zum Sternbild, Linien bauen sich auf -> cb.ziel().
 // Sterne: Wörter, die im letzten Abschnitt entschieden wurden (daten.sterne.unterwegs), liegen auf der Strecke und steigen auf,
 // wenn die Rakete vorbeifliegt; offene flackern orange. Im Minispiel steigt der Stern direkt am Tor auf.
 import { himmelPos, linienTiefe } from "./sterne.js";
+import { nebelStarten } from "./nebel.js";
+import { baueRinge } from "./ringe.js";
 
 const VW = 390;   // virtuelle Breite; die Höhe folgt dem Bildschirm
 const SCHRIFT = '"Nunito","Segoe UI",system-ui,sans-serif';
@@ -47,13 +53,15 @@ const MODELL = (() => { const t = [], ring = (z, r) => Array.from({ length: NR }
   return t; })();
 const LICHT = (() => { const l = [-.4, .8, -.45], n = Math.hypot(...l); return l.map(v => v / n); })();
 
+// 617: Stufen der Einstellungen (Einstellungen › Lernmodus › Reise)
+export const BAHN_STUFE = { ohne: 0, leicht: .75, mittel: 1.6, wild: 3.2 }, NEBEL_STUFE = { zart: .45, mittel: .75, kraeftig: 1.15 };
+
 export function starteBuehne(cv, daten, cb = {}) {
   const g = cv.getContext("2d");
   const { stationen, start } = daten, N = stationen.length;
-  const zuf = zufall(daten.saat || 20261219);
-  const WELLEN = [0, 1, 2].map(i => ({ a: .18 + zuf() * .32 / (i + 1) * 1.6, f: .32 + zuf() * .9 + i * .25, p: zuf() * 6.28 }));
-  const HIMMEL = Array.from({ length: 70 }, () => [zuf() * VW, 50 + zuf() * 280, zuf()]);
-  const STAUB = Array.from({ length: 260 }, () => [(zuf() - .5) * 9, zuf() * 40]);
+  const SAAT = daten.saat || 20261219, zuf = zufall(SAAT);
+  const RUHIG = daten.ruhig ?? !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const KUL = { dreh: RUHIG ? 0 : BAHN_STUFE[daten.optik?.bahn] ?? BAHN_STUFE.wild, kraft: NEBEL_STUFE[daten.optik?.nebel] ?? NEBEL_STUFE.zart, ring: daten.optik?.ring || "gemischt", saat: SAAT % 40 };
   const STREIFEN = Array.from({ length: 34 }, () => [(zuf() < .5 ? -1 : 1) * (.55 + zuf() * 3.2), zuf(), .7 + zuf() * .6]);
   const EIN = { ...MINI_EIN, zeigen: true, vorlesen: false, ...(daten.einst || {}) };
 
@@ -69,20 +77,63 @@ export function starteBuehne(cv, daten, cb = {}) {
 
   // ── Strecke ──
   const MINI = daten.mini || [], MZ = N ? stationZ(N - 1) : 0, MIT_MINI = MINI.length > 0;
-  const pfadRoh = z => WELLEN.reduce((s, w) => s + w.a * Math.sin(w.f * z + w.p), 0) * clamp(z / 1.5);   // beginnt gerade am Start
-  const gerade = z => MIT_MINI ? (N ? glatt(MZ - 3.4, MZ - .6, z) : 1) : 0;   // vor dem Minispiel richtet sich die Strecke gerade aus
-  const X_GERADE = MIT_MINI ? pfadRoh(MZ) : 0;
-  const pfadX = z => lerp(pfadRoh(z), X_GERADE, gerade(z));
-  const pfadD = z => (pfadX(z + .01) - pfadX(z - .01)) / .02;
-  const kamX = zc => pfadX(zc) * lerp(.85, 1, gerade(zc));
-
-  let W = VW, H = 780, S = 1, F = 300, CX = 195, HOR = 330, camZ = 0, camX = 0, UHR = 0, lauf = true;
+  let AL = 1, W = VW, H = 780, S = 1, F = 300, CX = 195, HOR = 330, camZ = 0, camX = 0, UHR = 0, lauf = true;
   const groesse = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1); S = r.width / VW || 1; W = VW; H = r.height / S || 780;
-    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0); CX = W / 2; HOR = Math.min(330, H * .42); };
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0); CX = W / 2; HOR = Math.min(352, H * .45);
+    const ys = BILD.S.length ? BILD.S.map(s => himmelPos(s)[1]) : [96, 240], o = Math.min(...ys), u = Math.max(...ys), platz = HOR - 72;
+    K0 = 1; DY0 = 0; if (u > platz) { K0 = clamp((platz - (58 / S + 12)) / Math.max(1, u - o), .5, 1); DY0 = platz - 96 - (u - 96) * K0; }   // niedriger Bildschirm: Sternbild kleiner, damit die Bahn darunter Platz hat
+    GR = Math.min(HOR - 34, u + 38); };
+  let K0 = 1, DY0 = 0, GR = 282;
+  // Platz des Sterns am Himmel (nach dem Malen von der gemalten Größe aus)
+  const himmelOrt = (i, k = 1, dy = 0) => { const v = einblenden ? glatt(0, .8, einblenden.t) : 1; return himmelPos(BILD.S[i], lerp(1, K0, v) * k, DY0 * v + dy, CX); };
   groesse(); addEventListener("resize", groesse);
-  const proj = (X, Z, h = 0) => [CX + (X - camX) * F / Z, HOR + (1 - h) * F / Z];
-  const kreis = (x, y, r, farbe, a = 1) => { g.globalAlpha = a; g.fillStyle = farbe; g.beginPath(); g.arc(x, y, Math.max(.1, r), 0, 7); g.fill(); g.globalAlpha = 1; };
-  const schein = (x, y, r, rgb, a) => { if (r <= 0) return; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+
+  // ── Achterbahn: die Strecke schraubt sich um eine Achse; jede Station hat ihre eigene Drehung, die Kamera dreht sich beim Anflug in deren Lage ──
+  const dz = zufall(SAAT + 4242), hz = zufall(SAAT + 977); dz(); hz();
+  const DREH = [], HOCH = [], SEIT = []; { let w = 0, s = 1, y = 0; for (let i = 0; i < Math.max(1, N); i++) { if (dz() < .3) s = -s; w += s * (.6 + .5 * dz()); y = (hz() - .5) * .5; DREH.push(w); HOCH.push(y); SEIT.push((hz() - .5) * 1.0); } }
+  const spline = T => { const Y = [0, 0, ...T, T[T.length - 1], T[T.length - 1]], n = Y.length, m = Array(n).fill(0), c = Array(n).fill(0), d = Array(n).fill(0);
+    for (let i = 1; i < n - 1; i++) { const q = 4 - c[i - 1]; c[i] = 1 / q; d[i] = (6 * (Y[i + 1] - 2 * Y[i] + Y[i - 1]) - d[i - 1]) / q; } for (let i = n - 2; i > 0; i--) m[i] = d[i] - c[i] * m[i + 1];
+    return z => { const k = clamp((z - Z0) / ABSTAND + 2, 0, n - 1.0001), i = Math.floor(k), b = k - i, a = 1 - b; return a * Y[i] + b * Y[i + 1] + ((a ** 3 - a) * m[i] + (b ** 3 - b) * m[i + 1]) / 6; }; };
+  // hinter der letzten Station läuft die Strecke gerade aus (Minispiel)
+  const auslauf = T => { const s = spline(T), e = T[T.length - 1]; return z => z > MZ ? lerp(s(z), e, glatt(0, 3.2, z - MZ)) : s(z); };
+  const sDreh = auslauf(DREH), sHoch = auslauf(HOCH), pfadX = auslauf(SEIT), pfadD = z => (pfadX(z + .01) - pfadX(z - .01)) / .02;
+  const rolle = z => sDreh(z) * KUL.dreh, hoehe = z => sHoch(z) * (KUL.dreh ? 1 : 0);
+  const frei = z => { let m = 1; for (let i = 0; i < N; i++) m = Math.min(m, glatt(0, 2.2, Math.abs(z - stationZ(i)))); return m; };
+  let ROLL = 0, BX = 0, BY = 0, HC = 0, cR = 1, sR = 0;
+  let LAND = 0, LI = 0, LK = null; const kamera = () => { const su = STARTF && phase === "abflug" ? clamp(t / (FLUG + NACH)) : 1, zc = camZ + HINTEN * glatt(0, .5, su);
+    ROLL = rolle(zc); HC = hoehe(zc); camX = pfadX(zc); cR = Math.cos(ROLL); sR = Math.sin(ROLL); const w = frei(zc) * .55, tx = pfadD(zc) * w, ty = (hoehe(zc + .02) - hoehe(zc - .02)) / .04 * w; BX = -(tx * cR + ty * sR) * F * .8; BY = (-tx * sR + ty * cR) * F * .5; LK = null; LK = LAND > 0 ? landung(LAND) : su < .62 ? abheben(su) : null; };
+  // Landung: Gleitflug entlang der Bahn – die Kamera behält ihre Richtung (kein Schwenk, keine Schräglage), fliegt geradeaus nach vorn, sinkt dabei
+  // auf die Höhe der Planetenoberfläche und setzt oben auf. Die Entfernung schrumpft gleichmäßig, der Horizont steigt weich ins Bild.
+  const PM = [0, -.8358, HINTEN], PR = 40 / 300 * GROSS;
+  function landung(u) { const e = lerp(u * u * (3 - 2 * u), u * u * (2 - u), .5), c = .05, q = (Math.pow(c, e) - c) / (1 - c), hoch = PM[1] + PR * 1.03, E = [0, hoch * (1 - q), HINTEN * (1 - q) - .001], v = minus(E, PM), d = Math.hypot(...v), el = Math.atan2(v[1], -v[2]), al = Math.asin(PR / d);
+    const d0 = Math.hypot(PM[1], PM[2]), T0 = Math.tan(Math.atan2(-PM[1], PM[2]) - Math.asin(PR / d0)) * F, T = lerp(T0, H * .4 - HOR, glatt(.12, 1, e)), p = el - al - Math.atan2(T, F);
+    return { u, e, d, E, PM, aus: e, zo: 1.6 * e, fl: glatt(.12, .5, u), ring: 1 - glatt(.42, .72, u), sa: 1 - glatt(.45, .66, u), weg: Math.pow(e, 1.15), gross: 1 + 1.5 * e, grenze: 1 - glatt(0, .2, u), al, bank: 0, f: [0, -Math.sin(p), Math.cos(p)], R: [1, 0, 0], U: [0, Math.cos(p), Math.sin(p)], rho: F * Math.tan(al), oben: T }; }
+  // Abheben: immer vorwärts – dicht über der Oberfläche los, über den Horizont hinweg, dabei steigen und die Nase heben, bis die normale Flugkamera erreicht ist
+  function abheben(u) { const e = glatt(0, .6, u), M = punktK(stationZ(von), .1642), hoch = M[1] + PR * 1.03, E = [0, lerp(hoch, 0, glatt(.02, .6, u)), 0], p0 = Math.PI / 2 - Math.asin(1 / 1.03) - Math.atan2(H * .4 - HOR, F), p = p0 * (1 - glatt(0, .42, u)), v = minus(E, M);
+    return { u, e, start: true, E, PM: M, d: Math.hypot(...v), f: [0, -Math.sin(p), Math.cos(p)], R: [1, 0, 0], U: [0, Math.cos(p), Math.sin(p)], bank: 0, aus: 0, zo: -.4 * (1 - e), fl: 1, ring: 0, sa: glatt(.1, .4, u), weg: .75 * (1 - glatt(.02, .55, u)), gross: lerp(.75, 1, glatt(.05, .58, u)), grenze: glatt(.3, .6, u) }; }
+  const sicht = q => { if (!LK) return q; const v = [q[0] - LK.E[0], q[1] - LK.E[1], q[2] - LK.E[2]]; return [skal(v, LK.R), skal(v, LK.U), skal(v, LK.f)]; };
+  // unendlich ferner Himmel (Sterne, Nebel, Sternbild): dreht sich nur mit der Kamera
+  const HF = 430, ferne = (x, y) => { if (!LK) return [CX + BX + x, HOR + BY - y]; const v = [x / HF, y / HF, 1], c = skal(v, LK.f); return c < .1 ? [-999, -999] : [CX + BX + skal(v, LK.R) / c * HF, HOR + BY - skal(v, LK.U) / c * HF]; };
+  const inKam = (wx, wy, Z) => [wx * cR + wy * sR, -wx * sR + wy * cR, Z];
+  // unter dem Sternbild ist Schluss: die Bahn schmiegt sich an eine weiche Grenze
+  const sanft = y => { const s = 13, v = (y - GR) / s; return v > 20 ? y : GR + s * Math.log(1 + Math.exp(v)); };
+  const projW = (wx, wy, Z, frei0) => { const [a, b, c0] = sicht(inKam(wx, wy, Z)), c = Math.max(.03, c0), y = HOR + BY - b * F / c; return [CX + BX + a * F / c, frei0 ? y : LK ? lerp(y, sanft(y), LK.grenze) : sanft(y)]; };
+  const senke = z => { if (!LK || LK.start) return 0; const w = Math.abs(z - stationZ(LI)); return .35 * LK.e * glatt(.1, 1.8, w) - .164 * glatt(0, .22, LK.e) * (1 - glatt(0, .8, w)); };   // beim Landen sinkt die Bahn ab
+  const tief = z => LK ? sicht(punktK(z, 0))[2] : z - camZ;
+  const imAll = (X, z, h) => { const p = rolle(z), c = Math.cos(p), s = Math.sin(p), m = pfadX(z), d = X - m, e = h - 1 - senke(z); return [m + d * c - e * s - camX, hoehe(z) + d * s + e * c - HC]; };
+  const proj = (X, Z, h = 0) => projW(...imAll(X, Z + camZ, h), Z);
+  // Lage der Rakete aus dem echten Verlauf der Bahn: Nase in Fahrtrichtung, Dach senkrecht auf der Bahn, dazu in die Kurve gelegt
+  const punktK = (z, h) => inKam(...imAll(pfadX(z), z, h), z - camZ), minus = (a, b) => a.map((x, i) => x - b[i]), skal = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); };
+  const kreuz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const lage = z => { const e = .16, a = punktK(z - e, .06), m = punktK(z, .06), b = punktK(z + e, .06), T = norm(minus(b, a)), k = minus(norm(minus(b, m)), norm(minus(m, a)));
+    let U = minus(punktK(z, 1.06), m); U = norm(minus(U, T.map(x => x * skal(U, T)))); const R0 = kreuz(U, T), n = clamp(skal(k, R0) * 5, -.6, .6); U = norm(U.map((x, i) => x + R0[i] * n)); return [kreuz(U, T), U, T].map(v => LK ? [skal(v, LK.R), skal(v, LK.U), skal(v, LK.f)] : v); };
+  // Sterne schweben um die Bahn: gewusste nah, offene ein Stück zu weit draußen
+  const sternOrt = (w, zr) => { if (w.w == null) { const q = zufall(w.i * 977 + 13); q(); const seite = q() < .5 ? -1 : 1; if (w.zustand === "offen") { w.dx = seite * (.62 + .3 * q()); w.dh = .1 + .55 * q(); } else { const a = q() * 6.283, r = .2 + .17 * q(); w.dx = Math.cos(a) * r; w.dh = .16 + Math.sin(a) * r * .8; } w.w = 1; }
+    const zug = w.zustand === "offen" ? 0 : glatt(w.z - .55, w.z, zr); return [w.dx * (1 - zug), lerp(w.dh, .06, zug)]; };
+  const kipp = z => ROLL - rolle(z);   // Drehung auf dem Bildschirm
+
+  const kreis = (x, y, r, farbe, a = 1) => { g.globalAlpha = a * AL; g.fillStyle = farbe; g.beginPath(); g.arc(x, y, Math.max(.1, r), 0, 7); g.fill(); g.globalAlpha = 1; };
+  const schein = (x, y, r, rgb, a) => { if (r <= 0) return; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${rgb},${a * AL})`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
   const funkel = (x, y, r, farbe, a = 1) => { g.globalAlpha = a; g.fillStyle = farbe; g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x + r * .18, y - r * .18, x + r, y); g.quadraticCurveTo(x + r * .18, y + r * .18, x, y + r); g.quadraticCurveTo(x - r * .18, y + r * .18, x - r, y); g.quadraticCurveTo(x - r * .18, y - r * .18, x, y - r); g.fill(); g.globalAlpha = 1; };
   const hellStern = (x, y, k = 1, a = 1) => { schein(x, y, 8 * k, "200,215,255", .85 * a); kreis(x, y, 2.6 * k, "#fff", a); };
   const schwachStern = (x, y, a = 1) => { schein(x, y, 5, "201,211,255", .35 * a); kreis(x, y, 1.9, "#c9d3ff", .75 * a); };
@@ -92,10 +143,10 @@ export function starteBuehne(cv, daten, cb = {}) {
     for (let i = 0; i < 8; i++) { const w = i * Math.PI / 4, r2 = r * (i % 2 ? .7 : 1); g.beginPath(); g.moveTo(x + 8 * Math.cos(w), y + 8 * Math.sin(w)); g.lineTo(x + r2 * Math.cos(w), y + r2 * Math.sin(w)); g.stroke(); }
     g.lineCap = "butt"; };
 
-  function rakete(sx, sy, laenge, gier, neigGrad) {
+  function rakete(sx, sy, laenge, gier, neigGrad, basis) {
     if (laenge < 1) return;
     const neig = rad(neigGrad), rollen = -gier * .7, abst = 4.2, f = laenge / 2.5 * abst;
-    const dreh = ([x, y, z]) => { const cr = Math.cos(rollen), sr = Math.sin(rollen); [x, y] = [x * cr - y * sr, x * sr + y * cr]; const cg = Math.cos(gier), sg = Math.sin(gier); return [x * cg + z * sg, y, -x * sg + z * cg]; };
+    const dreh = ([x, y, z]) => { if (basis) return [0, 1, 2].map(i => x * basis[0][i] + y * basis[1][i] + z * basis[2][i]); const cr = Math.cos(rollen), sr = Math.sin(rollen); [x, y] = [x * cr - y * sr, x * sr + y * cr]; const cg = Math.cos(gier), sg = Math.sin(gier); return [x * cg + z * sg, y, -x * sg + z * cg]; };
     const kam = ([x, y, z]) => { const cy = abst * Math.sin(neig), cz = -abst * Math.cos(neig), dy = y - cy, dz = z - cz; return [x, dy * Math.cos(neig) + dz * Math.sin(neig), dy * -Math.sin(neig) + dz * Math.cos(neig)]; };
     const fl = MODELL.map(t => { const w = t.p.map(dreh), k = w.map(kam);
       const u = [w[1][0] - w[0][0], w[1][1] - w[0][1], w[1][2] - w[0][2]], v = [w[2][0] - w[0][0], w[2][1] - w[0][1], w[2][2] - w[0][2]];
@@ -109,18 +160,34 @@ export function starteBuehne(cv, daten, cb = {}) {
     const gr = g.createRadialGradient(dx, dy, 0, dx, dy, laenge * .28); gr.addColorStop(0, "rgba(255,240,190,.95)"); gr.addColorStop(1, "rgba(245,194,66,0)");
     g.fillStyle = gr; g.beginPath(); g.arc(dx, dy, laenge * .28, 0, 7); g.fill(); g.restore();
   }
+
+  const FERN = (() => { const zz = zufall(4711); return Array.from({ length: 300 }, () => { const w = zz() * 6.283, r = 680 * Math.sqrt(zz()); return [Math.cos(w) * r, Math.sin(w) * r, zz(), zz()]; }); })();
+  const RAUM = (() => { const zz = zufall(99); return Array.from({ length: 170 }, () => [(zz() - .5) * 15, zz() * 26, (zz() - .5) * 15]); })();
+  const maleRing = baueRinge(g, schein), ring = (x, y, r, h, satt, i, vorn, alpha) => maleRing(x, y, r, h, satt, i, vorn, alpha, KUL.ring, UHR);
+  // Oberfläche des Planeten: Flecken und Krater auf der Kugel, erst beim Landen zu sehen
+  const FLECK = (() => { const zz = zufall(31), o = []; for (let k = 0; k < 330; k++) { const fein = k >= 130, y = fein ? lerp(.8, 1, zz()) : lerp(-.1, 1, Math.pow(zz(), .7)), w = zz() * 6.283, q = Math.sqrt(1 - y * y), n = [Math.cos(w) * q, y, Math.sin(w) * q], a = norm(kreuz(n, [.3, .2, .9])), b = kreuz(n, a), gr = fein ? .006 + .022 * zz() : .025 + .16 * Math.pow(zz(), 3), eck = fein ? 7 : 16, ph = zz() * 6;
+      o.push({ hell: zz() < .4, p: Array.from({ length: eck }, (_, i) => { const v = i / eck * 6.283, s = gr * (1 + .22 * Math.sin(v * 2 + ph) + .12 * Math.sin(v * 3 - ph)); return norm(n.map((x, j) => x + a[j] * Math.cos(v) * s + b[j] * Math.sin(v) * s)); }) }); } return o; })();
+  function oberflaeche(x, y, r, h) { const a = LK.fl; if (a <= 0 || r < 1) return; const dr = rolle(stationZ(LI)) - ROLL, dc = Math.cos(dr), ds = Math.sin(dr), lage3 = n => [n[0] * dc - n[1] * ds, n[0] * ds + n[1] * dc, n[2]]; g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); const zumAuge = minus(LK.E, LK.PM).map(v => v / LK.d);
+    for (const f0 of FLECK) { const f = { hell: f0.hell, p: LK.start ? f0.p.map(lage3) : f0.p }; if (!f.p.some(n => skal(n, zumAuge) > PR / LK.d)) continue; const k = f.p.map(n => sicht(n.map((v, i) => LK.PM[i] + v * PR))); if (k.some(q => q[2] < .004)) continue;
+      const P = k.map(q => [CX + BX + q[0] * F / q[2], HOR + BY - q[1] * F / q[2]]), n = P.length; g.beginPath(); P.forEach((q, i) => { const v = P[(i + 1) % n], mx = (q[0] + v[0]) / 2, my = (q[1] + v[1]) / 2; if (!i) { const l = P[n - 1]; g.moveTo((l[0] + q[0]) / 2, (l[1] + q[1]) / 2); } g.quadraticCurveTo(q[0], q[1], mx, my); }); g.closePath(); g.fillStyle = f.hell ? hsl(h, 75, 74, .13 * a) : hsl(h, 65, 12, .2 * a); g.fill(); }
+    g.restore();
+    const d = Math.min(46, r * .22), gl = g.createRadialGradient(x, y, Math.max(0, r - 3), x, y, r + d); gl.addColorStop(0, hsl(h, 95, 82, .6 * a)); gl.addColorStop(.25, hsl(h, 90, 66, .3 * a)); gl.addColorStop(1, hsl(h, 90, 60, 0)); g.fillStyle = gl; g.beginPath(); g.arc(x, y, r + d, 0, 2 * Math.PI); g.closePath(); g.moveTo(x + Math.max(0, r - 3), y); g.arc(x, y, Math.max(0, r - 3), 0, 2 * Math.PI, true); g.fill(); }
+  const farbVon = i => i >= 0 && i < N ? stationen[i].h : 232;
   function kulisse(boden) {
-    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0d1033"); bg.addColorStop(HOR / H, "#1b1858"); bg.addColorStop(HOR / H + .01, "#141c55"); bg.addColorStop(1, "#0b1a44");
-    g.fillStyle = bg; g.fillRect(0, 0, W, H); schein(110, 40, 260, "60,40,150", .45);
-    for (const [x, y, r] of HIMMEL) if (y < HOR || boden < 1) kreis(x, y, r < .15 ? 1.1 : .7, "#fff", (.18 + .2 * Math.abs(Math.sin(UHR * (.5 + r) + r * 9))) * (y < HOR ? 1 : 1 - boden));
+    g.clearRect(0, 0, W, H);
+    const landet = !!LK, zc = camZ + HINTEN, u = zb > za ? glatt(.1, .95, (zc - za) / (zb - za)) : 1, p = landet ? planetGeo(stationZ(LI), GROSS) : nach < N ? planetGeo(zb, GROSS) : { x: CX, y: HOR, Zr: 9 };
+    const da = nebel.zeichne({ W, H, HOR, roll: ROLL, bx: BX, by: BY, weit: zc, h0: farbVon(von), h1: farbVon(nach), u: phase === "rueck" ? 0 : phase === "warten" || phase === "zoom" || phase === "fertigZoom" ? 1 : u, px: p.x, py: p.y, licht: clamp(1.9 / p.Zr) * (phase === "rueck" ? .4 : 1), aus: LK ? LK.aus : 0, zo: LK ? LK.zo : 0, R: LK?.R, U: LK?.U, f: LK?.f, kraft: KUL.kraft, saat: KUL.saat, ruhig: RUHIG });
+    if (!da) {   // ohne Grafikbeschleunigung: ruhiger Verlauf mit farbigem Schimmer am Rand
+      const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0a0d2a"); bg.addColorStop(1, "#0c1037"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      const f = hsl(farbVon(LK || u > .5 ? nach : von), 60, 45, .28 * KUL.kraft / .45); for (const [x, y] of [[0, H * .62], [W, H * .2], [W, H * .95]]) { const gr = g.createRadialGradient(x, y, 0, x, y, 230); gr.addColorStop(0, f); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H); } }
+    for (const [x, y, r, w] of FERN) { const [sx, sy] = ferne(x * cR + y * sR, -x * sR + y * cR); if (sx < 0 || sx > W || sy < 0 || sy > H) continue; kreis(sx, sy, w < .1 ? 1.2 : .5 + r * .35, "#fff", .35 + .5 * r * (.6 + .4 * Math.sin(UHR * (.5 + r) + r * 40))); }
+    if (einblenden && einblenden.t < .8) {   // nach dem Malen: der Himmel der Malfläche geht in den Nebel über, die Sterne bleiben stehen
+      const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0d1033"); bg.addColorStop(.5, "#1b1858"); bg.addColorStop(1, "#0b1a44"); g.globalAlpha = 1 - einblenden.t / .8; g.fillStyle = bg; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+    if (LK) { AL = LK.sa; if (AL > 0) { const ax = lerp(CX, ferne(0, HOR - 170)[0], .22), ay = 170 - H * 1.25 * LK.weg; g.save(); g.translate(ax, ay); g.rotate(LK.bank * .5); g.scale(LK.gross, LK.gross); g.translate(-CX, -170); sternbild(boden); g.restore(); } AL = 1; }
     if (boden <= 0) return;
-    g.globalAlpha = boden; g.fillStyle = "#121c52"; g.fillRect(0, HOR, W, H - HOR);
-    const hg = g.createLinearGradient(0, HOR - 30, 0, HOR + 30); hg.addColorStop(0, "rgba(124,107,255,0)"); hg.addColorStop(.5, "rgba(124,107,255,.38)"); hg.addColorStop(1, "rgba(124,107,255,0)");
-    g.fillStyle = hg; g.fillRect(0, HOR - 30, W, 60);
-    for (const [X, z0] of STAUB) { const z = ((z0 - camZ) % 40 + 40) % 40; if (z < .5) continue; const [x, y] = proj(X + camX, z); if (y > H || x < -5 || x > W + 5) continue; kreis(x, y, Math.max(.35, 1.5 / z), "#b9c6ff", Math.min(.55, .9 / Math.sqrt(z)) * boden); }
+    for (const [X, z0, Y] of RAUM) { const z = ((z0 - camZ) % 26 + 26) % 26; if (z < .5 || Math.hypot(X, Y) < 1.5) continue; const [x, y] = projW(X, Y, z, 1); if (y > H || y < 0 || x < 0 || x > W) continue; kreis(x, y, Math.max(.35, 1.8 / z), "#d5dcff", Math.min(.7, 1.1 / Math.sqrt(z)) * boden * clamp((26 - z) / 12) * clamp((z - .5) / .8)); }
     g.globalAlpha = 1;
   }
-
   // ── Minispiel: Tore, Bahnen, Tempo ──
   const bahnPx = Zr => (EIN.spalte + SPALT_ABST) * Math.pow(HINTEN / Zr, KONV) * F / EIN.fov;
   const bw = (EIN.spalte + SPALT_ABST) * HINTEN / EIN.fov, BAHN = [-bw, 0, bw];
@@ -128,7 +195,7 @@ export function starteBuehne(cv, daten, cb = {}) {
   { const laenge = d => Math.max(...d.w.map(w => String(w).split(" ").length), String(d.frage).split(" ").length);
     let z = MZ + EIN.vorlauf - EIN.abstand;
     for (const d of MINI) { z += EIN.abstand * (1 + .35 * (Math.min(4, laenge(d)) - 1)); TORE.push({ ...d, z }); } }
-  const MINI_ZE = TORE.length ? TORE[TORE.length - 1].z + 1.2 : MZ, WEG_ENDE = MIT_MINI ? MINI_ZE + 1.4 : N ? stationZ(N - 1) + 1.2 : 1.2;
+  const MINI_ZE = TORE.length ? TORE[TORE.length - 1].z + 1.2 : MZ, WEG_ENDE = MIT_MINI ? MINI_ZE + 1.4 : N ? stationZ(N - 1) + 2.4 : 1.2;
   const tempoTor = i => EIN.tempo * EIN.t[clamp((TORE[i]?.stufe || 1) - 1, 0, 2)];
   const tempoBei = z => { let v = tempoTor(0); for (let i = 1; i < TORE.length; i++) { const m = (TORE[i - 1].z + TORE[i].z) / 2; v = lerp(v, tempoTor(i), glatt(m - .25, m + .25, z)); } return v * (.45 + .55 * glatt(MZ, MZ + .8, z)); };
   const MINI_TAB = [[MZ, 0]];
@@ -143,10 +210,13 @@ export function starteBuehne(cv, daten, cb = {}) {
 
   // ── Ablauf ──
   const von = start.von ?? -1, nach = start.nach ?? 0;   // von: -1 = Startplatz; nach: N = Ende
-  const za = von < 0 ? 0 : stationZ(von), zb = nach < N ? stationZ(nach) : za;
-  const FLUG = 1.5 + .35 * Math.max(0, zb - za) / ABSTAND;
-  let phase = { anflug: nach < N ? "flug" : "ende", warten: "warten", rueck: "rueck", ende: "ende", himmel: "himmel" }[start.modus] || "flug", t = 0, seit = 0;
-  const RUECK = 1.1, ZOOM = 1.3, HUEPF = .5;
+  // ZIEL des Fluges: nächster Planet, Minispiel oder gleich das Finale; STARTF = Abheben nach einer Abfrage (immer vorwärts)
+  const ZIEL = nach < N ? "planet" : MIT_MINI && TORE.some((_, i) => !ergebnis[i]) ? "mini" : "ende", STARTF = !RUHIG && start.modus === "rueck" && von >= 0;
+  const za = von < 0 ? 0 : stationZ(von), zb = nach < N ? stationZ(nach) : STARTF ? za + (ZIEL === "mini" ? 3.4 : 1.9) : za;
+  const FLUG = STARTF ? { planet: 3.4, mini: 2.3, ende: 1.9 }[ZIEL] : KUL.dreh ? 3.1 : 1.85, NACH = STARTF && ZIEL !== "planet" ? 0 : .35;   // NACH: so viel länger braucht die Kamera
+  const zEnde = STARTF && ZIEL === "ende" ? zb : MIT_MINI ? MINI_ZE : za;   // dort steht die Rakete, bevor sie zum Sternbild zieht
+  let phase = { anflug: nach < N ? "flug" : "ende", warten: "warten", rueck: STARTF ? "abflug" : "rueck", ende: "ende", himmel: "himmel" }[start.modus] || "flug", t = 0, seit = 0;
+  const RUECK = 1.1, ZOOM = RUHIG ? .9 : 2.1, HUEPF = .5;
   let miniS = 0, fin = null;   // fin: Finale { t, x0, y0 }
   const einblenden = daten.einblenden ? { t: 0 } : null;
   const ersterMini = () => { const s = TORE.findIndex((_, i) => !ergebnis[i]); return s < 0 ? MINI_DAUER : Math.max(0, miniZeitBei(TORE[s].z - EIN.vorlauf * .8)); };
@@ -154,22 +224,27 @@ export function starteBuehne(cv, daten, cb = {}) {
   const nachLetztem = () => nach >= N;   // dieser Flug führt nicht mehr zu einem Planeten
   // Sterne auf dem Weg dieses Fluges: gleichmäßig zwischen den Planeten bzw. am Anfang des Minispiels
   const WEG = (SD.unterwegs || []).map((i, k, a) => {
-    const n = a.length, [z0, z1] = !nachLetztem() ? [za + .9, zb - 1.1] : MIT_MINI ? [MZ + .9, MZ + EIN.vorlauf * .55] : [za + .3, za + .6];
+    const n = a.length, [z0, z1] = !nachLetztem() ? [za + .9, zb - 1.1] : ZIEL === "mini" ? [MZ + .9, MZ + EIN.vorlauf * .55] : STARTF ? [za + .6, za + 1.7] : [za + .3, za + .6];
     return { i, z: z0 + (z1 - z0) * (k + .5) / n, zustand: sternZ(i) || "offen", fertig: false };
   });
   const sternSteigt = (i, x0, y0) => { if (oben.has(i)) return; oben.add(i); steigt.push({ i, x0, y0, t0: UHR }); };
 
+  // Weg über die Zeit mit Anfangs- und Endtempo (a, b); ins Minispiel hinein mit dessen Tempo
+  const tMini = ZIEL === "mini" ? tempoBei(zb) * FLUG : 0;
+  const hr = (u, a, b) => 3 * u * u - 2 * u ** 3 + a * (u ** 3 - 2 * u * u + u) + b * (u ** 3 - u * u);
   const rz = () => {
+    if (STARTF && phase === "abflug") return lerp(za, zb, hr(clamp(t / FLUG), .9, ZIEL === "mini" ? tMini / (zb - za) : ZIEL === "ende" ? .4 : .6));
     if (phase === "flug" || phase === "abflug") return lerp(za, zb, anfahrenU(clamp(t / FLUG)));
     if (phase === "mini") return miniZ(miniS);
-    if (phase === "finale" || phase === "vorFinale" || phase === "ziel" || phase === "himmel") return fin?.rz ?? (MIT_MINI ? MINI_ZE : za);
+    if (phase === "finale" || phase === "vorFinale" || phase === "ziel" || phase === "himmel") return fin?.rz ?? zEnde;
     return phase === "rueck" ? za : zb;
   };
   const camBei = z => {
+    if (STARTF && phase === "abflug") return lerp(za, zb - HINTEN, hr(Math.pow(clamp(t / (FLUG + NACH)), 1.35), .05, ZIEL === "mini" ? tMini / (zb - HINTEN - za) / 1.35 : 0));
     if (phase === "flug" || phase === "abflug") return lerp(za, zb, glattU(clamp(t / (FLUG + .35)))) - HINTEN;
     if (phase === "mini") return z - HINTEN;
     if (fin) return fin.camZ;
-    return (phase === "rueck" || nachLetztem() ? za : zb) - HINTEN;
+    return (phase === "rueck" ? za : nachLetztem() ? zEnde : zb) - HINTEN;
   };
   const fliegt = () => phase === "flug" || phase === "abflug";
   const skalVon = i => i < nach ? GROSS : i > nach || phase === "rueck" ? KLEIN : fliegt() ? (t < FLUG ? KLEIN : aufblasen(t - FLUG)) : GROSS;
@@ -184,19 +259,19 @@ export function starteBuehne(cv, daten, cb = {}) {
   function weg(z, boden) {
     g.globalAlpha = boden;
     const li = [], re = [];
-    for (let q = camZ + .45; q <= Math.min(z, WEG_ENDE); q += .04) { const Zr = q - camZ; li.push(proj(pfadX(q) - .03, Zr)); re.push(proj(pfadX(q) + .03, Zr)); }
-    if (li.length > 1) { const gr = g.createLinearGradient(0, H, 0, li[li.length - 1][1]); gr.addColorStop(0, "rgba(0,229,212,0)"); gr.addColorStop(.35, "rgba(0,229,212,.5)"); gr.addColorStop(1, "rgba(0,229,212,.6)");
+    for (let q = camZ + (LK && LK.start ? .02 : .45); q <= Math.min(z, WEG_ENDE); q += .02) if (!LK || tief(q) > .07) { const Zr = q - camZ; li.push(proj(pfadX(q) - .03, Zr)); re.push(proj(pfadX(q) + .03, Zr)); }
+    if (li.length > 1) { const gr = g.createLinearGradient(0, Math.min(H, li[0][1]), 0, li[li.length - 1][1]); gr.addColorStop(0, "rgba(0,229,212,0)"); gr.addColorStop(.35, "rgba(0,229,212,.5)"); gr.addColorStop(1, "rgba(0,229,212,.6)");
       g.beginPath(); [...li, ...re.reverse()].forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = gr; g.fill(); }
-    for (let q = Math.ceil(Math.max(z, camZ + .5) / .16) * .16; q <= WEG_ENDE; q += .16) { const Zr = q - camZ, [x, y] = proj(pfadX(q), Zr);
-      g.globalAlpha = boden * Math.min(.85, 1.6 / Zr) * clamp((WEG_ENDE - q) / 1.5); g.fillStyle = "#8fa2ff"; g.beginPath(); g.ellipse(x, y, 8 / Zr, 3.2 / Zr, 0, 0, 7); g.fill(); }
+    for (let q = Math.ceil(Math.max(z + .16, camZ + .5) / .16) * .16; q <= WEG_ENDE; q += .16) { const Zr = q - camZ, [x, y] = proj(pfadX(q), Zr);
+      g.globalAlpha = boden * Math.min(.9, 2 / Zr) * clamp((WEG_ENDE - q) / 1.5); g.fillStyle = "#9db0ff"; const Zt = LK ? tief(q) : Zr; if (Zt < .12) continue; g.beginPath(); g.ellipse(x, y, 8 / Zt, 3.8 / Zt, kipp(q), 0, 7); g.fill(); }
     if (MIT_MINI && TORE.length) {   // Bahnen des Minispiels: zarte Linien links und rechts
-      const sicht = phase === "mini" ? clamp(miniS / .6 + .3) : phase === "flug" || phase === "abflug" || phase === "rueck" ? 0 : 1;
+      const sicht = phase === "mini" ? clamp(miniS / .6 + .3) : phase === "abflug" && ZIEL === "mini" ? glatt(.5, 1, t / FLUG) : phase === "flug" || phase === "abflug" || phase === "rueck" ? 0 : 1;
       if (sicht > 0) for (const b of [BAHN[0], BAHN[2]]) for (let q = Math.ceil(Math.max(TORE[0].z - 1.8, camZ + .5) / .16) * .16; q <= MINI_ZE; q += .16) { const Zr = q - camZ, [xm, y] = proj(pfadX(q), Zr), x = xm + Math.sign(b) * bahnPx(Zr);
         g.globalAlpha = boden * sicht * Math.min(.5, 1 / Zr) * glatt(TORE[0].z - 1.8, TORE[0].z - 1.0, q) * clamp((MINI_ZE - q) / 1); g.fillStyle = "#7c6bff"; g.beginPath(); g.ellipse(x, y, 5 / Zr, 2 / Zr, 0, 0, 7); g.fill(); }
     }
     g.globalAlpha = 1;
   }
-  const planetGeo = (z, skal) => { const Zr = z - camZ, [x, y0] = proj(pfadX(z), Zr, .08), r = 40 / Zr * skal; return { Zr, x, y0, r, y: y0 - r * .55 }; };
+  const planetGeo = (z, skal) => { if (LK && Math.abs(z - stationZ(LI)) < .01) { if (LK.start) { const v = sicht(LK.PM), q = Math.hypot(v[0], v[1]), al = Math.asin(Math.min(.999, PR / LK.d)), an = Math.atan2(q, v[2]) - al; if (an > 1.35) return { Zr: 0, x: CX, y: H * 3, y0: H * 3, r: 0 }; const rho = F * Math.tan(al), w = F * Math.tan(an) + rho, x = CX + BX + v[0] / q * w, y = HOR + BY - v[1] / q * w; return { Zr: 40 * skal / rho, x, y, r: rho, y0: y + rho * .55 }; } const w = LK.oben + LK.rho, x = CX + BX + w * Math.sin(LK.bank) * -1, y = HOR + BY + w * Math.cos(LK.bank); return { Zr: 40 * skal / LK.rho, x, y, r: LK.rho, y0: y + LK.rho * .55 }; } const Zr = Math.max(.03, tief(z)), [x, y0] = proj(pfadX(z), Zr, .08), r = 40 / Zr * skal; return { Zr, x, y0, r, y: y0 - r * .55 }; };
   // 594: Spielstation – unregelmäßiger Felsbrocken mit Kratern, dreht sich langsam; Randlicht wie bei den Planeten
   function asteroid(x, y, r, h, satt, i) {
     const pk = 13, ph = i * 1.7, p = new Path2D(), pts = [];
@@ -210,34 +285,36 @@ export function starteBuehne(cv, daten, cb = {}) {
     for (let k = 0; k < 5; k++) { const w = k * 1.9 + ph + UHR * .12, d = r * (.2 + .45 * ((k * .37 + .2) % 1)), cr = r * (.1 + .07 * (k % 3)), cx = x + Math.cos(w) * d, cy = y + Math.sin(w) * d * .85;
       g.fillStyle = "rgba(10,6,25,.35)"; g.beginPath(); g.ellipse(cx, cy, cr, cr * .8, 0, 0, 7); g.fill();
       g.strokeStyle = satt ? hsl(h, 30, 75, .35) : "rgba(200,200,230,.15)"; g.lineWidth = Math.max(1, cr * .18); g.beginPath(); g.ellipse(cx, cy, cr, cr * .8, 0, .2, 1.9); g.stroke(); }
-    g.fillStyle = satt ? hsl(h, 60, 90, .12) : hsl(h, 25, 80, .06);
-    for (let k = 1; k <= 10; k++) { const d = r * .028 * k, q = new Path2D(p); q.addPath(p, new DOMMatrix().translate(-d * .7, d * .7)); g.fill(q, "evenodd"); }
+    g.fillStyle = satt ? hsl(h, 60, 90, r > 55 ? .032 : .12) : hsl(h, 25, 80, .06); const LN = r > 55 && satt ? 40 : 10;
+    for (let k = 1; k <= LN; k++) { const d = r * .28 * k / LN, q = new Path2D(p); q.addPath(p, new DOMMatrix().translate(-d * .7, d * .7)); g.fill(q, "evenodd"); }
     g.restore();
   }
   function planet(i, art, skal, wackel, boden) {
-    const z = stationZ(i), { Zr, x, y0, r, y } = planetGeo(z, skal); if (Zr < .1) return;
+    const z = stationZ(i), { Zr, x, y0, r, y } = planetGeo(z, skal), nah = LK && i === LI; if (Zr < (nah ? .001 : .15)) return;
     const h = stationen[i].h, satt = !!art;
     g.globalAlpha = boden;
-    g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(x, y0 + 2, r * 1.5, r * .32, 0, 0, 7); g.fill();
+    const ki = kipp(z) + (LK ? LK.bank : 0); g.save(); g.translate(x, y0); g.rotate(ki); g.translate(-x, -y0);
     g.save();
-    if (wackel) { const [dy, rot, sk] = wackel(r); g.translate(x, y + dy); g.rotate(rot); g.scale(sk, sk); g.translate(-x, -y); }
-    if (art === "aktiv") { const gr = g.createRadialGradient(x, y, 0, x, y, r * 2.3); gr.addColorStop(0, hsl(h, 90, 60, .38 + .12 * Math.sin(UHR * 2.6))); gr.addColorStop(1, hsl(h, 90, 60, 0)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * (2.1 + .25 * Math.sin(UHR * 2.6)), 0, 7); g.fill(); }
+    if (wackel && !nah) { const [dy, rot, sk] = wackel(r); g.translate(x, y + dy); g.rotate(rot); g.scale(sk, sk); g.translate(-x, -y); }
+    if (art === "aktiv" && !(nah && LK.u > .5)) { const gr = g.createRadialGradient(x, y, 0, x, y, r * (2.1 + .25 * Math.sin(UHR * 2.6))); gr.addColorStop(0, hsl(h, 90, 60, .38 + .12 * Math.sin(UHR * 2.6))); gr.addColorStop(1, hsl(h, 90, 60, 0)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * (2.1 + .25 * Math.sin(UHR * 2.6)), 0, 7); g.fill(); }
+    const flaeche = () => { if (nah && !stationen[i].spiel) oberflaeche(x, y, r, h); };
     if (stationen[i].spiel) asteroid(x, y, r, h, satt, i);   // 594: Spielstation als Asteroid
     else {
       const farben = satt ? [hsl(h, 85, 72), hsl(h, 60, 42), hsl(h, 60, 18)] : [hsl(h, 18, 58), hsl(h, 18, 34), hsl(h, 22, 16)];
-      g.strokeStyle = satt ? hsl(h, 90, 62) : hsl(h, 15, 52); g.lineWidth = Math.max(1, 4.5 / Zr * skal);
-      g.beginPath(); g.ellipse(x, y, r * 1.75, r * .42, -.12, Math.PI, 2 * Math.PI); g.stroke();
+      g.strokeStyle = satt ? hsl(h, 90, 62, nah ? LK.ring : 1) : hsl(h, 15, 52); g.lineWidth = Math.max(1, 4.5 / Zr * skal);
+      ring(x, y, r, h, satt, i, 0, nah ? LK.ring : 1);
       const gr = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); farben.forEach((c, k) => gr.addColorStop(k / 2, c));
       g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
       // 594: Randlicht – weiche helle Sichel oben rechts, gegenüber dem Hauptlicht: Kreis minus versetzter Kreis, in Lagen nach innen auslaufend
-      g.fillStyle = satt ? hsl(h, 95, 90, .12) : hsl(h, 35, 80, .06); g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip();
-      for (let k = 1; k <= 10; k++) { const d = r * .028 * k; g.beginPath(); g.arc(x, y, r, 0, 7); g.arc(x - d * .7, y + d * .7, r, 0, 7); g.fill("evenodd"); }
+      g.fillStyle = satt ? hsl(h, 95, 90, r > 55 ? .032 : .12) : hsl(h, 35, 80, .06); const LN = r > 55 && satt ? 40 : 10; g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip();
+      for (let k = 1; k <= LN; k++) { const d = r * .28 * k / LN; g.beginPath(); g.arc(x, y, r, 0, 7); g.arc(x - d * .7, y + d * .7, r, 0, 7); g.fill("evenodd"); }
       g.restore();
-      g.beginPath(); g.ellipse(x, y, r * 1.75, r * .42, -.12, 0, Math.PI); g.stroke();
+      g.beginPath(); g.moveTo(x, y); flaeche(); ring(x, y, r, h, satt, i, 1, nah ? LK.ring : 1);
     }
     g.restore();
-    if (Zr < 7) { g.globalAlpha = boden; g.fillStyle = satt ? hsl(h, 80, 80) : "#9aa8d6"; g.font = `${satt ? 700 : 400} ${Math.max(9, Math.min(13, 28 / Zr))}px ${SCHRIFT}`; g.textAlign = "center";
-      g.fillText(stationen[i].name, x, y0 + Math.max(12, r * .45 + 11)); }
+    const nameA = (1 - glatt(1.5, 2.5, Zr)) * (nah ? LK.start ? 0 : 1 - glatt(.05, .3, LK.u) : i < nach && phase !== "warten" ? 1 - glatt(0, .5, t) : 1); if (nameA > .01) { g.globalAlpha = boden * nameA; g.fillStyle = satt ? hsl(h, 80, 80) : "#9aa8d6"; g.font = `${satt ? 700 : 400} ${Math.max(9, Math.min(13, 28 / Zr))}px ${SCHRIFT}`; g.textAlign = "center";
+      g.shadowColor = "rgba(8,10,35,.9)"; g.shadowBlur = 6; g.fillText(stationen[i].name, x, y0 + Math.max(12, r * .45 + 11)); g.shadowBlur = 0; }
+    g.restore();
     g.globalAlpha = 1;
   }
   function farbFlaeche(h) {
@@ -314,14 +391,14 @@ export function starteBuehne(cv, daten, cb = {}) {
   let schleier = 0;
   function daempfe(dt) {
     schleier += clamp((phase === "warten" && stationen[nach]?.spiel ? 1 : 0) - schleier, -dt * 3, dt * 1.8); if (schleier <= 0) return;
-    const farbe = y => { const u = clamp(y / HOR), m = (p, q) => Math.round(lerp(p, q, u)); return `${m(13, 27)},${m(16, 24)},${m(51, 88)}`; }, v = g.createLinearGradient(0, 0, 0, HOR);
-    for (const [y, a] of [[0, 0], [22, 0], [60, .4], [104, .84], [HOR - 62, .84], [HOR - 24, 0], [HOR, 0]]) v.addColorStop(clamp(y / HOR), `rgba(${farbe(y)},${a * schleier})`);
-    g.fillStyle = v; g.fillRect(0, 0, W, HOR);
+    // weiches Oval ohne Kanten, damit kein Horizont entsteht
+    const hh = (GR - 34) / 2 + 26, ww = W * .66, v = g.createRadialGradient(0, 0, 0, 0, 0, ww); for (const [q, a] of [[0, .88], [.55, .86], [.78, .45], [1, 0]]) v.addColorStop(q, `rgba(10,13,45,${a * schleier})`);
+    g.save(); g.translate(CX, 34 + (GR - 34) / 2); g.scale(1, hh / ww); g.fillStyle = v; g.beginPath(); g.arc(0, 0, ww, 0, 7); g.fill(); g.restore();
   }
   function sternbild(boden) {
     const ft = phase === "himmel" ? 99 : fin ? fin.t : -1;
     const u = easeOut(clamp((ft - T_HOCH) / .8)), k = lerp(1, .86, u), dy = lerp(0, -18, u);
-    const pos = i => himmelPos(BILD.S[i], k, dy, CX);
+    const pos = i => himmelOrt(i, k, dy);
     if (ft > T_LINIEN) for (const [a, b] of BILD.L) {
       const t0 = T_LINIEN + Math.min(TIEFE[a], TIEFE[b]) * SCHRITT, v = easeOut(clamp((ft - t0) / .32)); if (v <= 0) continue;
       const [p, q] = TIEFE[a] <= TIEFE[b] ? [a, b] : [b, a], [x1, y1] = pos(p), [x2, y2] = pos(q), luecke = endZ(a) === "offen" || endZ(b) === "offen";
@@ -343,7 +420,7 @@ export function starteBuehne(cv, daten, cb = {}) {
   const endZ = i => sternZ(i) || "offen";
   function aufsteigende() {
     for (const s of steigt) { const u = (UHR - s.t0) / FLUGZEIT; if (u < 0 || u > 1) continue;
-      const e = ease(u), [x1, y1] = himmelPos(BILD.S[s.i], 1, 0, CX), cx = s.x0 + (s.x0 < CX ? -40 : 40), cy = lerp(y1, s.y0, .35);
+      const e = ease(u), [x1, y1] = himmelOrt(s.i), cx = s.x0 + (s.x0 < CX ? -40 : 40), cy = lerp(y1, s.y0, .35);
       const px = (1 - e) ** 2 * s.x0 + 2 * (1 - e) * e * cx + e * e * x1, py = (1 - e) ** 2 * s.y0 + 2 * (1 - e) * e * cy + e * e * y1;
       if (sternZ(s.i) === "schwach") schwachStern(px, py); else { hellStern(px, py, (1.3 - .3 * e) * (BILD.GR[s.i] || 1)); funkel(px, py, 6 - 2 * e, "#fff"); } }
   }
@@ -362,12 +439,13 @@ export function starteBuehne(cv, daten, cb = {}) {
     if (einblenden) einblenden.t += dt;
     if (phase === "rueck" && t >= RUECK) { phase = "abflug"; t = 0; if (nachLetztem()) { phase = MIT_MINI && TORE.some((_, i) => !ergebnis[i]) ? "mini" : "vorFinale"; miniS = 0; } }
     if (phase === "flug" && t >= FLUG + .45) { phase = "warten"; t = 0; seit = UHR; }
-    if (phase === "abflug" && t >= FLUG + .45) { phase = "warten"; t = 0; seit = UHR; }
+    if (phase === "abflug" && !nachLetztem() && t >= FLUG + .45) { phase = "warten"; t = 0; seit = UHR; }
+    if (phase === "abflug" && nachLetztem() && t >= FLUG) { if (ZIEL === "mini") { phase = "mini"; miniS = miniZeitBei(zb); } else phase = "vorFinale"; t = 0; }
     if (phase === "zoom" && t >= ZOOM) { phase = "fertigZoom"; cb.planet?.(nach); }
-    if (phase === "vorFinale" && t >= (von >= 0 && !MIT_MINI && start.modus === "rueck" ? HUEPF : 0)) {
-      const z = rz(), cz = camBei(z); camZ = cz; camX = kamX(cz + HINTEN);
-      const [x0, y0] = MIT_MINI ? proj(pfadX(MINI_ZE) + raketeX, HINTEN, .14) : proj(pfadX(za + .3), za + .3 - cz, .14);
-      fin = { t: 0, x0, y0, camZ: cz, camX: camX, rz: z };
+    if (phase === "vorFinale" && t >= (von >= 0 && !MIT_MINI && start.modus === "rueck" && !STARTF ? HUEPF : 0)) {
+      camZ = camBei(zEnde); LAND = 0; kamera();
+      const zr = zEnde + (STARTF || MIT_MINI ? 0 : .3), [x0, y0] = proj(pfadX(zr) + raketeX, zr - camZ, .06);
+      fin = { t: 0, x0, y0, camZ, F0: F, rz: zEnde };
       phase = "finale"; t = 0;
       // Sterne, die noch auf der Strecke liegen (ohne Minispiel: gleich beim Abflug), steigen jetzt auf
       WEG.filter(w => !w.fertig).forEach((w, k) => { w.fertig = true; if (w.zustand !== "offen") setTimeout(() => sternSteigt(w.i, x0 + (k % 5 - 2) * 14, y0 - 10), 120 * k); else oben.add(w.i); });
@@ -377,9 +455,10 @@ export function starteBuehne(cv, daten, cb = {}) {
     if (fin && phase === "ziel") fin.t += dt;
 
     const z = rz();
-    if (!fin) { camZ = camBei(z); camX = phase === "mini" ? kamX(camZ + HINTEN) : pfadX(camZ + HINTEN) * lerp(.85, 1, gerade(camZ + HINTEN)); }
-    else { camZ = fin.camZ; camX = fin.camX; }
-    F = phase === "mini" ? lerp(300, EIN.fov, glatt(0, 1.2, miniS)) : fin ? lerp(EIN.fov, 300, glatt(.3, 1.8, fin.t)) * (MIT_MINI ? 1 : 0) + (MIT_MINI ? 0 : 300) : 300;
+    camZ = fin ? fin.camZ : camBei(z);
+    const insMini = ZIEL === "mini" && phase === "abflug" ? clamp(t / FLUG) : 0;   // Flug ins Minispiel: Blickwinkel und Tore gleiten schon hinein
+    const fovM = Math.min(EIN.fov, (H - 62 - HOR) / .752);   // breite, niedrige Bildschirme (iPad): die Rakete bleibt im Bild
+    F = phase === "mini" ? (STARTF ? fovM : lerp(300, fovM, glatt(0, 1.2, miniS))) : fin ? lerp(fin.F0, 300, glatt(.3, 1.8, fin.t)) : lerp(300, fovM, glatt(.5, 1, insMini));
     const boden = phase === "himmel" ? 0 : fin ? 1 - clamp((fin.t - 2.0) / .9) : einblenden ? clamp(einblenden.t / .8) : 1;
 
     // Minispiel: Rakete seitlich, Tore auswerten
@@ -394,52 +473,57 @@ export function starteBuehne(cv, daten, cb = {}) {
       } });
     }
 
-    let zk = 1, ueber = 0;
-    if (phase === "zoom") { const u = clamp(t / ZOOM); zk = lerp(1, 1.7, glattU(u)); ueber = glattU(clamp((u - .12) / .8)); }
-    if (phase === "fertigZoom") { zk = 1.7; ueber = 1; }
+    let ueber = 0; LAND = 0;
+    if (phase === "zoom") { const u = clamp(t / ZOOM); if (RUHIG) ueber = glattU(clamp((u - .12) / .8)); else { LAND = Math.max(1e-4, u); ueber = glatt(.76, 1, u); } }
+    if (phase === "fertigZoom") { if (!RUHIG) LAND = 1; ueber = 1; }
     if (phase === "rueck") ueber = 1 - glattU(clamp((t - .3) / (RUECK - .3)));
-    g.save();
-    if (zk !== 1) { const p = planetGeo(zb, GROSS); g.translate(p.x, p.y); g.scale(zk, zk); g.translate(-p.x, -p.y); }
+    const hebtAb = STARTF && phase === "abflug"; if (hebtAb) ueber = 1 - glatt(0, .38, t);
+    LI = hebtAb ? von : nach; kamera();
+    const bahnA = boden * (LAND > 0 ? 1 - glatt(.22, .66, LAND) : LK ? glatt(.03, .16, LK.u) : 1);
     kulisse(boden);
+    g.save();
     if (boden > 0) {
-      weg(z, boden); tempoStreifen();
+      if (bahnA > 0) weg(z, bahnA); tempoStreifen();
       const dinge = [];
-      for (let i = 0; i < N; i++) { const Zr = stationZ(i) - camZ; if (Zr < .1 || Zr > 40) continue;
+      for (let i = 0; i < N; i++) { const Zr = stationZ(i) - camZ; if ((Zr < .1 && !(LK && i === LI)) || Zr > 40) continue;
         let wackel = null;
         if (i === nach && phase === "warten") { const d = UHR - seit - HINWEIS; if (d > 0) { const zyk = 2.4 + WPAUSE, c = d % zyk, ph = c < 2.4 ? c : c - 2.4; wackel = r => huepf(ph, r); } }
         if (i === von && (phase === "abflug" || ((phase === "mini" || phase === "vorFinale" || phase === "finale") && start.modus === "rueck"))) { const tt = phase === "abflug" ? t : phase === "mini" ? miniS : fin ? fin.t : t; if (tt < HUEPF) wackel = r => huepf(tt, r); }
-        dinge.push({ Zr, mal: () => planet(i, artVon(i), skalVon(i), wackel, boden) }); }
+        dinge.push({ Zr, mal: () => (LK && i === LI ? boden : bahnA) > 0 && planet(i, artVon(i), skalVon(i), wackel, LK && i === LI ? boden : bahnA) }); }
       for (const w of WEG) { if (w.fertig && w.zustand !== "offen") continue; const Zr = w.z - camZ; if (Zr < .45) continue;
-        dinge.push({ Zr, mal: () => { const [x, y] = proj(pfadX(w.z), Zr, .2), k = 1.9 / Zr; g.globalAlpha = 1;
+        dinge.push({ Zr, mal: () => { const [dx, dh] = sternOrt(w, z), [x, y] = proj(pfadX(w.z) + dx, Zr, dh), k = 1.9 / Zr; g.globalAlpha = 1;
           if (w.zustand === "offen") { const a = flacker(UHR + w.z) * boden; schein(x, y, 12 * k, "255,179,107", .55 * a); funkel(x, y, 6 * k, "#ffd2a6", a); }
           else { schein(x, y, 13 * k, "200,215,255", .5 * boden); funkel(x, y, 7 * k * (1 + .08 * Math.sin(UHR * 5 + w.z)), "#fff", boden); } } }); }
       const rakZeigen = phase === "flug" || phase === "abflug" || phase === "mini";
-      if (rakZeigen) dinge.push({ Zr: z - camZ + 1e-4, mal: () => {
-        const Zr = z - camZ, lane = phase === "mini" ? raketeX : 0, [x, y] = proj(pfadX(z) + lane, Zr, .14); letzteRakete = [x, y];
-        const sk = phase === "mini" ? 1 : clamp((FLUG - t) / .04), gier = clamp(Math.atan(pfadD(z) * .8), -.6, .6);
+      if (rakZeigen && !(STARTF && (z - za < .17 || tief(z) < .28))) dinge.push({ Zr: z - camZ + 1e-4, mal: () => {
+        const Zr = z - camZ, lane = phase === "mini" ? raketeX : 0, [x, y] = proj(pfadX(z) + lane, Zr, .06); letzteRakete = [x, y];
+        const sk = phase === "mini" || nachLetztem() ? 1 : clamp((FLUG - t) / .04), gier = clamp(Math.atan(pfadD(z) * .8), -.6, .6);
         g.save();
         const vonZ = phase === "mini" ? (N ? MZ : null) : von >= 0 ? za : null;
-        if (vonZ != null && z - vonZ < 1.6) { const p = planetGeo(vonZ, GROSS); if (p.Zr > .3) { g.beginPath(); g.rect(-W, -H, 3 * W, H + p.y - p.r); g.clip(); } }   // taucht hinter der Oberkante auf
+        if (vonZ != null && z - vonZ < 1.6 && !STARTF) { const p = planetGeo(vonZ, GROSS); if (p.Zr > .3) { const kv = kipp(vonZ); g.translate(p.x, p.y0); g.rotate(kv); g.beginPath(); g.rect(-2 * W, -2 * H, 4 * W, 2 * H - p.r * 1.55); g.clip(); g.rotate(-kv); g.translate(-p.x, -p.y0); } }   // taucht hinter der Oberkante auf
         const fe = Object.values(ergebnis).filter(e => !e.ok && UHR - e.t >= 0 && UHR - e.t < .5).pop(), wx = fe ? Math.sin((UHR - fe.t) * 55) * 9 * (1 - (UHR - fe.t) / .5) : 0;
-        rakete(x + wx, y, 58 * sk * HINTEN / Zr, gier, 40); g.restore(); } });
+        const rv = LK ? sicht(punktK(z, .06)) : [0, -1, HINTEN]; rakete(x + wx, y, 58 * sk * (STARTF ? glatt(.12, .5, z - za) : 1) * HINTEN / Math.max(.3, LK ? rv[2] : Zr), gier, LK ? clamp(Math.atan2(-rv[1], rv[2]) * 57.3, 8, 40) : 40, lage(z)); g.restore(); } });
       dinge.sort((a, b) => b.Zr - a.Zr).forEach(d => d.mal());
       if (MIT_MINI && (phase === "mini" || phase === "vorFinale" || (fin && fin.t < 1))) tore(boden);
+      if (insMini > .5) tore(boden * glatt(.5, 1, insMini));
       // Sterne auf der Strecke steigen auf, sobald die Rakete vorbei ist
-      if (phase === "flug" || phase === "abflug" || phase === "mini") for (const w of WEG) if (!w.fertig && z >= w.z) { w.fertig = true; const [x, y] = proj(pfadX(w.z), Math.max(.5, w.z - camZ), .2); if (w.zustand === "offen") oben.add(w.i); else sternSteigt(w.i, x, y); }
+      if (phase === "flug" || phase === "abflug" || phase === "mini") for (const w of WEG) if (!w.fertig && z >= w.z) { w.fertig = true; const [x, y] = letzteRakete; if (w.zustand === "offen") oben.add(w.i); else sternSteigt(w.i, x, y); }
     }
     g.restore();
-    sternbild(boden); daempfe(dt);
+    if (!LK) sternbild(boden);
+    daempfe(dt);
     aufsteigende();
     if (phase === "mini" || (phase === "vorFinale" && MIT_MINI)) miniKopf(letzteRakete[0], letzteRakete[1]);
     // Finale: aus der Bewegung in einem Bogen zum Sternbild
-    if (fin && fin.t < 2.1 && MITTE >= 0) { const u = clamp(fin.t / 2.0), [mx, my] = himmelPos(BILD.S[MITTE], 1, 0, CX), e2 = u * u * (3 - 2 * u) * .25 + u * u * .75, cx = fin.x0, cy = lerp(fin.y0, my, .55);
+    if (fin && fin.t < 2.1 && MITTE >= 0) { const u = clamp(fin.t / 2.0), [mx, my] = himmelOrt(MITTE), e2 = u * u * (3 - 2 * u) * .25 + u * u * .75, cx = fin.x0, cy = lerp(fin.y0, my, .55);
       const x = (1 - e2) ** 2 * fin.x0 + 2 * (1 - e2) * e2 * cx + e2 * e2 * mx, y = (1 - e2) ** 2 * fin.y0 + 2 * (1 - e2) * e2 * cy + e2 * e2 * my;
       const dx = 2 * (1 - e2) * (cx - fin.x0) + 2 * e2 * (mx - cx), dy = 2 * (1 - e2) * (cy - fin.y0) + 2 * e2 * (my - cy);
       rakete(x, y, lerp(58, 0, Math.pow(e2, 2.2)), lerp(0, Math.atan2(dx, -dy) * .6, clamp(u * 2)), lerp(40, 68, e2)); }
-    if (fin && MITTE >= 0 && fin.t > 1.95) { const [mx, my] = himmelPos(BILD.S[MITTE], 1, 0, CX); blitz(mx, my, (fin.t - 1.95) / .7); }
-    if (ueber > 0) { g.globalAlpha = ueber; farbFlaeche(nach < N && phase !== "rueck" ? stationen[nach].h : von >= 0 ? stationen[von].h : 220); g.globalAlpha = 1; }
-    if (einblenden && einblenden.t < .8) { g.globalAlpha = 1 - clamp(einblenden.t / .8); g.fillStyle = "#0d1033"; g.fillRect(0, HOR, W, H - HOR); g.globalAlpha = 1; }
+    if (fin && MITTE >= 0 && fin.t > 1.95) { const [mx, my] = himmelOrt(MITTE); blitz(mx, my, (fin.t - 1.95) / .7); }
+    if (ueber > 0) { g.globalAlpha = ueber; farbFlaeche(nach < N && phase !== "rueck" && !hebtAb ? stationen[nach].h : von >= 0 ? stationen[von].h : 220); g.globalAlpha = 1; }
   }
+  camZ = camBei(rz());
+  const nebel = nebelStarten(cv);
   let vorher = performance.now(), id = 0, letztePhase = null;
   const schleife = jetzt => { if (!lauf) return; const dt = Math.min(.05, (jetzt - vorher) / 1000); vorher = jetzt; bild(dt);
     if (phase !== letztePhase) { letztePhase = phase; cb.phase?.(phase); } id = requestAnimationFrame(schleife); };
@@ -468,16 +552,17 @@ export function starteBuehne(cv, daten, cb = {}) {
   cv.addEventListener("pointerdown", runter); cv.addEventListener("pointermove", bewegt); cv.addEventListener("pointerup", hoch); cv.addEventListener("pointercancel", () => { geste = null; });
   addEventListener("keydown", taste);
   return {
-    stop() { lauf = false; cancelAnimationFrame(id); removeEventListener("resize", groesse); removeEventListener("keydown", taste);
+    stop() { lauf = false; nebel.stop(); cancelAnimationFrame(id); removeEventListener("resize", groesse); removeEventListener("keydown", taste);
       cv.removeEventListener("pointerdown", runter); cv.removeEventListener("pointermove", bewegt); cv.removeEventListener("pointerup", hoch); },
     antippen() { if (phase === "warten") { phase = "zoom"; t = 0; } },
-    /** 605: Lage der Station, an der die Rakete hielt, und des Horizonts – in Bildpunkten der Leinwand (für die Anleitung) */
-    ort() { if (nach >= N) return null; const p = planetGeo(stationZ(nach), GROSS); return { x: p.x * S, y: p.y * S, r: p.r * S, hor: HOR * S }; },
+    /** 605: Lage der Station, an der die Rakete hielt, und der untere Rand des Himmels (dort beginnt die Bahn) – in Bildpunkten der Leinwand (für die Anleitung) */
+    ort() { if (nach >= N) return null; const p = planetGeo(stationZ(nach), GROSS); return { x: p.x * S, y: p.y * S, r: p.r * S, hor: (GR + 24) * S }; },
     /** Minispiel überspringen: offene Tore bleiben offen, weiter zum Finale */
     ueberspringen() { if (phase === "mini") { phase = "vorFinale"; t = 0; } },
     setzeEinst(e) { Object.assign(EIN, e); if (e.vorlesen) { const ai = TORE.findIndex((_, i) => !ergebnis[i]); if (ai >= 0) gesprochen.delete(ai); } },
     bahn(j) { raketeBahn = clamp(j, 0, 2); },   // für Tests
     zustand: () => ({ phase, t, nach, von, miniS, tor: TORE.findIndex((_, i) => !ergebnis[i]), tore: TORE.length, oben: [...oben], fin: fin?.t ?? null }),
+    optik: () => ({ ...KUL, ruhig: RUHIG, nebel: nebel.da(), kameraZ: camZ + (LK ? LK.E[2] : 0), landet: LAND, grenze: GR }),   // für Tests
     toreDaten: () => TORE.map(x => ({ key: x.key, z: x.z, ok: x.ok })),
   };
 }

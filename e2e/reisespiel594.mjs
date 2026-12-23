@@ -41,9 +41,9 @@ await page.evaluate(() => document.querySelector('[data-auswahl-stufe="schule"]'
 
 const warteAuf = async (f, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await f(); if (v) return v; await sleep(100); } return null; };
 await page.evaluate(() => document.querySelector("[data-plan-weiter]")?.click());
-ok(!!(await warteAuf(() => page.$("[data-reise-ueberraschung]"), 4000)), "Reise startet mit der Malfläche");
+ok(!!(await warteAuf(() => page.$("[data-reise-ueberraschung]"), 12000)), "Reise startet mit der Malfläche");
 await page.evaluate(() => document.querySelector("[data-reise-ueberraschung]").click());
-ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 8000)), "Rakete fliegt zum ersten Planeten");
+ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 24000)), "Rakete fliegt zum ersten Planeten");
 const g = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")));
 const S = g.abschnitte.findIndex(a => a.art === "spiel"), sp = g.abschnitte[S];
 ok(g.abschnitte.filter(a => a.art === "spiel").length === 1 && S > 0 && S < g.abschnitte.length, `eine Spielstation zwischen den Planeten (${g.abschnitte.map(a => a.art === "spiel" ? "SPIEL" : a.keys.length)})`);
@@ -67,7 +67,7 @@ async function planet() {
     if (await page.$("[data-zur-auswertung]")) { await page.evaluate(() => document.querySelector("[data-zur-auswertung]").click()); await sleep(400); }
     if (await page.$("[data-reise]")) break;
   }
-  await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 8000);
+  await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 24000);
 }
 for (let i = 0; i < S; i++) await planet();
 const r1 = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")));
@@ -83,13 +83,13 @@ const an = await page.evaluate(() => { const e = document.querySelector("[data-r
 ok(an.oben > 50 && an.unten <= an.hor + 2 && an.bg === "rgba(0, 0, 0, 0)" && an.bild === "none" && an.pe === "none", `Anleitung als freier Text im Himmel (${JSON.stringify(an)})`);
 // öffnen, ‹ zurück, wieder öffnen
 await page.evaluate(() => window.__reiseBuehne.antippen());
-ok(!!(await warteAuf(() => page.$('[data-reise-spiel="labyrinth"]'), 5000)), "Station antippen: das Labyrinth öffnet");
+ok(!!(await warteAuf(() => page.$('[data-reise-spiel="labyrinth"]'), 15000)), "Station antippen: das Labyrinth öffnet");
 const z0 = await page.evaluate(() => window.__reiseSpiel.zustand());
 ok(z0.runde === 0 && z0.runden === 1 && z0.C === 8 && z0.R === 10, `ein Labyrinth 8×10 (${z0.C}×${z0.R}, ${z0.runden} Runden)`);
 await page.click("[data-reise-zurueck]");
-ok(!!(await warteAuf(() => page.evaluate(() => !document.querySelector("[data-reise-spiel]") && window.__reiseBuehne?.zustand().phase === "warten"), 6000)), "‹ zurück: die Reise wartet wieder an der Station");
+ok(!!(await warteAuf(() => page.evaluate(() => !document.querySelector("[data-reise-spiel]") && window.__reiseBuehne?.zustand().phase === "warten"), 18000)), "‹ zurück: die Reise wartet wieder an der Station");
 await page.evaluate(() => window.__reiseBuehne.antippen());
-ok(!!(await warteAuf(() => page.$('[data-reise-spiel="labyrinth"]'), 5000)), "erneut geöffnet");
+ok(!!(await warteAuf(() => page.$('[data-reise-spiel="labyrinth"]'), 15000)), "erneut geöffnet");
 await sleep(400); await foto("reise594_labyrinth");
 
 // Wischen (echte Maus): ein Wisch = ein Abschnitt, Halt an Abzweigung/Sackgasse/Ausgang
@@ -119,27 +119,27 @@ await foto("reise594_geschafft");
 // „Weiter“ auf dem Bildschirm (Leinwand)
 const hoehe = await page.evaluate(() => document.querySelector("[data-reise-spiel] canvas").getBoundingClientRect().height);
 await page.mouse.click(195, hoehe * .38 + 100); 
-ok(!!(await warteAuf(() => page.evaluate(() => !document.querySelector("[data-reise-spiel]") && !!document.querySelector("[data-reise]")), 5000)), "„Weiter“: zurück in der Reise");
+ok(!!(await warteAuf(() => page.evaluate(() => !document.querySelector("[data-reise-spiel]") && !!document.querySelector("[data-reise]")), 15000)), "„Weiter“: zurück in der Reise");
 const r2 = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")));
 ok(r2.idx === S + 1 && r2.start?.modus === "rueck", `weiter zum nächsten Planeten (idx ${r2.idx}, ${r2.start?.modus})`);
 { // 606: die Vokabel zählt (hier: erst falscher Ausgang -> eine Stufe zurück), die übrigen bleiben; die Sterne der Station steigen auf
   const vor = vorher.split("|"), nach = (await stand()).split("|"), anders = nach.map((x, i) => x !== vor[i] ? i : -1).filter(i => i >= 0), sc = x => JSON.parse(x)?.score ?? 0;
   ok(anders.length === 1 && sc(nach[anders[0]]) === sc(vor[anders[0]]) - 1, `falscher Ausgang: genau diese Vokabel geht eine Stufe zurück (${anders.map(i => vor[i] + " -> " + nach[i])})`);
   const eigene = r2.sterne.map((l, i) => l.includes(`spiel:${S}`) ? i : -1).filter(i => i >= 0); ok(eigene.length >= 1 && eigene.every(i => r2.unterwegs.includes(i)) && r2.erst[`spiel:${S}`] === "nachgeholt", `Sterne der Station fliegen auf (${eigene}), schwach nach dem Fehler`); }
-ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 8000)), "Rakete wartet am nächsten Planeten");
+ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 24000)), "Rakete wartet am nächsten Planeten");
 
 // überspringen: Station zurücksetzen und neu laden
 await page.evaluate(S => { const r = JSON.parse(localStorage.getItem("vokabel_reise587")); localStorage.setItem("vokabel_reise587", JSON.stringify({ ...r, idx: S, start: { modus: "warten", von: S - 1, nach: S } })); }, S);
 await page.reload(); await sleep(900);
-await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 8000);
+await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 24000);
 await page.evaluate(() => window.__reiseBuehne.antippen());
-ok(!!(await warteAuf(() => page.$('[data-reise-spiel="labyrinth"]'), 5000)), "nach Neuladen: Station wieder offen");
+ok(!!(await warteAuf(() => page.$('[data-reise-spiel="labyrinth"]'), 15000)), "nach Neuladen: Station wieder offen");
 await page.click("[data-reise-spiel-ueberspringen]");
-ok(!!(await warteAuf(() => page.evaluate(() => !document.querySelector("[data-reise-spiel]") && JSON.parse(localStorage.getItem("vokabel_reise587")).idx), 5000)) &&
+ok(!!(await warteAuf(() => page.evaluate(() => !document.querySelector("[data-reise-spiel]") && JSON.parse(localStorage.getItem("vokabel_reise587")).idx), 15000)) &&
   (await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")).idx)) === S + 1, "„überspringen ›“: weiter zum nächsten Planeten");
 
 // 602: Wörter je Spiel in den Einstellungen wählen; die alte Einstellung „an“ steht auf 25
-await warteAuf(() => page.$("[data-reise-zurueck]"), 5000); await page.click("[data-reise-zurueck]"); await sleep(600);
+await warteAuf(() => page.$("[data-reise-zurueck]"), 15000); await page.click("[data-reise-zurueck]"); await sleep(600);
 await einstUnter(page, "lernen", "lernregeln");
 const wahl = () => page.evaluate(() => [...document.querySelectorAll('[data-lernregel="reiseSpiele"]')].map(b => b.dataset.lernregelWert + (b.classList.contains("aktiv") ? "*" : "")).join(","));
 ok(await wahl() === "false,10,15,20,25*,30,40,50", `Wörter je Spiel wählbar (${await wahl()})`);

@@ -56,11 +56,15 @@ export interface LernRegeln {
   reiseMix?: boolean;
   /** 594 (Test): Reise – Spielstationen zwischen den Planeten (höchstens eine je so viele Wörter des Tages, die Rakete bleibt am Ende); 602: Anzahl wählbar, true = alte Einstellung (25) */
   reiseSpiele?: boolean | number;
+  /** 617 (Test): Aussehen der Reise – Windung der Bahn, Stärke des Nebels, Ringe der Planeten */
+  reiseBahn?: "ohne" | "leicht" | "mittel" | "wild";
+  reiseNebel?: "zart" | "mittel" | "kraeftig";
+  reiseRing?: "schlicht" | "fein" | "eis" | "licht" | "mond" | "gemischt";
   /** 538: entfallen – die Runde im Schulordner fragt immer zufällig ab */
   planReihenfolge?: string;
 }
 // 538: Lernmodus von Anfang an an, Prüffrage nur Karte (Tastatur ist bei den Antwortarten von Anfang an aus – siehe lernArten)
-export const LERN_REGELN_STANDARD: LernRegeln = { an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: false, reiseMix: false, reiseSpiele: false, tastaturKurz: false };
+export const LERN_REGELN_STANDARD: LernRegeln = { an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: false, reiseMix: false, reiseSpiele: false, reiseBahn: "wild", reiseNebel: "zart", reiseRing: "gemischt", tastaturKurz: false };
 export function lernRegeln(einst: Einst = lsGet(SK.einstellungen) as Einst): LernRegeln {
   const r = einst?.lernRegeln;
   const erg: LernRegeln = { ...LERN_REGELN_STANDARD, ...(r && typeof r === "object" ? r : {}) };

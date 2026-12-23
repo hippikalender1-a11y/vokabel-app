@@ -41,7 +41,7 @@ await page.evaluate(() => document.querySelector('[data-auswahl-stufe="schule"]'
 
 const warteAuf = async (f, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await f(); if (v) return v; await sleep(100); } return null; };
 await page.evaluate(() => document.querySelector("[data-plan-weiter]")?.click());
-ok(!!(await warteAuf(() => page.$("[data-reise-ueberraschung]"), 4000)), "Reise startet mit der Malfläche");
+ok(!!(await warteAuf(() => page.$("[data-reise-ueberraschung]"), 12000)), "Reise startet mit der Malfläche");
 await page.evaluate(() => document.querySelector("[data-reise-ueberraschung]").click());
 const g = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")));
 const N = g.abschnitte.length, TAG = new Set(g.abschnitte.flatMap(a => a.keys)).size;

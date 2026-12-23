@@ -8,6 +8,7 @@ import { bildAus, sternZustaende, wortZustand } from "./sterne.js";
 import { waehleMotiv } from "./motive.js";
 import { SK, lsGet } from "../speicher.js";
 import { Anleitung } from "./Anleitung.jsx";
+import { lernRegeln } from "../logik/lernstand.ts";
 import { spielInhalt } from "../logik/spielstation.js";
 import { starteBallons } from "./ballons.js";
 import { starteKatze } from "./katze.js";
@@ -83,7 +84,8 @@ function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, t
     const alleKeys = [...new Set((reise.sterne || []).flat())], woerter = Object.fromEntries(alleKeys.map(k => [k, wortZustand(reise, k)]));
     const unterwegs = reise.unterwegs || [], oben = (reise.oben || []).filter(i => !unterwegs.includes(i));
     const mini = (reise.miniTore || []).map(x => ({ ...x, erledigt: x.key in (reise.mini || {}) ? reise.mini[x.key] : x.key in (reise.miniExtra || {}) ? reise.miniExtra[x.key] : null }));
-    const b = starteBuehne(ref.current, { stationen, start: reise.start, saat, bild: reise.bild, sterne: { woerter, keys: reise.sterne, oben, unterwegs }, mini, einst, einblenden: !!reise.einblenden },
+    const lr = lernRegeln(), optik = { bahn: lr.reiseBahn, nebel: lr.reiseNebel, ring: lr.reiseRing };   // 617: Aussehen
+    const b = starteBuehne(ref.current, { stationen, start: reise.start, saat, bild: reise.bild, sterne: { woerter, keys: reise.sterne, oben, unterwegs }, mini, einst, einblenden: !!reise.einblenden, optik },
       { planet: i => cbRef.current.onPlanet?.(i), ziel: () => cbRef.current.onZiel?.(), mini: (k, ok, gew) => cbRef.current.onMini?.(k, ok, gew),
         sprich: (text, lang) => sprich(text, lang), phase: setPhase });
     bRef.current = b; window.__reiseBuehne = b;   // für Tests

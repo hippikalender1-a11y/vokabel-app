@@ -41,9 +41,9 @@ await page.evaluate(() => document.querySelector('[data-auswahl-stufe="schule"]'
 
 const warteAuf = async (f, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await f(); if (v) return v; await sleep(100); } return null; };
 await page.evaluate(() => document.querySelector("[data-plan-weiter]")?.click());
-ok(!!(await warteAuf(() => page.$("[data-reise-ueberraschung]"), 4000)), "Reise startet mit der Malfläche");
+ok(!!(await warteAuf(() => page.$("[data-reise-ueberraschung]"), 12000)), "Reise startet mit der Malfläche");
 await page.evaluate(() => document.querySelector("[data-reise-ueberraschung]").click());
-ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 8000)), "Rakete fliegt zum ersten Planeten");
+ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 24000)), "Rakete fliegt zum ersten Planeten");
 const g = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")));
 const A = g.abschnitte.map(a => a.keys.length), TAG = A.reduce((a, b) => a + b, 0);
 ok(g.abschnitte.length >= 2 && g.abschnitte.every(a => a.art === "mix") && Math.max(...A) - Math.min(...A) <= 1, `Abschnitte gemischt, nur nach Menge (${g.abschnitte.map(a => a.art + a.keys.length)})`);
@@ -63,7 +63,7 @@ for (let n = 0; n < 30; n++) {
   if (await page.$("[data-reise]")) break;
 }
 ok(arten.length >= A[0] && arten.includes("mc") && arten.includes("karte"), `erster Planet: Karte und MC wechseln sich ab (${arten.join(",")})`);
-ok(!!(await warteAuf(() => page.$("[data-reise]"), 5000)), "nach dem Planeten zurück in der Reise");
+ok(!!(await warteAuf(() => page.$("[data-reise]"), 15000)), "nach dem Planeten zurück in der Reise");
 ok(!fehlerSeite.length, `keine Seitenfehler (${fehlerSeite.length})`);
 console.log(fehler ? `\n${fehler} FEHLER` : "\nalles OK");
 await browser.close();

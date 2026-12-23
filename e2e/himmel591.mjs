@@ -55,7 +55,7 @@ const karten = async falschN => { let n = 0;
 
 await page.evaluate(() => document.querySelector("[data-plan-weiter]")?.click());
 // ── Bild malen ──
-ok(!!(await warteAuf(() => page.$("[data-reise-malen]"), 4000)), "Weiter ▶ öffnet zuerst die Malfläche");
+ok(!!(await warteAuf(() => page.$("[data-reise-malen]"), 12000)), "Weiter ▶ öffnet zuerst die Malfläche");
 ok(await page.evaluate(() => document.querySelector("[data-reise-los]").disabled), "ohne Bild ist „Los“ gesperrt");
 await page.evaluate(() => window.__reiseMalen.setzeTeile([
   { art: "strich", pts: Array.from({ length: 41 }, (_, i) => [100 + i * 5, 400]), k: 1 },
@@ -67,7 +67,7 @@ const sternN = await page.evaluate(() => +document.querySelector("[data-reise-st
 ok(sternN >= 4 && sternN <= 20, `Dreieck mit Stern: Vorschau zeigt die Sternzahl (${sternN})`);
 await foto("reise_0_malen");
 await page.evaluate(() => document.querySelector("[data-reise-los]").click());
-ok(!!(await warteAuf(async () => !(await page.$("[data-reise-malen]")) && (await reise())?.phase, 5000)), "Los: das Bild wird zum Sternbild, die Reise beginnt");
+ok(!!(await warteAuf(async () => !(await page.$("[data-reise-malen]")) && (await reise())?.phase, 15000)), "Los: das Bild wird zum Sternbild, die Reise beginnt");
 let r = await warteAuf(reise, 4000);
 ok(r && r.n === 2 && r.idx === 0, `Weiter ▶ startet die Reise mit 2 Abschnitten (${JSON.stringify(r)})`);
 const g0 = await gespeichert();
@@ -78,7 +78,7 @@ ok(g0?.bild?.eigen && g0.bild.S.length === sternN && g0.sterne?.length === stern
 ok(g0?.miniTore?.length === Math.max(3, wdhN) && g0.miniTore.filter(t => t.gewertet).length === wdhN && g0.miniTore.every(t => t.w.length === 3 && t.w[t.ok] && new Set(t.w).size === 3),
   `Minispiel: ${wdhN} Wiederholungen + ${Math.max(0, 3 - wdhN)} Tageswort ungewertet, je 3 Antworten (${g0?.miniTore?.map(t => (t.gewertet ? "W:" : "T:") + t.w.join("/"))})`);
 await sleep(1500); await foto("reise_1_anflug");
-ok(!!(await warteAuf(async () => (await reise())?.phase === "warten", 5000)), "Rakete erreicht den ersten Planeten und wartet");
+ok(!!(await warteAuf(async () => (await reise())?.phase === "warten", 15000)), "Rakete erreicht den ersten Planeten und wartet");
 await sleep(3500); await foto("reise_2_wartet");
 await page.evaluate(() => window.__reiseBuehne.antippen());
 ok(!!(await warteAuf(() => page.$("[data-karte-verdeckt]"), 4000)), "Planet antippen: Abfrage des Abschnitts startet (Karte)");
@@ -89,12 +89,12 @@ const g1 = await gespeichert();
 ok(n1 === A[0] && r?.idx === 1, `nach ${A[0]} Karten zurück in der Reise, nächster Abschnitt (${n1}, ${JSON.stringify(r)})`);
 ok(g1?.abschnitte?.[1]?.keys.length === A[1] + 2 && Object.values(g1.versuche).length === 2, `2 Falsche kommen im nächsten Abschnitt wieder (${g1?.abschnitte?.[1]?.keys.length}, ${JSON.stringify(g1?.versuche)})`);
 await sleep(700); await foto("reise_4_rueck");
-ok(!!(await warteAuf(async () => (await reise())?.phase === "warten", 6000)), "Abflug und Anflug zum zweiten Planeten");
+ok(!!(await warteAuf(async () => (await reise())?.phase === "warten", 18000)), "Abflug und Anflug zum zweiten Planeten");
 await page.evaluate(() => window.__reiseBuehne.antippen());
 ok(!!(await warteAuf(() => page.$("[data-karte-verdeckt]"), 4000)), "zweiter Abschnitt startet");
 const n2 = await karten(0);
 // ── Minispiel: Bahn der richtigen Antwort wählen, beim ersten Tor absichtlich daneben ──
-ok(!!(await warteAuf(async () => (await reise())?.phase === "mini", 6000)), "nach dem letzten Planeten: Minispiel");
+ok(!!(await warteAuf(async () => (await reise())?.phase === "mini", 18000)), "nach dem letzten Planeten: Minispiel");
 ok(!!(await page.$("[data-reise-zeigen]")) && !!(await page.$("[data-reise-vorlesen]")) && !!(await page.$("[data-reise-ueberspringen]")), "Minispiel: Aa, 🔊 und „überspringen“");
 await foto("reise_6_mini");
 const tore = await page.evaluate(() => window.__reiseBuehne.toreDaten());
