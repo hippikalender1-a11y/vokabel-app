@@ -60,7 +60,7 @@ describe("595 Spielstationen", () => {
       const b = spielInhalt("ballons", [satz, ...vorrat], erst, saat(n)); expect(b.woerter).toHaveLength(4); expect(spielInhalt("katze", vorrat, erst, saat(n)).woerter.map(w => w.wort)).toEqual(expect.arrayContaining(["plage", "jouer"]));
       expect(b.woerter.map(w => w.wort)).toEqual(expect.arrayContaining(["plage", "jouer"]));
       expect(spielInhalt("schiebe", [satz, ...vorrat], { k7: "falsch" }, saat(n)).woerter).toEqual([{ frage: "spielen", art: "", wort: "jouer" }]);
-      const l = spielInhalt("labyrinth", [satz, ...vorrat], erst, saat(n)); expect(l.fragen).toHaveLength(3); expect(l.fragen.map(f => f.key)).toEqual(expect.arrayContaining(["k3", "k7"]));
+      const l = spielInhalt("labyrinth", [satz, ...vorrat], erst, saat(n)); expect(l.fragen).toHaveLength(1); expect(["k3", "k7"]).toContain(l.fragen[0].key);   // 603: nur eine Vokabel
       const k = spielInhalt("kreuzwort", [satz, ...vorrat], erst, saat(n)); expect(k.woerter.length).toBeGreaterThanOrEqual(4);
       for (const w of k.woerter) expect(w.einsetzen).toBe(vorrat.find(e => e.wort === w.z.join("")).neu);
       expect(k.weitere.some(w => k.woerter.some(q => q.z.join("") === w.z.join("")))).toBe(false);

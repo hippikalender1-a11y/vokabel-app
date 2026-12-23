@@ -1,5 +1,5 @@
 // 594 Spielstation Labyrinth (Asteroiden + Nebel): oben das Wort, drei Ausgänge mit Antworten; die Rakete fliegt per Wischen
-// (überall auf dem Bildschirm) – ein Wisch = ein Abschnitt bis zur nächsten Abzweigung, Sackgasse oder zum Ausgang.
+// (überall auf dem Bildschirm) – ein Wisch = geradeaus bis zur nächsten Ecke, Abzweigung, Sackgasse oder zum Ausgang (603: nie von selbst um die Ecke).
 // Richtiger Ausgang = türkis, nächste Runde (Labyrinth wächst). Falscher Ausgang = rot, Ausgang schließt, zurück zur letzten Abzweigung.
 // Nebel: nur die Umgebung der Rakete ist klar, besuchte Felder bleiben schwach sichtbar. Bonussterne in Sackgassen.
 // Zählt nicht im Lernstand. Läuft wie die Bühne unabhängig von React.
@@ -68,7 +68,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
   const mische = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   function neueRunde() {
-    const [C, R] = LAB_GROESSEN[Math.min(runde, LAB_GROESSEN.length - 1)], f = fragen[runde];
+    const [C, R] = LAB_GROESSEN[Math.min(runde + (RUNDEN === 1 ? 1 : 0), LAB_GROESSEN.length - 1)], f = fragen[runde];
     M = erzeugeLabyrinth(C, R);
     M.frage = f.frage; M.woerter = f.w; M.richtig = f.ok; M.zu = new Set();
     M.pos = [...M.start]; M.weg = [[...M.start]]; M.queue = []; M.wunsch = null; M.winkel = 0; M.blitz = null; M.fertig = false; M.besucht = new Set([M.start.join()]); M.stoss = null;
@@ -96,7 +96,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
   function laufWeg(von, [dr, dc]) {
     const n = [von[0] + dr, von[1] + dc]; if (!nachbarn(von).some(q => gleich(q, n))) return null;
     const w = [n]; let vorher = von, p = n;
-    while (p[0] !== -1 && w.length < 80) { const nb = nachbarn(p).filter(q => !gleich(q, vorher)); if (nb.length !== 1) break; vorher = p; p = nb[0]; w.push(p); }
+    while (p[0] !== -1 && w.length < 80) { const nb = nachbarn(p).filter(q => !gleich(q, vorher)); if (nb.length !== 1 || nb[0][0] !== p[0] + dr || nb[0][1] !== p[1] + dc) break; vorher = p; p = nb[0]; w.push(p); }
     return w;
   }
   function fliege(r) {

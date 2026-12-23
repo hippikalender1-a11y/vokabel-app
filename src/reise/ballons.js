@@ -62,12 +62,14 @@ function neuerBallon() {
   for (let k = 0; k < 9; k++) { const q = r + 8 + Math.random() * (W - 2 * r - 16), d = Math.min(999, ...S.ballons.filter(o => o.y > yZeile - r * 5).map(o => Math.abs(o.x - q))); if (d > best) { best = d; x = q; } }
   S.ballons.push({ z, x, y: yZeile + r * 2.2, r, v: 1 + (Math.random() - .5) * .16, ph: Math.random() * 6.3, h: FARBEN[rnd(FARBEN.length)], weg: false, wackel: 0 });
 }
+function alleWeg(ausser) { S.ballons.filter(q => q !== ausser && !q.weg).forEach(q => { q.weg = true; funken(q, true); S.fallend.push({ z: q.z, x0: q.x, y0: q.y, i: -1, aus: true, dreh: 0, t: UHR, r: q.r }); }); }
 function platze(q) {
   if (q.weg || S.fertig) return;
   const richtig = gesucht(q.z); q.weg = true;
   funken(q, richtig);
   if (richtig) {
     const i = S.felder.findIndex(f => !f.reserviert && f.z === q.z); S.felder[i].reserviert = true;
+    if (!offen().length) alleWeg(q);   // 603: Wort fertig – alle übrigen platzen, ihre Buchstaben blenden aus
     S.fallend.push({ z: q.z, x0: q.x, y0: q.y, i, t: UHR, d: .55 + clamp((H - q.y) / H) * .35, dreh: (Math.random() - .5) * 1.6, r: q.r });
   } else {
     S.fehler++; fehlerGes++; S.zuletztFalsch = UHR; S.fallend.push({ z: q.z, x0: q.x, y0: q.y, i: -1, t: UHR, vx: (Math.random() - .5) * 90, dreh: (Math.random() - .5) * 9, r: q.r });
@@ -84,15 +86,15 @@ function funken(q, richtig) {
 function schritt(dt) {
   if (ende) return;
   const tempo = (62 + runde * 9) * (H / 800);
-  if (!S.fertig) { S.naechster -= dt; if (S.naechster <= 0) { neuerBallon(); S.naechster = (S.gestartet++ < 3 ? .5 : 1.0 - runde * .07) * (.85 + Math.random() * .3); } }
-  for (const q of S.ballons) { q.y -= tempo * q.v * dt * (S.fertig ? 4 : 1); q.x += Math.sin(UHR * 1.1 + q.ph) * 7 * dt; q.x = clamp(q.x, q.r + 4, W - q.r - 4); }
+  if (offen().length) { S.naechster -= dt; if (S.naechster <= 0) { neuerBallon(); S.naechster = (S.gestartet++ < 3 ? .5 : 1.0 - runde * .07) * (.85 + Math.random() * .3); } }
+  for (const q of S.ballons) { q.y -= tempo * q.v * dt ; q.x += Math.sin(UHR * 1.1 + q.ph) * 7 * dt; q.x = clamp(q.x, q.r + 4, W - q.r - 4); }
   for (const a of S.ballons) for (const b of S.ballons) if (a !== b && !a.weg && !b.weg) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, soll = (a.r + b.r) * 1.08; if (d < soll) { const s = (soll - d) * dt * 2.2 * (Math.sign(dx) || 1); a.x -= s; b.x += s; } }
   S.ballons = S.ballons.filter(q => !q.weg && q.y > -q.r * 2.5);
   for (const f of S.fallend) if (f.i >= 0 && UHR - f.t >= f.d && !S.felder[f.i].da) S.felder[f.i].da = UHR;
-  S.fallend = S.fallend.filter(f => f.i >= 0 ? UHR - f.t < f.d : UHR - f.t < 2.2);
+  S.fallend = S.fallend.filter(f => f.i >= 0 ? UHR - f.t < f.d : UHR - f.t < (f.aus ? .45 : 2.2));
   S.teile = S.teile.filter(t => UHR - t.t < .7);
   if (!S.fertig && S.felder.every(f => f.da)) { S.fertig = UHR; if (!S.fehler) sterne++; }
-  if (S.fertig && UHR - S.fertig > 1.9) { runde++; if (runde >= RUNDEN) ende = { t: UHR }; else neuesWort(); }
+  if (S.fertig && UHR - S.fertig > 1) { runde++; if (runde >= RUNDEN) ende = { t: UHR }; else neuesWort(); }
 }
 
 const rrect = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
@@ -156,7 +158,8 @@ function fallende() {
     if (f.i >= 0) { const u = clamp(t / f.d), q = m.felder[f.i], auf = Math.sin(clamp(u / .3) * Math.PI) * 14, x = lerp(f.x0, q.x + q.b / 2, u * (2 - u)), y = lerp(f.y0, q.y + q.h / 2, u * u) - auf;
       for (let k = 3; k >= 1; k--) { const u2 = clamp(u - k * .045), x2 = lerp(f.x0, q.x + q.b / 2, u2 * (2 - u2)), y2 = lerp(f.y0, q.y + q.h / 2, u2 * u2); g.globalAlpha = .13 * (4 - k) * u; zeichen(f.z, x2, y2, lerp(f.r, m.fs, u), "#ffe9a8"); } g.globalAlpha = 1;
       g.save(); g.translate(x, y); g.rotate(f.dreh * Math.sin(u * Math.PI)); zeichen(f.z, 0, 0, lerp(f.r, m.fs, u), "#fff", "rgba(0,0,0,.4)"); g.restore();
-    } else { const y = f.y0 - 70 * t + 420 * t * t; g.save(); g.globalAlpha = clamp(1.4 - t); g.translate(f.x0 + f.vx * t, y); g.rotate(f.dreh * t); zeichen(f.z, 0, 0, f.r * .95, "#ff8fa0", "rgba(0,0,0,.4)"); g.restore(); g.globalAlpha = 1; } }
+    } else if (f.aus) { const u = t / .45; g.globalAlpha = clamp(1 - u); zeichen(f.z, f.x0, f.y0, f.r * (1 + u * .35), "#fff"); g.globalAlpha = 1; }
+    else { const y = f.y0 - 70 * t + 420 * t * t; g.save(); g.globalAlpha = clamp(1.4 - t); g.translate(f.x0 + f.vx * t, y); g.rotate(f.dreh * t); zeichen(f.z, 0, 0, f.r * .95, "#ff8fa0", "rgba(0,0,0,.4)"); g.restore(); g.globalAlpha = 1; } }
 }
 function teile() {
   for (const p of S.teile) { const u = (UHR - p.t) / .7, t = UHR - p.t;

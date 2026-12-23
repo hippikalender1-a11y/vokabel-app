@@ -98,6 +98,15 @@ describe("587 Strecke – Antwortart je Abschnitt", () => {
   });
 });
 
+describe("603 Satz-Arten auf Planeten", () => {
+  const ein = (n, mitSatz) => Array.from({ length: n }, (_, i) => ({ key: "k" + i, stufe: "mittel", moeglich: ["karte", "mc", ...(i < mitSatz ? ["satzfinden", "satzbauen"] : [])] }));
+  const zaehle = (n, mitSatz) => { let s = 0; for (let i = 0; i < 300; i++) if (waehleArten(ein(n, mitSatz)).some(e => e.art.startsWith("satz"))) s++; return s; };
+  it("schon wenn die Hälfte der Wörter Sätze hat, darunter nicht", () => { expect(zaehle(8, 4)).toBeGreaterThan(90); expect(zaehle(8, 7)).toBeGreaterThan(90); expect(zaehle(8, 3)).toBe(0); });
+  it("die übrigen Wörter bekommen gemeinsam eine andere Art", () => {
+    for (let i = 0; i < 200; i++) { const l = waehleArten(ein(8, 5)), a = new Set(l.map(e => e.art)); expect(a.size).toBeLessThanOrEqual(2); for (const e of l) expect(e.moeglich).toContain(e.art); }
+  });
+});
+
 describe("594 Spielstationen", () => {
   const ab = (...n) => n.map((k, i) => ({ art: "mc", keys: Array.from({ length: k }, (_, j) => `w${i}_${j}`) }));
   it("unter 25 Wörtern keine Station", () => {

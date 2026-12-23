@@ -3,7 +3,7 @@ import { einstUnter, menueShim } from "./hilfen.mjs";
 
 // 594: Spielstationen – mit „Reise: Spielstationen“ kommt je 25 Wörter des Tages eine Station (Labyrinth) zwischen die Planeten.
 // Station antippen öffnet das Labyrinth (Wörter der Planeten davor), ‹ zurück lässt die Station warten, „überspringen ›“ und „Weiter“ führen
-// zum nächsten Planeten (ohne die Einstellung keine Station: reisemix589/reise587); Wischen = ein Abschnitt bis zur Abzweigung; falscher Ausgang schließt sich; zählt nicht im Lernstand. Die Rakete bleibt am Ende.
+// zum nächsten Planeten (ohne die Einstellung keine Station: reisemix589/reise587); Wischen = geradeaus bis zur Ecke oder Abzweigung, eine Vokabel je Spiel; falscher Ausgang schließt sich; zählt nicht im Lernstand. Die Rakete bleibt am Ende.
 const URL = process.env.URL || "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -80,7 +80,7 @@ const vorher = await stand();
 await page.evaluate(() => window.__reiseBuehne.antippen());
 ok(!!(await warteAuf(() => page.$('[data-reise-spiel="labyrinth"]'), 5000)), "Station antippen: das Labyrinth öffnet");
 const z0 = await page.evaluate(() => window.__reiseSpiel.zustand());
-ok(z0.runde === 0 && z0.runden === 3 && z0.C === 7 && z0.R === 9, `erste Runde 7×9 (${z0.C}×${z0.R}, ${z0.runden} Runden)`);
+ok(z0.runde === 0 && z0.runden === 1 && z0.C === 8 && z0.R === 10, `ein Labyrinth 8×10 (${z0.C}×${z0.R}, ${z0.runden} Runden)`);
 await page.click("[data-reise-zurueck]");
 ok(!!(await warteAuf(() => page.evaluate(() => !document.querySelector("[data-reise-spiel]") && window.__reiseBuehne?.zustand().phase === "warten"), 6000)), "‹ zurück: die Reise wartet wieder an der Station");
 await page.evaluate(() => window.__reiseBuehne.antippen());
@@ -94,9 +94,10 @@ for (let k = 0; k < 5; k++) {   // immer in eine offene Richtung (das Labyrinth 
   const v = await page.evaluate(() => ({ pos: window.__reiseSpiel.zustand().pos, offen: window.__reiseSpiel.offen() }));
   const o = v.offen.filter(([, dy]) => !(v.pos[0] === 0 && dy < 0)), [dx, dy] = o[k % o.length]; await wische(dx * 200, dy * 200);
   const n = await page.evaluate(() => { const z = window.__reiseSpiel.zustand(); return { pos: z.pos, fahrt: z.fahrt, grad: window.__reiseSpiel.grad(z.pos) }; });
-  if (n.pos.join() !== v.pos.join()) bewegt++; if (n.fahrt || n.grad === 2) halt = false;
+  const weg = [n.pos[1] - v.pos[1], n.pos[0] - v.pos[0]]; if (weg.some(Boolean)) bewegt++;   // 603: nur geradeaus in die gewischte Richtung, Halt auch an Ecken
+  if (n.fahrt || Math.sign(weg[0]) !== dx || Math.sign(weg[1]) !== dy) halt = false;
 }
-ok(bewegt === 5 && halt, `Wischen: jeder Wisch wirkt (${bewegt}/5), Halt an Abzweigung, Sackgasse oder Ausgang`);
+ok(bewegt === 5 && halt, `Wischen: jeder Wisch wirkt (${bewegt}/5), immer geradeaus in die gewischte Richtung`);
 
 // falscher Ausgang schließt sich, dann alle Runden richtig
 const r0 = await page.evaluate(() => window.__reiseSpiel.zustand().richtig);
@@ -108,7 +109,7 @@ for (const t0 = Date.now(); Date.now() - t0 < 60000;) {   // so lange zum richti
   await sleep(500);
 }
 const ze = await page.evaluate(() => window.__reiseSpiel.zustand());
-ok(ze.ende && ze.runde === 3, "drei Labyrinthe geschafft");
+ok(ze.ende && ze.runde === 1, "ein Labyrinth, eine Vokabel – geschafft");
 await foto("reise594_geschafft");
 // „Weiter“ auf dem Bildschirm (Leinwand)
 const hoehe = await page.evaluate(() => document.querySelector("[data-reise-spiel] canvas").getBoundingClientRect().height);

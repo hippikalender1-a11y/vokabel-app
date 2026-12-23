@@ -118,9 +118,17 @@ export const MODI_REIHENFOLGE = ["karte", "mc", "hoeren", "tippen", "puzzle", "l
 export const SATZ_ARTEN = ["satzfinden", "lueckensatz", "satzbauen"];
 export let SATZ_CACHE = {};
 export const hatSaetze = vok => (SATZ_CACHE[vok?.id] || []).length > 0;
-// Satz für eine Frage (gleicher Satz beim Neuzeichnen): Wörter mit Satzzeichen, markiertes Wort, Übersetzung
-export function satzFuer(vok, seed) {
-  const liste = SATZ_CACHE[vok?.id] || [];
+/** 603: Vokabel, die selbst ein Satz bzw. eine Wendung ist (ab 3 Wörtern, fremde Spalte) – dann geht „Satz bauen“ mit ihr selbst, ohne Beispielsätze */
+export function eigenerSatz(vok, t) {
+  if (!t?.startsWith("E")) return null;
+  const w = ersteAlt(ohneHinweis(vok?.[t]?.wert)), n = w ? w.split(/\s+/).length : 0;
+  return n >= 3 && n <= 14 && !w.includes("/") && !/\s[–—-]\s/.test(w) ? { s: w, u: "" } : null;
+}
+/** Geht diese Satz-Art mit der Vokabel? Beispielsätze – oder „Satz bauen“ mit der Vokabel selbst */
+export const satzArtGeht = (x, vok, t) => hatSaetze(vok) || (x === "satzbauen" && !!eigenerSatz(vok, t));
+// Satz für eine Frage (gleicher Satz beim Neuzeichnen): Wörter mit Satzzeichen, markiertes Wort, Übersetzung; eigen = die Vokabel selbst (603)
+export function satzFuer(vok, seed, eigen = null) {
+  const liste = eigen ? [eigen] : SATZ_CACHE[vok?.id] || [];
   if (!liste.length) return null;
   const x = liste[Math.floor(zufallMitSeed(seed)() * liste.length)];
   const woerter = x.s.replace(/\*([^*]+)\*/g, (m, w) => `*${w.replace(/\s+/g, "\u00a0")}*`).split(/\s+/).filter(Boolean)
@@ -183,7 +191,7 @@ export const modiVon = m => Array.isArray(m) ? m : [m || STANDARD_ANTWORT_MODUS]
 // Akzente nur bei Wörtern mit Akzent (und eingeschalteten Akzenten der Sprache)
 // Gewichtung der Antwortarten beim Mischen (Prozent, werden auf die angehakten Arten umgerechnet);
 // Zuordnung: Anteil je Ziehung (eine Ziehung startet eine Runde mit mehreren Vokabeln)
-export const STANDARD_ANTWORT_GEWICHTE = { karte: 50, mc: 30, hoeren: 15, akzent: 30, tippen: 15, puzzle: 15, luecke: 15, artikel: 15, satzfinden: 10, lueckensatz: 15, satzbauen: 10, zuordnung: 5, memory: 5 };
+export const STANDARD_ANTWORT_GEWICHTE = { karte: 50, mc: 30, hoeren: 15, akzent: 30, tippen: 15, puzzle: 15, luecke: 15, artikel: 15, satzfinden: 20, lueckensatz: 20, satzbauen: 25, zuordnung: 5, memory: 5 };
 
 // ── Puzzle / Lücken: gleiche Zufallsfolge je Frage (Seed), damit sich beim Neuzeichnen nichts verschiebt ──
 export function zufallMitSeed(text) {
@@ -248,7 +256,7 @@ export const NUR_FREMD = ["tippen", "akzent", "puzzle", "luecke", "artikel", "sa
 export const NUR_DEUTSCH = ["hoeren"];
 export const modusErlaubt = (antwortTyp, m) => antwortTyp.startsWith("E") ? !NUR_DEUTSCH.includes(m) : !NUR_FREMD.includes(m);
 // 592: Tastatur nur bei einzelnen Wörtern – ein Artikel, „to“ oder „se“ davor zählt nicht mit; „/“ (mehrere verlangte Teile) und
-// Leerzeichen machen es zu mehreren Wörtern; bei Alternativen („;“) genügt eine. Dazu nie zweimal hintereinander (Einstellung tastaturKurz).
+// Leerzeichen machen es zu mehreren Wörtern; bei Alternativen („;“) genügt eine (Einstellung tastaturKurz).
 export function einzelnesWort(wert, sprache) {
   return alternativen(wert).some(a => {
     if (a.includes("/")) return false;
@@ -259,8 +267,11 @@ export function einzelnesWort(wert, sprache) {
     return !!w && !/\s/.test(w);
   });
 }
-// 593: Antwortarten mit Eingabe (Tastatur bzw. Buchstaben legen) – mit tastaturKurz nie zwei Fragen hintereinander
+// 593: Antwortarten mit Eingabe (Tastatur bzw. Buchstaben legen) – 603: im Lernmodus nie zwei Fragen hintereinander
 export const EINGABE_ARTEN = ["tippen", "puzzle", "luecke", "lueckensatz"];
+export const LEGE_ARTEN = ["puzzle", "luecke"];   // aus Buchstaben gelegt
+// 603: Puzzle und Lücken im Lernmodus nur bei einzelnen Vokabeln (gelegt wird die erste Alternative)
+export const legenZuLang = (vok, t, r = lernRegeln()) => !!r.an && !!t && !einzelnesWort(ersteAlt(vok?.[t]?.wert), vokSprache(vok));
 export const tastaturZuLang = (vok, t, r = lernRegeln()) => !!r.tastaturKurz && !!t && !einzelnesWort(vok?.[t]?.wert, vokSprache(vok));
 let letzteMitTastatur = false;   // 592/593: kam in der vorigen Frage eine Eingabe-Art dran?
 export function setzeLetzteTastatur(w) { letzteMitTastatur = !!w; }
@@ -280,13 +291,13 @@ export function setzeReiseArt(art) { reiseArtWert = art || null; }
  *  nur wirklich mögliche (Akzente, Artikel, Beispielsätze, Richtung, Sprache) und passend zum Lernstand (leicht/mittel/Prüffrage) */
 export function reiseArten(vok, t, frageTyp, arten) {
   const regeln = lernRegeln(), stufe = regeln.an ? steigendStufe(vok?.fortschritt) : null;
-  const moeglich = arten.filter(x => modusErlaubt(t, x) && (x !== "tippen" || !tastaturZuLang(vok, t, regeln)) && (x !== "akzent" || (t.startsWith("E") && hatAkzente(vok?.[t]?.wert) && AKZENTE_FUER_LISTE(vok?._listeId)))
-    && (x !== "artikel" || !!artikelInfo(vok?.[t]?.wert, vokSprache(vok))) && (!SATZ_ARTEN.includes(x) || hatSaetze(vok)) && (!frageTyp || passtRichtung(x, t, frageTyp)));
+  const moeglich = arten.filter(x => modusErlaubt(t, x) && (x !== "tippen" || !tastaturZuLang(vok, t, regeln)) && (!LEGE_ARTEN.includes(x) || !legenZuLang(vok, t, regeln)) && (x !== "akzent" || (t.startsWith("E") && hatAkzente(vok?.[t]?.wert) && AKZENTE_FUER_LISTE(vok?._listeId)))
+    && (x !== "artikel" || !!artikelInfo(vok?.[t]?.wert, vokSprache(vok))) && (!SATZ_ARTEN.includes(x) || satzArtGeht(x, vok, t)) && (!frageTyp || passtRichtung(x, t, frageTyp)));
   if (!moeglich.length) return [STANDARD_ANTWORT_MODUS];
-  const k = stufe ? steigendKandidaten(moeglich, stufe, t, regeln, moeglich.includes("tippen")) : moeglich;
+  const k = stufe ? steigendKandidaten(moeglich, stufe, t, regeln, moeglich.includes("tippen"), !!eigenerSatz(vok, t)) : moeglich;
   // 592/593: je Planet eine Art – ein Planet mit Eingabe-Art wären lauter Eingaben hintereinander; bleibt nur, wenn es nicht anders geht
   const ohne = k.filter(x => !EINGABE_ARTEN.includes(x));
-  return regeln.tastaturKurz && ohne.length ? ohne : k;
+  return regeln.an && ohne.length ? ohne : k;
 }
 // 590: gemischte Planeten der Reise – Grenzen für die Folge der Antwortarten über den ganzen Tag (alle Planeten zusammen):
 // Tastatur und Memory nie zweimal hintereinander und höchstens reiseTagesGrenze(n) mal am Tag; keine Art öfter als 4-mal hintereinander.
@@ -330,7 +341,7 @@ export function steigendStufe(f) {
   if (sc === GELERNT_SCHWELLE - 1 || istFaellig(f)) return "pruef";
   return null;
 }
-function steigendKandidaten(kand, stufe, t, regeln, tippOk = modusErlaubt(t, "tippen")) {   // tippOk: Tastatur für dieses Wort möglich (592: nicht zu lang)
+function steigendKandidaten(kand, stufe, t, regeln, tippOk = modusErlaubt(t, "tippen"), satz = false) {   // tippOk: Tastatur für dieses Wort möglich (592: nicht zu lang); satz: Vokabel ist selbst ein Satz (603: „Satz bauen“ schon am Anfang)
   if (!stufe) return kand;
   if (stufe === "pruef") {
     const tippenOk = tippOk && modusErlaubt(t, "tippen") && regeln.pruefform !== "nurkarte", nurTippen = regeln.pruefform === "tastatur" && tippenOk;   // 538: nur Karte
@@ -339,7 +350,7 @@ function steigendKandidaten(kand, stufe, t, regeln, tippOk = modusErlaubt(t, "ti
     return k.length ? k : [nurTippen ? "tippen" : "karte"];
   }
   if (!regeln.leichtMittel) return kand;
-  const k = kand.filter(x => (stufe === "leicht" ? STEIGEND_LEICHT : STEIGEND_MITTEL).includes(x));
+  const k = kand.filter(x => (stufe === "leicht" ? STEIGEND_LEICHT : STEIGEND_MITTEL).includes(x) || (satz && x === "satzbauen"));
   return k.length ? k : kand;
 }
 export function loeseSpaltenModusAuf(basis, vok, frageTyp, haupt) {   // haupt: abgefragte Spalte – ihre Art zählt für die Reise-Folge (590)
@@ -349,7 +360,7 @@ export function loeseSpaltenModusAuf(basis, vok, frageTyp, haupt) {   // haupt: 
   const artikelOk = t => !!artikelInfo(vok?.[t]?.wert, vokSprache(vok));
   const zuLang = t => tastaturZuLang(vok, t, regeln);
   const kandidaten = (t, m) => {
-    const moeglich = m.filter(x => (x !== "tippen" || !zuLang(t)) && (x !== "akzent" || (t.startsWith("E") && hatAkzente(vok?.[t]?.wert) && AKZENTE_FUER_LISTE(vok?._listeId))) && (x !== "artikel" || artikelOk(t)) && (!SATZ_ARTEN.includes(x) || hatSaetze(vok)));
+    const moeglich = m.filter(x => (x !== "tippen" || !zuLang(t)) && (!LEGE_ARTEN.includes(x) || !legenZuLang(vok, t, regeln)) && (x !== "akzent" || (t.startsWith("E") && hatAkzente(vok?.[t]?.wert) && AKZENTE_FUER_LISTE(vok?._listeId))) && (x !== "artikel" || artikelOk(t)) && (!SATZ_ARTEN.includes(x) || satzArtGeht(x, vok, t)));
     let kand = frageTyp ? moeglich.filter(x => passtRichtung(x, t, frageTyp)) : moeglich;
     if (!kand.length) kand = moeglich;
     if (!kand.length) kand = m.filter(x => x !== "akzent");
@@ -361,13 +372,13 @@ export function loeseSpaltenModusAuf(basis, vok, frageTyp, haupt) {   // haupt: 
   const zuo = istRunde(gezogen) ? gezogen : null;
   let getippt = false;   // 592/593: in dieser Frage schon eine Spalte mit Eingabe-Art
   Object.entries(basis || {}).forEach(([t, m]) => {
-    if (!Array.isArray(m)) { r[t] = (m === "artikel" && !artikelOk(t)) || (SATZ_ARTEN.includes(m) && !hatSaetze(vok)) ? STANDARD_ANTWORT_MODUS : m; return; }
+    if (!Array.isArray(m)) { r[t] = (m === "artikel" && !artikelOk(t)) || (SATZ_ARTEN.includes(m) && !satzArtGeht(m, vok, t)) ? STANDARD_ANTWORT_MODUS : m; return; }
     if (zuo && m.includes(zuo)) { r[t] = zuo; return; }
     let kand = kandidaten(t, m).filter(x => !istRunde(x));
     if (!kand.length) kand = [STANDARD_ANTWORT_MODUS];
-    if (stufe) kand = steigendKandidaten(kand, stufe, t, regeln, !zuLang(t));
-    // 592/593: Eingabe-Arten nie zweimal hintereinander – außer es geht nicht anders (Prüffrage „nur Tastatur“)
-    if (regeln.tastaturKurz && (letzteMitTastatur || getippt)) { const ohne = kand.filter(x => !EINGABE_ARTEN.includes(x)); if (ohne.length) kand = ohne; }
+    if (stufe) kand = steigendKandidaten(kand, stufe, t, regeln, !zuLang(t), !!eigenerSatz(vok, t));
+    // 592/593, 603 im Lernmodus immer: Eingabe-Arten nie zweimal hintereinander – außer es geht nicht anders (Prüffrage „nur Tastatur“)
+    if (regeln.an && (letzteMitTastatur || getippt)) { const ohne = kand.filter(x => !EINGABE_ARTEN.includes(x)); if (ohne.length) kand = ohne; }
     r[t] = gewichtetWaehlen(reiseFolgeFilter(kand));
     if (EINGABE_ARTEN.includes(r[t])) getippt = true;
   });

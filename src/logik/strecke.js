@@ -8,7 +8,7 @@ export const MUEDE_ARTEN = ["tippen"];                 // ermüdend: nie zwei Ab
 export const ART_STUFE = { mc: 1, hoeren: 1, artikel: 1, zuordnung: 1, memory: 1, puzzle: 2, luecke: 2, akzent: 2, satzfinden: 3, lueckensatz: 3, satzbauen: 3, karte: 4, tippen: 4 };
 // 594: Spielstationen zwischen den Planeten – je SPIEL_JE Wörter des Tages eine, welches Minispiel, entscheidet spielstation.js (die Rakete bleibt am Ende)
 export const SPIEL_ARTEN = ["labyrinth", "ballons", "kreuzwort", "katze", "schiebe", "sudoku", "flagge", "rubbeln"];
-export const SPIEL_JE = 25, SPIEL_RUNDEN = 3;
+export const SPIEL_JE = 25, SPIEL_RUNDEN = 1;   // 603: ein Labyrinth je Spiel
 export const istSpiel = a => a?.art === "spiel";
 export const STRECKE_STANDARD = { wunsch: 8, wiederholNach: 1, maxNachholen: 3, reihenfolge: "leicht", minispielMin: 3 };
 
@@ -20,6 +20,7 @@ export function teileGleich(n, wunsch = STRECKE_STANDARD.wunsch) {
 }
 
 const istRundenArt = a => RUNDEN_ARTEN.includes(a);
+const SATZ_ARTEN = ["satzfinden", "lueckensatz", "satzbauen"];
 const konflikt = (a, b) => !!a && !!b && ((istRundenArt(a.art) && istRundenArt(b.art)) || (MUEDE_ARTEN.includes(a.art) && MUEDE_ARTEN.includes(b.art)));
 
 /** Reihenfolge reparieren: steht ein Abschnitt im Konflikt mit seinem Vorgänger, rückt der nächste passende nach vorn */
@@ -84,6 +85,8 @@ export function nachholen(abschnitte, index, falsche, versuche = {}, opt = {}) {
  * Antwortart je Wort festlegen, damit Abschnitte entstehen (statt jedes Wort einzeln zu ziehen):
  * je Lernstand (leicht, mittel, pruef) Stücke nah an der Wunschmenge; je Stück die Art, die die meisten seiner Wörter können –
  * bei Gleichstand eine noch nicht benutzte (Abwechslung), sonst zufällig. Wörter, die sie nicht können, nehmen ihre erste mögliche Art.
+ * 603: Satz-Arten stehen schon zur Wahl, wenn etwa die Hälfte der Wörter des Stücks sie kann (sonst fielen sie wegen eines einzigen Worts ohne
+ * Beispielsätze weg); die übrigen Wörter bekommen eine gemeinsame andere Art.
  * eintraege: [{ key, stufe, moeglich: [arten], wdh }] -> gleiche Einträge mit art
  */
 export function waehleArten(eintraege, opt = {}) {
@@ -95,10 +98,12 @@ export function waehleArten(eintraege, opt = {}) {
       const stueck = liste.slice(p, p + n); p += n;
       const zahl = new Map(); for (const e of stueck) for (const a of e.moeglich || []) if (stueck.length >= 3 || !istRundenArt(a)) zahl.set(a, (zahl.get(a) || 0) + 1);   // Memory/Zuordnung erst ab 3 Wörtern
       if (!zahl.size) continue;
-      const max = Math.max(...zahl.values()), beste = [...zahl.keys()].filter(a => zahl.get(a) === max), frisch = beste.filter(a => !benutzt.has(a));
+      const max = Math.max(...zahl.values()), beste = [...zahl.keys()].filter(a => zahl.get(a) === max || (SATZ_ARTEN.includes(a) && zahl.get(a) >= stueck.length / 2)), frisch = beste.filter(a => !benutzt.has(a));
       const wahl = (frisch.length ? frisch : beste)[Math.floor(zuf() * (frisch.length || beste.length))];
       benutzt.add(wahl);
-      for (const e of stueck) art.set(e.key, (e.moeglich || []).includes(wahl) ? wahl : (e.moeglich || [])[0]);
+      const rest = stueck.filter(e => !(e.moeglich || []).includes(wahl)), sonst = beste.filter(a => a !== wahl && !istRundenArt(a) && rest.every(e => (e.moeglich || []).includes(a)));
+      const ersatz = sonst[Math.floor(zuf() * sonst.length)];
+      for (const e of stueck) art.set(e.key, (e.moeglich || []).includes(wahl) ? wahl : ersatz ?? (e.moeglich || [])[0]);
     }
   }
   return eintraege.map(e => ({ ...e, art: e.wdh ? "karte" : art.get(e.key) ?? (e.moeglich || [])[0] ?? "karte" }));

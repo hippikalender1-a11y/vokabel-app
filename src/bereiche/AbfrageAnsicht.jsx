@@ -1,5 +1,5 @@
 import { durchlaufLesen } from "../logik/durchlauf.ts";
-import { BLITZ_SEKUNDEN, FESTES_ZEICHEN, SATZ_ARTEN, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, memorySpalten, akzentVarianten, alternativen, antwortStatus, artikelInfo, ersteAlt, getQuizFeedback, istMC, istRichtigeAntwort, istRichtigeEinzeln, modiVon, jubelText, lueckenPositionen, mitHinweis, ohneHinweis, puzzleKacheln, satzFindenWoerter, satzFuer, scoreSymbole, ScoreSymbolePuls, umbruch, vokSprache, zufallMitSeed } from "../quiz.jsx";
+import { BLITZ_SEKUNDEN, FESTES_ZEICHEN, SATZ_ARTEN, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, memorySpalten, akzentVarianten, alternativen, antwortStatus, artikelInfo, eigenerSatz, ersteAlt, getQuizFeedback, istMC, istRichtigeAntwort, istRichtigeEinzeln, modiVon, jubelText, lueckenPositionen, mitHinweis, ohneHinweis, puzzleKacheln, satzFindenWoerter, satzFuer, scoreSymbole, ScoreSymbolePuls, umbruch, vokSprache, zufallMitSeed } from "../quiz.jsx";
 import { CSS } from "../stil.js";
 import { NSym, SymWdh } from "../symbole.jsx";
 import { istNebula } from "../farben.js";
@@ -348,6 +348,7 @@ export function AbfrageAnsicht(app) {
     // 500: Nebula – Überschrift der aktuellen Antwortart (groß, darunter kurz, was zu tun ist), wenn die Arten gemischt sind
     // oder eine Satz-Art dran ist; bei Satz-Arten steht die Frage platzsparend oben in der Antwort-Karte (keine eigene Frage-Karte)
     const artenGemischt = modiVon(quiz.spalteModusBasis?.[aktAntwortTyp] ?? quiz.spalteModus?.[aktAntwortTyp]).filter(x => x !== "akzent").length > 1;
+    const eigSatz = aktSpaltModus === "satzbauen" ? eigenerSatz(aktVokRaw, aktAntwortTyp) : null;   // 603: die Vokabel ist selbst der Satz
     const satzKopf = neb && SATZ_ARTEN.includes(aktSpaltModus);
     const artKopf = neb && ART_KOPF[aktSpaltModus] && (artenGemischt || satzKopf) ? ART_KOPF[aktSpaltModus] : null;
     const isKarteEingabe = aktSpaltModus === "karte" && quiz.phase === "eingabe";
@@ -642,7 +643,7 @@ export function AbfrageAnsicht(app) {
                       )}
                       {SATZ_ARTEN.includes(aktSpaltModus) && !quiz.flash && quiz.phase === "eingabe" && (() => {
                         const key = `${quiz.index}|${quiz.antwortTypIndex}|${quiz.aktuelleFehlversuche || 0}`;
-                        const satz = satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`);
+                        const satz = satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`, eigSatz);
                         if (!satz) return null;
                         const antworte = richtig => { setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: [], lueckeText: "" })); pruefeAntwort(richtig ? quiz.antwortTeile[0] : "\u0000", { ganz: true }); };   // Satz richtig = ganze Lösung (auch bei „a/b/c“)
                         const wahl = quiz.puzzleKey === key ? (quiz.puzzleWahl || []) : [];
@@ -692,7 +693,7 @@ export function AbfrageAnsicht(app) {
                         };
                         return (
                           <div data-satzbauen onClick={e => e.stopPropagation()} style={{marginTop:6}}>
-                            <div className="satz-ueb" style={{marginBottom:8}}>{satz.ueb}</div>
+                            {satz.ueb && <div className="satz-ueb" style={{marginBottom:8}}>{satz.ueb}</div>}
                             <div className="satz-text satz-gebaut" data-satzbauen-text>{wahl.map(x => kacheln[x].text).join(" ") || " "}</div>
                             <div className="puzzle-kacheln">
                               {kacheln.map((w, i) => <button key={i} className="puzzle-kachel satz-kachel" data-satz-kachel={i} disabled={wahl.includes(i)} onClick={() => tippe(i)} {...tt("Wort als nächstes einsetzen")}>{w.text}</button>)}
@@ -702,8 +703,8 @@ export function AbfrageAnsicht(app) {
                         );
                       })()}
                       {SATZ_ARTEN.includes(aktSpaltModus) && quiz.phase !== "eingabe" && !quiz.flash && (() => {
-                        const satz = satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`);
-                        return satz ? <div className="satz-text" data-satz-loesung style={{marginTop:8}}>{satz.woerter.map((w, i) => <span key={i}>{w.ziel ? <>{w.text.split(w.kern)[0]}<b>{w.kern}</b>{w.text.split(w.kern).slice(1).join(w.kern)}</> : w.text}{" "}</span>)}<div className="satz-ueb">{satz.ueb}</div></div> : null;
+                        const satz = satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`, eigSatz);
+                        return satz && !eigSatz ? <div className="satz-text" data-satz-loesung style={{marginTop:8}}>{satz.woerter.map((w, i) => <span key={i}>{w.ziel ? <>{w.text.split(w.kern)[0]}<b>{w.kern}</b>{w.text.split(w.kern).slice(1).join(w.kern)}</> : w.text}{" "}</span>)}<div className="satz-ueb">{satz.ueb}</div></div> : null;
                       })()}
                       {(aktSpaltModus === "puzzle" || aktSpaltModus === "luecke") && !quiz.flash && (quiz.phase === "eingabe" || isWeitere) && (() => {
                         const ziel = ersteAlt(ohneHinweis(isWeitere ? quiz.antwortTeile[quiz.weitereIndices[quiz.weiterePos]] : quiz.antwortTeile[0])) || "";

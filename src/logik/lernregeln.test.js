@@ -1,6 +1,6 @@
 // 503 Schritt 1: Lernmodus (Antwortarten, Prüffrage, Leicht vor mittel, Neustart des Abstands, Fällig ab ⅔) – Vorgabe aus = bisheriges Verhalten
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LERN_ARTEN_STANDARD, MODI_REIHENFOLGE, aufstiegGesperrt, berechneNeuenScore, istFaellig, istPruefform, lernArten, lernModusSpalten, lernRegeln, loeseSpaltenModusAuf, reiseArten, reiseFolgeFilter, reiseTagesGrenze, setzeLetzteTastatur, setzeReiseBuch, steigendStufe, wiederholTage, einzelnesWort } from "../quiz.jsx";
+import { LERN_ARTEN_STANDARD, eigenerSatz, satzFuer, MODI_REIHENFOLGE, aufstiegGesperrt, berechneNeuenScore, istFaellig, istPruefform, lernArten, lernModusSpalten, lernRegeln, loeseSpaltenModusAuf, reiseArten, reiseFolgeFilter, reiseTagesGrenze, setzeLetzteTastatur, setzeReiseBuch, steigendStufe, wiederholTage, einzelnesWort } from "../quiz.jsx";
 
 // Node ohne Browser-Speicher: einfacher Ersatz
 const speicher = new Map();
@@ -192,11 +192,11 @@ describe("Tastatur nur einzelne Wörter (592)", () => {
     expect(einzelnesWort("I don't know")).toBe(false);
     expect(einzelnesWort("il fait beau; beau")).toBe(true);
   });
-  it("aus: Tastatur auch bei Sätzen und hintereinander", () => {
+  it("aus: Tastatur auch bei Sätzen, aber nie zweimal hintereinander (603)", () => {
     regeln({ an: true }); setzeLetzteTastatur(false);
     const folge = Array.from({ length: 80 }, () => loeseSpaltenModusAuf({ E1: ["karte", "tippen"] }, v("I don't know"), "D1", "E1").E1);
     expect(folge.includes("tippen")).toBe(true);
-    expect(folge.some((a, i) => a === "tippen" && folge[i + 1] === "tippen")).toBe(true);
+    expect(folge.some((a, i) => a === "tippen" && folge[i + 1] === "tippen")).toBe(false);
   });
   it("an: bei Sätzen nie Tastatur, bei Wörtern nie zweimal hintereinander", () => {
     regeln({ an: true, tastaturKurz: true }); setzeLetzteTastatur(false);
@@ -227,7 +227,8 @@ describe("Tastatur nur einzelne Wörter (592)", () => {
     regeln({ an: true, tastaturKurz: true });
     expect(reiseArten(v("dog"), "E1", "D1", ["karte", "tippen", "mc"])).not.toContain("tippen");
     regeln({ an: true });
-    expect(reiseArten(v("dog"), "E1", "D1", ["karte", "tippen", "mc"])).toContain("tippen");
+    expect(reiseArten(v("dog"), "E1", "D1", ["karte", "tippen", "mc"])).not.toContain("tippen");   // 603: auch ohne die Einstellung
+    expect(reiseArten(v("dog"), "E1", "D1", ["tippen"])).toEqual(["tippen"]);   // geht nicht anders
   });
 });
 
@@ -241,13 +242,37 @@ describe("Eingabe-Arten nie hintereinander (593)", () => {
     expect(folge.some(ein)).toBe(true);
     expect(folge.some((a, i) => ein(a) && ein(folge[i + 1]))).toBe(false);
   });
-  it("aus: wie bisher", () => {
-    regeln({ an: true }); setzeLetzteTastatur(false);
+  it("603: ohne die Einstellung genauso; nur ohne Lernmodus wie früher", () => {
+    const ein = a => a !== "mc"; regeln({ an: true }); setzeLetzteTastatur(false);
+    const neu = Array.from({ length: 120 }, () => loeseSpaltenModusAuf({ E1: ["puzzle", "luecke", "mc"] }, v, "D1", "E1").E1);
+    expect(neu.some(ein)).toBe(true); expect(neu.some((a, i) => ein(a) && i < neu.length - 1 && ein(neu[i + 1]))).toBe(false);
+    regeln({ an: false }); setzeLetzteTastatur(false);
     const folge = Array.from({ length: 120 }, () => loeseSpaltenModusAuf({ E1: ["puzzle", "luecke", "mc"] }, v, "D1", "E1").E1);
     expect(folge.some((a, i) => a !== "mc" && folge[i + 1] !== "mc" && i < folge.length - 1)).toBe(true);
   });
   it("an: Reise je Planet eine Art – keine Planeten mit Eingabe-Art", () => {
     regeln({ an: true, tastaturKurz: true });
     expect(reiseArten(v, "E1", "D1", ["karte", "tippen", "puzzle", "luecke", "mc"])).toEqual(["karte", "mc"]);
+  });
+});
+
+// 603: Puzzle und Lücken nur bei einzelnen Vokabeln; Vokabeln, die selbst Sätze sind, als „Satz bauen“
+describe("Sätze bauen statt legen (603)", () => {
+  const satz = { id: "s", E1: { wert: "How are you today?" }, D1: { wert: "Wie geht es dir heute?" } }, wort = { id: "w", E1: { wert: "dog" }, D1: { wert: "Hund" } };
+  const zieh = (v, arten, n = 150) => { setzeLetzteTastatur(false); return new Set(Array.from({ length: n }, () => loeseSpaltenModusAuf({ E1: arten }, v, "D1", "E1").E1)); };
+  it("eigener Satz: ab drei Wörtern in der fremden Spalte", () => {
+    expect(eigenerSatz(satz, "E1")).toEqual({ s: "How are you today?", u: "" }); expect(eigenerSatz(satz, "D1")).toBe(null); expect(eigenerSatz(wort, "E1")).toBe(null);
+    for (const w of ["give up", "go/went/gone away now", "go – went – gone"]) expect(eigenerSatz({ E1: { wert: w } }, "E1"), w).toBe(null);
+    expect(satzFuer(satz, "x", eigenerSatz(satz, "E1")).woerter.map(w => w.text)).toEqual(["How", "are", "you", "today?"]);
+  });
+  it("Satz: nie Puzzle oder Lücken, dafür „Satz bauen“ ohne Beispielsätze", () => {
+    regeln({ an: true }); const a = zieh(satz, ["mc", "puzzle", "luecke", "satzbauen", "satzfinden"]);
+    expect([...a].sort()).toEqual(["mc", "satzbauen"]);
+    regeln({ an: true, leichtMittel: true }); expect(zieh(satz, ["mc", "puzzle", "satzbauen"]).has("satzbauen")).toBe(true);   // auch neue Vokabeln
+    regeln({ an: true }); expect(reiseArten(satz, "E1", "D1", ["karte", "puzzle", "satzbauen"])).toEqual(["karte", "satzbauen"]);
+  });
+  it("Wort: Puzzle ja, „Satz bauen“ nur mit Beispielsätzen; ohne Lernmodus bleibt das Puzzle für Sätze", () => {
+    regeln({ an: true }); const a = zieh(wort, ["mc", "puzzle", "satzbauen"]); expect(a.has("puzzle")).toBe(true); expect(a.has("satzbauen")).toBe(false);
+    regeln({ an: false }); expect(zieh(satz, ["mc", "puzzle"]).has("puzzle")).toBe(true);
   });
 });
