@@ -8,6 +8,7 @@ import { bildAus, sternZustaende, wortZustand } from "./sterne.js";
 import { waehleMotiv } from "./motive.js";
 import { SK, lsGet } from "../speicher.js";
 import { Anleitung } from "./Anleitung.jsx";
+import { NAME_MAX, NameFeld } from "./NameFeld.jsx";
 import { lernRegeln } from "../logik/lernstand.ts";
 import { spielInhalt } from "../logik/spielstation.js";
 import { starteBallons } from "./ballons.js";
@@ -27,10 +28,10 @@ export const SPIELE = { labyrinth: { name: "Labyrinth", h: 262, starte: starteLa
 //  phase "malen": Bild zu Tagesbeginn malen (oder Überraschung) -> onBild(bild)
 //  sonst: Planet antippen -> onPlanet(i) startet die Abfrage des Abschnitts; Minispiel (onMini); am Tagesziel die Auswertung.
 // Die Bühne (Canvas) läuft unabhängig von React; neu gestartet wird sie über key (startNr).
-export function ReiseAnsicht({ reise, onPlanet, onZiel, onZurueck, onFertig, onBild, onMini, onEinst, tt = () => ({}) }) {
+export function ReiseAnsicht({ reise, onPlanet, onZiel, onZurueck, onFertig, onBild, onMini, onEinst, bildName = "", onName, tt = () => ({}) }) {
   return reise.phase === "malen"
     ? <Malen reise={reise} onBild={onBild} onZurueck={onZurueck} tt={tt}/>
-    : <Flug reise={reise} onPlanet={onPlanet} onZiel={onZiel} onZurueck={onZurueck} onFertig={onFertig} onMini={onMini} onEinst={onEinst} tt={tt}/>;
+    : <Flug reise={reise} onPlanet={onPlanet} onZiel={onZiel} onZurueck={onZurueck} onFertig={onFertig} onMini={onMini} onEinst={onEinst} bildName={bildName} onName={onName} tt={tt}/>;
 }
 
 function Kopf({ reise, onZurueck, tt, rechts, zurueckTipp = "Zurück zum Schulordner – die Reise bleibt stehen und geht mit „Weiter ▶“ weiter" }) {
@@ -46,19 +47,22 @@ function Kopf({ reise, onZurueck, tt, rechts, zurueckTipp = "Zurück zum Schulor
 
 function Malen({ reise, onBild, onZurueck, tt }) {
   const ref = useRef(null), mRef = useRef(null);
-  const [st, setSt] = useState({ n: 0, teile: 0, zoom: 1 }), [wandelt, setWandelt] = useState(false);
+  const [st, setSt] = useState({ n: 0, teile: 0, zoom: 1 }), [wandelt, setWandelt] = useState(false), [name, setName] = useState("");   // 619: Name des Bildes (freiwillig)
   useEffect(() => {
     const m = starteMalen(ref.current, { aenderung: setSt });
     mRef.current = m; window.__reiseMalen = m;   // für Tests
     return () => { m.stop(); if (window.__reiseMalen === m) window.__reiseMalen = null; };
   }, []);
-  const los = () => { const m = mRef.current; if (!m || !st.teile) return; const bild = bildAus(m.teile()); setWandelt(true); m.wandeln(bild, () => onBild(bild)); };
+  const los = () => { const m = mRef.current; if (!m || !st.teile) return; const titel = name.trim(), bild = { ...bildAus(m.teile()), ...(titel ? { titel } : {}) }; setWandelt(true); m.wandeln(bild, () => onBild(bild)); };
   return (
     <div className="reise" data-reise data-reise-malen>
       <canvas ref={ref} className="reise-buehne reise-malflaeche" data-reise-buehne/>
       <Kopf reise={reise} onZurueck={onZurueck} tt={tt} rechts={st.n > 0 && <span className="reise-sternzahl" data-reise-sternzahl={st.n} {...tt("So viele Sterne bekommt dein Bild")}>★ {st.n}</span>}/>
       {!wandelt && <>
         <div className="reise-mal-oben">
+          {st.teile > 0 && <input className="himmel-name-feld reise-mal-name" data-reise-mal-name value={name} maxLength={NAME_MAX} placeholder="Name" enterKeyHint="done" onChange={e => setName(e.target.value)}
+            onKeyDown={e => { if (e.key === "Enter") e.target.blur(); }} {...tt("Name für dein Sternbild – leer: „Bild vom …“; später änderbar")}/>}
+          <span style={{ flex: 1 }}/>
           {st.zoom > 1.01 && <button className="reise-rund" data-reise-eins onClick={() => mRef.current?.einsZuEins()} {...tt("Zoom zurücksetzen")}>1:1</button>}
           <button className="reise-rund" data-reise-rueckgaengig disabled={!st.schritte && !st.teile} onClick={() => mRef.current?.rueckgaengig()} {...tt("Letzten Schritt zurücknehmen")}>↶</button>
           <button className="reise-rund" data-reise-leeren disabled={!st.teile} onClick={() => mRef.current?.leeren()} {...tt("Alles löschen")}>🗑</button>
@@ -72,7 +76,7 @@ function Malen({ reise, onBild, onZurueck, tt }) {
   );
 }
 
-function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, tt }) {
+function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, bildName, onName, tt }) {
   const ref = useRef(null), cbRef = useRef({}), bRef = useRef(null);
   const [phase, setPhase] = useState(null);
   const [einst, setEinst] = useState(() => ({ zeigen: true, vorlesen: false, ...(reise.miniEinst || {}) }));
@@ -117,6 +121,7 @@ function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, t
       {reise.ziel && (
         <div className="reise-ziel" data-reise-ziel>
           <div className="reise-ziel-titel">Tagesziel erreicht</div>
+          {bildName && <NameFeld name={bildName} onName={onName} tt={tt} attr="data-reise-bild-name"/>}
           <div className="reise-ziel-zahlen">
             {keys.length > 0 && <div><b>{keys.length}</b><span>Wörter</span></div>}
             {keys.length > 0 && <div><b className="gut">{anhieb}</b><span>auf Anhieb</span></div>}

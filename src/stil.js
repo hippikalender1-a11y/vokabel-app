@@ -477,7 +477,11 @@ export const CSS_BASIS = `
   .reise-ueberspringen{pointer-events:auto;background:transparent;border:none;color:var(--text2);font-size:14px;padding:6px 4px;}
   .reise-rund{width:46px;height:46px;padding:0;border-radius:50%;font-weight:800;font-size:18px;background:color-mix(in srgb,var(--karte) 85%,transparent);color:var(--text);border:2px solid var(--rahmen);position:relative;}
   .reise-rund:disabled,.reise-pille:disabled{opacity:.35;}
-  .reise-mal-oben{position:absolute;right:14px;top:calc(62px + env(safe-area-inset-top));display:flex;gap:8px;}
+  .reise-mal-oben{position:absolute;left:14px;right:14px;top:calc(62px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;pointer-events:none;}
+  .reise-mal-oben>*{pointer-events:auto;}
+  .reise-mal-oben>span{pointer-events:none;}
+  .himmel-name-feld.reise-mal-name{flex:0 1 230px;min-width:0;height:46px;text-align:left;padding:6px 18px;border-radius:23px;border-color:var(--rahmen);background:color-mix(in srgb,var(--karte) 85%,transparent);}
+  .himmel-name-feld.reise-mal-name:focus{border-color:var(--haupt);outline:none;}
   .reise-mal-unten{position:absolute;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:12px;}
   .reise-pille{font-weight:800;font-size:16px;padding:12px 20px;border-radius:26px;background:color-mix(in srgb,var(--karte) 90%,transparent);color:var(--text);border:2px solid var(--rahmen);}
   .reise-pille.reise-los{background:var(--haupt);color:var(--auf-haupt);border-color:var(--haupt-hell);}

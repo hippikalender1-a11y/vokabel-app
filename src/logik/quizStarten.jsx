@@ -167,7 +167,7 @@ export function starteQuiz(app, force = false, overrideSlot = null, gruppe = nul
   const frageTyp = basisFA.frageTyp;
   const antwortTypen = antwortSpaltenFuer(voks[0], basisFA.antwortTypen, quizSpalteModus, akzentOhneAuslassen, true);
   const erstesTeile = voks[0][antwortTypen[0]]?.wert.split('/').map(s => s.trim()) || [];
-  const spalteModus0 = loeseSpaltenModusAuf(quizSpalteModus, voks[0], frageTyp, antwortTypen[0]);
+  const spalteModus0 = loeseSpaltenModusAuf(quizSpalteModus, voks[0], frageTyp, antwortTypen[0], voks.length);
   const ersterModusTyp0 = spalteModus0[antwortTypen[0]] || STANDARD_ANTWORT_MODUS;
   const erstesMC = istMC(ersterModusTyp0)
     ? generiereButtons(voks, voks[0], antwortTypen[0], ersterModusTyp0) : null;

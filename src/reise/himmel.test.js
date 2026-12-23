@@ -59,6 +59,10 @@ describe("591 Sternenhimmel", () => {
     expect(e.o[2]).toBeUndefined();
     expect(zaehleSterne(e)).toEqual({ h: 2, s: 1, o: 1 });
   });
+  it("619: beim Malen vergebener Name statt Datum", () => {
+    const r = reise(); expect(himmelEintrag(r).n).toMatch(/^Bild vom /);
+    r.bild = { ...r.bild, titel: "Mein Drache" }; expect(himmelEintrag(r).n).toBe("Mein Drache");
+  });
   it("Fragen: fehlende Auswahl wird aus anderen Antworten des Himmels ergänzt", () => {
     const e = himmelEintrag(reise(), k => ({ f: "F-" + k, a: "A-" + k }));
     const anderes = { o: { 0: [{ k: "x", f: "Fx", a: "Ax" }, { k: "y", f: "Fy", a: "Ay" }] } };

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { bildKennung, himmelFragen, schliesseLuecke, zaehleSterne } from "./himmel.js";
 import { starteHimmel } from "./himmelBuehne.js";
+import { NameFeld } from "./NameFeld.jsx";
 
 // 591 Sternenhimmel eines Schulordners: alle Sternbilder rundum (Bühne in himmelBuehne.js).
 // Antippen holt ein Bild in die Mitte, unten stehen Name (antippen = umbenennen), Datum und die Sterne; hat das Bild Lücken,
@@ -12,7 +13,7 @@ const mischen = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) 
 export function HimmelAnsicht({ bilder: gespeichert, neu = false, titel = "", einst: einst0, onEinst, onZurueck, onUmbenennen, onLuecke, tt = () => ({}) }) {
   const ref = useRef(null), bRef = useRef(null);
   const [bilder, setBilder] = useState(() => [...(gespeichert || [])].reverse());   // neuestes zuerst (wie am Himmel)
-  const [fokus, setFokus] = useState(null), [karte, setKarte] = useState(null), [nameEdit, setNameEdit] = useState(null);
+  const [fokus, setFokus] = useState(null), [karte, setKarte] = useState(null);
   const [einst, setEinst] = useState(() => ({ milch: true, schnuppe: true, ...(einst0 || {}) }));
   const [quiz, setQuiz] = useState(null);   // { i, fragen, k, wahl, ok }
   useEffect(() => {
@@ -27,7 +28,7 @@ export function HimmelAnsicht({ bilder: gespeichert, neu = false, titel = "", ei
   const fragen = useMemo(() => t ? himmelFragen(t, bilder) : [], [t, bilder]);
   const starteQuiz = () => {
     if (!t || !fragen.length) return;
-    setKarte(null); setNameEdit(null);
+    setKarte(null);
     setQuiz({ i: fokus, fragen: fragen.map(f => ({ ...f, w: mischen(f.w) })), k: 0, wahl: null });
     bRef.current?.quiz(fokus);
   };
@@ -45,11 +46,7 @@ export function HimmelAnsicht({ bilder: gespeichert, neu = false, titel = "", ei
     const letzte = quiz.k + 1 >= quiz.fragen.length;
     setTimeout(() => { if (letzte) quizEnde(); else setQuiz(q => q && { ...q, k: q.k + 1, wahl: null }); }, ok ? 900 : 1500);
   };
-  const speichereName = () => {
-    const n = (nameEdit ?? "").trim();
-    if (t && n && n !== t.n) { setBilder(bs => bs.map(x => x === t ? { ...x, n } : x)); onUmbenennen?.(bildKennung(t), n); }
-    setNameEdit(null);
-  };
+  const benenne = n => { setBilder(bs => bs.map(x => x === t ? { ...x, n } : x)); onUmbenennen?.(bildKennung(t), n); };
   const f = quiz ? quiz.fragen[quiz.k] : null;
 
   return (
@@ -64,10 +61,7 @@ export function HimmelAnsicht({ bilder: gespeichert, neu = false, titel = "", ei
       </div>
       {!quiz && !kt && t && (
         <div className="himmel-schild" data-himmel-schild={t.d}>
-          {nameEdit != null
-            ? <input className="himmel-name-feld" data-himmel-name-feld autoFocus value={nameEdit} maxLength={40} onChange={e => setNameEdit(e.target.value)}
-                onBlur={speichereName} onKeyDown={e => { if (e.key === "Enter") speichereName(); if (e.key === "Escape") setNameEdit(null); }}/>
-            : <button className="himmel-name" data-himmel-name onClick={() => setNameEdit(t.n)} {...tt("Antippen: Sternbild umbenennen")}>{t.n}</button>}
+          <NameFeld key={bildKennung(t)} name={t.n} onName={benenne} tt={tt} attr="data-himmel-name"/>
           <div className="himmel-datum">{langesDatum(t.d)}</div>
           <div className="himmel-zahlen" data-himmel-zahlen={`${z.h}/${z.s}/${z.o}`}>
             <b className="hell">★ {z.h}</b>{z.s > 0 && <b className="schwach">☆ {z.s}</b>}{z.o > 0 && <b className="offen">○ {z.o}</b>}

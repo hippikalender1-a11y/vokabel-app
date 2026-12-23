@@ -353,7 +353,11 @@ function steigendKandidaten(kand, stufe, t, regeln, tippOk = modusErlaubt(t, "ti
   const k = kand.filter(x => (stufe === "leicht" ? STEIGEND_LEICHT : STEIGEND_MITTEL).includes(x) || (satz && x === "satzbauen"));
   return k.length ? k : kand;
 }
-export function loeseSpaltenModusAuf(basis, vok, frageTyp, haupt) {   // haupt: abgefragte Spalte – ihre Art zählt für die Reise-Folge (590)
+// haupt: abgefragte Spalte – ihre Art zählt für die Reise-Folge (590); rest: so viele Fragen kommen noch (samt dieser) – 620: unter
+// RUNDE_AB reicht es nicht für eine Runde (Zuordnung, Memory), dann wird gleich unter den übrigen Arten gezogen
+export const RUNDE_AB = 3;
+export function loeseSpaltenModusAuf(basis, vok, frageTyp, haupt, rest = RUNDE_AB) {
+  if (rest < RUNDE_AB) basis = Object.fromEntries(Object.entries(basis || {}).map(([t, m]) => { const ohne = Array.isArray(m) ? m.filter(x => !istRunde(x)) : []; return [t, ohne.length ? ohne : m]; }));
   const r = {};
   const regeln = lernRegeln();
   const stufe = regeln.an ? steigendStufe(vok?.fortschritt) : null;
@@ -372,7 +376,7 @@ export function loeseSpaltenModusAuf(basis, vok, frageTyp, haupt) {   // haupt: 
   const zuo = istRunde(gezogen) ? gezogen : null;
   let getippt = false;   // 592/593: in dieser Frage schon eine Spalte mit Eingabe-Art
   Object.entries(basis || {}).forEach(([t, m]) => {
-    if (!Array.isArray(m)) { r[t] = (m === "artikel" && !artikelOk(t)) || (SATZ_ARTEN.includes(m) && !satzArtGeht(m, vok, t)) ? STANDARD_ANTWORT_MODUS : m; return; }
+    if (!Array.isArray(m)) { r[t] = m; return; }
     if (zuo && m.includes(zuo)) { r[t] = zuo; return; }
     let kand = kandidaten(t, m).filter(x => !istRunde(x));
     if (!kand.length) kand = [STANDARD_ANTWORT_MODUS];
@@ -382,6 +386,9 @@ export function loeseSpaltenModusAuf(basis, vok, frageTyp, haupt) {   // haupt: 
     r[t] = gewichtetWaehlen(reiseFolgeFilter(kand));
     if (EINGABE_ARTEN.includes(r[t])) getippt = true;
   });
+  // 620: Absicherung – nie eine Satz-Art ohne Beispielsatz oder „Artikel“ ohne Artikel (auch wenn sonst keine Art übrig ist, z. B. ein
+  // mitgenommenes Wort auf einem Planeten mit fester Art): dann Karte
+  Object.keys(r).forEach(t => { if ((SATZ_ARTEN.includes(r[t]) && !satzArtGeht(r[t], vok, t)) || (r[t] === "artikel" && !artikelOk(t))) r[t] = STANDARD_ANTWORT_MODUS; });
   // Absicherung (auch für Quiz aus Statistik, Multiquiz, nach dem Lernen): nie Deutsch eintippen, nie Hören bei fremder Antwort
   Object.keys(r).forEach(t => { if (!modusErlaubt(t, r[t])) r[t] = ["tippen", "puzzle", "luecke", "hoeren"].includes(r[t]) ? "mc" : STANDARD_ANTWORT_MODUS; });
   if (haupt) { merkeReiseArt(r[haupt]); letzteMitTastatur = Object.values(r).some(m => EINGABE_ARTEN.includes(m)); }   // 590, 592/593

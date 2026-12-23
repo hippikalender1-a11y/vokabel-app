@@ -1407,11 +1407,12 @@ export default function VokabelApp() {
     reiseStartRef.current = { ordnerId, keys }; startePlanRunde(keys, opt);
   }
   // die Spalten der Runde stehen erst nach dem Umstellen des Quiz-Tabs fest – deshalb hier (aus dem Start-Effekt)
+  const holeSaetze = async keys => { (await Promise.all([...new Set(keys.map(k => k.split("__")[0]))].map(id => saetzeLaden(id)))).forEach(x => Object.assign(SATZ_CACHE, x)); };
   async function planeReise({ ordnerId, keys }) {
     const ks = new Set(keys), alle = quizKombiListe?.vokabeln || [], voks = alle.filter(v => ks.has(v.id));
     const t0 = quizAntwortTypenGeordnet[0], arten = lernArten(lernRegeln());
     // Beispielsätze erst fertig laden – sonst fallen die Satz-Arten weg, weil der Speicher noch nicht geantwortet hat
-    (await Promise.all([...new Set(keys.map(k => k.split("__")[0]))].map(id => saetzeLaden(id)))).forEach(x => Object.assign(SATZ_CACHE, x));
+    await holeSaetze(keys);
     const eintraege = voks.map(v => ({ key: v.id, stufe: steigendStufe(v.fortschritt), wdh: istFaellig(v.fortschritt),   // Wiederholungen (gelernt und fällig) -> Minispiel
       moeglich: t0 ? reiseArten(v, t0, quizFrageTyp, arten) : ["karte"] }));
     // 589: gemischt – Abschnitte nur nach Menge, die Abfrage zieht je Frage eine Art (wie im Lernmodus)
@@ -1479,6 +1480,8 @@ export default function VokabelApp() {
     lsSet(SK.himmel(r.ordnerId), { bilder: merkeImHimmel(lsGet(SK.himmel(r.ordnerId), null)?.bilder, e) });
   }
   const [himmel, setHimmel] = useState(null);   // 591: { ordnerId, neu } – Sternenhimmel offen
+  // 618: Himmel oder Reise liegen über allem – Wischen (Himmel drehen, malen, steuern) darf dahinter nicht den Bereich wechseln
+  if (himmel || reise?.sichtbar || lernen) wischRef.current.erlaubt = false;
   const kombiRef = useRef(null);   // 591: Wortliste des Quiz-Tabs aus dem letzten vollen Zeichnen (die Reise kehrt vorher zurück)
   const himmelBilder = id => lsLesen(SK.himmel(id), null)?.bilder || [];
   const oeffneHimmel = (ordnerId, neu = false) => setHimmel({ ordnerId, neu, nr: Date.now() });
@@ -1507,9 +1510,10 @@ export default function VokabelApp() {
     }
     setReise(r => r && (gewertet ? { ...r, mini: { ...(r.mini || {}), [key]: ok } } : { ...r, miniExtra: { ...(r.miniExtra || {}), [key]: ok } }));
   }
-  function starteAbschnitt(i) {
+  async function starteAbschnitt(i) {
     const a = reise?.abschnitte[i]; if (!a) return;
     if (istSpiel(a)) { setReise(r => ({ ...r, idx: i, spiel: { i }, einblenden: false })); return; }   // 594: Spielstation
+    await holeSaetze(a.keys);   // 620: nach einem Neustart mitten in der Reise sind sie sonst bei der ersten Frage noch nicht da
     const frueher = new Set(reise.abschnitte.slice(0, i).flatMap(x => x.keys));
     reiseAbschnittRef.current = { i, art: a.art, vorgewertet: a.keys.filter(k => frueher.has(k)), tagN: new Set(reise.abschnitte.flatMap(x => x.keys)).size };
     setReise(r => ({ ...r, sichtbar: false, idx: i, einblenden: false }));
@@ -1547,6 +1551,9 @@ export default function VokabelApp() {
   const reiseSpielPause = i => setReise(r => r && { ...r, spiel: null, startNr: (r.startNr || 0) + 1, unterwegs: [], einblenden: false, start: { modus: "warten", von: i - 1, nach: i } });
   const reiseZurueck = () => { setReise(r => r && { ...r, sichtbar: false, ...(r.ziel ? { fertig: true } : {}) }); zuPlanZurueck(); };
   // 591: nach „Fertig“ der ganze Himmel – das neue Bild schwebt an seinen Platz
+  // 619: Name des eigenen Bildes auf der Karte „Tagesziel erreicht“ – steht im Himmel (dort ggf. mit Nummer)
+  const reiseBildName = reise?.ziel ? himmelBilder(reise.ordnerId).find(b => bildKennung(b) === (reise.id || reise.datum))?.n || "" : "";
+  const benenneReiseBild = n => { aendereHimmelBild(reise.ordnerId, reise.id || reise.datum, b => ({ ...b, n })); setReise(r => r && { ...r, bild: { ...r.bild, titel: n } }); };
   const reiseFertig = () => { const id = reise?.ordnerId; setReise(r => r && { ...r, sichtbar: false, fertig: true }); zuPlanZurueck(); if (id && himmelBilder(id).length) oeffneHimmel(id, true); };
 
   function startePlanRunde(keys, { heute = false, lernen = null } = {}) {
@@ -2871,7 +2878,7 @@ export default function VokabelApp() {
   if (reise?.sichtbar && reise.spiel && !(ansicht === "quiz" && quiz)) return <><style>{CSS}</style><SpielStation key={"s" + reise.startNr} reise={reise} tt={tt}
     onFertig={erg => reiseSpielEnde(reise.spiel.i, erg)} onZurueck={() => reiseSpielPause(reise.spiel.i)}/></>;   // 594
   if (reise?.sichtbar && !(ansicht === "quiz" && quiz)) return <><style>{CSS}</style><ReiseAnsicht key={reise.startNr} reise={reise} tt={tt} onPlanet={starteAbschnitt}
-    onZiel={() => { archiviereHimmel({ ...reise, ziel: true }); setReise(r => r && { ...r, ziel: true }); }} onZurueck={reiseZurueck} onFertig={reiseFertig} onBild={reiseBild} onMini={reiseMini}
+    onZiel={() => { archiviereHimmel({ ...reise, ziel: true }); setReise(r => r && { ...r, ziel: true }); }} onZurueck={reiseZurueck} onFertig={reiseFertig} onBild={reiseBild} onMini={reiseMini} bildName={reiseBildName} onName={benenneReiseBild}
     onEinst={e => { lsSet(SK.reiseMini, e); setReise(r => r && { ...r, miniEinst: e }); }}/></>;   // 587
   if (ansicht === "quiz" && quiz && quiz.rueckIdx != null && quiz.rueckblick?.[quiz.rueckIdx] && ["eingabe", "aufgedeckt", "weitere", "richtig"].includes(quiz.phase)) return renderRueckblick();   // 175
   if (ansicht === "quiz" && quiz && quiz.modus === "diktat") {

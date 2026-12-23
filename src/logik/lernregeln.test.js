@@ -1,4 +1,5 @@
 // 503 Schritt 1: Lernmodus (Antwortarten, Prüffrage, Leicht vor mittel, Neustart des Abstands, Fällig ab ⅔) – Vorgabe aus = bisheriges Verhalten
+import { mitZuordnungMix } from "./abfrage.jsx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LERN_ARTEN_STANDARD, eigenerSatz, satzFuer, MODI_REIHENFOLGE, aufstiegGesperrt, berechneNeuenScore, istFaellig, istPruefform, lernArten, lernModusSpalten, lernRegeln, loeseSpaltenModusAuf, reiseArten, reiseFolgeFilter, reiseTagesGrenze, setzeLetzteTastatur, setzeReiseBuch, steigendStufe, wiederholTage, einzelnesWort } from "../quiz.jsx";
 
@@ -274,5 +275,32 @@ describe("Sätze bauen statt legen (603)", () => {
   it("Wort: Puzzle ja, „Satz bauen“ nur mit Beispielsätzen; ohne Lernmodus bleibt das Puzzle für Sätze", () => {
     regeln({ an: true }); const a = zieh(wort, ["mc", "puzzle", "satzbauen"]); expect(a.has("puzzle")).toBe(true); expect(a.has("satzbauen")).toBe(false);
     regeln({ an: false }); expect(zieh(satz, ["mc", "puzzle"]).has("puzzle")).toBe(true);
+  });
+});
+
+// 620: Satz-Frage ohne Satz – keine Art ziehen, die zum Wort nicht geht; am Ende einer Abfrage keine Runde mehr (Zuordnung, Memory)
+describe("620 nur Arten, die zum Wort passen", () => {
+  const wort = { id: "ohne__1", E1: { wert: "brother" }, D1: { wert: "Bruder" } };
+  const zieh = (arten, rest, n = 400) => new Set(Array.from({ length: n }, () => loeseSpaltenModusAuf({ E1: arten }, wort, "D1", "E1", rest).E1));
+  it("nur Satz-Arten, aber kein Beispielsatz: Karte", () => {
+    for (const an of [true, false]) { regeln({ an });
+      for (const arten of [["satzfinden"], ["lueckensatz"], ["satzfinden", "lueckensatz", "satzbauen"], "satzfinden"]) expect([...zieh(arten, 5, 40)]).toEqual(["karte"]); }
+  });
+  it("nur Artikel, aber kein Artikel: Karte", () => {
+    regeln({ an: true });
+    expect([...zieh(["artikel"], 5, 40)]).toEqual(["karte"]); expect([...zieh("artikel", 5, 40)]).toEqual(["karte"]);
+  });
+  it("letzte zwei Fragen: keine Runden-Art, und nur was zum Wort passt", () => {
+    regeln({ an: true });
+    const viele = zieh(LERN_ARTEN_STANDARD, 3), ende = zieh(LERN_ARTEN_STANDARD, 2);
+    expect(viele.has("memory") || viele.has("zuordnung")).toBe(true);
+    for (const x of ["memory", "zuordnung", "satzfinden", "lueckensatz", "satzbauen", "artikel", "akzent"]) expect(ende.has(x), x).toBe(false);
+    expect(ende.size).toBeGreaterThan(2);
+  });
+  it("nur Runden-Arten angehakt: bleibt (die Abfrage macht daraus am Ende eine Karte)", () => {
+    regeln({ an: false });
+    expect([...zieh(["memory"], 1, 20)]).toEqual(["memory"]);
+    const voks = [wort], q = { phase: "eingabe", zuordnungMix: { paare: 5, spalten: ["D1", "E1"] }, antwortTypen: ["E1"], frageTyp: "D1", index: 0, vokabeln: voks, spalteModusBasis: { E1: ["memory"] }, spalteModus: { E1: "memory" } };
+    expect(mitZuordnungMix({}, q).spalteModus.E1).toBe("karte");
   });
 });

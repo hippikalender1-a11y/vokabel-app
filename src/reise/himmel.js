@@ -1,7 +1,7 @@
 // 591 Sternenhimmel: alle Sternbilder eines Schulordners. Rein rechnend (ohne Canvas) – getestet in himmel.test.js.
 // Gespeichert je Schulordner (SK.himmel(ordnerId)) als { bilder: [Eintrag, …] } – ältestes zuerst. Ein Eintrag ist knapp gehalten:
 //   id Kennung der Reise (604: mehrere Bilder an einem Tag, z. B. nach „Morgen vorziehen“; ältere Einträge haben keine – dort gilt das Datum)
-//   d  Datum (ISO)            n  Name ("Bild vom TT.MM.", Überraschung = Motivname; umbenennen nur per Klick)
+//   d  Datum (ISO)            n  Name (619: beim Malen vergeben, sonst "Bild vom TT.MM."; Überraschung = Motivname; antippen = umbenennen)
 //   S  Sterne [[x, y]…]        L  Linien [[a, b]…]        G  Größen je Stern (nur wenn nicht alle 1)
 //   z  Zustand je Stern als Text: h = hell (auf Anhieb), s = schwach (nachgeholt), o = offen (Lücke)
 //   o  Lücken: { Sternnummer: [{ k, f, a, w }] } – Wort-Schlüssel, Frage, richtige Antwort, Auswahl (3 Antworten)
@@ -27,7 +27,7 @@ export function himmelEintrag(reise, tor = () => null) {
   });
   const keys = [...new Set((reise.abschnitte || []).flatMap(a => a.keys))], erst = reise.erst || {};
   const G = bild.GR && bild.GR.some(x => x !== 1) ? bild.GR : undefined;
-  return { ...(reise.id ? { id: reise.id } : {}), d: reise.datum, n: bild.eigen ? datumName(reise.datum) : bild.name || datumName(reise.datum),
+  return { ...(reise.id ? { id: reise.id } : {}), d: reise.datum, n: bild.eigen ? bild.titel || datumName(reise.datum) : bild.name || datumName(reise.datum),
     S: bild.S, L: bild.L, ...(G ? { G } : {}), z, o,
     c: { w: keys.length, a: keys.filter(k => erst[k] === "richtig").length, n: keys.filter(k => erst[k] === "nachgeholt").length, r: (reise.ruht || []).length } };
 }

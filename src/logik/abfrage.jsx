@@ -1,4 +1,4 @@
-import { AKZENTE_FUER_LISTE, AKZENT_HINWEIS, LIGATUR_TEILE, MC_FEHLKLICK_HINWEIS, REKORDE_KEY, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, memoryPaare, akzentOhneAnteil, antwortSpaltenFuer, aufstiegGesperrt, berechneDiktatScore, berechneNeuenScore, ersteAlt, generiereButtons, gewichtetWaehlen, hatAkzente, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, loeseSpaltenModusAuf, modiVon, tastaturZuLang, ohneHinweis, speichereAkzentScore, speichereDiktatScore, speichereScore } from "../quiz.jsx";
+import { RUNDE_AB, AKZENTE_FUER_LISTE, AKZENT_HINWEIS, LIGATUR_TEILE, MC_FEHLKLICK_HINWEIS, REKORDE_KEY, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, memoryPaare, akzentOhneAnteil, antwortSpaltenFuer, aufstiegGesperrt, berechneDiktatScore, berechneNeuenScore, ersteAlt, generiereButtons, gewichtetWaehlen, hatAkzente, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, loeseSpaltenModusAuf, tastaturZuLang, ohneHinweis, speichereAkzentScore, speichereDiktatScore, speichereScore } from "../quiz.jsx";
 import { aeusserung, aktiveStimmen, gewaehlteStimme, sprich, stimmenFuerSprache } from "../sprache.js";
 import { TYPEN } from "../speicher.js";
 import { istSynonymSpalte, synonymeAus } from "../saetze.js";
@@ -61,12 +61,8 @@ export function mitZuordnungMix(app, q) {
     const art = typen.map(t => q.spalteModus?.[t]).find(istRunde);
     if (!art) return q;
     const rest = q.vokabeln.length - q.index;
-    if (rest < 3) {   // zu wenige für eine Runde: eine andere angehakte Art ziehen
-      const sp = { ...q.spalteModus };
-      typen.forEach(t => { if (!istRunde(sp[t])) return; const andere = modiVon(q.spalteModusBasis?.[t]).filter(x => !istRunde(x) && x !== "akzent"); sp[t] = andere.length ? gewichtetWaehlen(andere) : STANDARD_ANTWORT_MODUS; });
-      const mc = istMC(sp[typen[0]]) ? generiereButtons(q.vokabeln, q.vokabeln[q.index], typen[0], sp[typen[0]]) : null;
-      return { ...q, spalteModus: sp, ...(mc ? { mcButtons: mc.buttons, mcRichtig: mc.richtig } : {}) };
-    }
+    if (rest < RUNDE_AB)   // zu wenige für eine Runde und keine andere Art angehakt (sonst schon beim Ziehen ausgelassen, 620): Karte
+      return { ...q, spalteModus: Object.fromEntries(Object.entries(q.spalteModus).map(([t, m]) => [t, istRunde(m) ? STANDARD_ANTWORT_MODUS : m])) };
     const k = art === "memory" ? memoryPaare(q.zuordnungMix.paare, rest) : Math.min(q.zuordnungMix.paare, rest);
     const ids = q.vokabeln.slice(q.index, q.index + k).map(v => v.id);
     const spalten = q.zuordnungMix.wechselnd ? q.zuordnungMix.spalten : [q.frageTyp, ...typen].slice(0, 4);
@@ -285,7 +281,7 @@ export function naechsteVokabelState0(app, prev) {
       const { frageTyp, antwortTypen } = getFA(voks, idx);
       const vok = voks[idx];
       const teile = vok[antwortTypen[0]]?.wert.split('/').map(s => s.trim()) || [];
-      const sp = prev.spalteModusBasis ? loeseSpaltenModusAuf(prev.spalteModusBasis, mitAktStand(prev, vok), frageTyp, antwortTypen[0]) : prev.spalteModus;
+      const sp = prev.spalteModusBasis ? loeseSpaltenModusAuf(prev.spalteModusBasis, mitAktStand(prev, vok), frageTyp, antwortTypen[0], voks.length - idx) : prev.spalteModus;
       const mc = istMC(sp[antwortTypen[0]] || STANDARD_ANTWORT_MODUS) ? generiereButtons(voks, vok, antwortTypen[0], sp[antwortTypen[0]]) : null;
       return { ...prev, richtigMap, quizRichtigAnzahl, quizFalschAnzahl, spaltenErgebnisse: {}, vokErgebnis: null, erstbewertung: null, flash: false, index: idx,
         vokabeln: voks, frageTyp, antwortTypen, antwortTypIndex: 0,
@@ -335,7 +331,7 @@ export function naechsteVokabelState0(app, prev) {
     const naechsteVok = prev.vokabeln[naechsterIdx];
     const teile = naechsteVok[antwortTypen[0]]?.wert.split('/').map(s => s.trim()) || [];
     // je Vokabel neu auflösen (setzt auch einen MC-Wechsel der vorigen Frage zurück)
-    const spalteModus = prev.spalteModusBasis ? loeseSpaltenModusAuf(prev.spalteModusBasis, mitAktStand(prev, naechsteVok), frageTyp, antwortTypen[0])
+    const spalteModus = prev.spalteModusBasis ? loeseSpaltenModusAuf(prev.spalteModusBasis, mitAktStand(prev, naechsteVok), frageTyp, antwortTypen[0], prev.vokabeln.length - naechsterIdx)
       : prev.mcWechsel ? {...prev.spalteModus, [antwortTypen[0]]: "tippen"} : prev.spalteModus;
     const modusTyp0 = spalteModus[antwortTypen[0]] || STANDARD_ANTWORT_MODUS;
     const mc = istMC(modusTyp0) ? generiereButtons(prev.vokabeln, naechsteVok, antwortTypen[0], modusTyp0) : null;
