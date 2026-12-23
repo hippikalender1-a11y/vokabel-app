@@ -4,8 +4,8 @@
 // Kachel oder Buchstabe für Buchstabe, immer blau. Stets nur ein Wort. Gemischt wird aus der
 // Lösung heraus, jede Stellung ist also lösbar. Der Tank füllt sich mit jedem Buchstaben am richtigen Platz, am Ende hebt die Rakete ab.
 // ★ = ohne Tipp gelöst. Zählt im Lernstand wie eine leichte Frage.
-import { FELLE, kopfMalen } from "./katze.js";
-import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
+import { FELLE, kopfMalen } from "./weltraumkatze.js";
+import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, punkte, schild, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
 
 export const RASTER = { 5: [3, 2], 7: [4, 2], 8: [3, 3], 11: [4, 3], 15: [4, 4] };   // Kacheln: [Spalten, Zeilen], ein Platz bleibt frei
 /** Kacheln eines Worts: { z: [Zeichen], art: so viele davon gehören zum Artikel } oder null, wenn es nicht genau ins Feld passt */
@@ -43,7 +43,7 @@ export function schiebe(feld, luecke, p) {
  */
 export function starteSchiebe(cv, inhalt, cb = {}) {
   const woerter = inhalt.woerter.filter(kachelnFuer);
-  const g = cv.getContext("2d"), HSTERNE = machSterne(140), RUNDEN = woerter.length, fell = FELLE[rnd(FELLE.length)];
+  const g = cv.getContext("2d"), HSTERNE = machSterne(140), RUNDEN = woerter.length, fell = FELLE[0];
   let W = 390, H = 800, UHR = 0, nr = 0, sterne = 0, S = null, ende = null, start = null, voll = 0, beendet = false, leuchtet = true; const ergebnis = [];
   const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne, fehler: 0, ergebnis }); };
   const voller = w => w.art ? (/['’]$/.test(w.art) ? w.art : w.art + "\u00a0") + w.wort : w.wort;

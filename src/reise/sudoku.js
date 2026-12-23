@@ -4,8 +4,8 @@
 // dort. Lösbar ist es Schritt für Schritt ohne Raten und ohne Einträge in der goldenen Reihe; wer das Wort kennt, hat eine Hilfe mehr. Doppelte werden rot.
 // Mit jedem Feld richtet sich das Radioteleskop auf, am Ende geht das Wort als Funkspruch hinaus. Stets nur ein Wort, bevorzugt eines mit
 // negativem Stand. ★ = ohne Tipp gelöst. Zählt im Lernstand wie eine leichte Frage.
-import { FELLE, kopfMalen } from "./katze.js";
-import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, rnd, schild, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
+import { FELLE, kopfMalen } from "./weltraumkatze.js";
+import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, schild, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
 
 export const BLOCK = { 4: [2, 2], 6: [2, 3] };   // Größe: [Zeilen, Spalten] je Block
 /** Zeichen fürs Sudoku: { z: [Zeichen], art: 1, wenn der Artikel als erstes Zeichen zählt } oder null – alle müssen verschieden sein */
@@ -50,7 +50,7 @@ export function baueSudoku(N, zuf = Math.random) {
  * cb: { fertig({ sterne, fehler }) }
  */
 export function starteSudoku(cv, inhalt, cb = {}) {
-  const g = cv.getContext("2d"), HSTERNE = machSterne(140), w = inhalt.woerter.find(sudokuZeichen), fell = FELLE[rnd(FELLE.length)];
+  const g = cv.getContext("2d"), HSTERNE = machSterne(140), w = inhalt.woerter.find(sudokuZeichen), fell = FELLE[0];
   let W = 390, H = 800, UHR = 0, hoch = 0, geloest = null, ende = null, beendet = false, hilfe = false, tippT = -9;
   const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: geloest && !hilfe ? 1 : 0, fehler: 0, ergebnis: geloest ? [{ key: w.key, ok: hilfe ? null : true }] : [] }); };
   if (!w) { setTimeout(beenden, 0); return { stop() {}, weiter: beenden, zustand: () => ({ spiel: "sudoku", ende: true }) }; }

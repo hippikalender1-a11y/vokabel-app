@@ -5,7 +5,7 @@
 // Antippen legt einen Buchstaben bzw. nimmt ihn zurück; ziehen ordnet den Vorrat und die gelegte Reihe von Hand.
 // Buchstaben ohne Akzent (é = e); beim Hissen erscheint das Wort richtig geschrieben (ohne Bedeutung, die wird am Schluss abgefragt). Unbekanntes ist kein Fehler.
 // Drei Wörter, jedes wird ein Streifen der Flagge in eigener Farbe (je Spiel andere); die Buchstaben wehen mit dem Stoff mit. Zählt im Lernstand wie eine leichte Frage.
-import { FELLE, katzeMalen } from "./katze.js";
+import { FELLE, handOrt, katzeMalen } from "./weltraumkatze.js";
 import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, mische, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
 
 export const VORRAT = 9, RUNDEN = 3, HOCH = 18, OHNE_ABFRAGE = .86;   // so hoch geht es höchstens durchs Legen, der Rest durch die Abfrage. Buchstaben auf der Hand, Wörter je Spiel, „Höhe“ bis zur Spitze (je Wort Länge − 1)
@@ -75,7 +75,7 @@ const FARBEN = [["#ff8fb8", "#e0578c"], ["#ffd76a", "#f0a63a"], ["#a99bff", "#6f
  * cb: { fertig({ sterne, fehler, hoehe: 0..1, woerter }) }
  */
 export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
-  const g = cv.getContext("2d"), HSTERNE = machSterne(150), buch = baueWoerterbuch(vokabeln, erlaubt), fell = FELLE[rnd(FELLE.length)], gelegt = [], schon = new Set(), farben = mische(FARBEN).slice(0, RUNDEN);
+  const g = cv.getContext("2d"), HSTERNE = machSterne(150), buch = baueWoerterbuch(vokabeln, erlaubt), fell = FELLE[0], gelegt = [], schon = new Set(), farben = mische(FARBEN).slice(0, RUNDEN);
   let W = 390, H = 800, UHR = 0, hand = [], ziel = null, reihe = [], hoch = 0, zielHoch = 0, meldung = null, ruck = -9, hisst = null, ende = null, beendet = false, tipp = 0, tippStein = null, fertigT = -9, fragen = null, zug = null, kopfText = "", fragNr = 0, gewusst = 0, luecke = 0, funken = [];
   const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: 0, fehler: 0, hoehe: zielHoch, woerter: gelegt.map(w => w.wort), ergebnis: (fragen || []).filter(f => f.wahl != null).map(f => ({ key: f.v.key, ok: f.wahl === f.ok })) }); };
   const voll = w => (w.art ? (/['’]$/.test(w.art) ? w.art : w.art + "\u00a0") : "") + w.wort;
@@ -140,7 +140,7 @@ export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
     const zieht = (fragen || (hisst && UHR - hisst.t > .8)) && hoch < zielHoch - .002, takt = UHR * 7;
     // Seil, Mast, Knauf
     const v = g.createLinearGradient(px - 4, 0, px + 4, 0); v.addColorStop(0, "#8f9ac8"); v.addColorStop(.4, "#fff"); v.addColorStop(1, "#7a85b5"); g.fillStyle = "#4d4690"; g.beginPath(); g.ellipse(px, unten, 17, 6, 0, 0, 7); g.fill(); g.fillStyle = v; g.fillRect(px - 3.5, oben, 7, unten - oben); const gl = g.createRadialGradient(px - 2, oben - 6, 1, px, oben - 4, 9); gl.addColorStop(0, "#fff3c4"); gl.addColorStop(1, "#e0a63e"); g.fillStyle = gl; if (hoch > .995) { g.shadowColor = "#ffe08a"; g.shadowBlur = 20; } g.beginPath(); g.arc(px, oben - 4, 8, 0, 7); g.fill(); g.shadowBlur = 0;
-    const kx = px + r * 1.62, ky = bodenBei(kx, m) - r * 2.8 + (zieht ? Math.sin(takt) * r * .13 : 0), hx = kx - r * 1.22, hy = ky - r * .5; g.strokeStyle = "rgba(255,226,160,.8)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px + 6, oben + 2); g.lineTo(hx, hy); g.lineTo(px + 6, unten - r * .5); g.stroke();
+    const kx = px + r * 2.15, hand = handOrt(true), ky = bodenBei(kx, m) - r * 2.8 + (zieht ? Math.sin(takt) * r * .13 : 0), hx = kx + hand[0] * r, hy = ky + hand[1] * r; g.strokeStyle = "rgba(255,226,160,.8)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px + 6, oben + 2); g.lineTo(hx, hy); g.lineTo(px + 6, unten - r * .5); g.stroke();
     // so hoch käme die Flagge mit dem Wort, das gerade liegt
     if (reihe.length >= 2 && !hisst) { const y = yF(clamp(zielHoch + gewinn(reihe.length, tipp), 0, OHNE_ABFRAGE)); g.strokeStyle = "rgba(255,215,106,.85)"; g.lineWidth = 2; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(px - fb - 8, y); g.lineTo(px + 14, y); g.stroke(); g.setLineDash([]); }
     // Flagge: je Wort ein Streifen, weht nach links

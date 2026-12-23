@@ -5,66 +5,11 @@
 // Wort fertig = sie wird hereingezogen und schaut aus einem Fenster; Seil gerissen = Wort wird gezeigt und kommt am Ende noch einmal.
 // Kein Zeitdruck. ★ = beim ersten Versuch gerettet. Zählt im Lernstand wie eine leichte Frage.
 import { ARTIKEL, KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, mische, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld, verwechselbar } from "./spielbau.js";
+import { FELLE, handOrt, katzeMalen, kopfMalen } from "./weltraumkatze.js";
 
 export const STRAENGE = 6, BAUARTEN = ["roehre", "iris", "luke"];
 let letzteBauart = null;
-// Katzen: Fell, dunkler Ton, Bauch/Schnauze, Augen, Farbe am Anzug
-export const FELLE = [
-  { fell: "#2b2d42", dunkel: "#1b1c2e", hell: "#4a4d6b", auge: "#7dfbd0", akzent: "#7c6bff" },   // schwarz
-  { fell: "#e8924a", dunkel: "#c26b28", hell: "#ffe3c2", auge: "#8be36b", akzent: "#00c9ba", streifen: true },   // rot getigert
-  { fell: "#8f98b3", dunkel: "#636c8a", hell: "#e3e8f6", auge: "#ffd35c", akzent: "#ff6fa5", streifen: true },   // grau getigert
-  { fell: "#f4f1ea", dunkel: "#d2cabb", hell: "#ffffff", auge: "#6cc4ff", akzent: "#ff9f43" },   // weiß
-];
 const ABC = "abcdefghijlmnopqrstuvz";
-
-/** Katzenkopf (Mitte 0/0, Radius r); sorge 0 fröhlich … 1 ängstlich, freut = Augen zu vor Freude */
-export function kopfMalen(g, r, f, { sorge = 0, freut = false, blinzelt = false, blick = [0, 0] } = {}) {
-  const oval = (x, y, a, b, w = 0) => { g.beginPath(); g.ellipse(x, y, a, b, w, 0, 7); g.fill(); };
-  for (const m of [-1, 1]) {   // Ohren: bei Angst zur Seite gelegt
-    g.save(); g.translate(m * r * .56, -r * .52); g.rotate(m * (.16 + sorge * .55)); g.lineJoin = "round";
-    g.fillStyle = f.fell; g.strokeStyle = f.fell; g.lineWidth = r * .1; g.beginPath(); g.moveTo(-r * .3, r * .2); g.lineTo(0, -r * .48); g.lineTo(r * .3, r * .2); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = "#f3a6b5"; g.beginPath(); g.moveTo(-r * .14, r * .1); g.lineTo(0, -r * .28); g.lineTo(r * .14, r * .1); g.closePath(); g.fill(); g.restore();
-  }
-  const v = g.createRadialGradient(-r * .3, -r * .4, r * .1, 0, 0, r * 1.05); v.addColorStop(0, f.hell); v.addColorStop(.35, f.fell); v.addColorStop(1, f.dunkel); g.fillStyle = v; oval(0, 0, r * .92, r * .8);
-  if (f.streifen) { g.strokeStyle = f.dunkel; g.lineWidth = r * .09; g.lineCap = "round"; for (const [x, l] of [[-.2, .2], [0, .28], [.2, .2]]) { g.beginPath(); g.moveTo(x * r, -r * .72); g.lineTo(x * r * .8, -r * (.72 - l)); g.stroke(); }
-    for (const m of [-1, 1]) for (const y of [.02, .2]) { g.beginPath(); g.moveTo(m * r * .86, y * r); g.lineTo(m * r * .66, (y + .03) * r); g.stroke(); } }
-  g.fillStyle = f.hell; for (const m of [-1, 1]) oval(m * r * .17, r * .36, r * .25, r * .19);   // Schnauze
-  for (const m of [-1, 1]) {   // Augen
-    const x = m * r * .38, y = -r * .06;
-    if (freut || blinzelt) { g.strokeStyle = f === FELLE[0] ? f.auge : "#2a2036"; g.lineWidth = r * .08; g.lineCap = "round"; g.beginPath(); if (freut) g.arc(x, y + r * .08, r * .18, Math.PI * 1.12, Math.PI * 1.88); else { g.moveTo(x - r * .17, y); g.lineTo(x + r * .17, y); } g.stroke(); continue; }
-    g.fillStyle = "#fff"; oval(x, y, r * .25, r * (.25 + sorge * .04)); g.fillStyle = f.auge; oval(x + blick[0] * r * .05, y + blick[1] * r * .05, r * .21, r * .22);
-    g.fillStyle = "#14101f"; oval(x + blick[0] * r * .08, y + blick[1] * r * .08, r * lerp(.1, .17, sorge), r * .18); g.fillStyle = "#fff"; oval(x - r * .06, y - r * .09, r * .06, r * .06);
-    if (sorge > .3) { g.strokeStyle = f.dunkel; g.lineWidth = r * .07; g.lineCap = "round"; g.beginPath(); g.moveTo(x - m * r * .17, y - r * (.3 + sorge * .12)); g.lineTo(x + m * r * .2, y - r * .3); g.stroke(); }
-  }
-  g.fillStyle = "#f0839a"; g.beginPath(); g.moveTo(-r * .09, r * .2); g.lineTo(r * .09, r * .2); g.quadraticCurveTo(0, r * .34, -r * .09, r * .2); g.fill();
-  g.strokeStyle = "#3a2836"; g.lineWidth = r * .05; g.lineCap = "round"; g.beginPath();
-  if (sorge > .75) { g.fillStyle = "#6b2c3e"; g.ellipse(0, r * .46, r * .11, r * .13, 0, 0, 7); g.fill(); }
-  else if (sorge > .4) { g.moveTo(-r * .16, r * .47); g.quadraticCurveTo(-r * .08, r * .38, 0, r * .45); g.quadraticCurveTo(r * .08, r * .52, r * .16, r * .43); g.stroke(); }
-  else { g.moveTo(0, r * .28); g.lineTo(0, r * .36); g.moveTo(-r * .2, r * .34); g.quadraticCurveTo(-r * .1, r * .5, 0, r * .36); g.quadraticCurveTo(r * .1, r * .5, r * .2, r * .34); g.stroke(); }
-  g.strokeStyle = "rgba(255,255,255,.65)"; g.lineWidth = r * .028; for (const m of [-1, 1]) for (const w of [-.12, .06, .24]) { g.beginPath(); g.moveTo(m * r * .42, r * (.32 + w * .3)); g.lineTo(m * r * .86, r * (.3 + w)); g.stroke(); }
-}
-/** Katze im Raumanzug; r = Helmradius, Mitte des Helms bei 0/0 */
-export function katzeMalen(g, r, f, o) {
-  const t = o.t, weiss = (x, y, h) => { const v = g.createLinearGradient(x - r * .5, y, x + r * .7, y + h); v.addColorStop(0, "#ffffff"); v.addColorStop(1, "#a9b3d6"); return v; };
-  const glied = (x0, y0, x1, y1, x2, y2, b, ende) => { g.lineCap = g.lineJoin = "round"; for (const [farbe, br] of [["#7d88b3", b + r * .07], ["#e9edfb", b]]) { g.strokeStyle = farbe; g.lineWidth = br; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x1, y1, x2, y2); g.stroke(); } g.fillStyle = ende; g.beginPath(); g.arc(x2, y2, b * .6, 0, 7); g.fill(); };
-  const zap = o.sorge * Math.sin(t * 9) * .2;
-  // Schwanz (im Anzug, Spitze aus Fell), Rucksack, Beine
-  const sw = Math.sin(t * 2.1) * .35; glied(r * .3, r * 1.95, r * 1.5, r * 2.3, r * (1.55 + sw * .3), r * (1.2 + sw), r * .2, f.fell);
-  g.fillStyle = "#6a75a3"; g.beginPath(); g.roundRect(-r * .92, r * .85, r * 1.84, r * 1.05, r * .3); g.fill();
-  glied(-r * .32, r * 2, -r * .45, r * 2.35, -r * (.4 + zap), r * (2.68 + Math.sin(t * 1.7) * .06), r * .38, f.akzent); glied(r * .32, r * 2, r * .42, r * 2.35, r * (.42 - zap), r * (2.6 + Math.cos(t * 1.7) * .06), r * .38, f.akzent);
-  g.fillStyle = weiss(0, r * .8, r * 1.4); g.beginPath(); g.ellipse(0, r * 1.45, r * .78, r * .82, 0, 0, 7); g.fill(); g.strokeStyle = "#7d88b3"; g.lineWidth = r * .04; g.stroke();
-  g.strokeStyle = f.akzent; g.lineWidth = r * .13; g.beginPath(); g.ellipse(0, r * 1.5, r * .76, r * .36, 0, .25, Math.PI - .25); g.stroke();
-  g.fillStyle = "#3a4374"; g.beginPath(); g.roundRect(-r * .27, r * 1.1, r * .54, r * .36, r * .08); g.fill(); [["#ff7b8f", -.14], ["#ffd76a", 0], ["#00e5d4", .14]].forEach(([c, x], i) => { g.globalAlpha = Math.sin(t * 3 + i * 2) > -.2 ? 1 : .35; g.fillStyle = c; g.beginPath(); g.arc(x * r, r * 1.28, r * .05, 0, 7); g.fill(); }); g.globalAlpha = 1;
-  // Arme: links am Seil, rechts winkt
-  if (o.haelt === "oben") glied(-r * .62, r * 1.2, -r * 1.55, r * .75, -r * 1.22, -r * .5, r * .3, f.akzent); else if (o.haelt) glied(-r * .62, r * 1.2, -r * 1.05, r * 1.35, -r * 1.12, r * 1.02, r * .3, f.akzent); else glied(-r * .62, r * 1.2, -r * 1.15, r * 1.2, -r * 1.2, r * (.72 + Math.sin(t * 8) * .12), r * .3, f.akzent);
-  const wi = o.winkt ? Math.sin(t * 9) * .22 : Math.sin(t * 1.4) * .06; glied(r * .62, r * 1.2, r * 1.1, r * 1.25, r * (1.16 + wi), r * (o.winkt ? .72 : 1.5 - o.sorge * .75), r * .3, f.akzent);
-  // Helm mit Kopf
-  g.fillStyle = weiss(0, -r, r * 2); g.beginPath(); g.arc(0, 0, r * 1.12, 0, 7); g.fill(); g.strokeStyle = "#7d88b3"; g.lineWidth = r * .04; g.stroke();
-  const gl = g.createRadialGradient(0, r * .2, r * .2, 0, 0, r); gl.addColorStop(0, "#2d3b86"); gl.addColorStop(1, "#131a4a"); g.fillStyle = gl; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
-  g.save(); g.beginPath(); g.arc(0, 0, r, 0, 7); g.clip(); g.translate(0, r * .17); kopfMalen(g, r * .84, f, o); g.restore();
-  const gz = g.createLinearGradient(-r, -r, r, r); gz.addColorStop(0, "rgba(190,220,255,.34)"); gz.addColorStop(.45, "rgba(190,220,255,.02)"); gz.addColorStop(1, "rgba(120,200,255,.16)"); g.fillStyle = gz; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
-  g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = r * .075; g.lineCap = "round"; g.beginPath(); g.arc(0, 0, r * .84, Math.PI * 1.1, Math.PI * 1.32); g.stroke(); g.beginPath(); g.arc(0, 0, r * .84, Math.PI * 1.38, Math.PI * 1.41); g.stroke();
-}
 
 /**
  * inhalt: { woerter: [{ frage, art, wort, sprache }] } – wie bei den Luftballons
@@ -115,7 +60,7 @@ export function starteKatze(cv, { woerter }, cb = {}) {
   function tafelPlaetze(m = masse()) { const p = []; m.reihen.forEach((re, z) => { const b = re.reduce((s, i) => s + m.gr * m.br(S.tafel[i]), 0) + m.l * (re.length - 1); let x = W / 2 - b / 2; for (const i of re) { const w = m.gr * m.br(S.tafel[i]); p[i] = { x: x + w / 2, y: m.tafelY + m.leer + z * (m.gr + m.l) + m.gr / 2, b: w, h: m.gr }; x += w + m.l; } }); return p; }
   function feldPlaetze(m = masse()) { const l = 5, n = S.felder.reduce((s, f) => s + (f.artikel ? 1.45 : 1), 0), al = S.felder[0].artikel ? 8 : 0, b = Math.min(W > 600 ? 50 : 40, (W - 26 - l * (S.felder.length - 1) - al) / n); let x = (W - (n * b + l * (S.felder.length - 1) + al)) / 2;
     return S.felder.map(f => { const bw = b * (f.artikel ? 1.45 : 1), r = { x: x + bw / 2, y: m.zeileY + m.zeileH / 2, b: bw, h: m.zeileH }; x += bw + l + (f.artikel ? 8 : 0); return r; }); }
-  // Bühne zwischen Kopf und Lösungszeile. Die Katze hat immer dieselbe Größe, das Tor ist größer als sie (Katze: 4,05 r hoch, 3,3 r breit).
+  // Bühne zwischen Kopf und Lösungszeile. Die Katze hat immer dieselbe Größe, das Tor ist größer als sie (Katze: 3,9 r hoch, 3,3 r breit).
   // drin = Platz in der Station (verdeckt bzw. hinter dem geschlossenen Tor), nah/fern = am heilen bzw. fast gerissenen Seil, anker = Seil an der Station
   function szene(m = masse()) {
     const y0 = m.oben, h = m.zeileY - 14 - y0, my = y0 + h * .5;
@@ -224,7 +169,7 @@ export function starteKatze(cv, { woerter }, cb = {}) {
     const u = UHR - a.t; return { x: o.x + (oben ? 34 : 26) * u + 10 * u * u, y: o.y + (oben ? 4 : -16) * u - (oben ? 6 : 13) * u * u, k: Math.max(.3, 1 - u * .13), dreh: o.dreh + u * .95, frei: true };   // treibt in die Ferne
   }
   function seil(s, k) {
-    const [x0, y0] = s.anker, r = s.r * k.k, c = Math.cos(k.dreh), n = Math.sin(k.dreh), oben = bauart === "luke", hx = -r * (oben ? 1.22 : 1.12), hy = r * (oben ? -.5 : 1.02), x1 = k.x + hx * c - hy * n, y1 = k.y + hx * n + hy * c, L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L, haeng = oben ? 0 : clamp(1.15 - S.weit * 1.1) * 26 * clamp(L / 90);
+    const [x0, y0] = s.anker, r = s.r * k.k, c = Math.cos(k.dreh), n = Math.sin(k.dreh), oben = bauart === "luke", [hx, hy] = handOrt(oben).map(v => v * r), x1 = k.x + hx * c - hy * n, y1 = k.y + hx * n + hy * c, L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L, haeng = oben ? 0 : clamp(1.15 - S.weit * 1.1) * 26 * clamp(L / 90);
     const pkt = (u, i, amp) => { const mx = (x0 + x1) / 2, my = (y0 + y1) / 2 + haeng, a = (1 - u) ** 2, b = 2 * u * (1 - u), d = u * u, w = Math.sin(u * Math.PI * Math.max(3, L / 17) + i * Math.PI / 3 + (S.weit > .5 ? Math.sin(UHR * 30) * .15 : 0)) * amp * Math.sin(Math.min(u, 1 - u) * Math.PI + .25); return [a * x0 + b * mx + d * x1 + nx * w, a * y0 + b * my + d * y1 + ny * w]; };
     const an = k.frei ? 0 : STRAENGE - S.fehler, knapp = an <= 2; g.lineCap = "round";
     for (let i = 0; i < an; i++) { g.strokeStyle = knapp ? ["#ffb08a", "#ff8f6b"][i % 2] : ["#ffe2a0", "#e9b45c", "#c98f3a"][i % 3]; g.lineWidth = Math.max(1.6, s.r * .075); g.beginPath(); for (let u = 0; u <= 1.001; u += .04) { const [x, y] = pkt(u, i, 1.4 + an * .55); u ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
@@ -239,7 +184,7 @@ export function starteKatze(cv, { woerter }, cb = {}) {
       g.save(); B.clip(s, l);
       if (B.schatten && l.raus > .02 && !k.frei) { g.save(); g.beginPath(); g.roundRect(-30, s.y0, s.bx + 30, s.h, 30); g.clip(); g.fillStyle = `rgba(12,14,48,${.3 * clamp(l.raus * 5)})`; g.beginPath(); g.ellipse(k.x + s.r * .5, k.y + s.r * 1.3, s.r * 1.25, s.r * 2, 0, 0, 7); g.fill(); g.restore(); }   // Schatten auf der Wand
       seil(s, k); g.translate(k.x, k.y + (gut && bauart !== "luke" ? -Math.abs(Math.sin((UHR - S.zuletztGut) / .7 * Math.PI)) * 7 : 0)); g.rotate(k.dreh + (schreck ? Math.sin((UHR - S.zuletztFalsch) * 38) * .06 : 0)); g.scale(k.k, k.k);
-      katzeMalen(g, s.r, FELLE[S.fell], { t: UHR, sorge: froh || gut ? 0 : schreck ? 1 : clamp(S.fehler / STRAENGE * 1.05), freut: froh || gut, blinzelt: UHR % 3.7 < .12, blick: bauart === "luke" ? [-.4, -.7] : [-.7, .1], haelt: k.frei ? false : B.oben ? "oben" : true, winkt: froh || !!k.frei || UHR - S.beginn < 1.7 });
+      katzeMalen(g, s.r, FELLE[S.fell], { t: UHR, sorge: froh || gut ? 0 : schreck ? 1 : clamp(S.fehler / STRAENGE * 1.05), freut: froh || gut, blinzelt: UHR % 3.7 < .12, blick: bauart === "luke" ? [-.4, -.7] : [-.7, .1], haelt: k.frei ? false : B.oben ? "oben" : true, frei: !!k.frei, winkt: froh || UHR - S.beginn < 1.7 });
       g.restore();
     }
     B.vorn(s, l);

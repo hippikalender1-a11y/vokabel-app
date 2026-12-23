@@ -5,7 +5,7 @@
 // Schwierigkeit über die Lage der Kratzer: die obere Hälfte der Buchstaben verrät mehr als die untere. leicht = oben, mittel = Mitte, schwer =
 // unten und schmaler. Immer zeigt ein steiler Kratzer eine Stelle, an der sich die richtige Antwort von jeder falschen unterscheidet.
 // ★ = gleich an der richtigen Scheibe gerubbelt. Zählt im Lernstand wie eine leichte Frage.
-import { FELLE, kopfMalen } from "./katze.js";
+import { FELLE, kopfMalen } from "./weltraumkatze.js";
 import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, mische, punkte, rnd, schild, starteLeinwand, textFeld } from "./spielbau.js";
 
 export const STUFEN = { leicht: { n: 4, von: -.5, bis: -.36, b: .27 }, mittel: { n: 3, von: -.38, bis: -.18, b: .21 }, schwer: { n: 3, von: -.13, bis: .0, b: .17 } };   // leicht: obere Hälfte der kleinen Buchstaben (n, r, e …), nicht darüber   // n Kratzer; Höhe über der Grundlinie und Breite in Schriftgrößen
@@ -84,7 +84,7 @@ export function starteRubbeln(cv, { fragen }, cb = {}) {
     // Innenraum: dunkel, bei der richtigen geht das Licht an und die Katze kommt hoch
     const du = g.createLinearGradient(0, 0, 0, m.h); du.addColorStop(0, "#121a4a"); du.addColorStop(1, "#0a0f33"); g.fillStyle = du; g.fillRect(0, 0, m.b, m.h);
     if (licht > 0) { g.globalAlpha = licht; const wa = g.createRadialGradient(m.b * .5, m.h * .3, 0, m.b * .5, m.h * .5, m.b * .7); wa.addColorStop(0, "#fff0c2"); wa.addColorStop(1, "#f2a94e"); g.fillStyle = wa; g.fillRect(0, 0, m.b, m.h); g.globalAlpha = 1; }
-    if (s.ok && s.auf > .3) { const u = clamp((UHR - s.frei - .25) / .5), e = 1 - (1 - u) ** 3, kr = m.h * .3; g.save(); g.translate(m.b - kr * 1.25, m.h + kr - e * kr * 1.72 + Math.sin(UHR * 3) * 2); kopfMalen(g, kr, felle[nr % felle.length], { freut: u >= 1 && UHR % 2.4 > .9, blick: [-.8, .2] }); g.restore(); }
+    if (s.ok && s.auf > .3) { const u = clamp((UHR - s.frei - .25) / .5), e = 1 - (1 - u) ** 3, kr = m.h * .27; g.save(); g.translate(m.b - kr * 1.12, m.h + kr - e * kr * 1.72 + Math.sin(UHR * 3) * 2); kopfMalen(g, kr, felle[nr % felle.length], { freut: u >= 1 && UHR % 2.4 > .9, blick: [-.8, .2] }); g.restore(); }
     if (falsch) { g.fillStyle = "rgba(255,80,105,.2)"; g.fillRect(0, 0, m.b, m.h); }
     g.font = `800 ${s.fs}px ${SCHRIFT}`; g.textAlign = "left"; g.textBaseline = "alphabetic"; const x0 = (m.b - s.breite) / 2, y0 = m.h / 2 + s.fs * .33, schieb = s.ok ? Math.min(s.auf * m.h * .22, x0 - 12) : 0; g.fillStyle = licht > .5 ? "#3a2404" : falsch ? "#ff9fb0" : "#ffd76a"; g.fillText(s.wort, x0 - schieb, y0); if (falsch && s.auf > .5) { g.strokeStyle = "rgba(255,107,129,.9)"; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0 - s.fs * .27); g.lineTo(x0 + s.breite * clamp((s.auf - .5) * 2), y0 - s.fs * .27); g.stroke(); }
     // Eis
