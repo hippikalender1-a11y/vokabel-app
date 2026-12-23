@@ -5386,3 +5386,10 @@ SAMMELLISTE AENDERUNGEN AN DEN MINISPIELEN (gesammelt beim Testen der 602; am 23
 - Vorschlag: eigene Frageart Sprechen, mehrere Vermutungen gelten lassen, nicht verstanden zaehlt nie sofort als falsch (nochmal oder selbst Gewusst); vorher kleine Testseite mit etwa 10 englischen Woertern am Handy.
 
 ARBEITSWEISE (Nutzer, 24.12.): Neue Themen erst SAMMELN; danach alle Themen gemeinsam mit allen offenen Fragen durchgehen, dann umsetzen. Offene Fragen stehen bei 633 und 634.
+
+635 (GESAMMELT): Kartenspiele mit Vokabeln als Spielstationen. Auswahl des Nutzers: Schwarzer Kater, Patience (entspricht Domino), Reihum-Klingeln.
+- SCHWARZER KATER (wie Schwarzer Peter): gegen zwei Weltraumkatzen; Paare = Deutsch + Fremdsprache, eine Karte ohne Partner = der Kater. Reihum ziehen, Paare selbst zusammenlegen; wer den Kater behaelt, verliert. Offen: Zahl der Paare (Vorschlag 6-8), falsches Paar gelegt = Karten zurueck?
+- PATIENCE/DOMINO: Ketten legen, abwechselnd Deutsch und Fremdsprache; Karte hat zwei Haelften (links ein Wort, rechts ein anderes), angelegt wird die Uebersetzung. Offen: ein Ende oder beide Enden anlegen, Kette schliesst sich am Ende zum Ring?
+- REIHUM-KLINGELN (wie Halli Galli): Karten werden reihum aufgedeckt; passen zwei zusammen, klingeln, bevor die Katze es tut; falsch geklingelt kostet eine Karte. Offen: Tempo der Katze (Vorschlag: passt sich an), auch zu zweit an einem Handy (jeder eine Bildschirmseite)?
+- Nicht gewaehlt, nur festgehalten: Sammelkarten (gelernte Woerter Bronze bis Glitzer, Duell gegen eine Katze), Mau-Mau.
+- Allgemein offen: Wertung im Lernstand wie die anderen Minispiele (leichte Frage), Entwuerfe zuerst als Einzeldateien mit englischen Vokabeln.
