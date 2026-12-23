@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ANTEIL, himmelPlaetze } from "./himmelBuehne.js";
 import { bildKennung, datumName, himmelEintrag, himmelFragen, lueckenZahl, merkeImHimmel, schliesseLuecke, zaehleSterne } from "./himmel.js";
 
 // Reise mit erreichtem Tagesziel: 4 Sterne, Wörter a–e
@@ -69,5 +70,17 @@ describe("591 Sternenhimmel", () => {
     const fr = himmelFragen(e, [e, anderes]);
     expect(fr.map(f => f.k)).toEqual(["d", "e"]);
     for (const f of fr) { expect(f.w).toContain(f.a); expect(f.w.length).toBe(3); }
+  });
+});
+
+describe("622 Plätze am Himmel", () => {
+  it("Bilder überlappen nie, auch nicht mit den Ecken (1 bis 120 Bilder)", () => {
+    const punkt = p => [Math.cos(p.alt) * Math.sin(p.az), Math.sin(p.alt), Math.cos(p.alt) * Math.cos(p.az)];
+    for (let n = 1; n <= 120; n++) {
+      const { plaetze, groesse } = himmelPlaetze(n), c = plaetze.map(punkt), ecke = Math.atan(Math.tan(groesse * ANTEIL) * Math.SQRT2);
+      expect(plaetze.length).toBe(n); let min = 9;
+      for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) min = Math.min(min, Math.acos(Math.min(1, c[i][0] * c[j][0] + c[i][1] * c[j][1] + c[i][2] * c[j][2])));
+      expect(min, `${n} Bilder`).toBeGreaterThan(2 * ecke);
+    }
   });
 });

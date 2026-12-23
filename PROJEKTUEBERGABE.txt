@@ -5333,3 +5333,5 @@ SAMMELLISTE AENDERUNGEN AN DEN MINISPIELEN (gesammelt beim Testen der 602; am 23
 - Tests: e2e/punkte618.mjs, lernregeln.test.js, himmel.test.js. Die echte App (b39e646) hat den Fehler 620 (Ersatz-Art am Ende) weiterhin bis zur Uebernahme.
 
 621 (VORSCHLAG, NICHT GEBAUT, Nutzer hat noch nicht entschieden): Namensfeld auf der Malflaeche von Anfang an zeigen und besser lesbar; beim Weitermalen das Feld verlassen, damit die Handy-Tastatur zugeht.
+
+622 EINGEBAUT (23.12., Testversion): Sternenhimmel - Bilder kleiner (himmelBuehne.js ANTEIL .6 ihres Platzes; antippen geht weiter im ganzen Platz), Sterne und Linien skalieren mit dem Bild (vorher feste Mindestgroesse), Hintergrundsterne skalieren mit dem Zoom und sind blasser. Naeher heranzoomen moeglich (11 Grad), Luecken schliessen und Tagesende zoomen entsprechend naeher heran. Abstand zum Bild im Zenit groesser (.66). Test: himmel.test.js - 1 bis 120 Bilder ohne Ueberlappung, auch an den Ecken.
