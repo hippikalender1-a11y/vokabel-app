@@ -5380,3 +5380,9 @@ SAMMELLISTE AENDERUNGEN AN DEN MINISPIELEN (gesammelt beim Testen der 602; am 23
 633 (GESAMMELT, NICHT BAUEN BIS ZUM ZURUF): Schiebepuzzle ist zu schwer (Nutzer).
 - Ideen des Nutzers: immer 3 Woerter in 3 Zeilen; kuerzere Woerter mit Leerkacheln auffuellen (leichter zu sortieren); oder TAUSCHEN statt Schieben: zwei nacheinander angetippte Kacheln tauschen den Platz, bis alle Buchstaben richtig liegen.
 - Meinung/Vorschlag: Tauschen, 3 Woerter in 3 Zeilen, Buchstaben ueber alle Zeilen gemischt, links je Zeile die deutsche Frage; richtig liegende Buchstaben leuchten und rasten ein, fertige Zeile fuellt ein Drittel des Tanks. Leerkacheln braucht nur das Schieben, beim Tauschen ist die Zeile einfach so lang wie das Wort. Dann gehen auch alle Wortlaengen (heute nur 5, 7, 8, 11 oder 15 Kacheln). Offen: einrasten ja/nein, Schieben ganz ersetzen.
+
+634 (GESAMMELT): Gesprochene Woerter erkennen (Frage des Nutzers, ob das geht).
+- Geht ueber die Spracherkennung des Browsers (Chrome/Android); noch nicht ausprobiert. Grenzen: kurze Einzelwoerter, Gleichklang (there/their gleich werten), keine Benotung der Aussprache, Internet/Mikrofon-Erlaubnis, iPad oft schlechter; Aufnahme geht in Chrome normalerweise an Google -> Einstellung, Vorgabe AUS.
+- Vorschlag: eigene Frageart Sprechen, mehrere Vermutungen gelten lassen, nicht verstanden zaehlt nie sofort als falsch (nochmal oder selbst Gewusst); vorher kleine Testseite mit etwa 10 englischen Woertern am Handy.
+
+ARBEITSWEISE (Nutzer, 24.12.): Neue Themen erst SAMMELN; danach alle Themen gemeinsam mit allen offenen Fragen durchgehen, dann umsetzen. Offene Fragen stehen bei 633 und 634.
