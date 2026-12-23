@@ -88,14 +88,14 @@ const GROSS = 1.12, KX = .718, KY = .7, HOCH = 2.9 / GROSS - .06 - (.92 + 1.7 * 
 const HALT = { seite: [-.6, 1.14, -1.2, 1.5, -1.78, 1.22], oben: [-.6, 1.2, -1.95, 1.5, -2.06, -.3] };
 /** Hand am Seil, in Vielfachen von r (Ursprung wie bei katzeMalen) */
 export const handOrt = oben => { const p = HALT[oben ? "oben" : "seite"]; return [p[4] * KX * GROSS, (HOCH + .92 + (p[5] - .92) * KY) * GROSS]; };
-/** Katze im Raumanzug; r = Maß, Füße bei y = 2,9 r. o: { t, sorge, freut, blinzelt, blick, haelt: true (Seil seitlich) | "oben", winkt, frei (beide Arme rudern) } */
+/** Katze im Raumanzug; r = Maß, Füße bei y = 2,9 r. o: { t, sorge, freut, blinzelt, blick, haelt: true (Seil seitlich) | "oben", winkt, frei (beide Arme rudern), geht (Schrittphase), schweif (1 rechts … -1 links) } */
 export function katzeMalen(g, r, f, o) {
   const t = o.t || 0, so = clamp(o.sorge || 0); g.save(); g.scale(r * GROSS, r * GROSS); g.translate(0, HOCH); g.lineJoin = g.lineCap = "round";
-  g.save(); g.translate(0, .92); g.scale(KX, KY); g.translate(0, -.92); schwanz(g, f, t, so);
+  g.save(); g.translate(0, .92); g.scale(KX, KY); g.translate(0, -.92); g.save(); g.scale(o.schweif ?? 1, 1); schwanz(g, f, t, so); g.restore();
   g.strokeStyle = KANTE; g.lineWidth = .08; g.fillStyle = "#8894c6"; g.beginPath(); g.moveTo(-.86, 1.15); g.bezierCurveTo(-1.02, 1.5, -.98, 1.95, -.8, 2.08); g.lineTo(.8, 2.08); g.bezierCurveTo(.98, 1.95, 1.02, 1.5, .86, 1.15); g.bezierCurveTo(.5, .8, -.5, .8, -.86, 1.15); g.stroke(); g.fill();   // Rucksack
-  const zap = so * Math.sin(t * 9) * .05; for (const m of [-1, 1]) { const p = [m * .3, 2.0, m * .36, 2.2, m * (.37 + zap), 2.36]; strich(g, p, KANTE, .495); strich(g, p, WEISS, .42); pfote(g, p[4], p[5], .23, -m * .08, f); }
+  const zap = so * Math.sin(t * 9) * .05; for (const m of [-1, 1]) { const ge = o.geht, sx = ge == null ? 0 : Math.sin(ge + (m > 0 ? PI : 0)) * .42, sy = ge == null ? 0 : Math.max(0, Math.cos(ge + (m > 0 ? PI : 0))) * .3, p = [m * .3, 2.0, m * .36 + sx * .4, 2.2 - sy * .5, m * (.37 + zap) + sx, 2.36 - sy]; strich(g, p, KANTE, .495); strich(g, p, WEISS, .42); pfote(g, p[4], p[5], .23, -m * .08, f); }
   // Arme: hängen locker, winken oder halten das Seil
-  const wi = Math.sin(t * 9) * .13, sch = Math.sin(t * 1.4) * .02, hoch = m => [m * .6, 1.18, m * 1.75, 1.45, m * (1.86 + wi), .3], hin = m => [m * .6, 1.14, m * .98, 1.34, m * (1.0 - sch), 1.68 - so * .5];
+  const wi = Math.sin(t * 9) * .13, sch = Math.sin(t * 1.4) * .02, hoch = m => [m * .6, 1.18, m * 1.75, 1.45, m * (1.86 + wi), .3], ga = o.geht == null ? 0 : Math.sin(o.geht) * .3, hin = m => [m * .6, 1.14, m * .98, 1.34, m * (1.0 - sch) + ga, 1.68 - so * .5 - Math.abs(ga) * .3];
   const li = o.haelt ? HALT[o.haelt === "oben" ? "oben" : "seite"] : o.frei ? hoch(-1) : hin(-1), re = o.winkt || o.frei ? hoch(1) : hin(1); strich(g, li, KANTE, ARM + .075); strich(g, re, KANTE, ARM + .075);
   g.fillStyle = RUMPF(g); g.strokeStyle = KANTE; g.lineWidth = .075; g.beginPath(); g.moveTo(-.46, .84); g.bezierCurveTo(-.86, 1.12, -.94, 1.72, -.68, 2.06); g.bezierCurveTo(-.4, 2.32, .4, 2.32, .68, 2.06); g.bezierCurveTo(.94, 1.72, .86, 1.12, .46, .84); g.closePath(); g.stroke(); g.fill();   // Rumpf
   g.strokeStyle = f.akzent; g.lineWidth = .11; g.beginPath(); g.moveTo(-.78, 1.78); g.quadraticCurveTo(0, 2.1, .78, 1.78); g.stroke();

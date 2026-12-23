@@ -63,6 +63,18 @@ export function planeStrecke(eintraege, opt = {}) {
 }
 
 /**
+ * 631: Selbstprüfung einer laufenden Reise (Wörter gelöscht oder herausgenommen, App zu ungünstiger Zeit beendet): ab dem Standort fallen
+ * Wörter weg, die es nicht mehr gibt, und Planeten ohne Wörter. geht(key) = Wort abfragbar. Ohne Befund kommt dieselbe Reise zurück.
+ */
+export function pruefeStrecke(reise, geht) {
+  if (!reise?.abschnitte) return reise;
+  let neu = false; const idx = Math.max(0, Math.min(reise.idx || 0, reise.abschnitte.length)); if (idx !== reise.idx) neu = true;
+  const rest = reise.abschnitte.slice(idx).map(a => { if (istSpiel(a)) return a; const keys = (a.keys || []).filter(geht); if (keys.length === a.keys?.length) return a; neu = true; return { ...a, keys }; }).filter(a => istSpiel(a) || a.keys.length || !(neu = true));
+  if (!neu) return reise;
+  return { ...reise, idx, abschnitte: [...reise.abschnitte.slice(0, idx), ...rest], sterne: (reise.sterne || []).map(k => k.every(x => geht(x) || !x.includes("__")) ? k : k.filter(x => geht(x) || !x.includes("__"))) };
+}
+
+/**
  * Nach einem Abschnitt: falsch beantwortete Wörter kommen im übernächsten (wiederholNach) Abschnitt wieder, in dessen Art.
  * Gibt es keinen, entsteht hinten ein Nachhol-Abschnitt (Runden-Arten werden dort zur Auswahl-Abfrage).
  * versuche: { key: bisherige Nachholversuche } – nach maxNachholen ruht das Wort bis morgen.

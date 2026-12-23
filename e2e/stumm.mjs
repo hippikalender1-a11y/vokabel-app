@@ -26,7 +26,8 @@ const ALTE_VORGABE = `(() => {
 const launch = puppeteer.launch.bind(puppeteer);
 puppeteer.launch = async (opts = {}) => {
   const browser = await launch({ ...opts, args: [...(opts.args || []), "--mute-audio"] });
-  const neueSeite = browser.newPage.bind(browser);
-  browser.newPage = async (...a) => { const p = await neueSeite(...a); await p.evaluateOnNewDocument(STUMM); await p.evaluateOnNewDocument(ALTE_VORGABE); return p; };
-  return browser;
+  // 631: auch Seiten aus eigenen Browser-Kontexten (createBrowserContext) – die sprachen vorher laut
+  const stelleStumm = ziel => { const neueSeite = ziel.newPage.bind(ziel); ziel.newPage = async (...a) => { const p = await neueSeite(...a); await p.evaluateOnNewDocument(STUMM); await p.evaluateOnNewDocument(ALTE_VORGABE); return p; }; return ziel; };
+  const neuerKontext = browser.createBrowserContext.bind(browser); browser.createBrowserContext = async (...a) => stelleStumm(await neuerKontext(...a));
+  return stelleStumm(browser);
 };

@@ -216,7 +216,7 @@ export function planHandlungen(app, ordner, { heute, woerter, plan, erg, fVon })
   const weiter = () => starte(tagJetzt());
   // 557: Lerndurchgang vorab – nur die neuen Wörter, die die Abfrage jetzt bringen würde; danach „Weiter ▶“ = diese Abfrage
   const neuOffen = keys => keys.filter(k => fVon.get(k)?.score == null);
-  const lernNeu = neuOffen(offeneKeys(tag || tagJetzt(), woerter, heute));
+  const heuteKeys = offeneKeys(tag || tagJetzt(), woerter, heute), lernNeu = neuOffen(heuteKeys);
   const lerne = () => {
     const tg = tagJetzt();
     if (tg !== plan.tag) speicherePlan(app, ordner.id, { ...plan, tag: tg });
@@ -226,7 +226,7 @@ export function planHandlungen(app, ordner, { heute, woerter, plan, erg, fVon })
   const zieheVor = () => speicherePlan(app, ordner.id, { ...plan, tag: vorziehen(erg, woerter, tagJetzt(), heute) });
   // 571: Tag abschließen – Offenes wird auf die kommenden Tage zurückgerechnet; gesperrt wird nichts
   const fertigMachen = () => speicherePlan(app, ordner.id, { ...plan, tag: { ...tagJetzt(), fertig: true } });
-  return { tag, ziel, vorN, zielName, weiter, lernNeu, lerne, zieheVor, fertigMachen };
+  return { tag, ziel, vorN, zielName, weiter, heuteKeys, lernNeu, lerne, zieheVor, fertigMachen };
 }
 
 // Heute-Karte samt Säulen (544): Zeile 1 Tag + Wörter pro Tag, Zeile 2 Phase bzw. Aufteilung + nächste Schulaufgabe,

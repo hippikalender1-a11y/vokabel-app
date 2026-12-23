@@ -256,3 +256,13 @@ describe("526 Höchstmenge", () => {
     expect(summe(p, p.tage[p.tage.length - 1].datum)).toBeGreaterThan(10);   // danach kommen die übrigen neuen
   });
 });
+
+describe("632 übersprungene Tage", () => {
+  it("was an einem Tag liegen bleibt, steht wieder in den kommenden Tagen – und jeder Tag bleibt bei der Wunschmenge", () => {
+    const woerter = Array.from({ length: 60 }, (_, i) => ({ key: `l__${i + 1}`, f: i < 20 ? { score: 3, letzteAbfrage: iso("2026-12-01"), stufeSeit: iso("2026-12-01") } : i < 40 ? { score: 1, letzteAbfrage: iso("2026-12-12") } : undefined }));
+    const plan = { menge: 10 }, a = planBerechnen({ woerter, heute: "2026-12-14", plan, regeln: R, bis: "2027-01-20" }), b = planBerechnen({ woerter, heute: "2026-12-17", plan, regeln: R, bis: "2027-01-20" });
+    const verpasst = a.tage.slice(0, 3).flatMap(t => t.keys || []), spaeter = new Set(b.tage.flatMap(t => t.keys || []));
+    expect(verpasst.length).toBeGreaterThan(20); expect(verpasst.filter(k => !spaeter.has(k))).toEqual([]);
+    expect(b.tage[0].datum).toBe("2026-12-17"); expect(b.tage[0].gesamt).toBe(10);
+  });
+});

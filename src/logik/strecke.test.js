@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fuegeSpieleEin, istSpiel, nachholen, planeStrecke, teileGleich, waehleArten } from "./strecke.js";
+import { pruefeStrecke, fuegeSpieleEin, istSpiel, nachholen, planeStrecke, teileGleich, waehleArten } from "./strecke.js";
 
 const e = (art, n, start = 0, wdh = false) => Array.from({ length: n }, (_, i) => ({ key: `${art}${start + i}`, art, wdh }));
 
@@ -137,5 +137,18 @@ describe("594 Spielstationen", () => {
     expect(n.abschnitte[1].keys).toEqual([]); expect(n.abschnitte[2].keys).toEqual(["b", "a"]);
     const m = nachholen(l.slice(0, 2), 0, ["a"]);
     expect(m.abschnitte.length).toBe(3); expect(m.abschnitte[2]).toMatchObject({ art: "mc", keys: ["a"], nachholen: true });
+  });
+});
+
+describe("631 Selbstprüfung einer laufenden Reise", () => {
+  const reise = { idx: 1, abschnitte: [{ art: "mc", keys: ["l__1"] }, { art: "karte", keys: ["l__2", "l__3"] }, { art: "spiel", keys: [] }, { art: "mc", keys: ["l__4"] }], sterne: [["l__1"], ["l__2", "l__3"], ["l__4"]] };
+  it("ohne Befund bleibt es dieselbe Reise", () => { expect(pruefeStrecke(reise, () => true)).toBe(reise); expect(pruefeStrecke(null, () => true)).toBe(null); });
+  it("verschwundene Wörter fallen weg, leere Planeten auch – nur ab dem Standort", () => {
+    const p = pruefeStrecke(reise, k => k !== "l__1" && k !== "l__3" && k !== "l__4");
+    expect(p.idx).toBe(1); expect(p.abschnitte.map(a => a.keys)).toEqual([["l__1"], ["l__2"], []]); expect(p.abschnitte[2].art).toBe("spiel"); expect(p.sterne).toEqual([[], ["l__2"], []]);
+  });
+  it("leerer Planet am Standort und Standort hinter dem Ende", () => {
+    expect(pruefeStrecke({ ...reise, abschnitte: [{ art: "mc", keys: ["l__1"] }, { art: "mc", keys: [] }] }, () => true).abschnitte.length).toBe(1);
+    expect(pruefeStrecke({ ...reise, idx: 9 }, () => true).idx).toBe(4);
   });
 });

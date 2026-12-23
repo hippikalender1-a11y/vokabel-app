@@ -44,7 +44,7 @@ import { analysiereImport as analysiereImportTeil, autoMappeKolumnen as autoMapp
 import { aendereListenEintrag as aendereListenEintragTeil, aktiviereSlotFortschritt as aktiviereSlotFortschrittTeil, aktuelleKonfiguration as aktuelleKonfigurationTeil, applyKonfiguration as applyKonfigurationTeil, artEinstellungenJetzt as artEinstellungenJetztTeil, benenneOrdnerUm as benenneOrdnerUmTeil, erstelleQuiz as erstelleQuizTeil, erstelleVerlaufEintrag as erstelleVerlaufEintragTeil, faelligeSchluessel as faelligeSchluesselTeil, getSlotEintrag as getSlotEintragTeil, getSlotsData as getSlotsDataTeil, gruppiere as gruppiereTeil, ladeFaellige as ladeFaelligeTeil, ladeSlot as ladeSlotTeil, ladeSlotStatistik as ladeSlotStatistikTeil, listeAlsQuizVorbereiten as listeAlsQuizVorbereitenTeil, loeseOrdnerAuf as loeseOrdnerAufTeil, loescheOrdnerKomplett as loescheOrdnerKomplettTeil, merkeRundeImVerlauf as merkeRundeImVerlaufTeil, rasterEinordnen as rasterEinordnenTeil, schliesseSlotsVerzoegert as schliesseSlotsVerzoegertTeil, setSlotsData as setSlotsDataTeil, setzeSlotPlaetze as setzeSlotPlaetzeTeil, speichereListenKonfig as speichereListenKonfigTeil, toggleInfoSpalte as toggleInfoSpalteTeil, toggleQuizSpalte as toggleQuizSpalteTeil, toggleSpalteRolle as toggleSpalteRolleTeil, toggleVokCheckbox as toggleVokCheckboxTeil, verschiebeInOrdner as verschiebeInOrdnerTeil, wendeArtEinstellungenAn as wendeArtEinstellungenAnTeil, zurUebersetzung as zurUebersetzungTeil } from "./logik/slots.jsx";
 import { istSchulordner, schulordnerVon, tagIso } from "./logik/schule.js";
 import { lernArten, lernRegeln, reiseArten, reiseTagesGrenze, setzeReiseArt, setzeReiseBuch, steigendStufe } from "./quiz.jsx";
-import { fuegeSpieleEin, istSpiel, nachholen, planeStrecke, waehleArten } from "./logik/strecke.js";
+import { fuegeSpieleEin, istSpiel, nachholen, planeStrecke, pruefeStrecke, waehleArten } from "./logik/strecke.js";
 import { passendeSpiele, spielWertung, waehleSpiel, zerlegeWort } from "./logik/spielstation.js";
 import { ReiseAnsicht, SpielStation } from "./reise/ReiseAnsicht.jsx";
 import { HimmelAnsicht } from "./reise/HimmelAnsicht.jsx";
@@ -1377,7 +1377,8 @@ export default function VokabelApp() {
     if (reiseAbschnittRef.current) {   // 587: Abfrage eines Abschnitts – feste Antwortart; Nachholer sind schon gewertet (nur die erste Antwort zählt)
       const ra = reiseAbschnittRef.current; reiseAbschnittRef.current = null; planStartRef.current = false;
       setzeReiseBuch(ra.art === "mix" ? { datum: tagIso(), grenze: reiseTagesGrenze(ra.tagN) } : null);   // 590: Folge der Arten über den Tag
-      setzeReiseArt(ra.art === "mix" ? lernArten(lernRegeln()) : ra.art); try { starteQuiz(true); } finally { setzeReiseArt(null); }
+      setzeReiseArt(ra.art === "mix" ? lernArten(lernRegeln()) : ra.art); try { if (ra.direkt) starteQuiz(true, null, new Set(ra.keys)); else starteQuiz(true); } finally { setzeReiseArt(null); }
+      setReiseLaedt(l => l && { ...l, gestartet: true });   // 631: der Effekt unten sieht nach, ob wirklich eine Runde läuft
       setQuiz(q => q && { ...q, reise: true, ausPlan: false, abfrageZiel: null, gewertet: { ...(q.gewertet || {}), ...Object.fromEntries(ra.vorgewertet.map(k => [k, "nachholen"])) } });
       setQuizHeuteEinschliessen(false); return;
     }
@@ -1399,10 +1400,18 @@ export default function VokabelApp() {
   // Wiederholungen -> Bogen zum Sternbild, Auswertung. Jeder Stern gehört zu Wörtern des Tages (sterne.js).
   const [reise, setReise] = useState(() => lsGet(SK.reise, null));
   useEffect(() => { if (reise) lsSet(SK.reise, reise); else lsDel(SK.reise); }, [reise]);
-  const reiseStartRef = useRef(null), reiseAbschnittRef = useRef(null);
+  const reiseStartRef = useRef(null), reiseAbschnittRef = useRef(null), [reiseLaedt, setReiseLaedt] = useState(null);   // 631: { i, versuch, gestartet } – Planet angetippt, die Runde ist noch nicht da
   const reiseStart = r => r.phase === "malen" ? null : r.ziel ? { modus: "himmel" } : r.idx >= r.abschnitte.length ? { modus: "ende", von: r.abschnitte.length - 1, nach: r.abschnitte.length } : { modus: "warten", von: r.idx - 1, nach: r.idx };
+  // 631: Wort noch abfragbar? (nicht gelöscht, nicht herausgenommen)
+  const wortGeht = () => { const listen = new Map(); return key => { const [lid, vid] = key.split("__"); if (!listen.has(lid)) listen.set(lid, new Map((lsGet(SK.liste(lid), null)?.vokabeln || []).map(v => [String(v.id), v]))); const v = listen.get(lid).get(vid); return !!v && !v.herausgenommen; }; };
+  // 631: laufende Reise in Ordnung bringen – eine abgebrochene Runde (App mitten im Quiz beendet) wird verrechnet, Unabfragbares fällt weg
+  function heileReise(r) {
+    if (!r || r.fertig || r.phase === "malen") return r;
+    if (r.zwischen) { const { zwischen: z, ...ohne } = r; r = z.i === r.idx && Object.keys(z.erg || {}).length ? verrechneRunde(ohne, z.erg) : ohne; }
+    const p = pruefeStrecke(r, wortGeht()); return p !== r && p.start?.modus === "warten" ? { ...p, start: reiseStart(p) } : p;
+  }
   function starteReise(ordnerId, keys, opt = {}) {
-    const r = reise;
+    const r = heileReise(reise);
     if (r && r.ordnerId === ordnerId && r.datum === tagIso() && !r.fertig) {   // laufende Reise von heute: weiter, wo die Rakete steht
       setReise({ ...r, sichtbar: true, startNr: (r.startNr || 0) + 1, start: reiseStart(r), unterwegs: [], einblenden: false, spiel: null });
       return;
@@ -1530,32 +1539,52 @@ export default function VokabelApp() {
     }
     setReise(r => r && (gewertet ? { ...r, mini: { ...(r.mini || {}), [key]: ok } } : { ...r, miniExtra: { ...(r.miniExtra || {}), [key]: ok } }));
   }
-  async function starteAbschnitt(i) {
+  async function starteAbschnitt(i, versuch = 1) {
+    if (reiseLaedt && versuch === 1) return;   // schon unterwegs (mehrfach angetippt)
+    const heil = heileReise(reise);
+    if (heil !== reise) { setReise({ ...heil, startNr: (heil.startNr || 0) + 1, unterwegs: [], einblenden: false, start: reiseStart(heil) }); setReiseLaedt(null); return; }   // 631: erst die geprüfte Karte zeigen
     const a = reise?.abschnitte[i]; if (!a) return;
     if (istSpiel(a)) { setReise(r => ({ ...r, idx: i, spiel: { i }, einblenden: false })); return; }   // 594: Spielstation
-    await holeSaetze(a.keys);   // 620: nach einem Neustart mitten in der Reise sind sie sonst bei der ersten Frage noch nicht da
+    setReiseLaedt({ i, versuch });   // 631: bis die Runde da ist, bleibt der Planet stehen (vorher blitzte die Startrampe auf)
+    try { await Promise.race([holeSaetze(a.keys), new Promise(f => setTimeout(f, 3000))]); } catch { /* ohne Beispielsätze weiter */ }   // 620: nach einem Neustart mitten in der Reise sind sie sonst bei der ersten Frage noch nicht da
     const frueher = new Set(reise.abschnitte.slice(0, i).flatMap(x => x.keys));
-    reiseAbschnittRef.current = { i, art: a.art, vorgewertet: a.keys.filter(k => frueher.has(k)), tagN: new Set(reise.abschnitte.flatMap(x => x.keys)).size };
-    setReise(r => ({ ...r, sichtbar: false, idx: i, einblenden: false }));
+    reiseAbschnittRef.current = { i, art: a.art, keys: a.keys, direkt: versuch > 1, vorgewertet: a.keys.filter(k => frueher.has(k)), tagN: new Set(reise.abschnitte.flatMap(x => x.keys)).size };
     setReiseTon(reiseFarbe(a.art, i));
     startePlanRunde(a.keys, { heute: true });
   }
   useEffect(() => { if (!quiz?.reise) setzeReiseBuch(null); if (reiseTon != null && !quiz?.reise) setReiseTon(null); }, [quiz?.reise]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // 631: läuft die Runde? Sonst noch einmal nur mit genau diesen Wörtern (ohne Quiz-Filter); klappt auch das nicht, entfällt der Planet –
+  // seine Wörter bleiben im Tagesplan offen
+  useEffect(() => {
+    if (reiseLaedt && !reiseLaedt.gestartet) { const w = setTimeout(() => setReiseLaedt(l => l && { ...l, gestartet: true }), 8000); return () => clearTimeout(w); }   // hängt der Start, geht es trotzdem weiter
+    if (!reiseLaedt) return;
+    const { i, versuch } = reiseLaedt;
+    if (quiz?.reise) { setReise(r => r && { ...r, sichtbar: false, idx: i, einblenden: false }); setReiseLaedt(null); return; }
+    if (versuch === 1) { starteAbschnitt(i, 2); return; }
+    setReiseLaedt(null); setReiseTon(null);
+    setReise(r => { if (!r) return r; const n = { ...r, abschnitte: r.abschnitte.filter((_, j) => j !== i), startNr: (r.startNr || 0) + 1, unterwegs: [], einblenden: false }; return { ...n, start: reiseStart(n) }; });
+  }, [reiseLaedt]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // 631: Zwischenstand der Runde mitschreiben – wird die App mittendrin beendet, zählt das schon Beantwortete
+  useEffect(() => { const erg = quiz?.reise && quiz.phase !== "fertig" ? quiz.reiseErgebnis : null; if (erg) setReise(r => r && { ...r, zwischen: { i: r.idx, erg } }); }, [quiz?.reiseErgebnis]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Abschnitt fertig (oder pausiert): zurück in die Reise; Falsches kommt im nächsten Abschnitt wieder, Offenes bleibt im Abschnitt.
   // Sterne, deren Wörter jetzt entschieden sind, liegen auf der nächsten Strecke und steigen beim Vorbeifliegen auf.
-  useEffect(() => {
-    if (!quiz?.reise || quiz.phase !== "fertig" || !reise) return;
-    const i = reise.idx, a = reise.abschnitte[i], erg = quiz.reiseErgebnis || {}, erst = { ...(reise.erst || {}) };
-    if (!a) return;
+  function verrechneRunde({ zwischen: _z, ...reise }, erg) {
+    const i = reise.idx, a = reise.abschnitte[i], erst = { ...(reise.erst || {}) };
+    if (!a) return reise;
     const offen = a.keys.filter(k => !(k in erg)), falsche = a.keys.filter(k => k in erg && erg[k] !== "richtig");
     for (const k of a.keys) if (k in erg) { if (!(k in erst)) erst[k] = erg[k] === "richtig" ? "richtig" : "falsch"; else if (erg[k] === "richtig" && erst[k] === "falsch") erst[k] = "nachgeholt"; }
-    setQuiz(null); setAnsicht("uebersicht"); setTab("quiz"); setReiseTon(null);
     const abschnitte = offen.length ? reise.abschnitte.map((x, j) => j === i ? { ...x, keys: offen } : x) : reise.abschnitte;
     const n = nachholen(abschnitte, i, falsche, reise.versuche);
     const neu = { ...reise, abschnitte: n.abschnitte, versuche: n.versuche, ruht: [...(reise.ruht || []), ...n.ruht], erst, sichtbar: true, startNr: (reise.startNr || 0) + 1, einblenden: false };
-    if (offen.length) { setReise({ ...neu, unterwegs: [], start: { modus: "warten", von: i - 1, nach: i } }); return; }   // pausiert: der Abschnitt bleibt mit den offenen Wörtern
+    if (offen.length) return { ...neu, unterwegs: [], start: { modus: "warten", von: i - 1, nach: i } };   // pausiert: der Abschnitt bleibt mit den offenen Wörtern
     const sz = sternZustaende(neu), oben = new Set(neu.oben || []), unterwegs = sz.map((z, j) => z && !oben.has(j) ? j : -1).filter(j => j >= 0);
-    setReise({ ...neu, idx: i + 1, oben: [...oben, ...unterwegs], unterwegs, start: { modus: "rueck", von: i, nach: i + 1 } });
+    return { ...neu, idx: i + 1, oben: [...oben, ...unterwegs], unterwegs, start: { modus: "rueck", von: i, nach: i + 1 } };
+  }
+  useEffect(() => {
+    if (!quiz?.reise || quiz.phase !== "fertig" || !reise?.abschnitte[reise.idx]) return;
+    const r = verrechneRunde(reise, quiz.reiseErgebnis || {});
+    setQuiz(null); setAnsicht("uebersicht"); setTab("quiz"); setReiseTon(null);
+    setReise(heileReise(r));
   }, [quiz?.phase, quiz?.reise]);   // eslint-disable-line react-hooks/exhaustive-deps
   // 594: Spielstation geschafft oder übersprungen (erg = null) – weiter zum nächsten Planeten; ‹ = zurück zur Station.
   // 606: die Vokabeln zählen wie eine leichte Frage (richtig +1, aber nie der letzte Schritt zu „gelernt“; eindeutig falsch −1), und die Sterne
@@ -2897,9 +2926,10 @@ export default function VokabelApp() {
     onLuecke={(d, stern, k) => aendereHimmelBild(himmel.ordnerId, d, b => schliesseLuecke(b, stern, k))}/></>;   // 591
   if (reise?.sichtbar && reise.spiel && !(ansicht === "quiz" && quiz)) return <><style>{CSS}</style><SpielStation key={"s" + reise.startNr} reise={reise} tt={tt}
     onFertig={erg => reiseSpielEnde(reise.spiel.i, erg)} onZurueck={() => reiseSpielPause(reise.spiel.i)}/></>;   // 594
-  if (reise?.sichtbar && !(ansicht === "quiz" && quiz)) return <><style>{CSS}</style><ReiseAnsicht key={reise.startNr} reise={reise} tt={tt} onPlanet={starteAbschnitt}
+  const reiseKarte = () => <><style>{CSS}</style><ReiseAnsicht key={reise.startNr} reise={reise} tt={tt} onPlanet={starteAbschnitt}
     onZiel={() => { archiviereHimmel({ ...reise, ziel: true }); setReise(r => r && { ...r, ziel: true }); }} onZurueck={reiseZurueck} onFertig={reiseFertig} onBild={reiseBild} onMini={reiseMini} bildName={reiseBildName} onName={benenneReiseBild}
     onEinst={e => { lsSet(SK.reiseMini, e); setReise(r => r && { ...r, miniEinst: e }); }}/></>;   // 587
+  if (reise?.sichtbar && !reiseLaedt && !(ansicht === "quiz" && quiz)) return reiseKarte();
   if (ansicht === "quiz" && quiz && quiz.rueckIdx != null && quiz.rueckblick?.[quiz.rueckIdx] && ["eingabe", "aufgedeckt", "weitere", "richtig"].includes(quiz.phase)) return renderRueckblick();   // 175
   if (ansicht === "quiz" && quiz && quiz.modus === "diktat") {
     return DiktatAnsicht({ starteNochmal, markiereVokabel, beendeQuiz, blitzKey, diktatListeAufgeklappt, diktatManualPlays, eingabeRef, farbModusUI, farbRadUI, naechsteDiktatVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeDiktatAntwort, quiz, renderKopfFortschritt, renderPaketLeiste, renderVokabelEditor, sessionAuswertungSeite, setDiktatListeAufgeklappt, setDiktatManualPlays, setQuiz, setQuizPaketGroesse, sprichDiktatNochmal, starteDiktat, tt, ttFeld, updateSessionSlotFortschritt, verlasseRunde, vokLang, weiterZurAuswertung, zeigeDiktatLoesung, zurRundenStatistik, zurueckZumLernen });
@@ -2996,6 +3026,7 @@ export default function VokabelApp() {
   // 630: Startrampe statt der Plan-Karte (Nebula mit „Tagesplan als Reise“)
   const rampeOrdner = nebula && lernRegeln(einstellungen).reise && lernRegeln(einstellungen).reiseRampe && tab === "quiz" && schulRubrik && ansicht === "uebersicht" && schulNeu == null && !schulListe && !modal && !farbModus && !farbRad && !slotSortModus
     ? schulordnerVon(slots.ordner, slotOrdner) : null;
+  if (reise?.sichtbar && reiseLaedt && !(ansicht === "quiz" && quiz)) return reiseKarte();   // 631: Runde wird vorbereitet (hier erst ganz unten: der Start braucht ein volles Zeichnen)
   if (rampeOrdner) return <><style>{CSS}</style><RampeAnsicht app={app} ordner={rampeOrdner}/></>;
   return (
     <>

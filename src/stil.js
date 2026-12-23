@@ -543,6 +543,7 @@ export const CSS_BASIS = `
   .rampe-rede div button:disabled{opacity:.35;}
   .rampe-ja{font-size:1.1em;padding:0 22px;margin-top:9px;}
   .rampe-rede small{font-size:.9em;opacity:.75;}
+  .rampe-tankblase{transform:translateX(-50%);--spitze:50%;cursor:default;}
   .rampe-plan{position:absolute;left:0;right:0;bottom:0;z-index:2;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;border-top:1.5px solid var(--rahmen);border-radius:22px 22px 0 0;background:linear-gradient(color-mix(in srgb,var(--hintergrund) 74%,transparent),color-mix(in srgb,var(--hintergrund) 94%,transparent));padding-bottom:env(safe-area-inset-bottom);}
   .rampe-zeile{flex:none;height:36px;display:flex;gap:min(11px,2.5vw);align-items:center;justify-content:center;font-size:min(13px,3.35vw);font-weight:650;color:var(--text);white-space:nowrap;padding:6px 6px 0;box-sizing:border-box;}
   .rampe-zeile b{color:var(--text-stark);font-size:min(15px,3.9vw);}
@@ -560,7 +561,7 @@ export const CSS_BASIS = `
   .rampe-tage em{position:relative;z-index:1;font-style:normal;font-weight:800;font-size:13px;line-height:17px;color:var(--text-stark);margin-bottom:3px;display:flex;flex-direction:column;align-items:center;}
   .rampe-tage b{font-size:13px;line-height:16px;color:var(--text-stark);margin-top:3px;}
   .rampe-tage small{font-size:11.5px;line-height:15px;color:var(--text2);}
-  .rampe-turm{width:20px;flex:none;display:flex;flex-direction:column;gap:2px;position:relative;}
+  .rampe-turm{width:20px;flex:none;transition:height .7s cubic-bezier(.3,1.3,.5,1);display:flex;flex-direction:column;gap:2px;position:relative;}
   .rampe-turm u{display:block;min-height:2px;text-decoration:none;}
   .rampe-turm u:first-child{border-radius:4px 4px 0 0;}
   .rampe-turm i{position:absolute;left:-5px;bottom:0;width:3px;border-radius:2px;background:var(--gelb);}
@@ -576,7 +577,6 @@ export const CSS_BASIS = `
   .rampe-heute-platz button{visibility:hidden;border-color:var(--haupt);}
   .rampe-heute-platz button.da{visibility:visible;}
   .rampe-chip svg{color:var(--haupt);}
-  .rampe-fuss .nur-bild{padding:0 10px;}
   .rampe.flug .rampe-kopf,.rampe.flug .rampe-rede,.rampe.flug .rampe-plan,.rampe.flug .rampe-ziel:not(.rampe-rakete){opacity:0;pointer-events:none;}
   .rampe.flug .rampe-kopf button{pointer-events:none;}
   .rampe-kopf,.rampe-rede,.rampe-plan{transition:opacity .25s;}

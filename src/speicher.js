@@ -20,6 +20,7 @@ export const SK = {
   himmelEinst:   "vokabel_himmel591_einst",   // 591: Sternenhimmel – Milchstraße / Sternschnuppen
   himmel: (id) => `vokabel_himmel591_${id}`,   // 591: Sternbilder eines Schulordners { bilder: [...] } (himmel.js)
   tagebuch: (id) => `vokabel_tagebuch630_${id}`,   // 630: Tagebuch eines Schulordners (logik/tagebuch.js)
+  rampe: (id) => `vokabel_rampe631_${id}`,   // 631: zuletzt gezeigter Stand der Startrampe { n: Wörter, tage, angesehen } – daran merkt sie neue Wörter
   liste: (id)  => `vokabel_liste_${id}`,
 };
 export function lsGet(key, fallback = null) {
