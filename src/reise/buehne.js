@@ -463,6 +463,8 @@ export function starteBuehne(cv, daten, cb = {}) {
     stop() { lauf = false; cancelAnimationFrame(id); removeEventListener("resize", groesse); removeEventListener("keydown", taste);
       cv.removeEventListener("pointerdown", runter); cv.removeEventListener("pointermove", bewegt); cv.removeEventListener("pointerup", hoch); },
     antippen() { if (phase === "warten") { phase = "zoom"; t = 0; } },
+    /** 605: Lage der Station, an der die Rakete wartet (für die Anleitung darüber) */
+    ort() { if (nach >= N) return null; const p = planetGeo(stationZ(nach), GROSS); return { x: p.x, y: p.y, r: p.r, H }; },
     /** Minispiel überspringen: offene Tore bleiben offen, weiter zum Finale */
     ueberspringen() { if (phase === "mini") { phase = "vorFinale"; t = 0; } },
     setzeEinst(e) { Object.assign(EIN, e); if (e.vorlesen) { const ai = TORE.findIndex((_, i) => !ergebnis[i]); if (ai >= 0) gesprochen.delete(ai); } },

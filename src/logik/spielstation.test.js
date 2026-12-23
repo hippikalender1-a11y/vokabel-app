@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { ANLEITUNGEN } from "../reise/Anleitung.jsx";
+import { SPIEL_ARTEN } from "./strecke.js";
 import { KREUZ_C, KREUZ_R, baueGitter, gitterZeichen, passendeSpiele, spielInhalt, waehleSpiel, zerlegeWort } from "./spielstation.js";
 
 const saat = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
@@ -69,5 +71,8 @@ describe("595 Spielstationen", () => {
   it("deutsche Nomen im Gitter: alles groß, ß bleibt", () => {
     const l = [{ wort: "Straße" }, { wort: "gehen" }], z = gitterZeichen(l); expect(z(l[0]).join("")).toBe("STRAßE"); expect(z(l[1]).join("")).toBe("GEHEN");
     expect(gitterZeichen([{ wort: "école" }])({ wort: "école" }).join("")).toBe("école");
+  });
+  it("605: jede Spielart hat Namen und eine kurze Anleitung", () => {
+    for (const a of SPIEL_ARTEN) { expect(ANLEITUNGEN[a], a).toBeTruthy(); expect(ANLEITUNGEN[a][1].length, a).toBeLessThanOrEqual(115); expect(["wischen", "tippen", "legen", "schieben", "rubbeln"]).toContain(ANLEITUNGEN[a][0]); }
   });
 });

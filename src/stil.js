@@ -484,6 +484,42 @@ export const CSS_BASIS = `
   .reise-schalter.an{background:var(--haupt);color:var(--auf-haupt);border-color:var(--haupt-hell);}
   .reise-schalter:not(.an)::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:2px;background:var(--text3);transform:rotate(-40deg);}
   .reise-malflaeche{cursor:crosshair;}
+  /* 605: Anleitung über der Spielstation */
+  .reise-anleitung{position:absolute;left:50%;width:min(340px,calc(100% - 32px));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:10px 14px 10px 8px;text-align:left;border-radius:20px;border:2px solid var(--rahmen);background:color-mix(in srgb,var(--karte) 93%,transparent);color:var(--text);font:inherit;cursor:pointer;animation:reiseAnleitungAuf .5s cubic-bezier(.2,1.4,.4,1) .15s both;}
+  .reise-anleitung::after{content:"";position:absolute;left:calc(var(--spitze) - (100vw - min(340px,100vw - 32px)) / 2 - 9px);bottom:-10px;width:16px;height:16px;background:inherit;border-right:2px solid var(--rahmen);border-bottom:2px solid var(--rahmen);transform:rotate(45deg);clip-path:polygon(100% 0,100% 100%,0 100%);}
+  .reise-anleitung.geht{animation:reiseAnleitungWeg .22s ease-in both;pointer-events:none;}
+  @keyframes reiseAnleitungAuf{from{opacity:0;transform:translate(-50%,26px) scale(.86);}to{opacity:1;transform:translate(-50%,0) scale(1);}}
+  @keyframes reiseAnleitungWeg{from{opacity:1;transform:translate(-50%,0);}to{opacity:0;transform:translate(-50%,14px) scale(.94);}}
+  .reise-anleitung-text{flex:1;min-width:0;font-size:14px;line-height:1.35;color:var(--text2);}
+  .reise-anleitung-text b{display:block;font-size:16px;color:var(--text-stark);margin-bottom:2px;}
+  .reise-wort{animation:reiseWortAuf .3s ease-out both;}
+  @keyframes reiseWortAuf{from{opacity:0;}to{opacity:1;}}
+  .reise-geste{flex:none;overflow:visible;}
+  .geste-finger{fill:color-mix(in srgb,var(--text-stark) 88%,transparent);stroke:var(--haupt);stroke-width:2.5;}
+  .geste-ziel{fill:color-mix(in srgb,var(--haupt) 45%,transparent);stroke:var(--haupt);stroke-width:2;}
+  .geste-feld{fill:none;stroke:var(--text3);stroke-width:2;stroke-dasharray:4 4;}
+  .geste-spur,.geste-pfeil,.geste-rubbel{fill:none;stroke:var(--haupt);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;}
+  .geste-spur{stroke-dasharray:40;animation:gesteSpur 1.8s ease-in-out infinite;}
+  .geste-pfeil{animation:gestePfeil 1.8s ease-in-out infinite;}
+  .geste-wischt{animation:gesteWischt 1.8s ease-in-out infinite;}
+  @keyframes gesteSpur{0%,15%{stroke-dashoffset:40;}60%,85%{stroke-dashoffset:0;opacity:1;}100%{stroke-dashoffset:0;opacity:0;}}
+  @keyframes gestePfeil{0%,45%{opacity:0;}65%,85%{opacity:1;}100%{opacity:0;}}
+  @keyframes gesteWischt{0%,15%{transform:none;opacity:1;}60%{transform:translateX(38px);opacity:1;}80%,100%{transform:translateX(38px);opacity:0;}}
+  .geste-tippt{transform-box:fill-box;transform-origin:center;animation:gesteTippt 1.6s ease-in-out infinite;}
+  .geste-ring{fill:none;stroke:var(--haupt);stroke-width:2.5;transform-box:fill-box;transform-origin:center;animation:gesteRing 1.6s ease-out infinite;}
+  .geste-platzt{transform-box:fill-box;transform-origin:center;animation:gestePlatzt 1.6s ease-in-out infinite;}
+  @keyframes gesteTippt{0%,100%{transform:translate(9px,14px) scale(1.15);}38%,52%{transform:none;}45%{transform:scale(.82);}}
+  @keyframes gesteRing{0%,45%{opacity:0;transform:scale(.8);}50%{opacity:1;}85%,100%{opacity:0;transform:scale(2.4);}}
+  @keyframes gestePlatzt{0%,45%{opacity:1;transform:none;}58%,85%{opacity:0;transform:scale(1.35);}86%{opacity:0;transform:scale(.6);}100%{opacity:1;transform:none;}}
+  .geste-legt{animation:gesteLegt 1.9s cubic-bezier(.5,0,.3,1) infinite;}
+  @keyframes gesteLegt{0%,15%{transform:none;opacity:1;}55%,85%{transform:translateY(-30px);opacity:1;}100%{transform:translateY(-30px);opacity:0;}}
+  .geste-schiebt{animation:gesteSchiebt 1.9s cubic-bezier(.5,0,.3,1) infinite;}
+  @keyframes gesteSchiebt{0%,15%{transform:none;opacity:1;}55%,85%{transform:translateX(-28px);opacity:1;}100%{transform:translateX(-28px);opacity:0;}}
+  .geste-rubbel{stroke-width:9;stroke-dasharray:170;animation:gesteRubbel 2.4s linear infinite;}
+  .geste-rubbelt{offset-path:path("M16 26L56 30L16 37L56 42L18 47");offset-rotate:0deg;animation:gesteRubbelt 2.4s linear infinite;}
+  @keyframes gesteRubbel{0%,8%{stroke-dashoffset:170;opacity:.55;}70%,85%{stroke-dashoffset:0;opacity:.55;}100%{stroke-dashoffset:0;opacity:0;}}
+  @keyframes gesteRubbelt{0%,8%{offset-distance:0%;opacity:1;}70%,85%{offset-distance:100%;opacity:1;}100%{offset-distance:100%;opacity:0;}}
+  @media (prefers-reduced-motion:reduce){.reise-anleitung,.reise-wort,.reise-geste *{animation:none!important;}}
   /* 591 Sternenhimmel: Bühne wie die Reise; Name/Datum/Sterne unten, Lücken-Quiz als Karte unten, Auswertung (langer Druck) in der Mitte */
   .himmel-schalter{width:40px;height:40px;font-size:17px;opacity:.5;}
   .himmel-schalter.an{opacity:1;border-color:var(--haupt-hell);}
