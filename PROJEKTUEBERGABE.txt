@@ -5415,3 +5415,12 @@ ARBEITSWEISE (Nutzer, 24.12.): Neue Themen erst SAMMELN; danach alle Themen geme
 631 GEBAUT (24.12., Testversion): Startrampe zweite Runde. Glasrumpf-Tank, Schlauch mit den Buchstaben der Woerter von heute (nur Fremdsprache, ohne Luecke, gleicher Abstand; stroeme() = Schwall bei neuen Woertern / Vorziehen / mehr pro Tag, danach wachsen die Balken), vier Arten einzusteigen (EINSTIEGE, zufaellig, nie zweimal dieselbe), Start mit Kamera ins Weltall ohne Zoom. Tank = Woerter pro Tag, Katze = Aktion je Aussage (data-rampe-katze: leer, pause, geschafft, neu, test, bereit). SK.rampe merkt sich den zuletzt gezeigten Stand. Vergangene Tage: ein blauer Balken, Aufteilung nur in der Zeile.
 632 REPARATUR (24.12.): Planet angetippt, kein Quiz, stattdessen Startrampe. Ursache des Fehlerbilds: Planet, dessen Woerter das Quiz nicht abfragen kann (geloescht, herausgenommen, leer). pruefeStrecke (logik/strecke.js) raeumt auf, heileReise verrechnet eine abgebrochene Runde (reise.zwischen), reiseLaedt haelt die Karte, bis die Runde laeuft; startet sie nicht, zweiter Anlauf nur mit diesen Woertern, sonst entfaellt der Planet (Woerter bleiben im Tagesplan offen). Welcher Zustand beim Nutzer genau vorlag, ist nicht bekannt. Test e2e/planet632.mjs.
 - e2e/stumm.mjs: auch Seiten aus createBrowserContext sind jetzt stumm.
+
+ENTSCHEIDUNGEN PAKET 1 (24.12., Nutzer: fangen wir an):
+- Ablauf: Pakete zu 2-3 Spielen, je Spiel erst ein Entwurf (Einzeldatei, englische Vokabeln) fuers Handy, dann Einbau. Paket 1 Tauschspiel (ersetzt Schiebepuzzle), Leitungen, Dobble; 2 Mahjong, Um die Ecke; 3 Schwarzer Kater, Klingeln, Domino; 4 Planeten verschmelzen, Buchstaben-Werft; 5 Sternschnuppen, Wendekacheln.
+- Tauschspiel: 3 Woerter in 3 Zeilen, richtige Buchstaben leuchten und rasten ein; Mischung passt sich an (neue Woerter nur innerhalb der Zeile, bekanntere ueber alle Zeilen).
+- Leitungen: geloest, wenn alle Paare verbunden sind (keine Kreuzung, freie Felder erlaubt).
+- Dobble: allein, OHNE Zeitdruck (keine Katze als Gegner, nicht zu zweit).
+- Alle Paarspiele: erst der zweite Fehler beim selben Wort zaehlt als falsch.
+- Spiele nach und nach freigeben: SPAETER. In der Testphase muessen moeglichst alle schnell hintereinander spielbar sein; der Abstand (ein Spiel je ... Woerter) bleibt der Regler und dient spaeter dem Ausbalancieren.
+- Mit erledigen: Statistik-Balken blau (Aufteilung nur beim gewaehlten Tag), 621 Namensfeld beim Malen von Anfang an, Testseite zum Sprechen (634).
