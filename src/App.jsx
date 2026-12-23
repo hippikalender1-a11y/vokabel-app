@@ -1400,15 +1400,16 @@ export default function VokabelApp() {
   // Wiederholungen -> Bogen zum Sternbild, Auswertung. Jeder Stern gehört zu Wörtern des Tages (sterne.js).
   const [reise, setReise] = useState(() => lsGet(SK.reise, null));
   useEffect(() => { if (reise) lsSet(SK.reise, reise); else lsDel(SK.reise); }, [reise]);
-  const reiseStartRef = useRef(null), reiseAbschnittRef = useRef(null), [reiseLaedt, setReiseLaedt] = useState(null);   // 631: { i, versuch, gestartet } – Planet angetippt, die Runde ist noch nicht da
+  const reiseStartRef = useRef(null), reiseAbschnittRef = useRef(null), [reiseFehler, setReiseFehler] = useState(null), [reiseLaedt, setReiseLaedt] = useState(null);   // 631: { i, versuch, gestartet } – Planet angetippt, die Runde ist noch nicht da
   const reiseStart = r => r.phase === "malen" ? null : r.ziel ? { modus: "himmel" } : r.idx >= r.abschnitte.length ? { modus: "ende", von: r.abschnitte.length - 1, nach: r.abschnitte.length } : { modus: "warten", von: r.idx - 1, nach: r.idx };
   // 631: Wort noch abfragbar? (nicht gelöscht, nicht herausgenommen)
   const wortGeht = () => { const listen = new Map(); return key => { const [lid, vid] = key.split("__"); if (!listen.has(lid)) listen.set(lid, new Map((lsGet(SK.liste(lid), null)?.vokabeln || []).map(v => [String(v.id), v]))); const v = listen.get(lid).get(vid); return !!v && !v.herausgenommen; }; };
   // 631: laufende Reise in Ordnung bringen – eine abgebrochene Runde (App mitten im Quiz beendet) wird verrechnet, Unabfragbares fällt weg
   function heileReise(r) {
     if (!r || r.fertig || r.phase === "malen") return r;
+    if (!r.abschnitte?.length && !r.miniTore?.length && !Object.keys(r.erst || {}).length) return null;   // 641: leere Reise (Folge des Fehlers) -> neu planen
     if (r.zwischen) { const { zwischen: z, ...ohne } = r; r = z.i === r.idx && Object.keys(z.erg || {}).length ? verrechneRunde(ohne, z.erg) : ohne; }
-    const p = pruefeStrecke(r, wortGeht()); return p !== r && p.start?.modus === "warten" ? { ...p, start: reiseStart(p) } : p;
+    const p = pruefeStrecke(r, wortGeht()); if (!p.abschnitte.length && !p.miniTore?.length && !Object.keys(p.erst || {}).length) return null; return p !== r && p.start?.modus === "warten" ? { ...p, start: reiseStart(p) } : p;
   }
   function starteReise(ordnerId, keys, opt = {}) {
     const r = heileReise(reise);
@@ -1416,11 +1417,12 @@ export default function VokabelApp() {
       setReise({ ...r, sichtbar: true, startNr: (r.startNr || 0) + 1, start: reiseStart(r), unterwegs: [], einblenden: false, spiel: null });
       return;
     }
-    reiseStartRef.current = { ordnerId, keys }; startePlanRunde(keys, opt);
+    reiseStartRef.current = { ordnerId, keys, bild: !r && reise && !reise.fertig && reise.ordnerId === ordnerId && reise.datum === tagIso() ? reise.bild : null };   // das schon gemalte Bild bleibt
+    startePlanRunde(keys, opt);
   }
   // die Spalten der Runde stehen erst nach dem Umstellen des Quiz-Tabs fest – deshalb hier (aus dem Start-Effekt)
   const holeSaetze = async keys => { (await Promise.all([...new Set(keys.map(k => k.split("__")[0]))].map(id => saetzeLaden(id)))).forEach(x => Object.assign(SATZ_CACHE, x)); };
-  async function planeReise({ ordnerId, keys }) {
+  async function planeReise({ ordnerId, keys, bild = null }) {
     const ks = new Set(keys), alle = quizKombiListe?.vokabeln || [], voks = alle.filter(v => ks.has(v.id));
     const t0 = quizAntwortTypenGeordnet[0], arten = lernArten(lernRegeln());
     // Beispielsätze erst fertig laden – sonst fallen die Satz-Arten weg, weil der Speicher noch nicht geantwortet hat
@@ -1451,6 +1453,7 @@ export default function VokabelApp() {
     }
     setReise({ id: Date.now().toString(36), ordnerId, datum: tagIso(), phase: "malen", abschnitte, minispiel: plan.minispiel, miniTore, mini: {}, miniExtra: {},
       versuche: {}, ruht: [], erst: {}, idx: 0, oben: [], unterwegs: [], startNr: 1, sichtbar: true, miniEinst: lsGet(SK.reiseMini, null) || undefined });
+    if (bild?.S) reiseBild(bild);
   }
   // Minispiel: je Wort ein Tor mit drei Antworten (die richtige und zwei ähnlich aussehende aus denselben Listen); langsam -> schnell
   function reiseTore(alle, minispiel, t0) {
@@ -1542,6 +1545,7 @@ export default function VokabelApp() {
   async function starteAbschnitt(i, versuch = 1) {
     if (reiseLaedt && versuch === 1) return;   // schon unterwegs (mehrfach angetippt)
     const heil = heileReise(reise);
+    if (!heil) { setReise(null); setReiseLaedt(null); zuPlanZurueck(); return; }
     if (heil !== reise) { setReise({ ...heil, startNr: (heil.startNr || 0) + 1, unterwegs: [], einblenden: false, start: reiseStart(heil) }); setReiseLaedt(null); return; }   // 631: erst die geprüfte Karte zeigen
     const a = reise?.abschnitte[i]; if (!a) return;
     if (istSpiel(a)) { setReise(r => ({ ...r, idx: i, spiel: { i }, einblenden: false })); return; }   // 594: Spielstation
@@ -1553,16 +1557,16 @@ export default function VokabelApp() {
     startePlanRunde(a.keys, { heute: true });
   }
   useEffect(() => { if (!quiz?.reise) setzeReiseBuch(null); if (reiseTon != null && !quiz?.reise) setReiseTon(null); }, [quiz?.reise]);   // eslint-disable-line react-hooks/exhaustive-deps
-  // 631: läuft die Runde? Sonst noch einmal nur mit genau diesen Wörtern (ohne Quiz-Filter); klappt auch das nicht, entfällt der Planet –
-  // seine Wörter bleiben im Tagesplan offen
+  // 631: läuft die Runde? Sonst noch einmal nur mit genau diesen Wörtern (ohne Quiz-Filter)
   useEffect(() => {
     if (reiseLaedt && !reiseLaedt.gestartet) { const w = setTimeout(() => setReiseLaedt(l => l && { ...l, gestartet: true }), 8000); return () => clearTimeout(w); }   // hängt der Start, geht es trotzdem weiter
     if (!reiseLaedt) return;
     const { i, versuch } = reiseLaedt;
     if (quiz?.reise) { setReise(r => r && { ...r, sichtbar: false, idx: i, einblenden: false }); setReiseLaedt(null); return; }
     if (versuch === 1) { starteAbschnitt(i, 2); return; }
-    setReiseLaedt(null); setReiseTon(null);
-    setReise(r => { if (!r) return r; const n = { ...r, abschnitte: r.abschnitte.filter((_, j) => j !== i), startNr: (r.startNr || 0) + 1, unterwegs: [], einblenden: false }; return { ...n, start: reiseStart(n) }; });
+    setReiseLaedt(null); setReiseTon(null);   // 641: der Planet bleibt stehen (nichts stillschweigend überspringen), dazu eine Meldung mit den Angaben zur Fehlersuche
+    setReise(r => r && { ...r, sichtbar: true, startNr: (r.startNr || 0) + 1, unterwegs: [], einblenden: false, start: reiseStart(r) });
+    setReiseFehler(`${quizArt}/${quizModus} · ${quizFrageTyp || "–"} → ${quizAntwortTypenGeordnet.join("+") || "–"} · ${reise?.abschnitte[i]?.art} · ${reise?.abschnitte[i]?.keys.length} W. · ${quizTabListen.length} L.`);
   }, [reiseLaedt]);   // eslint-disable-line react-hooks/exhaustive-deps
   // 631: Zwischenstand der Runde mitschreiben – wird die App mittendrin beendet, zählt das schon Beantwortete
   useEffect(() => { const erg = quiz?.reise && quiz.phase !== "fertig" ? quiz.reiseErgebnis : null; if (erg) setReise(r => r && { ...r, zwischen: { i: r.idx, erg } }); }, [quiz?.reiseErgebnis]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -1616,7 +1620,16 @@ export default function VokabelApp() {
     setQuizSchlechtesteMaxScore(""); setQuizGelerntEinschliessen(true);
     setQuizLernFilter(LERN_GRUPPEN); setQuizGrund(true); setQuizNegativ(true); setQuizHeuteEinschliessen(heute);   // 512: vorgezogene Übe-Wörter sind heute schon abgefragt
     setQuizFaellig(f => ({ ...f, modus: "quiz" }));
-    wechsleQuizArt("uebersetzung", getKombinierteListe(listenIds)?.spalten);
+    const planSpalten = getKombinierteListe(listenIds)?.spalten;
+    wechsleQuizArt("uebersetzung", planSpalten);
+    // 641: Frage- und Antwortspalte müssen feststehen. War vorher ein Quiz ohne (passende) Spalten geladen, fand der Start kein einziges
+    // abfragbares Wort: kein Quiz, auf der Reise verschwanden die Planeten. Dann gelten die Standard-Spalten dieser Listen.
+    if (planSpalten) {
+      const geht = t => !!t && !!planSpalten[t]?.aktiv, k = quizArt === "uebersetzung" ? { quizModus, quizFrageTyp, quizAntwortTypenGeordnet, quizAusgewaehlt } : quizArtStash.uebersetzung;
+      const gut = k && (k.quizModus === "rotierend" ? k.quizAusgewaehlt?.length >= 2 && k.quizAusgewaehlt.every(geht) && geht(k.quizFrageTyp) && k.quizAntwortTypenGeordnet?.some(geht)
+        : k.quizModus !== "diktat" && geht(k.quizFrageTyp) && k.quizAntwortTypenGeordnet?.length > 0 && k.quizAntwortTypenGeordnet.every(t => geht(t) && t !== k.quizFrageTyp));
+      if (!gut) { const s = standardArtEinstellungen("uebersetzung", planSpalten); setQuizModus("sequenziell"); setQuizFrageTyp(s.quizFrageTyp); setQuizAntwortTypenGeordnet(s.quizAntwortTypenGeordnet); setQuizAusgewaehlt(s.quizAusgewaehlt); setQuizSpalteModus(s.quizSpalteModus); setQuizInfoTypenSession([]); }
+    }
     setSlotSektionAufgeklappt(false); setQuiz(null); setStatistikVollbild(false); setTab("quiz");
     planStartRef.current = true; gruppenQuizStartRef.current = 2; setGruppenQuizTick(t => t + 1);
   }
@@ -2928,7 +2941,8 @@ export default function VokabelApp() {
     onFertig={erg => reiseSpielEnde(reise.spiel.i, erg)} onZurueck={() => reiseSpielPause(reise.spiel.i)}/></>;   // 594
   const reiseKarte = () => <><style>{CSS}</style><ReiseAnsicht key={reise.startNr} reise={reise} tt={tt} onPlanet={starteAbschnitt}
     onZiel={() => { archiviereHimmel({ ...reise, ziel: true }); setReise(r => r && { ...r, ziel: true }); }} onZurueck={reiseZurueck} onFertig={reiseFertig} onBild={reiseBild} onMini={reiseMini} bildName={reiseBildName} onName={benenneReiseBild}
-    onEinst={e => { lsSet(SK.reiseMini, e); setReise(r => r && { ...r, miniEinst: e }); }}/></>;   // 587
+    onEinst={e => { lsSet(SK.reiseMini, e); setReise(r => r && { ...r, miniEinst: e }); }}/>
+    {reiseFehler && <div className="reise-fehler" data-reise-fehler onClick={() => setReiseFehler(null)}><b>Das Quiz startet gerade nicht.</b><span>Deine Wörter bleiben erhalten. Bitte mach ein Bild davon:</span><code>{reiseFehler}</code><button className="btn btn-primary">OK</button></div>}</>;   // 587
   if (reise?.sichtbar && !reiseLaedt && !(ansicht === "quiz" && quiz)) return reiseKarte();
   if (ansicht === "quiz" && quiz && quiz.rueckIdx != null && quiz.rueckblick?.[quiz.rueckIdx] && ["eingabe", "aufgedeckt", "weitere", "richtig"].includes(quiz.phase)) return renderRueckblick();   // 175
   if (ansicht === "quiz" && quiz && quiz.modus === "diktat") {

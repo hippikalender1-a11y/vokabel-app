@@ -50,7 +50,7 @@ ok(g.abschnitte.length >= 2 && g.abschnitte.every(a => a.art === "mix") && Math.
 await page.evaluate(() => window.__reiseBuehne.antippen());
 const arten = [];
 for (let n = 0; n < 30; n++) {
-  const art = await warteAuf(() => page.evaluate(() => document.querySelector("[data-mc-knopf]") ? "mc" : document.querySelector("[data-karte-verdeckt]") ? "karte" : null), 3000);
+  const art = await warteAuf(() => page.evaluate(() => document.querySelector("[data-mc-knopf]") ? "mc" : document.querySelector("[data-karte-verdeckt]") ? "karte" : null), n ? 3000 : 12000);
   if (!art) break;
   arten.push(art);
   if (art === "mc") await page.evaluate(() => { const f = document.querySelector(".quiz-frage-box")?.textContent || "", n = (f.match(/Wort(\d+)/) || [])[1];

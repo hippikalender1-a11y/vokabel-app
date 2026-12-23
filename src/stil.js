@@ -543,6 +543,8 @@ export const CSS_BASIS = `
   .rampe-rede div button:disabled{opacity:.35;}
   .rampe-ja{font-size:1.1em;padding:0 22px;margin-top:9px;}
   .rampe-rede small{font-size:.9em;opacity:.75;}
+  .reise-fehler{position:absolute;z-index:9;left:20px;right:20px;top:50%;transform:translateY(-50%);max-width:420px;margin:auto;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center;padding:20px;border-radius:22px;background:var(--karte);border:1.5px solid var(--rahmen);color:var(--text);}
+  .reise-fehler b{color:var(--text-stark);font-size:1.15rem;}.reise-fehler code{font-size:.8rem;color:var(--text2);}
   .rampe-tankblase{transform:translateX(-50%);--spitze:50%;cursor:default;}
   .rampe-plan{position:absolute;left:0;right:0;bottom:0;z-index:2;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;border-top:1.5px solid var(--rahmen);border-radius:22px 22px 0 0;background:linear-gradient(color-mix(in srgb,var(--hintergrund) 74%,transparent),color-mix(in srgb,var(--hintergrund) 94%,transparent));padding-bottom:env(safe-area-inset-bottom);}
   .rampe-zeile{flex:none;height:36px;display:flex;gap:min(11px,2.5vw);align-items:center;justify-content:center;font-size:min(13px,3.35vw);font-weight:650;color:var(--text);white-space:nowrap;padding:6px 6px 0;box-sizing:border-box;}
