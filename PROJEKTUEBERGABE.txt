@@ -5362,3 +5362,9 @@ SAMMELLISTE AENDERUNGEN AN DEN MINISPIELEN (gesammelt beim Testen der 602; am 23
 - src/reise/rampeBuehne.js (Zeichnung, Start 4,3 s, nochmal antippen = ueberspringen), RampeAnsicht.jsx (Bedienung), TagesStatistik.jsx (Woche/Monat/Gesamt + Tageskarte), src/logik/tagebuch.js (SK.tagebuch je Schulordner: neu/geuebt/wiederholt/gelernt/Lernzeit/Woerter je Tag; Tage davor nur Gesamtzahl aus plan.verlauf).
 - Bedienung: Sternbild = Himmel, Planet = Ordner wechseln/neu, Buch = Aufgabenliste (dort Knopf zurueck), Katze = Woerter pro Tag (5er-Schritte), Rakete = Los; geschafft: Rakete fragt nach Vorziehen. Unten: Heute links fest reserviert (Testversion: rechts neben dem TEST-Schild), rechts Lernen/Fertig/Frei. Zurueck-Pfeil oben links fuehrt zu Quiz/Listen.
 - Test e2e/rampe630.mjs, src/logik/tagebuch.test.js. planHandlungen in SchulPlan.jsx gemeinsam fuer Karte und Rampe.
+
+631 (GESAMMELT, NICHT BAUEN BIS ZUM ZURUF; der Nutzer sammelt zunaechst nur Punkte zur Startrampe):
+- Wunsch: Wenn neue Vokabeln hinzugefuegt werden, soll das in der Zuleitung zum Tank effektvoll sichtbar sein.
+- Heute: rampeBuehne.js buch(): 6 Buchstaben fliegen dauernd und gleichmaessig vom Zauberbuch zum Tankstutzen (DOSE), unabhaengig davon, ob etwas dazukommt.
+- Vorschlag: beim Zurueckkommen auf die Rampe nach dem Hinzufuegen klappt das Buch auf, ein dichter leuchtender Buchstabenschwall laeuft durch die Zuleitung, der Stutzen blitzt auf, die Roehren steigen sichtbar, Katze nennt die Zahl (+12). Einmalig, laenger bei mehr Woertern, antippen = ueberspringen; danach wieder der ruhige Fluss.
+- Beim Bauen klaeren: Ausloeser nur neue Aufgabe/Woerter oder auch Vorziehen und mehr Woerter pro Tag; neue Woerter erst fuer spaetere Tage eingeplant -> Tank von heute steigt nicht, der Effekt soll trotzdem kommen.
