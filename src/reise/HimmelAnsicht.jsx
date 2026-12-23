@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { himmelFragen, schliesseLuecke, zaehleSterne } from "./himmel.js";
+import { bildKennung, himmelFragen, schliesseLuecke, zaehleSterne } from "./himmel.js";
 import { starteHimmel } from "./himmelBuehne.js";
 
 // 591 Sternenhimmel eines Schulordners: alle Sternbilder rundum (Bühne in himmelBuehne.js).
@@ -39,7 +39,7 @@ export function HimmelAnsicht({ bilder: gespeichert, neu = false, titel = "", ei
     if (ok) {
       const alt = bilder[quiz.i], neuB = schliesseLuecke(alt, f.stern, f.k);
       setBilder(bs => bs.map((x, j) => j === quiz.i ? neuB : x));
-      onLuecke?.(alt.d, f.stern, f.k);
+      onLuecke?.(bildKennung(alt), f.stern, f.k);
       if (neuB.z[f.stern] === "h") bRef.current?.zuenden(quiz.i, f.stern, !neuB.z.includes("o"));
     }
     const letzte = quiz.k + 1 >= quiz.fragen.length;
@@ -47,7 +47,7 @@ export function HimmelAnsicht({ bilder: gespeichert, neu = false, titel = "", ei
   };
   const speichereName = () => {
     const n = (nameEdit ?? "").trim();
-    if (t && n && n !== t.n) { setBilder(bs => bs.map(x => x === t ? { ...x, n } : x)); onUmbenennen?.(t.d, n); }
+    if (t && n && n !== t.n) { setBilder(bs => bs.map(x => x === t ? { ...x, n } : x)); onUmbenennen?.(bildKennung(t), n); }
     setNameEdit(null);
   };
   const f = quiz ? quiz.fragen[quiz.k] : null;

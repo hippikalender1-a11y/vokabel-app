@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { datumName, himmelEintrag, himmelFragen, lueckenZahl, merkeImHimmel, schliesseLuecke, zaehleSterne } from "./himmel.js";
+import { bildKennung, datumName, himmelEintrag, himmelFragen, lueckenZahl, merkeImHimmel, schliesseLuecke, zaehleSterne } from "./himmel.js";
 
 // Reise mit erreichtem Tagesziel: 4 Sterne, Wörter a–e
 const reise = () => ({
@@ -35,6 +35,17 @@ describe("591 Sternenhimmel", () => {
     b = merkeImHimmel(b, himmelEintrag(reise()));
     expect(b.map(x => x.d)).toEqual(["2026-12-20", "2026-12-22"]);
     expect(b[1].n).toBe("Mein Drache");
+  });
+  it("604: jede Reise ihr eigenes Bild – auch mehrere am selben Tag", () => {
+    const r = id => ({ ...reise(), id });
+    let b = merkeImHimmel([], himmelEintrag(r("a"))); b = merkeImHimmel(b, himmelEintrag(r("b"))); b = merkeImHimmel(b, himmelEintrag(r("c")));
+    expect(b.map(x => x.n)).toEqual(["Bild vom 22.12.", "Bild vom 22.12. (2)", "Bild vom 22.12. (3)"]); expect(b.map(bildKennung)).toEqual(["a", "b", "c"]);
+    b[1].n = "Mein Wal"; b = merkeImHimmel(b, himmelEintrag(r("b"))); expect(b.map(x => x.n)).toEqual(["Bild vom 22.12.", "Mein Wal", "Bild vom 22.12. (3)"]);   // dieselbe Reise ersetzt nur sich
+    const frueher = { ...reise(), datum: "2026-12-21", id: "z" }; expect(merkeImHimmel(b, himmelEintrag(frueher)).map(bildKennung)).toEqual(["z", "a", "b", "c"]);
+  });
+  it("604: ältere Einträge ohne Kennung bleiben neben einem neuen Bild desselben Tages stehen", () => {
+    const alt = himmelEintrag(reise()), b = merkeImHimmel([alt], himmelEintrag({ ...reise(), id: "n" })); expect(b).toHaveLength(2); expect(bildKennung(b[0])).toBe("2026-12-22");
+    const anders = reise(); anders.bild = { ...anders.bild, S: [[1, 1], [2, 2], [3, 3], [4, 4]] }; expect(merkeImHimmel([alt], himmelEintrag(anders))).toHaveLength(2);
   });
   it("Lücke schließen: Stern wird erst hell, wenn alle seine Wörter geschafft sind", () => {
     const r = reise(); r.erst = { ...r.erst, c: "falsch" }; r.ruht = ["c", "d"];

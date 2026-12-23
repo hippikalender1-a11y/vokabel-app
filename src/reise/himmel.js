@@ -1,5 +1,6 @@
 // 591 Sternenhimmel: alle Sternbilder eines Schulordners. Rein rechnend (ohne Canvas) – getestet in himmel.test.js.
 // Gespeichert je Schulordner (SK.himmel(ordnerId)) als { bilder: [Eintrag, …] } – ältestes zuerst. Ein Eintrag ist knapp gehalten:
+//   id Kennung der Reise (604: mehrere Bilder an einem Tag, z. B. nach „Morgen vorziehen“; ältere Einträge haben keine – dort gilt das Datum)
 //   d  Datum (ISO)            n  Name ("Bild vom TT.MM.", Überraschung = Motivname; umbenennen nur per Klick)
 //   S  Sterne [[x, y]…]        L  Linien [[a, b]…]        G  Größen je Stern (nur wenn nicht alle 1)
 //   z  Zustand je Stern als Text: h = hell (auf Anhieb), s = schwach (nachgeholt), o = offen (Lücke)
@@ -26,17 +27,25 @@ export function himmelEintrag(reise, tor = () => null) {
   });
   const keys = [...new Set((reise.abschnitte || []).flatMap(a => a.keys))], erst = reise.erst || {};
   const G = bild.GR && bild.GR.some(x => x !== 1) ? bild.GR : undefined;
-  return { d: reise.datum, n: bild.eigen ? datumName(reise.datum) : bild.name || datumName(reise.datum),
+  return { ...(reise.id ? { id: reise.id } : {}), d: reise.datum, n: bild.eigen ? datumName(reise.datum) : bild.name || datumName(reise.datum),
     S: bild.S, L: bild.L, ...(G ? { G } : {}), z, o,
     c: { w: keys.length, a: keys.filter(k => erst[k] === "richtig").length, n: keys.filter(k => erst[k] === "nachgeholt").length, r: (reise.ruht || []).length } };
 }
 
-/** Eintrag einfügen oder (gleiches Datum) ersetzen; ein schon vergebener Name bleibt. Ergebnis: neue Liste, ältestes zuerst. */
+/** Woran ein Bild erkannt wird */
+export const bildKennung = b => b?.id || b?.d;
+// dasselbe Bild? gleiche Reise – ohne Kennung (ältere Einträge) gleiches Datum und dieselben Sterne
+const gleichesBild = (a, b) => a.id || b.id ? a.id === b.id : a.d === b.d && JSON.stringify(a.S) === JSON.stringify(b.S);
+/**
+ * Eintrag einfügen oder (dieselbe Reise) ersetzen; ein schon vergebener Name bleibt. Ein weiteres Bild am selben Tag kommt dazu – heißt es wie
+ * eines dieses Tages, mit Nummer („Bild vom 23.12. (2)“). Ergebnis: neue Liste, ältestes zuerst.
+ */
 export function merkeImHimmel(bilder, e) {
   if (!e) return bilder || [];
-  const alt = (bilder || []).find(x => x.d === e.d);
-  const neu = alt ? { ...e, n: alt.n } : e;
-  return [...(bilder || []).filter(x => x.d !== e.d), neu].sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  const l = bilder || [], alt = l.find(x => gleichesBild(x, e));
+  if (alt) return l.map(x => x === alt ? { ...e, n: alt.n } : x);
+  const namen = new Set(l.filter(x => x.d === e.d).map(x => x.n)); let n = e.n; for (let k = 2; namen.has(n); k++) n = `${e.n} (${k})`;
+  return [...l, { ...e, n }].sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);   // gleicher Tag: in der Reihenfolge des Fertigwerdens
 }
 
 /** Wort einer Lücke richtig: aus der Lücke nehmen; sind alle Wörter des Sterns geschafft, wird er hell. */

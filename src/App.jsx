@@ -48,7 +48,7 @@ import { fuegeSpieleEin, istSpiel, nachholen, planeStrecke, waehleArten } from "
 import { passendeSpiele, waehleSpiel, zerlegeWort } from "./logik/spielstation.js";
 import { ReiseAnsicht, SpielStation } from "./reise/ReiseAnsicht.jsx";
 import { HimmelAnsicht } from "./reise/HimmelAnsicht.jsx";
-import { himmelEintrag, merkeImHimmel, schliesseLuecke } from "./reise/himmel.js";
+import { bildKennung, himmelEintrag, merkeImHimmel, schliesseLuecke } from "./reise/himmel.js";
 import { reiseFarbe } from "./reise/buehne.js";
 import { sternZustaende, verteileSterne } from "./reise/sterne.js";
 import { schulwissen } from "./logik/plan.js";
@@ -1436,7 +1436,7 @@ export default function VokabelApp() {
       }).filter(a => !istSpiel(a) || a.spiel);
       if (e.n) lsSet(SK.reiseSpielZuletzt, zuletzt);
     }
-    setReise({ ordnerId, datum: tagIso(), phase: "malen", abschnitte, minispiel: plan.minispiel, miniTore, mini: {}, miniExtra: {},
+    setReise({ id: Date.now().toString(36), ordnerId, datum: tagIso(), phase: "malen", abschnitte, minispiel: plan.minispiel, miniTore, mini: {}, miniExtra: {},
       versuche: {}, ruht: [], erst: {}, idx: 0, oben: [], unterwegs: [], startNr: 1, sichtbar: true, miniEinst: lsGet(SK.reiseMini, null) || undefined });
   }
   // Minispiel: je Wort ein Tor mit drei Antworten (die richtige und zwei ähnlich aussehende aus denselben Listen); langsam -> schnell
@@ -1482,9 +1482,9 @@ export default function VokabelApp() {
   const kombiRef = useRef(null);   // 591: Wortliste des Quiz-Tabs aus dem letzten vollen Zeichnen (die Reise kehrt vorher zurück)
   const himmelBilder = id => lsLesen(SK.himmel(id), null)?.bilder || [];
   const oeffneHimmel = (ordnerId, neu = false) => setHimmel({ ordnerId, neu, nr: Date.now() });
-  function aendereHimmelBild(ordnerId, datum, f) {
+  function aendereHimmelBild(ordnerId, kennung, f) {
     const alt = lsGet(SK.himmel(ordnerId), null); if (!alt?.bilder) return;
-    lsSet(SK.himmel(ordnerId), { ...alt, bilder: alt.bilder.map(b => b.d === datum ? f(b) : b) });
+    lsSet(SK.himmel(ordnerId), { ...alt, bilder: alt.bilder.map(b => bildKennung(b) === kennung ? f(b) : b) });
   }
   // Bild steht fest: Sterne auf die Wörter verteilen (Abschnitte, dann Minispiel), los geht's
   function reiseBild(bild) {
