@@ -5320,3 +5320,8 @@ SAMMELLISTE AENDERUNGEN AN DEN MINISPIELEN (gesammelt beim Testen der 602; am 23
 619 (GESAMMELT, NOCH NICHT GEBAUT): Eigenes Sternbild benennen (Wunsch des Nutzers).
 - Heute: gemaltes Bild heisst automatisch "Bild vom TT.MM." (himmel.js datumName); umbenennen geht nur im Sternenhimmel durch Antippen des Namens (unauffaellig).
 - Vorschlag: freiwilliges Namensfeld auf der Malflaeche bei "Los" (bild.name), leer = wie bisher Datum; himmelEintrag nimmt bei eigenen Bildern bild.name, wenn vorhanden. Name auch auf der Karte "Tagesziel erreicht", dort antippen = aendern. Umbenennen im Himmel bleibt.
+
+620 (GESAMMELT, NOCH NICHT GEBAUT): Satz-Frage ohne Satz (Screenshot des Nutzers: "Satz finden", 7/7, Bruder, gemischter Planet).
+- Ursache A (passt zum Screenshot): logik/abfrage.jsx mitZuordnungMix, rest < 3: statt Memory/Zuordnung wird eine Ersatz-Art gezogen, ohne zu pruefen, ob sie zum Wort passt (Satz-Arten ohne Beispielsatz, Artikel ohne Artikel, zu lange Woerter, Pruefform). Gemessen: rund 31 % der Ersatz-Ziehungen sind Satz-Arten. Dieselbe Zeile steht in der echten App (b39e646).
+- Ursache B (nachgestellt mit e2e/_satzreise620.mjs): Planet mit fester Satz-Art, falsches Wort vom Planeten davor hat keinen Satz: quiz.jsx loeseSpaltenModusAuf, kandidaten(), letzter Rueckfall nimmt die unpassende Art trotzdem (auch Lernmodus nur mit Satz-Arten).
+- Vorschlag: Ersatz ueber dieselbe Auswahl wie jede andere Frage ziehen (ohne Runden-Arten); letzter Rueckfall laesst Satz-Arten ohne Satz und Artikel ohne Artikel weg -> Karte. Zusaetzlich in der Anzeige: Satz-Art ohne Satz wird als Karte gezeigt. Tests fuer beide Wege. Beim Bauen auch pruefen: Artikel-Planet mit Wort ohne Artikel.
