@@ -18,6 +18,7 @@ import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, AKZENT_HINWEIS, AKZENT_OHNE_ANTE
 import { ansichtVon, anzeigeReihe, ebeneNachReihe, reiheEinsetzen, FREI_ANGEBOTEN, RASTER_MAX_SPALTEN, AUFTEILEN_GROESSEN, GRUPPE_VERWEILEN_MS, haltenHaptik, KACHEL_WAEHLEN_MS, KACHEL_ZIEHEN_MS, KACHEL_LASSO_FREI, MISCH_ARTEN, ORDNER_KNOPF, ORDNER_TIEFE_MAX, RASTER_FREI_ZEILEN, SUCHE_LEER, SUCH_SPALTEN, aufteilenGruppen, ebeneVon, ebenenSpalten, eintraegeImOrdner, gruppenName, nachPlatz, legeInOrdner, loeseOrdnerDaten, nachOrdnerBaum, nameVergleich, neuerOrdnerIn, ordneEbeneAn, ordneRaster, ordnerBereinigen, ordnerPasst, ordnerPfad, ordnerUnter, platziereGruppe, belegteZeilen, rasterGroesse, setzeEbene, sucheVokabeln, zahlDe, zielUnter } from "./raster.js";
 import { SATZ_ANZAHLEN, SATZ_BEGLEITSATZ, SATZ_PORTION, istSynonymSpalte, listenInhalt, saetzeAusAntwort, saetzeLaden, saetzeSpeichern, satzPrompt, satzStandAlle, synPrompt, synonymeAus, synonymeAusAntwort } from "./saetze.js";
 import { APP_VERSION, AUSBLEND_MS, KOPF_WECHSEL_MS, KOPF_WECHSEL_ZU_MS, LEUCHT_MS, SICHERUNG_TAGE, SICHERUNG_TAG_MS, SK, SLOT_ZU_VERZOEGERUNG, TYPEN, WAHL_ZU_MS, defaultEinstellungen, defaultSlots, ergaenzeSpalten, erstelleSicherung, formatDatum, formatSlotDatum, formatTag, istSicherung, leseDateiAlsText, listenAusSicherung, lsDel, lsGet, lsSet, neueListeObjekt, neuerSlotId, splitInSeiten, stelleSicherungWiederHer, lsLesen } from "./speicher.js";
+import { willZurRakete } from "./testmodus.js";
 import { SPRACHEN, SPRACH_KUERZEL, mitKuerzel, sprachKuerzelFuer, STIMMEN_PROBE, STIMMEN_WAHL, aeusserung, aktiveStimmen, erkenneSprache, gewaehlteStimme, listeSprache, naechsteStimme, normLang, setzeStimmenWahl, spalteLang, sprachInfo, sprich, sprichAuto, stimmeFuer, stimmeGeschlecht, stimmenFuerSprache, stimmenVarianten, varianteText, vorleseTeile } from "./sprache.js";
 import { NSym, setzeNebAktiv } from "./symbole.jsx";
 import { BEREICHE, BereichLeiste, KopfBereiche } from "./bereiche/BereichLeiste.jsx";
@@ -1309,6 +1310,7 @@ export default function VokabelApp() {
     setAuswahlStufe(z); setSlotVorschau(null); setMultiAuswahl(null); setListenWahl(null); setListenSortModus(false); setSlotSortModus(false); setBlaettern(false);
     setSlotSektionAufgeklappt(true); window.scrollTo(0, 0);
   }
+  useEffect(() => { if (__TESTVERSION__ && willZurRakete()) geheZuBereich("schule"); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   wischRef.current.tab = bereich;
   wischRef.current.wechsel = neu => geheZuBereich(neu);   // sofort, ohne Gleiten (das ließ die feststehenden Köpfe springen)
   useEffect(() => {

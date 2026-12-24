@@ -1,5 +1,5 @@
 import { Suspense, lazy, useState } from "react";
-import { zeitVersatz, setzeZeitVersatz, kopiereEchteDaten, loescheTestdaten, TAG_MS, testAntwortArt, setzeTestAntwortArt } from "./testmodus.js";
+import { zeitVersatz, setzeZeitVersatz, kopiereEchteDaten, loescheTestdaten, TAG_MS, testAntwortArt, setzeTestAntwortArt, zurRakete } from "./testmodus.js";
 
 const Spielhalle = __TESTVERSION__ && lazy(() => import("./reise/Spielhalle.jsx").then(m => ({ default: m.Spielhalle })));   // 649: eigener Baustein, erst beim Öffnen geladen
 const ARTEN = [["", "wie eingestellt"], ["tippen", "Tippen"], ["puzzle", "Puzzle"], ["luecke", "Lücken"]];
@@ -59,6 +59,7 @@ export default function TestLeiste() {
         <span style={{ fontSize: "0.8rem" }}>{tage ? `+${tage} Tage` : "heute"}</span>
       </div>
       {laeuft ? <div>Einen Moment …</div> : (<>
+        <button data-zur-rakete style={{ ...knopf, padding: "11px 10px", fontSize: "1rem" }} onClick={zurRakete}>Zur Rakete (Startbildschirm)</button>
         <button data-spielhalle-auf style={{ ...knopf, background: "var(--haupt)", color: "var(--karte)", padding: "11px 10px", fontSize: "1rem" }} onClick={() => { setOffen(false); setHalle(true); }}>Spielhalle: alle Minispiele</button>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button data-zeitreise="-1" style={knopf} disabled={tage <= 0} onClick={() => springe(tage - 1)}>−1 Tag</button>

@@ -65,7 +65,9 @@ export interface LernRegeln {
   planReihenfolge?: string;
 }
 // 538: Lernmodus von Anfang an an, Prüffrage nur Karte (Tastatur ist bei den Antwortarten von Anfang an aus – siehe lernArten)
-export const LERN_REGELN_STANDARD: LernRegeln = { an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: false, reiseMix: false, reiseSpiele: false, reiseRampe: true, reiseBahn: "wild", reiseNebel: "zart", reiseRing: "gemischt", tastaturKurz: false };
+// 652: in der Testversion ist die Reise samt Spielstationen von Anfang an an – nach „Daten aus echter App kopieren“ fehlte sonst der Weg zur Rakete
+declare const __TESTVERSION__: boolean;
+export const LERN_REGELN_STANDARD: LernRegeln = { an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: __TESTVERSION__, reiseMix: false, reiseSpiele: __TESTVERSION__ ? 25 : false, reiseRampe: true, reiseBahn: "wild", reiseNebel: "zart", reiseRing: "gemischt", tastaturKurz: false };
 export function lernRegeln(einst: Einst = lsGet(SK.einstellungen) as Einst): LernRegeln {
   const r = einst?.lernRegeln;
   const erg: LernRegeln = { ...LERN_REGELN_STANDARD, ...(r && typeof r === "object" ? r : {}) };

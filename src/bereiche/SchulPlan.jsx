@@ -210,7 +210,7 @@ export function planHandlungen(app, ordner, { heute, woerter, plan, erg, fVon })
     if (tg !== plan.tag) speicherePlan(app, ordner.id, { ...plan, tag: tg });
     const keys = offeneKeys(tg, woerter, heute);   // 568: festgehaltene und vorgezogene, noch offene Wörter
     const opt = { heute: keys.some(k => heuteAbgefragt(fVon.get(k))) };
-    if (istNebula(app.einstellungen) && app.einstellungen?.lernRegeln?.reise) app.starteReise(ordner.id, keys, opt);   // 587 (Test): Tagesplan als Reise
+    if (istNebula(app.einstellungen) && lernRegeln(app.einstellungen).reise) app.starteReise(ordner.id, keys, opt);   // 587 (Test): Tagesplan als Reise
     else app.startePlanRunde(keys, opt);
   };
   const weiter = () => starte(tagJetzt());

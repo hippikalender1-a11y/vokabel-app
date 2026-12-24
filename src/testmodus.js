@@ -39,12 +39,23 @@ export function setzeZeitVersatz(ms) {
 // Kopiert alle Daten der echten App (Schlüssel „vokabel_…“ und die Beispielsätze) in die Testversion.
 // Die echten Daten werden dabei nur gelesen.
 export async function kopiereEchteDaten() {
-  const echt = echtSp();
+  const echt = echtSp(), lies = k => { try { return JSON.parse(echt.get.call(localStorage, k)) || {}; } catch { return {}; } }, E = "vokabel_einstellungen", vorher = lies(TEST_PRAEFIX + E);
   testSchluessel().forEach(k => echt.del.call(localStorage, k));
   echteSchluessel().filter(k => k?.startsWith("vokabel_"))
     .forEach(k => echt.set.call(localStorage, TEST_PRAEFIX + k, echt.get.call(localStorage, k)));
+  // 652: Oberfläche und Reise-Einstellungen der Testversion bleiben – die echte App kennt sie (noch) nicht, sonst wäre die Startrampe weg
+  const reise = Object.fromEntries(Object.entries(vorher.lernRegeln || {}).filter(([k]) => k.startsWith("reise"))), neu = lies(E);
+  echt.set.call(localStorage, TEST_PRAEFIX + E, JSON.stringify({ ...neu, oberflaeche: vorher.oberflaeche || neu.oberflaeche || "nebula", ...(Object.keys(reise).length ? { lernRegeln: { ...(neu.lernRegeln || {}), ...reise } } : {}) }));
   await kopiereSaetze();
 }
+/** 652: „Zur Rakete“ – schaltet alles ein, was die Startrampe braucht, und merkt für nach dem Neuladen, dass die App bei der Schule aufgehen soll */
+const RAKETE_KEY = "vtest-zur-rakete";
+export function zurRakete() {
+  let e = {}; try { e = JSON.parse(localStorage.getItem("vokabel_einstellungen")) || {}; } catch { /* neu */ }
+  localStorage.setItem("vokabel_einstellungen", JSON.stringify({ ...e, oberflaeche: "nebula", lernRegeln: { ...(e.lernRegeln || {}), reise: true, reiseRampe: true } }));
+  sessionStorage.setItem(RAKETE_KEY, "1"); location.reload();
+}
+export function willZurRakete() { try { const w = sessionStorage.getItem(RAKETE_KEY); sessionStorage.removeItem(RAKETE_KEY); return !!w; } catch { return false; } }
 export function loescheTestdaten() {
   testSchluessel().forEach(k => echtSp().del.call(localStorage, k));
   return loescheDb(TEST_PRAEFIX + "vokabel_saetze");
