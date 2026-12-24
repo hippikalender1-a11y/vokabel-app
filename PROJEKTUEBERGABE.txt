@@ -5436,3 +5436,6 @@ ENTSCHEIDUNGEN PAKET 1 (24.12., Nutzer: fangen wir an):
 - Bearbeiten des Sternbilds verbessern (heute: Stern antippen = auswaehlen, ziehen = verschieben, nochmal = weg, Linie antippen = Stern einfuegen, freie Sterne in 5 Groessen).
 - 621 (Namensfeld von Anfang an sichtbar, Tastatur geht beim Weitermalen zu) gleich mit erledigen, nicht vorher einzeln.
 - Offen: was stoert beim Bearbeiten am meisten?
+- 643 PRAEZISIERT (Nutzer): Die KATZE stellt die Frage ("Wohin fliegen wir?"), neben der NAMENSEINGABE fuer das Sternbild, wenn man es malt. Die UEBERRASCHUNG ist die Alternative dazu (entweder selbst malen und benennen oder ueberraschen lassen) und soll auch so aussehen.
+
+644 (ENTWURF, wartet auf Rueckmeldung): Dobble-Alternativen 642 gefallen nicht, das Dobble bleibt zunaechst wie in 640 (src/reise/dobble.js wiederhergestellt; 642-Fassung in concept/dobble642_quelle). concept/dobble644.html: nur andere FORMEN der Woerter bei gleicher Anordnung: Schief (eine Seite hoeher), Trapez, Gemischt (alles Comic mit Tintenrand, Rasterpunkten, Zackenstern und Blitz als Verbindung), Planetenmuster (Krater bzw. Wolkenbaender). Knopf Ablauf vorfuehren. Quelle concept/dobble644_quelle.
