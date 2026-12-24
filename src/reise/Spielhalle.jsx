@@ -9,11 +9,18 @@ import { SPIELE, SpielStation } from "./ReiseAnsicht.jsx";
 import { Sprechprobe } from "./Sprechprobe.jsx";
 import { starteMahjong } from "./mahjong.js";
 import { starteKurier } from "./kurier.js";
+import { starteKater } from "./kater.js";
+import { starteKlingel } from "./klingel.js";
+import { starteDomino } from "./domino.js";
+import { startePlaneten } from "./planeten.js";
+import { starteWerft } from "./werft.js";
+import { starteSchnuppen } from "./schnuppen.js";
+import { starteWende } from "./wende.js";
 
 // 649 Spielhalle: nur in der Testversion (aufgerufen von TestLeiste.jsx). Alle Minispiele direkt antippen oder der Reihe nach spielen, mit den eigenen
 // Wörtern des Schulordners. Nichts davon zählt im Lernstand. In der echten App gibt es diese Seite nicht.
-// 650: Entwürfe – nur hier zu spielen, noch keine Stationen der Reise
-const ENTWUERFE = { mahjong: { name: "Mahjong", h: 244, starte: starteMahjong }, kurier: { name: "Sternenkurier", h: 18, starte: starteKurier } }, ALLE = [...Object.keys(ENTWUERFE), ...SPIEL_ARTEN], WAS = { ...SPIELE, ...ENTWUERFE };
+// 650/653: Entwürfe – nur hier zu spielen, noch keine Stationen der Reise
+const ENTWUERFE = { kater: { name: "Schwarzer Kater", h: 282, starte: starteKater }, klingel: { name: "Klingeln", h: 36, starte: starteKlingel }, domino: { name: "Domino", h: 196, starte: starteDomino }, planeten: { name: "Planeten", h: 330, starte: startePlaneten }, werft: { name: "Werft", h: 150, starte: starteWerft }, schnuppen: { name: "Sternschnuppen", h: 52, starte: starteSchnuppen }, wende: { name: "Wendekacheln", h: 222, starte: starteWende }, mahjong: { name: "Mahjong", h: 244, starte: starteMahjong }, kurier: { name: "Sternenkurier", h: 18, starte: starteKurier } }, ALLE = [...Object.keys(ENTWUERFE), ...SPIEL_ARTEN], WAS = { ...SPIELE, ...ENTWUERFE };
 const mische = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 const NOTVORRAT = "Garten=garden|Küche=kitchen|Fluss=river|Frühstück=breakfast|Traum=dream|Brücke=bridge|Wolke=cloud|Freund=friend|Berg=mountain|Fenster=window|Löffel=spoon|Schlüssel=key|Insel=island|Wald=forest|Decke=blanket|Geschenk=present|Tasche=bag|Spiegel=mirror|Feder=feather|Stern=star".split("|").map((x, i) => { const [f, a] = x.split("="); return { key: "not__" + i, f, a, sprache: "en" }; });
 
@@ -39,7 +46,7 @@ export function Spielhalle({ onZu }) {
   const alle = () => { const [a, ...r] = mische([...ALLE]); starte(a, r); };
   const weiter = e => { const { spiel, reihe } = lauf; setErg(x => ({ ...x, [spiel]: e ? (e.sterne ?? null) : "übersprungen" })); if (reihe?.length) starte(reihe[0], reihe.slice(1)); else setLauf(null); };
   if (lauf?.spiel === "sprechen") return <Sprechprobe woerter={quelle.woerter} onZu={() => setLauf(null)}/>;
-  if (lauf) return <SpielStation key={lauf.nr} reise={{ datum: tagIso(), erst: {}, spiel: { i: 0 }, abschnitte: [{ art: "spiel", keys: [], spiel: lauf.spiel, vorrat, ...(ENTWUERFE[lauf.spiel] && { starte: ENTWUERFE[lauf.spiel].starte, inhalt: { paare: vorrat.map(e => ({ key: e.key, frage: e.f, antwort: e.a })) } }) }] }} onFertig={weiter} onZurueck={() => setLauf(null)}/>;
+  if (lauf) return <SpielStation key={lauf.nr} reise={{ datum: tagIso(), erst: {}, spiel: { i: 0 }, abschnitte: [{ art: "spiel", keys: [], spiel: lauf.spiel, vorrat, ...(ENTWUERFE[lauf.spiel] && { starte: ENTWUERFE[lauf.spiel].starte, inhalt: { paare: vorrat.map(e => ({ key: e.key, frage: e.f, antwort: e.a })), woerter: vorrat.filter(e => e.wort).map(e => ({ key: e.key, frage: e.f, art: e.art, wort: e.wort, sprache: e.sprache })) } }) }] }} onFertig={weiter} onZurueck={() => setLauf(null)}/>;
   return (
     <div className="reise halle" data-halle>
       <header><button className="rundknopf reise-zurueck" data-halle-zu onClick={onZu} aria-label="Zurück">‹</button><div><h1>Spielhalle</h1><small>{quelle.name} · {quelle.woerter.length} Wörter · zählt nicht im Lernstand</small></div></header>
