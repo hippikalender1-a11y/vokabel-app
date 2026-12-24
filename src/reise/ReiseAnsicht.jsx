@@ -149,7 +149,8 @@ export function SpielStation({ reise, onFertig, onZurueck, tt = () => ({}) }) {
     // Inhalt erst beim Öffnen: Wörter, die auf den Planeten falsch waren, kommen zuerst
     let s = null, weg = false; const cb = { fertig: erg => fertigRef.current?.(erg) };
     const los = (starte, inhalt) => { if (weg) return; s = starte(ref.current, inhalt, cb); window.__reiseSpiel = s; };   // __reiseSpiel: für Tests
-    if (a.spiel === "flagge" && a.vorrat) flaggeInhalt(a.vorrat, reise.erst).then(inhalt => los(starteWortlegen, inhalt));   // lädt die Wortliste nach
+    if (a.starte) los(a.starte, a.inhalt);   // 650: Entwurf aus der Spielhalle, noch keine Station
+    else if (a.spiel === "flagge" && a.vorrat) flaggeInhalt(a.vorrat, reise.erst).then(inhalt => los(starteWortlegen, inhalt));   // lädt die Wortliste nach
     else { const inhalt = a.vorrat ? spielInhalt(a.spiel, a.vorrat, reise.erst) : { fragen: a.fragen || [] }; los(inhalt.fragen && !inhalt.woerter && !inhalt.rubbeln && !inhalt.paare ? starteLabyrinth : SPIELE[a.spiel].starte, inhalt); }
     return () => { weg = true; s?.stop(); if (window.__reiseSpiel === s) window.__reiseSpiel = null; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
