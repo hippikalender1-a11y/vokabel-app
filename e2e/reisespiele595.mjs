@@ -146,7 +146,7 @@ await sleep(700); s = await z(); await page.mouse.click(195, s.knopf); await zur
 ok(await oeffne("schiebe", {}, "e => ({ ...e, neu: false })"), "Schiebepuzzle öffnet sich an der Station");
 s = await z(); const voll = s.feld.flat(); ok(s.runden === 1 && voll.filter(q => q == null).length === 1 && voll.filter(Boolean).sort().join() === [...s.ziel].sort().join(), `ein Wort füllt das Feld (${s.wort}, ${s.C}×${s.R})`);
 await sleep(500); await foto("reise597_schiebe"); const zurueckZuege = [...s.zuege].reverse();
-for (const [i, p] of zurueckZuege.entries()) { ok(!(await z()).geloest || i === zurueckZuege.length, `Zug ${i + 1}: noch nicht gelöst`); await page.mouse.click(...s.mitte[p[0]][p[1]]); await sleep(170); }
+for (const [i, p] of zurueckZuege.entries()) { ok(!(await z()).geloest || i === zurueckZuege.length, `Zug ${i + 1}: noch nicht gelöst`); for (let v = 0; v < 12; v++) { await page.mouse.click(...s.mitte[p[0]][p[1]]); await sleep(170); if ((await z()).luecke.join() === p.join()) break; await sleep(200); } }   // bei stockenden Bildern nimmt das Spiel den ersten Tipp evtl. noch nicht an
 s = await z(); ok(s.geloest && s.feld.at(-1).at(-1) == null && s.sterne === 1, "gelöst: Wort steht, freies Feld unten rechts, ★ ohne Tipp");
 ok(!!(await warteAuf(async () => (await z()).ende, 12000)), "die Rakete hebt ab, Ende"); await sleep(700); s = await z(); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
 
