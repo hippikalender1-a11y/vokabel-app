@@ -5429,3 +5429,10 @@ ENTSCHEIDUNGEN PAKET 1 (24.12., Nutzer: fangen wir an):
 640 ENTWURF PAKET 1: src/reise/tausch.js, leitungen.js, dobble.js, paarspiel.js (noch NICHT als Stationen eingetragen), concept/paket640.html, Test src/reise/paarspiele.test.js. Wartet auf Rueckmeldung des Nutzers.
 
 642 (ENTWURF, wartet auf Auswahl): Nutzer: Tauschen, Leitungen, Dobble fuehlen sich gut an. Dobble optisch: Verbindung am Ende plump, Scheine der Planeten ueberlagern sich stoerend, alles auf einer Mittelachse, Tipp-Knopf sah aus wie die Woerter, Katzenkopf oben mittig verstaerkt die Achse. concept/dobble642.html (Quelle src/reise/dobble.js, opt.look schraeg/halb/schwarm, opt.licht treffen/komet/sternbild/leuchten; ohne Angabe zufaellig). Katze schwebt am Rand, Tipp = kleine Lampe in der freien Ecke, Fortschritt = Sterne oben links.
+
+643 (GESAMMELT, FUER SPAETER): MALFLAECHE fuer das Sternbild neu gestalten (Wunsch des Nutzers).
+- Frage auf dem Bildschirm: "Wohin fliegen wir?" oder aehnlich (Achtung: so heisst schon die Ordnerwahl auf der Startrampe, RampeAnsicht.jsx -> eine der beiden umbenennen). Vorschlag: die Weltraumkatze stellt die Frage in ihrer Sprechblase, wie auf der Startrampe.
+- Knoepfe (Los, Ueberraschung, Rueckgaengig, Loeschen, 1:1) anders gestalten und platzieren.
+- Bearbeiten des Sternbilds verbessern (heute: Stern antippen = auswaehlen, ziehen = verschieben, nochmal = weg, Linie antippen = Stern einfuegen, freie Sterne in 5 Groessen).
+- 621 (Namensfeld von Anfang an sichtbar, Tastatur geht beim Weitermalen zu) gleich mit erledigen, nicht vorher einzeln.
+- Offen: was stoert beim Bearbeiten am meisten?
