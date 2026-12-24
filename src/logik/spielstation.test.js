@@ -33,8 +33,8 @@ describe("595 Spielstationen", () => {
   });
   it("Spiel passend zu den Wörtern: Sätze nur Labyrinth, einzelne Wörter alle", () => {
     expect(passendeSpiele([satz, { ...satz, key: "s2" }], saat(1))).toEqual(["labyrinth"]);
-    expect(passendeSpiele(vorrat, saat(1))).toEqual(["labyrinth", "ballons", "kreuzwort", "katze", "schiebe", "flagge"]);
-    expect(passendeSpiele(vorrat.slice(0, 2), saat(1))).toEqual(["labyrinth", "ballons", "katze", "schiebe"]);
+    expect(passendeSpiele(vorrat, saat(1))).toEqual(["labyrinth", "ballons", "kreuzwort", "katze", "tausch", "flagge", "leitungen", "fernrohr"]);
+    expect(passendeSpiele(vorrat.slice(0, 2), saat(1))).toEqual(["labyrinth", "ballons", "katze"]);
   });
   it("Sudoku nur mit Wörtern mit negativem Stand, das schwierigste zuerst", () => {
     const mit = o => vorrat.map(e => ({ ...e, stand: o[e.wort] ?? 1 }));
@@ -61,7 +61,8 @@ describe("595 Spielstationen", () => {
     for (let n = 1; n < 12; n++) {
       const b = spielInhalt("ballons", [satz, ...vorrat], erst, saat(n)); expect(b.woerter).toHaveLength(4); expect(spielInhalt("katze", vorrat, erst, saat(n)).woerter.map(w => w.wort)).toEqual(expect.arrayContaining(["plage", "jouer"]));
       expect(b.woerter.map(w => w.wort)).toEqual(expect.arrayContaining(["plage", "jouer"]));
-      expect(spielInhalt("schiebe", [satz, ...vorrat], { k7: "falsch" }, saat(n)).woerter).toEqual([{ key: "k7", frage: "spielen", art: "", wort: "jouer" }]);
+      const t = spielInhalt("tausch", [satz, ...vorrat], { k7: "falsch" }, saat(n)); expect(t.woerter).toHaveLength(3); expect(t.woerter[0]).toEqual({ key: "k7", frage: "spielen", art: "", wort: "jouer" }); expect(t.ueberall).toBe(t.woerter.filter(w => vorrat.find(e => e.key === w.key).neu).length < 2);
+      for (const s of ["leitungen", "fernrohr"]) { const p = spielInhalt(s, vorrat, { k7: "falsch" }, saat(n)).paare; expect(p[0]).toEqual({ key: "k7", frage: "spielen", antwort: "jouer" }); expect(p).toHaveLength(vorrat.length); }
       const l = spielInhalt("labyrinth", [satz, ...vorrat], erst, saat(n)); expect(l.fragen).toHaveLength(1); expect(["k3", "k7"]).toContain(l.fragen[0].key);   // 603: nur eine Vokabel
       const k = spielInhalt("kreuzwort", [satz, ...vorrat], erst, saat(n)); expect(k.woerter.length).toBeGreaterThanOrEqual(4);
       for (const w of k.woerter) expect(w.einsetzen).toBe(vorrat.find(e => e.wort === w.z.join("")).neu);
@@ -79,6 +80,6 @@ describe("595 Spielstationen", () => {
     expect(spielWertung({ hoehe: 1, ergebnis: [] }).gut).toBe(true); expect(spielWertung({ hoehe: .9, ergebnis: [{ key: "a", ok: true }, { ok: true }] })).toEqual({ gut: false, worte: [{ key: "a", ok: true }] });
   });
   it("605: jede Spielart hat Namen und eine kurze Anleitung", () => {
-    for (const a of SPIEL_ARTEN) { expect(ANLEITUNGEN[a], a).toBeTruthy(); expect(ANLEITUNGEN[a][1].length, a).toBeLessThanOrEqual(115); expect(["wischen", "tippen", "legen", "schieben", "rubbeln"]).toContain(ANLEITUNGEN[a][0]); }
+    for (const a of SPIEL_ARTEN) { expect(ANLEITUNGEN[a], a).toBeTruthy(); expect(ANLEITUNGEN[a][1].length, a).toBeLessThanOrEqual(115); expect(["wischen", "tippen", "legen", "tauschen", "verbinden", "rubbeln"]).toContain(ANLEITUNGEN[a][0]); }
   });
 });

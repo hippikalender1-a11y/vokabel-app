@@ -14,7 +14,9 @@ import { spielInhalt } from "../logik/spielstation.js";
 import { starteBallons } from "./ballons.js";
 import { starteKatze } from "./katze.js";
 import { starteKreuzwort } from "./kreuzwort.js";
-import { starteSchiebe } from "./schiebe.js";
+import { starteFernrohr } from "./fernrohr.js";
+import { starteLeitungen } from "./leitungen.js";
+import { starteTausch } from "./tausch.js";
 import { starteSudoku } from "./sudoku.js";
 import { starteWortlegen } from "./wortlegen.js";
 import { flaggeInhalt } from "../logik/flaggeWoerter.js";
@@ -22,7 +24,7 @@ import { starteRubbeln } from "./rubbeln.js";
 import { starteLabyrinth } from "./labyrinth.js";
 
 // 594/595: Spielstationen – Name und Farbton des Asteroiden
-export const SPIELE = { labyrinth: { name: "Labyrinth", h: 262, starte: starteLabyrinth }, ballons: { name: "Luftballons", h: 335, starte: starteBallons }, kreuzwort: { name: "Kreuzworträtsel", h: 38, starte: starteKreuzwort }, katze: { name: "Weltraumkatze", h: 178, starte: starteKatze }, schiebe: { name: "Schiebepuzzle", h: 210, starte: starteSchiebe }, sudoku: { name: "Sudoku", h: 145, starte: starteSudoku }, flagge: { name: "Flagge hissen", h: 290, starte: starteWortlegen }, rubbeln: { name: "Vereiste Fenster", h: 200, starte: starteRubbeln } };
+export const SPIELE = { labyrinth: { name: "Labyrinth", h: 262, starte: starteLabyrinth }, ballons: { name: "Luftballons", h: 335, starte: starteBallons }, kreuzwort: { name: "Kreuzworträtsel", h: 38, starte: starteKreuzwort }, katze: { name: "Weltraumkatze", h: 178, starte: starteKatze }, tausch: { name: "Tauschen", h: 210, starte: starteTausch }, leitungen: { name: "Leitungen", h: 172, starte: starteLeitungen }, fernrohr: { name: "Fernrohr", h: 228, starte: starteFernrohr }, sudoku: { name: "Sudoku", h: 145, starte: starteSudoku }, flagge: { name: "Flagge hissen", h: 290, starte: starteWortlegen }, rubbeln: { name: "Vereiste Fenster", h: 200, starte: starteRubbeln } };
 
 // 587 Reise: Flugansicht über die ganze Seite.
 //  phase "malen": Bild zu Tagesbeginn malen (oder Überraschung) -> onBild(bild)
@@ -82,7 +84,7 @@ function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, b
   const [einst, setEinst] = useState(() => ({ zeigen: true, vorlesen: false, ...(reise.miniEinst || {}) }));
   cbRef.current = { onPlanet, onZiel, onMini };
   useEffect(() => {
-    const stationen = reise.abschnitte.map((a, i) => a.art === "spiel" ? { name: SPIELE[a.spiel]?.name || "Spiel", h: SPIELE[a.spiel]?.h ?? 262, spiel: a.spiel }
+    const stationen = reise.abschnitte.map((a, i) => a.art === "spiel" ? { name: SPIELE[a.spiel]?.name || "Tauschen", h: SPIELE[a.spiel]?.h ?? 210, spiel: a.spiel }
       : { name: a.art === "mix" ? "Gemischt" : ANTWORT_MODUS_NAMEN[a.art] || a.art, h: reiseFarbe(a.art, i) });
     const saat = [...(reise.datum || "")].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) >>> 0;
     const alleKeys = [...new Set((reise.sterne || []).flat())], woerter = Object.fromEntries(alleKeys.map(k => [k, wortZustand(reise, k)]));
@@ -141,13 +143,14 @@ function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, b
 export function SpielStation({ reise, onFertig, onZurueck, tt = () => ({}) }) {
   const ref = useRef(null), fertigRef = useRef(onFertig);
   fertigRef.current = onFertig;
-  const a = reise.abschnitte[reise.spiel?.i] || {};
+  const a0 = reise.abschnitte[reise.spiel?.i] || {}, a = a0.spiel === "schiebe" ? { ...a0, spiel: "tausch" } : a0;   // 649: laufende Reise mit dem früheren Schiebepuzzle
+  useEffect(() => { document.body.dataset.spiel = a.spiel || ""; return () => { delete document.body.dataset.spiel; }; }, [a.spiel]);   // Testversion: das Schild unten links weicht
   useEffect(() => {
     // Inhalt erst beim Öffnen: Wörter, die auf den Planeten falsch waren, kommen zuerst
     let s = null, weg = false; const cb = { fertig: erg => fertigRef.current?.(erg) };
     const los = (starte, inhalt) => { if (weg) return; s = starte(ref.current, inhalt, cb); window.__reiseSpiel = s; };   // __reiseSpiel: für Tests
     if (a.spiel === "flagge" && a.vorrat) flaggeInhalt(a.vorrat, reise.erst).then(inhalt => los(starteWortlegen, inhalt));   // lädt die Wortliste nach
-    else { const inhalt = a.vorrat ? spielInhalt(a.spiel, a.vorrat, reise.erst) : { fragen: a.fragen || [] }; los(inhalt.fragen && !inhalt.woerter && !inhalt.rubbeln ? starteLabyrinth : SPIELE[a.spiel].starte, inhalt); }
+    else { const inhalt = a.vorrat ? spielInhalt(a.spiel, a.vorrat, reise.erst) : { fragen: a.fragen || [] }; los(inhalt.fragen && !inhalt.woerter && !inhalt.rubbeln && !inhalt.paare ? starteLabyrinth : SPIELE[a.spiel].starte, inhalt); }
     return () => { weg = true; s?.stop(); if (window.__reiseSpiel === s) window.__reiseSpiel = null; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   return (

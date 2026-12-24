@@ -5,7 +5,9 @@ export const ANLEITUNGEN = {
   ballons: ["tippen", "Tippe die Ballons mit den Buchstaben des Worts an, der Reihe nach. Falsche lässt du steigen."],
   kreuzwort: ["legen", "Oben steht die Bedeutung. Setz das Wort ein oder leg es aus Buchstaben."],
   katze: ["tippen", "Errate das Wort. Jeder falsche Buchstabe löst einen Strang vom Seil der Katze."],
-  schiebe: ["schieben", "Schieb die Kacheln, bis das Wort dasteht und das freie Feld unten rechts ist."],
+  tausch: ["tauschen", "Tippe zwei Buchstaben an, sie tauschen den Platz. Was richtig liegt, leuchtet und bleibt."],
+  leitungen: ["verbinden", "Zieh ein Kabel von jedem Wort zu seiner Übersetzung. Kabel dürfen sich nicht kreuzen."],
+  fernrohr: ["tippen", "Was haben die beiden Planeten gemeinsam? Tippe das Wort und seine Übersetzung an."],
   sudoku: ["legen", "Jeder Buchstabe nur einmal je Reihe, Spalte und Block. Die goldene Reihe füllt sich von selbst."],
   flagge: ["legen", "Leg drei Wörter aus den Buchstaben. Je länger sie sind, desto höher steigt die Flagge."],
   rubbeln: ["rubbeln", "Erkenne das richtige Wort an den Kratzern und rubble es in einem Zug frei."],
@@ -16,7 +18,8 @@ const GESTEN = {
   wischen: <><path className="geste-spur" d="M14 40H54"/><path className="geste-pfeil" d="M48 32l9 8-9 8"/><circle className="geste-finger geste-wischt" cx="16" cy="40" r="9"/></>,
   tippen: <><circle className="geste-ziel geste-platzt" cx="36" cy="33" r="17"/><circle className="geste-ring" cx="36" cy="38" r="9"/><circle className="geste-finger geste-tippt" cx="36" cy="38" r="9"/></>,
   legen: <><rect className="geste-feld" x="24" y="10" width="24" height="24" rx="6"/><g className="geste-legt"><rect className="geste-ziel" x="24" y="40" width="24" height="24" rx="6"/><circle className="geste-finger" cx="36" cy="55" r="7"/></g></>,
-  schieben: <><rect className="geste-feld" x="10" y="24" width="24" height="24" rx="6"/><g className="geste-schiebt"><rect className="geste-ziel" x="38" y="24" width="24" height="24" rx="6"/><circle className="geste-finger" cx="50" cy="39" r="7"/></g></>,
+  tauschen: <><g className="geste-tauschA"><rect className="geste-ziel" x="8" y="22" width="24" height="24" rx="6"/></g><g className="geste-tauschB"><rect className="geste-ziel zwei" x="40" y="22" width="24" height="24" rx="6"/></g><circle className="geste-finger geste-tauschF" cx="20" cy="38" r="7"/></>,
+  verbinden: <><rect className="geste-ziel" x="4" y="12" width="20" height="14" rx="5"/><rect className="geste-ziel" x="48" y="46" width="20" height="14" rx="5"/><path className="geste-spur" d="M24 19H36V53H48" style={{ strokeDasharray: 60 }}/><circle className="geste-finger geste-kabel" cx="0" cy="0" r="7"/></>,
   rubbeln: <><rect className="geste-feld" x="8" y="18" width="56" height="36" rx="8"/><path className="geste-rubbel" d="M16 26L56 30L16 37L56 42L18 47"/><circle className="geste-finger geste-rubbelt" cx="0" cy="0" r="8"/></>,
 };
 

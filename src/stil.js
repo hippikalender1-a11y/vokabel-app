@@ -518,8 +518,23 @@ export const CSS_BASIS = `
   @keyframes gestePlatzt{0%,45%{opacity:1;transform:none;}58%,85%{opacity:0;transform:scale(1.35);}86%{opacity:0;transform:scale(.6);}100%{opacity:1;transform:none;}}
   .geste-legt{animation:gesteLegt 1.9s cubic-bezier(.5,0,.3,1) infinite;}
   @keyframes gesteLegt{0%,15%{transform:none;opacity:1;}55%,85%{transform:translateY(-30px);opacity:1;}100%{transform:translateY(-30px);opacity:0;}}
-  .geste-schiebt{animation:gesteSchiebt 1.9s cubic-bezier(.5,0,.3,1) infinite;}
-  @keyframes gesteSchiebt{0%,15%{transform:none;opacity:1;}55%,85%{transform:translateX(-28px);opacity:1;}100%{transform:translateX(-28px);opacity:0;}}
+  .geste-tauschA{animation:gesteTauschA 2.2s ease-in-out infinite;}.geste-tauschB{animation:gesteTauschB 2.2s ease-in-out infinite;}.geste-tauschF{animation:gesteTauschF 2.2s ease-in-out infinite;}.geste-ziel.zwei{opacity:.6;}
+  @keyframes gesteTauschA{0%,48%{transform:none;}75%,100%{transform:translateX(32px);}}
+  @keyframes gesteTauschB{0%,48%{transform:none;}75%,100%{transform:translateX(-32px);}}
+  @keyframes gesteTauschF{0%{transform:translateY(10px);opacity:0;}10%{opacity:1;}16%{transform:scale(.8);}22%{transform:none;}36%{transform:translateX(32px);}42%{transform:translateX(32px) scale(.8);}50%,70%{transform:translateX(32px);opacity:1;}85%,100%{transform:translateX(32px);opacity:0;}}
+  .geste-kabel{offset-path:path("M20 19H36V53H50");offset-rotate:0deg;animation:gesteRubbelt 1.8s ease-in-out infinite;}
+  body[data-spiel] [data-testleiste]{display:none;}
+  /* 649 Spielhalle (nur Testversion) */
+  .reise.halle{overflow:auto;touch-action:pan-y;padding:calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box;color:var(--text);background:radial-gradient(480px 340px at 0 0,color-mix(in srgb,var(--verlauf-1) 40%,transparent),transparent),radial-gradient(480px 420px at 100% 100%,color-mix(in srgb,var(--verlauf-2) 32%,transparent),transparent),var(--hintergrund);}
+  .halle>*{max-width:560px;margin-left:auto;margin-right:auto;box-sizing:border-box;}
+  .halle header{display:flex;align-items:center;gap:14px;width:100%;}.halle header>button{flex:none;position:static;}.halle h1{margin:0;font-size:26px;color:var(--text-stark);}.halle small{color:var(--text2);}
+  .halle-alle{display:block;width:100%;margin:16px auto;min-height:50px;border:none;border-radius:25px;background:var(--haupt);color:var(--auf-haupt);font:750 17px system-ui,sans-serif;}.halle-alle:disabled{opacity:.35;}
+  .halle-spiele{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+  .halle-spiele button{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:14px 4px 11px;border:none;border-radius:20px;background:color-mix(in srgb,var(--karte) 78%,transparent);color:var(--text-stark);font:inherit;}.halle-spiele button:disabled{opacity:.35;}
+  .halle-spiele i{width:54px;height:54px;border-radius:50%;}.halle-spiele b{font-size:min(13px,3.3vw);max-width:100%;overflow:hidden;text-overflow:ellipsis;}.halle-spiele small{font-size:12px;min-height:15px;}
+  .sprech{display:flex;flex-direction:column;}.sprech-hinweis{color:var(--text2);font-size:14px;}.sprech-wort{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;min-height:210px;}.sprech-wort strong{font-size:38px;color:var(--text-stark);}.sprech-wort span{font-size:24px;font-weight:750;}.sprech-wort .gut{color:var(--haupt);}.sprech-wort .schwer{color:var(--arbeit);}.sprech-wort em{font-style:normal;color:var(--text2);}
+  .sprech-mikro{width:108px;height:108px;border:none;border-radius:50%;background:var(--haupt);color:var(--auf-haupt);display:grid;place-items:center;flex:none;}.sprech-mikro.an{animation:sprechPuls 1.2s ease-in-out infinite;background:var(--arbeit);}@keyframes sprechPuls{50%{box-shadow:0 0 0 20px color-mix(in srgb,var(--arbeit) 28%,transparent);}}
+  .sprech-fuss{display:flex;gap:10px;width:100%;}
   .geste-rubbel{stroke-width:9;stroke-dasharray:170;animation:gesteRubbel 2.4s linear infinite;}
   .geste-rubbelt{offset-path:path("M16 26L56 30L16 37L56 42L18 47");offset-rotate:0deg;animation:gesteRubbelt 2.4s linear infinite;}
   @keyframes gesteRubbel{0%,8%{stroke-dashoffset:170;opacity:.55;}70%,85%{stroke-dashoffset:0;opacity:.55;}100%{stroke-dashoffset:0;opacity:0;}}

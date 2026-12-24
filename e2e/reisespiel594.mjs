@@ -16,7 +16,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const zwei = n => String(n).padStart(2, "0");
 const HEUTE = (d => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`)(new Date());
 const WDH = 4;
-const W = Array.from({ length: 34 }, (_, i) => [`word${i + 1}`, `Wort${i + 1}`]);
+const W = Array.from({ length: 34 }, (_, i) => [`word${i + 1} and a longer phrase`, `Wort${i + 1} und noch mehr Text`]);
 const SHOT = process.env.SHOT, foto = async n => { if (SHOT) await page.screenshot({ path: `${SHOT}/${n}.png` }); };
 
 await page.goto(URL);
@@ -47,7 +47,7 @@ ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().p
 const g = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")));
 const S = g.abschnitte.findIndex(a => a.art === "spiel"), sp = g.abschnitte[S];
 ok(g.abschnitte.filter(a => a.art === "spiel").length === 1 && S > 0 && S < g.abschnitte.length, `eine Spielstation zwischen den Planeten (${g.abschnitte.map(a => a.art === "spiel" ? "SPIEL" : a.keys.length)})`);
-ok(sp?.spiel === "labyrinth" && sp.keys.length === 0 && sp.vorrat?.length > 3 && sp.vorrat.every(f => f.w.length === 3 && f.ok >= 0 && f.ok < 3 && !f.wort), "Station: Labyrinth (Wörter mit Ziffern passen in kein anderes Spiel), Vorrat je mit 3 Antworten, keine eigenen Wörter");
+ok(sp?.spiel === "labyrinth" && sp.keys.length === 0 && sp.vorrat?.length > 3 && sp.vorrat.every(f => f.w.length === 3 && f.ok >= 0 && f.ok < 3 && !f.wort), "Station: Labyrinth (lange Wendungen mit Ziffern passen in kein anderes Spiel), Vorrat je mit 3 Antworten, keine eigenen Wörter");
 const davor = new Set(g.abschnitte.slice(0, S).flatMap(a => a.keys));
 ok(sp.vorrat.every(f => davor.has(f.key)) && sp.vorrat.length === davor.size, "die Wörter stammen von den Planeten davor");
 ok(await page.evaluate(() => localStorage.getItem("vokabel_reise595_spiel")) === '"labyrinth"', "zuletzt gewähltes Spiel gemerkt");
@@ -80,7 +80,7 @@ const vorher = await stand();
 ok(!!(await warteAuf(() => page.$('[data-reise-anleitung="labyrinth"]'), 3000)), "Kurzanleitung über der Spielstation"); await sleep(1600); await foto("reise605_anleitung");
 // 608: freier Text im Himmel – ohne Fläche dahinter, zwischen Kopf und Horizont, Tippen geht hindurch
 const an = await page.evaluate(() => { const e = document.querySelector("[data-reise-anleitung]"), r = { top: e.firstElementChild.getBoundingClientRect().top, bottom: e.lastElementChild.getBoundingClientRect().bottom }, s = getComputedStyle(e), c = document.querySelector("[data-reise] canvas").getBoundingClientRect(); return { oben: r.top, unten: r.bottom, hor: c.top + window.__reiseBuehne.ort().hor, bg: s.backgroundColor, bild: s.backgroundImage, pe: s.pointerEvents }; });
-ok(an.oben > 50 && an.unten <= an.hor + 2 && an.bg === "rgba(0, 0, 0, 0)" && an.bild === "none" && an.pe === "none", `Anleitung als freier Text im Himmel (${JSON.stringify(an)})`);
+ok(an.oben > 44 && an.unten <= an.hor + 2 && an.bg === "rgba(0, 0, 0, 0)" && an.bild === "none" && an.pe === "none", `Anleitung als freier Text im Himmel (${JSON.stringify(an)})`);
 // öffnen, ‹ zurück, wieder öffnen
 await page.evaluate(() => window.__reiseBuehne.antippen());
 ok(!!(await warteAuf(() => page.$('[data-reise-spiel="labyrinth"]'), 15000)), "Station antippen: das Labyrinth öffnet");

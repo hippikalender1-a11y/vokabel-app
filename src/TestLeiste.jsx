@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { zeitVersatz, setzeZeitVersatz, kopiereEchteDaten, loescheTestdaten, TAG_MS, testAntwortArt, setzeTestAntwortArt } from "./testmodus.js";
 
+const Spielhalle = __TESTVERSION__ && lazy(() => import("./reise/Spielhalle.jsx").then(m => ({ default: m.Spielhalle })));   // 649: eigener Baustein, erst beim Öffnen geladen
 const ARTEN = [["", "wie eingestellt"], ["tippen", "Tippen"], ["puzzle", "Puzzle"], ["luecke", "Lücken"]];
 
 // 503: nur in der Testversion – kleines Schild mit dem (simulierten) Datum; Antippen öffnet die Zeitreise.
 export default function TestLeiste() {
-  const [offen, setOffen] = useState(false);
+  const [offen, setOffen] = useState(false), [halle, setHalle] = useState(false);
   const [laeuft, setLaeuft] = useState(false);
   const tage = Math.round(zeitVersatz() / TAG_MS);
   const datum = new Date().toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
@@ -40,6 +41,7 @@ export default function TestLeiste() {
     background: "var(--karte)", border: "1.5px solid var(--haupt)", color: "var(--haupt)", borderRadius: 10,
     padding: "7px 10px", fontSize: "0.85rem", fontFamily: "inherit", cursor: "pointer", fontWeight: 600,
   };
+  if (halle) return <div data-spielhalle style={{ position: "fixed", inset: 0, zIndex: 9998, background: "var(--hintergrund)" }}><Suspense fallback={null}><Spielhalle onZu={() => setHalle(false)}/></Suspense></div>;
   if (!offen) return (
     <button data-testleiste onClick={() => setOffen(true)} style={{
       position: "fixed", left: 8, bottom: "calc(8px + env(safe-area-inset-bottom))", zIndex: 9999, ...knopf, padding: "4px 9px", fontSize: "0.75rem",
@@ -57,6 +59,7 @@ export default function TestLeiste() {
         <span style={{ fontSize: "0.8rem" }}>{tage ? `+${tage} Tage` : "heute"}</span>
       </div>
       {laeuft ? <div>Einen Moment …</div> : (<>
+        <button data-spielhalle-auf style={{ ...knopf, background: "var(--haupt)", color: "var(--karte)", padding: "11px 10px", fontSize: "1rem" }} onClick={() => { setOffen(false); setHalle(true); }}>Spielhalle: alle Minispiele</button>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button data-zeitreise="-1" style={knopf} disabled={tage <= 0} onClick={() => springe(tage - 1)}>−1 Tag</button>
           <button data-zeitreise="+1" style={knopf} onClick={() => springe(tage + 1)}>+1 Tag</button>

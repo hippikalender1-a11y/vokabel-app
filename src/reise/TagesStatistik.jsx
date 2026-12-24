@@ -27,9 +27,9 @@ export function TagesStatistik({ app, ordner, reihe, menge, woerter, onZurueck }
         {ziel && <div className="ts-linie" style={{ bottom: 30 + ziel / gross * hh }}><span>{ziel}</span></div>}
         {tage.map(d => { const y = von.get(d); return (
           <button key={d} data-ts-tag={d} className={d === x.datum ? "an" : ""} disabled={!y} onClick={() => setWahl(d)} aria-label={`${WT_LANG[isoZuDatum(d).getDay()]}: ${worte(y?.n || 0)}`}>
-            <em>{y?.n || ""}</em>{y?.n ? <span className="rampe-turm" style={{ height: Math.max(4, y.n / gross * hh) }}>{y.nur ? <u className="rt-nur" style={{ flex: 1 }}/> : [...ART].reverse().filter(([k]) => y[k]).map(([k, , c]) => <u key={k} className={`rt-${c}`} style={{ flex: y[k] }}/>)}</span> : null}<b>{WOCHENTAG[isoZuDatum(d).getDay()]}</b>
+            <em>{y?.n || ""}</em>{y?.n ? <span className="rampe-turm" style={{ height: Math.max(4, y.n / gross * hh) }}><u className="rt-nur" style={{ flex: 1 }}/></span> : null}<b>{WOCHENTAG[isoZuDatum(d).getDay()]}</b>
           </button>); })}
-      </div>{legende(tage.some(d => von.get(d)?.nur))}</>);
+      </div></>);
   } else if (zeit === "monat") {
     const d0 = isoZuDatum(x.datum), j = d0.getFullYear(), mo = d0.getMonth(), eins = tagIso(new Date(j, mo, 1, 12).getTime()), n = new Date(j, mo + 1, 0).getDate(), im = reihe.filter(y => y.datum.slice(0, 7) === eins.slice(0, 7)), voll = y => y.n > 0 && (!ziel || y.n >= ziel);
     grafik = (<>{blaettern(eins > erste && (() => geh(tagVerschieben(eins, -1))), eins.slice(0, 7) < heute.slice(0, 7) && (() => geh(tagVerschieben(eins, n))), <><b>{MONAT[mo]} {j}</b><small>{im.filter(y => y.n).length} Lerntage · {worte(im.reduce((a, y) => a + y.n, 0))}</small></>)}
