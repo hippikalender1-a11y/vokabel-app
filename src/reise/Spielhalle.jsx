@@ -38,7 +38,7 @@ export function Spielhalle({ onZu }) {
   const starte = (spiel, reihe = null) => { let v = vorrat; if (ENTWUERFE[spiel]) v = baueVorrat(quelle.woerter); else for (let i = 0; i < 25 && !passendeSpiele(v = baueVorrat(quelle.woerter), () => 0).includes(spiel); i++); setVorrat(v); setLauf(l => ({ spiel, reihe, nr: (l?.nr || 0) + 1 })); };
   const alle = () => { const [a, ...r] = mische([...ALLE]); starte(a, r); };
   const weiter = e => { const { spiel, reihe } = lauf; setErg(x => ({ ...x, [spiel]: e ? (e.sterne ?? null) : "übersprungen" })); if (reihe?.length) starte(reihe[0], reihe.slice(1)); else setLauf(null); };
-  if (lauf?.spiel === "sprechen") return <Sprechprobe woerter={mische(quelle.woerter).slice(0, 10)} onZu={() => setLauf(null)}/>;
+  if (lauf?.spiel === "sprechen") return <Sprechprobe woerter={quelle.woerter} onZu={() => setLauf(null)}/>;
   if (lauf) return <SpielStation key={lauf.nr} reise={{ datum: tagIso(), erst: {}, spiel: { i: 0 }, abschnitte: [{ art: "spiel", keys: [], spiel: lauf.spiel, vorrat, ...(ENTWUERFE[lauf.spiel] && { starte: ENTWUERFE[lauf.spiel].starte, inhalt: { paare: vorrat.map(e => ({ key: e.key, frage: e.f, antwort: e.a })) } }) }] }} onFertig={weiter} onZurueck={() => setLauf(null)}/>;
   return (
     <div className="reise halle" data-halle>
