@@ -14,13 +14,14 @@ if (!(await page.$("[data-testleiste]"))) ok(!(await page.evaluate(async () => {
 else {
   await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(700); await klick("[data-testleiste]"); await sleep(200); await klick("[data-spielhalle-auf]"); await warteAuf(() => page.$("[data-halle]"));
   // art: "gut" ohne Fehler, "falsch" zweimal dasselbe Falsche und ein Tipp, "voll" (Planeten) immer weit weg vom Partner
-  const PLAN = [["kater", "falsch"], ["kater", "gut"], ["klingel", "falsch"], ["domino", "falsch"], ["domino", "zieh"], ["planeten", "gut"], ["planeten", "voll"], ["werft", "falsch"], ["werft", "zieh"], ["schnuppen", "falsch"], ["schnuppen", "warten"], ["schnuppen", "gut"], ["wende", "falsch"], ["wende", "gut"], ["wende", "gut"], ["wende", "gut"], ["wende", "gut"]];
+  const PLAN = [["kater", "falsch"], ["kater", "gut"], ["klingel", "falsch"], ["klingel", "falschwahl"], ["klingel", "gut"], ["domino", "falsch"], ["domino", "zieh"], ["planeten", "gut"], ["planeten", "voll"], ["werft", "falsch"], ["werft", "zieh"], ["schnuppen", "falsch"], ["schnuppen", "warten"], ["schnuppen", "gut"], ["wende", "falsch"], ["wende", "gut"], ["wende", "gut"], ["wende", "gut"], ["wende", "gut"]];
   const welten = new Set(); for (const [spiel, art] of PLAN) {
     if (NUR && NUR !== spiel) continue; await klick(`[data-halle-spiel="${spiel}"]`); let s = await warteAuf(async () => { const q = await z(); return q?.spiel === spiel && q.bereit && q; }); ok(!!s && !s.ende, `${spiel} (${art}) öffnet sich${s?.welt ? ` – ${s.welt}` : ""}`); if (s?.welt) { ok(!welten.has(s.welt), "jedes Mal eine andere Welt"); welten.add(s.welt); } if (!s) continue; await sleep(500); await foto(`p653_${spiel}_${art}`);
     let falsch = art === "falsch" ? 2 : 0, tipp = art === "falsch" ? 1 : 0, n = 0, letzte = Date.now(), rest = s.rest, saug = 0; const t0 = Date.now();
     while (Date.now() - t0 < 200000) {
       s = await z(); if (!s || s.ende) break; saug = s.gesaugt || 0; if (s.rest !== rest) { rest = s.rest; letzte = Date.now(); }
       if (falsch && s.falsche && s.bereit) { falsch--; for (const t of s.falsche) await tap(t); await sleep(700); continue; }
+      if (art === "falschwahl" && n < 1) { if (s.falschwahl && s.bereit) { for (const q of s.falschwahl) { await tap(q); await sleep(120); } n++; const q = await z(); ok(!q.suche && !q.pause && !q.gewaehlt.length, "falsches Paar gewählt: weiter geht es ohne Karte"); } await sleep(60); continue; }   // Klingeln: das Paar selbst wählen
       if (tipp && !falsch && s.taps && s.bereit) { tipp--; await tap([340, 754]); await sleep(60); const q = await z(); ok(!!q && !q.ende, "Tipp"); }
       if (art === "warten" && n < 2) { if (Date.now() - t0 > 20000) n = 2; await sleep(200); continue; }   // zwei Runden nichts tun: das richtige Wort fliegt hinaus und kommt später wieder
       if (s.taps && s.bereit) {
@@ -29,7 +30,7 @@ else {
     }
     ok(s?.ende, `lässt sich zu Ende spielen (${Math.round((Date.now() - t0) / 1000)} s, ${n} Züge${saug ? `, ${saug}× abgesaugt` : ""})`); s = await warteAuf(async () => { const q = await z(); return q?.ende && q.knopf && q; }); if (!s) continue; await sleep(600);
     if (art === "voll") ok(saug > 0, `zu volles Glas: die Katze saugt Planeten ab (${saug}×)`);
-    if (art === "falsch" && spiel !== "klingel" && spiel !== "wende") ok(s.ergebnis.some(e => e.ok === false) || s.sterne < s.n, `Fehler werden gewertet (${s.sterne} von ${s.n} Sternen)`); else if (art === "gut" || art === "zieh") ok(saug ? s.ergebnis.every(e => e.ok !== false) : s.sterne === s.n && s.ergebnis.every(e => e.ok === true), `ohne Fehler: ${saug ? "nichts falsch" : "alle Sterne"} (${s.sterne} von ${s.n})`); if (art === "warten") ok(s.sterne < s.n && s.rest === 0, `verpasste Wörter kommen wieder (${s.sterne} von ${s.n} Sternen)`);
+    if (art === "falsch" && spiel !== "klingel" && spiel !== "wende") ok(s.ergebnis.some(e => e.ok === false) || s.sterne < s.n, `Fehler werden gewertet (${s.sterne} von ${s.n} Sternen)`); else if (art === "gut" || art === "zieh") ok(saug ? s.ergebnis.every(e => e.ok !== false) : s.sterne === s.n && s.ergebnis.every(e => e.ok === true), `ohne Fehler: ${saug ? "nichts falsch" : "alle Sterne"} (${s.sterne} von ${s.n})`); if (art === "falschwahl") ok(s.sterne < s.n, `falsch gewähltes Wort zählt nicht als sauber (${s.sterne} von ${s.n})`); if (art === "warten") ok(s.sterne < s.n && s.rest === 0, `verpasste Wörter kommen wieder (${s.sterne} von ${s.n} Sternen)`);
     await tap([195, s.knopf]); ok(!!(await warteAuf(() => page.$("[data-halle]"))), "„Weiter“ führt zurück in die Spielhalle"); await sleep(150);
   }
 }

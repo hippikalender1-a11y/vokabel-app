@@ -1,14 +1,11 @@
 // 665 Fünf Gestaltungen der Wendekacheln: Hologramm-Katze, Stoffkatze, Pfotenstation, Polarlicht, Goldring. Jede verändert ihr Bild mit jedem gelösten Wort (v = 0 … 1)
 import { clamp, hsl, lerp, machSterne, sterneMalen, textFeld } from "./spielbau.js";
 import { kugel, licht, tonRgb } from "./spielrahmen.js";
-import { funkel, himmel, nach, weg, zufall } from "./strombild.js";
+import { funkel, himmel, nach, neon, pfotenAbdruck, weg, zufall } from "./strombild.js";
 
-/** aktueller Pfad als leuchtende Linie */
-const neon = (g, h, a = 1, w = 1, s = 100) => { g.lineJoin = g.lineCap = "round"; for (const [b, al, l] of [[10, .09, 60], [5, .24, 64], [2, 1, 82]]) { g.lineWidth = b * w; g.strokeStyle = hsl(h, s, l, al * a); g.stroke(); } };
 const kapsel = (g, r, hh) => { g.beginPath(); g.roundRect(-r, -hh, 2 * r, 2 * hh, hh); };
 /** Katzenohr auf einer Kante: x Mitte, y Grundlinie, s Größe, d Neigung nach außen */
 const ohr = (g, x, y, s, d) => { g.beginPath(); g.moveTo(x - s * .56, y); g.quadraticCurveTo(x - s * .4 + d * s * .1, y - s * .7, x + d * s * .2 - s * .1, y - s * .95); g.quadraticCurveTo(x + d * s * .2, y - s * 1.06, x + d * s * .2 + s * .1, y - s * .95); g.quadraticCurveTo(x + s * .4 + d * s * .1, y - s * .7, x + s * .56, y); };
-const pfotenAbdruck = (g, x, y, s, w, f) => { g.save(); g.translate(x, y); g.rotate(w); g.scale(s, s); g.fillStyle = f; g.beginPath(); g.moveTo(0, -.05); g.bezierCurveTo(.5, -.05, .78, .42, .52, .7); g.bezierCurveTo(.3, .9, .18, .66, 0, .66); g.bezierCurveTo(-.18, .66, -.3, .9, -.52, .7); g.bezierCurveTo(-.78, .42, -.5, -.05, 0, -.05); g.fill(); for (const [a, b, r, q] of [[-.72, -.12, -.5, .22], [-.27, -.52, -.15, .25], [.27, -.52, .15, .25], [.72, -.12, .5, .22]]) { g.beginPath(); g.ellipse(a, b, q * .82, q * 1.15, r, 0, 7); g.fill(); } g.restore(); };
 const antenne = (g, x, y, l, farben, c, t) => { g.save(); g.translate(x, y); g.rotate(-.04); g.fillStyle = nach(g, -3, 0, 3, 0, [0, farben[0]], [1, farben[1]]); g.beginPath(); g.moveTo(-3.4, 4); g.lineTo(-2, -l); g.lineTo(2, -l); g.lineTo(3.4, 4); g.fill(); licht(g, 0, -l - 3, 26, c, .55 + .4 * Math.sin(t * 2.6)); g.fillStyle = "#fffdf6"; g.beginPath(); g.arc(0, -l - 3, 5.4, 0, 7); g.fill(); g.restore(); };
 /** Kachel mit Verlauf, Rand und Glanz */
 function stein(g, b, h, r, rand, innen, o, dick = 3) {
