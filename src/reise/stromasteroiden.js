@@ -5,7 +5,8 @@ import { bahn, hellText, himmel, nach, sechseck, strahlen, weg, zufall } from ".
 
 // Farben eines Felsens von Schatten bis Licht, dazu kühler Widerschein unten rechts
 const STUFEN = [[30, 20, 66], [58, 40, 108], [96, 68, 150], [146, 104, 184], [204, 146, 204], [255, 200, 214]];
-const farbe = l => { const x = clamp(l) * (STUFEN.length - 1), i = Math.min(STUFEN.length - 2, x | 0), f = x - i; return `rgb(${STUFEN[i].map((c, k) => Math.round(lerp(c, STUFEN[i + 1][k], f))).join()})`; };
+export const felsFarbe = l => { const x = clamp(l) * (STUFEN.length - 1), i = Math.min(STUFEN.length - 2, x | 0), f = x - i; return `rgb(${STUFEN[i].map((c, k) => Math.round(lerp(c, STUFEN[i + 1][k], f))).join()})`; };
+const farbe = felsFarbe;
 /** Kantiger Fels als Körper: drei Ringe Eckpunkte mit echter Höhe, jede Fläche nach ihrer Neigung zum Licht getönt; am Rand kippen die Flächen weg, statt als Zacken abzustehen */
 export function felsBild(r, k) {
   const q = 2, N = Math.ceil(r * 2.7 * q), c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"); g.translate(N / 2, N / 2); g.scale(q * r, q * r);
