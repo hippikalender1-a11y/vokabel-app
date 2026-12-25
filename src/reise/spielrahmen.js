@@ -22,7 +22,7 @@ export function frageSchild(g, W, t, u = 1) { const b = Math.min(W - 36, 360); g
 export const tonRgb = h => { const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (.62 - .38 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return `${f(0)},${f(8)},${f(4)}`; };
 
 /**
- * bau(R) liefert { spielbar, sterne(), n(), ergebnis(), punkte(), zeichne(dt), zustand(), ab?, bew?, los?, tipp?, groesse?, vorne? }.
+ * bau(R) liefert { spielbar, sterne(), n(), ergebnis(), punkte(), zeichne(dt), zustand(), ab?, bew?, los?, tipp?, groesse?, vorne?, raeume? }.
  * R: { g, W, H, UHR, funken, fertig, sag(text, dauer, ab), schluss(text, sekunden) }
  */
 export function spielRahmen(cv, cb, bau) {
@@ -40,6 +40,6 @@ export function spielRahmen(cv, cb, bau) {
     leiste(g, W, H, UHR, { text: UHR > s.ab && UHR < s.bis ? s.t : "", seit: UHR - s.ab, froh: UHR >= R.froh && UHR - R.froh < 1.1, uff: UHR - R.uff < 1.2, tipp: !!S.tipp && !R.fertig, punkte: S.punkte() }); S.vorne?.();
     if (R.ende) { const n = S.n(), k = Math.min(n, S.sterne()); R.ende.knopf = endeBild(g, W, H, clamp((UHR - R.ende.t) / .5), "★".repeat(k) + "☆".repeat(n - k)); }
   } }); lw.los();
-  return { stop() { lw.stop(); zu(); }, weiter: beenden, zustand: () => ({ W: R.W, H: R.H, bereit: R.UHR >= .8 && !R.fertig, sterne: S.sterne(), n: S.n(), ergebnis: S.ergebnis(), ende: !!R.ende, knopf: R.ende?.knopf, ...S.zustand() }) };
+  return { stop() { lw.stop(); zu(); S.raeume?.(); }, weiter: beenden, zustand: () => ({ W: R.W, H: R.H, bereit: R.UHR >= .8 && !R.fertig, sterne: S.sterne(), n: S.n(), ergebnis: S.ergebnis(), ende: !!R.ende, knopf: R.ende?.knopf, ...S.zustand() }) };
 }
 export { UNTEN };

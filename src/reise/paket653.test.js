@@ -3,7 +3,8 @@ import { KT_PAARE, naechster, paarIn, verteileHaende } from "./kater.js";
 import { naechsteKarte } from "./klingel.js";
 import { DO_HAND, fuelleHand } from "./domino.js";
 import { BODEN, bewege, bodenHoehe, planeReihe } from "./planeten.js";
-import { SN_JE, planeSchauer } from "./schnuppen.js";
+import { SN_ABSTAND, ablenker, flugdauer } from "./schnuppen.js";
+import { amRand } from "./stromasteroiden.js";
 import { baueSegel, wendeWort } from "./wende.js";
 import { TEILE, teileVon, werftWort } from "./werft.js";
 
@@ -45,8 +46,13 @@ describe("653 Planeten", () => {
     }
   });
 });
-describe("653 Sternschnuppen", () => {
-  it("vier verschiedene, die richtige ist dabei, in jeder Spalte mit Abstand", () => { for (let v = 0; v < 100; v++) { const l = planeSchauer(v % 12, 12); expect(l.length).toBe(SN_JE); expect(new Set(l.map(s => s.p)).size).toBe(SN_JE); expect(l.some(s => s.p === v % 12)).toBe(true); for (const a of l) for (const b of l) if (a !== b && a.spalte === b.spalte) expect(Math.abs(a.ab - b.ab)).toBeGreaterThan(.3); } });
+describe("660 Sternschnuppen", () => {
+  it("falsche Wörter: nie das gesuchte, möglichst nichts doppelt; auch mit sehr wenigen Wörtern immer eines", () => {
+    for (let v = 0; v < 300; v++) { const a = ablenker(16, 3, [1, 2, 4], [5, 6, 7, 8, 9], [10, 11]); expect([0, 12, 13, 14, 15]).toContain(a); }
+    for (let v = 0; v < 60; v++) { const a = ablenker(4, 0, [1, 2, 3], [3, 2, 1], [1]); expect([1, 2, 3]).toContain(a); } expect(SN_ABSTAND).toBe(5);
+  });
+  it("das Tempo steigt leicht und bleibt in Grenzen", () => { expect(flugdauer(0, 0)).toBe(7.6); for (let f = 1; f <= 9; f++) expect(flugdauer(f, 0)).toBeLessThan(flugdauer(f - 1, 0)); expect(flugdauer(20, 0)).toBe(5.6); expect(flugdauer(0, 20)).toBe(8.2); });
+  it("Kristalle sitzen auf dem Umriss des Felsens", () => { const P = [[1, 1], [-1, 1], [-1, -1], [1, -1]]; expect(amRand(P, 0)).toBeCloseTo(1); expect(amRand(P, -Math.PI / 2)).toBeCloseTo(1); expect(amRand(P, -Math.PI / 4)).toBeCloseTo(Math.SQRT2); });
 });
 describe("653 Wendekacheln", () => {
   it("vorne steht das Wort, hinten etwas anderes; mindestens zwei Segel sind verdreht", () => {
