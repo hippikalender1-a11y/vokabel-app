@@ -464,6 +464,8 @@ export const CSS_BASIS = `
   .reise-datum{color:var(--text2);font-size:15px;}
   .reise-stand{color:var(--text2);font-size:14px;}
   .reise-zurueck{font-size:22px;color:var(--text-stark);background:transparent;}
+  /* 663: Spielbühnen sind immer dunkel – in der klassischen Oberfläche braucht der Kopf dort helle Schrift */
+  body:not(.ober-nebula) .reise[data-reise-spiel] .reise-kopf{color:#f0f2ff;} body:not(.ober-nebula) .reise[data-reise-spiel] :is(.reise-datum,.reise-ueberspringen){color:#c3caf5;} body:not(.ober-nebula) .reise[data-reise-spiel] .reise-zurueck{color:#f0f2ff;background:rgba(130,140,235,.28);border:none;border-radius:50%;width:36px;height:36px;padding:0;line-height:1;}
   .reise-ziel{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--text-stark);animation:reiseZielAuf .6s ease-out both;}
   .reise-ziel-titel{font-size:26px;font-weight:800;}
   .reise-ziel-zahlen{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}

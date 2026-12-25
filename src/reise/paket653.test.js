@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { KT_PAARE, naechster, paarIn, verteileHaende } from "./kater.js";
 import { naechsteKarte } from "./klingel.js";
-import { DO_HAND, fuelleHand } from "./domino.js";
+import { DO_HAND, DO_STEINE, fuelleHand } from "./domino.js";
+import { key, plaetze, plan } from "./dominolegen.js";
 import { BODEN, bewege, bodenHoehe, planeReihe } from "./planeten.js";
 import { SN_ABSTAND, ablenker, flugdauer } from "./schnuppen.js";
 import { amRand } from "./stromasteroiden.js";
@@ -34,6 +35,17 @@ describe("653 Domino", () => {
     for (let v = 0; v < 80; v++) {
       const n = 10, mod = i => ((i % n) + n) % n; let lo = v % n, hi = lo, hand = [null, null, null, null]; const gelegt = new Set([lo]), rest = () => Array.from({ length: n }, (_, i) => i).filter(t => !gelegt.has(t));
       while (gelegt.size < n) { hand = fuelleHand(hand, rest(), [mod(hi + 1), mod(lo - 1)]); expect(hand.filter(t => t != null).length).toBe(Math.min(DO_HAND, rest().length)); expect(new Set(hand.filter(t => t != null)).size).toBe(hand.filter(t => t != null).length); const i = hand.findIndex(t => t != null && (t === mod(hi + 1) || t === mod(lo - 1))); expect(i).toBeGreaterThanOrEqual(0); if (hand[i] === mod(hi + 1)) hi++; else lo--; gelegt.add(hand[i]); hand[i] = null; }
+    }
+  });
+  it("663: die Schlange lässt sich immer bis zum letzten Stein legen und berührt sich nie selbst", () => {
+    for (let v = 0; v < 60; v++) {
+      const start = 1 + (Math.random() * (DO_STEINE - 2) | 0), belegt = new Set(["0,0", "1,0"]); let enden = [{ E: [1, 0], d: [1, 0], len: DO_STEINE - 1 - start }, { E: [0, 0], d: [-1, 0], len: start }], alt = plan(belegt, enden);
+      for (let i = 1; i < DO_STEINE; i++) {
+        const l = plaetze(belegt, enden, alt); enden.forEach((e, k) => expect(l.some(q => q.ende === k)).toBe(e.len > 0));
+        const ecken = l.filter(q => q.v[0] !== enden[q.ende].d[0]), wahl = v % 2 && ecken.length ? ecken : l, q = wahl[Math.random() * wahl.length | 0]; for (const c of [q.a, q.b]) { expect(belegt.has(key(c[0], c[1]))).toBe(false); belegt.add(key(c[0], c[1])); }
+        enden = enden.map((e, k) => k === q.ende ? { E: q.b, d: q.v, len: e.len - 1 } : e); alt = q.plan;
+      }
+      expect(belegt.size).toBe(2 * DO_STEINE);
     }
   });
 });
