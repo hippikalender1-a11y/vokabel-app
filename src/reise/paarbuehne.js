@@ -1,4 +1,4 @@
-// 650 Gemeinsames Bild der Paarspiele mit Steinen (Mahjong, Sternenkurier): Text auf einem Stein, Funken und unten der Streifen mit Katze,
+// 650 Gemeinsames Bild der Paarspiele mit Steinen (Mahjong): Text auf einem Stein, Funken und unten der Streifen mit Katze,
 // Sprechblase, Fortschritt und Tipp. Alles auf der einen Zeichenfläche des Spiels.
 import { FELLE, katzeMalen } from "./weltraumkatze.js";
 import { SCHRIFT, clamp, textFeld } from "./spielbau.js";

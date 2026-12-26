@@ -6,39 +6,43 @@ import { SK, lsGet, lsSet } from "../speicher.js";
 import { clamp, lerp, licht, mische, textFeld } from "./spielbau.js";
 import { BAHNEN, lage } from "./schlussflug.js";
 import { EFFEKTE } from "./schlusseffekte.js";
+import { AUFTRITTE } from "./schlussauftritt.js";
 import { nach, neonF, weg } from "./strombild.js";
 
 const weich = u => u * u * (3 - 2 * u);
 /** alle Möglichkeiten kommen gemischt dran, bevor sich eine wiederholt; nie zweimal hintereinander dieselbe (gemerkt auch über das Schließen der App hinweg) */
 export function naechste(alle, war = {}) { let rest = (war.rest || []).filter(x => alle.includes(x)); if (!rest.length) { rest = mische(alle); if (rest.at(-1) === war.jetzt) rest.unshift(rest.pop()); } const jetzt = rest.pop(); return { jetzt, rest }; }
-let lauf = null;   // das laufende Schlussbild: Bahn, Hintergrund, Startplatz (bleibt stehen, auch wenn sich die Katze im Spiel noch bewegt)
-function beginne(t, ohne) {
-  const war = lsGet(SK.schlussZuletzt, null) || {}, b = ohne ? war.bahn : naechste(Object.keys(BAHNEN), war.bahn), e = naechste(Object.keys(EFFEKTE), war.effekt); lsSet(SK.schlussZuletzt, { ...(b && { bahn: b }), effekt: e });
-  lauf = { t, bahn: b?.jetzt, effekt: e.jetzt, ...window.__schluss }; window.__schlussLauf = lauf;   // __schluss, __schlussLauf: für Tests
+let lauf = null;   // das laufende Schlussbild: Bahn oder Auftritt, Hintergrund, Startplatz (bleibt stehen, auch wenn sich die Katze im Spiel noch bewegt)
+function beginne(t, mitte) {
+  const war = lsGet(SK.schlussZuletzt, null) || {}, b = mitte ? war.bahn : naechste(Object.keys(BAHNEN), war.bahn), a = mitte ? naechste(Object.keys(AUFTRITTE), war.auftritt) : war.auftritt, e = naechste(Object.keys(EFFEKTE), war.effekt); lsSet(SK.schlussZuletzt, { ...(b && { bahn: b }), ...(a && { auftritt: a }), effekt: e });
+  lauf = { t, bahn: b?.jetzt, auftritt: a?.jetzt, effekt: e.jetzt, ...window.__schluss }; window.__schlussLauf = lauf;   // __schluss, __schlussLauf: für Tests
 }
 function stern(g, x, y, r, f) { g.fillStyle = f; g.beginPath(); for (let k = 0; k < 10; k++) { const w = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * .5 : r; g.lineTo(x + Math.cos(w) * q, y + Math.sin(w) * q); } g.closePath(); g.lineJoin = "round"; g.lineWidth = r * .22; g.strokeStyle = f; g.stroke(); g.fill(); }
 
 /**
  * t = Sekunden seit dem Schluss. o: { satz (sagt die Katze), titel, k Sterne von n (n = 0: keine Zeile), von: [x, y, r] = Platz der Katze im Spiel, von dem sie losfliegt
- * (dort dann nicht mehr malen; ohne Angabe kommt sie von unten links ins Bild), ohneKatze: sie ist im Spiel gerade weggeflogen und kommt nicht zurück, dunkel = wie stark das Bild zurücktritt }.
+ * (dort dann nicht mehr malen; ohne Angabe kommt sie von unten links ins Bild), ausMitte: sie ist im Spiel gerade weggeflogen und kommt aus der Mitte nach vorn (679), fell, dunkel = wie stark das Bild zurücktritt }.
  * Ergebnis: Höhe des Knopfs „Weiter“, solange er noch nicht da ist undefined
  */
-export function schlussBild(g, W, H, UHR, t, { satz = "", titel = "Geschafft!", k = 0, n = 0, von = null, ohneKatze = false, dunkel = .28 }) {
-  if (!lauf || t < lauf.t) beginne(t, ohneKatze); lauf.t = t; if (lauf.W !== W || lauf.H !== H) { lauf.W = W; lauf.H = H; lauf.von = von ? [...von] : [-34, H * .93, 14]; }
-  const cx = W / 2, e = Math.min(W, 620), ku = Math.min(1, H / 780), cy = H * .29, r = e * .1 * ku, m = { W, H, e, ku, r, cx, cy }, s = ohneKatze ? .6 : BAHNEN[lauf.bahn].s, ab = ohneKatze ? .5 : s * .8, da = weich(clamp(t / .7)), karte = weich(clamp((t - ab) / .4)), blase = weich(clamp((t - ab - .25) / .3)), auf = weich(clamp((t - (ohneKatze ? .1 : s * .62)) / .8)), E = EFFEKTE[lauf.effekt];
+export function schlussBild(g, W, H, UHR, t, { satz = "", titel = "Geschafft!", k = 0, n = 0, von = null, ausMitte = false, fell = FELLE[0], dunkel = .28 }) {
+  if (!lauf || t < lauf.t) beginne(t, ausMitte); lauf.t = t; if (lauf.W !== W || lauf.H !== H) { lauf.W = W; lauf.H = H; lauf.von = von ? [...von] : [-34, H * .93, 14]; }
+  const cx = W / 2, e = Math.min(W, 620), ku = Math.min(1, H / 780), cy = H * .29, r = e * .1 * ku, m = { W, H, e, ku, r, cx, cy }, A = ausMitte ? AUFTRITTE[lauf.auftritt] : null, s = A ? A.ab : BAHNEN[lauf.bahn].s, ab = A ? s : s * .8, da = weich(clamp(t / .7)), karte = weich(clamp((t - ab) / .4)), blase = weich(clamp((t - ab - .25) / .3)), auf = weich(clamp((t - s * (A ? .75 : .62)) / .8)), E = EFFEKTE[lauf.effekt];
   g.save(); g.globalAlpha = 1; g.textBaseline = "alphabetic"; g.fillStyle = `rgba(6,5,34,${dunkel * da})`; g.fillRect(0, 0, W, H); licht(g, cx, cy, e * .62, "110,90,255", .34 * da); licht(g, cx, H * .56, e * .8, "6,5,34", Math.min(.62, dunkel * 1.5) * da);
   if (auf > 0) E.hinten(g, m, auf, UHR);
-  if (!ohneKatze) {
+  const katze = (x, y, q, w) => { g.save(); g.translate(x, y + q); g.rotate(w + Math.sin(UHR * 1.3) * .04 * da); g.translate(0, -q); katzeMalen(g, q, fell, { t: UHR, freut: true, frei: true, blinzelt: false, blick: [0, -.2], schweif: -1 }); g.restore(); };
+  if (A) {
+    const f = A.groesse(t), an = weich(clamp((t - ab) / .5)); A.hinten(g, m, t); if (f > .02) katze(cx + Math.sin(UHR * 1.1) * 4 * an, cy + Math.sin(UHR * 1.7) * 5 * an + r * .8 * (1 - f), r * f, (1 - Math.min(1, f)) * .5 - .1 * f); A.vorn(g, m, t);
+  } else {
     const V = lauf.von, ort = t => lage(lauf.bahn, t, V, m);
     // Lichtspur: aus der Ferne dünn, nah breit
     g.lineCap = "butt"; for (let i = 26; i > 0; i--) { const t1 = t - i * .017, t0 = t1 - .0175; if (t0 < 0 || t0 > s) continue; const a = ort(t0), b = ort(t1), q = 1 - i / 27; for (const [d, c, al] of [[1.5, "120,130,255", .16], [.55, "190,215,255", .45]]) { g.strokeStyle = `rgba(${c},${al * q * q})`; g.lineWidth = Math.max(.6, b.r * d * q); g.beginPath(); g.moveTo(a.x, a.y + a.r * 1.1); g.lineTo(b.x, b.y + b.r * 1.1); g.stroke(); } }
     const L = ort(t), an = weich(clamp((L.u - .72) / .28)), kx = L.x + Math.sin(UHR * 1.1) * 4 * an, ky = L.y + Math.sin(UHR * 1.7) * 5 * an;
-    g.save(); g.translate(kx, ky + L.r); g.rotate(L.w + Math.sin(UHR * 1.3) * .04 * an); g.translate(0, -L.r); katzeMalen(g, L.r, FELLE[0], { t: UHR, freut: true, frei: true, blinzelt: false, blick: [0, -.2], schweif: -1 }); g.restore(); if (L.r < 9) licht(g, kx, ky + L.r, 16, "255,240,210", .9);
+    katze(kx, ky, L.r, L.w); if (L.r < 9) licht(g, kx, ky + L.r, 16, "255,240,210", .9);
   }
   if (auf > 0) E.vorn?.(g, m, auf, UHR);
   if (karte <= 0) { g.restore(); return undefined; }
   // Sprechblase unter der Katze, der Zipfel zeigt zu ihr
-  if (satz && blase > 0) { const h = 36, y = lerp(cy + r * 3.05, H * .565 - 27, .5) + 1, b = Math.min(W - 40, 330); g.save(); g.globalAlpha = blase; g.translate(cx, y + (1 - blase) * 8); g.fillStyle = "#eef1ff"; g.beginPath(); g.roundRect(-b / 2, -h / 2, b, h, h / 2); g.fill(); if (!ohneKatze) { g.beginPath(); g.moveTo(-10, -h / 2 + 1); g.quadraticCurveTo(-1, -h / 2 - 5, 3, -h / 2 - 11); g.quadraticCurveTo(6, -h / 2 - 4, 12, -h / 2 + 1); g.fill(); } textFeld(g, satz, 0, 1, b - 30, h - 4, 17, "#15123f", 800); g.restore(); }
+  if (satz && blase > 0) { const h = 36, y = lerp(cy + r * 3.05, H * .565 - 27, .5) + 1, b = Math.min(W - 40, 330); g.save(); g.globalAlpha = blase; g.translate(cx, y + (1 - blase) * 8); g.fillStyle = "#eef1ff"; g.beginPath(); g.roundRect(-b / 2, -h / 2, b, h, h / 2); g.fill(); g.beginPath(); g.moveTo(-10, -h / 2 + 1); g.quadraticCurveTo(-1, -h / 2 - 5, 3, -h / 2 - 11); g.quadraticCurveTo(6, -h / 2 - 4, 12, -h / 2 + 1); g.fill(); textFeld(g, satz, 0, 1, b - 30, h - 4, 17, "#15123f", 800); g.restore(); }
   // Titel mit Lorbeer
   const y = H * .565 + (1 - karte) * 18, b = Math.min(W - 84, 330); g.globalAlpha = karte;
   for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const w = i / 5, X = cx + d * (b / 2 + 14 + Math.sin(w * 2.6) * 11), Y = y + 26 - w * 60; for (const q of [-1, 1]) { g.save(); g.translate(X, Y); g.rotate(d * (.5 - w * .75) + q * .75); g.fillStyle = q > 0 ? "#ffd98a" : "#f0ae4e"; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-4.4, -7, 0, -14); g.quadraticCurveTo(4.4, -7, 0, 0); g.fill(); g.restore(); } }

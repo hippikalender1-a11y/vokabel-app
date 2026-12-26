@@ -9,27 +9,37 @@ import { asteroiden } from "./stromasteroiden.js";
 import { raketen } from "./stromraketen.js";
 import { sternbilder } from "./stromsternbilder.js";
 
-export const SN_RUNDEN = 10, SN_ABSTAND = 5;
-const DAUER = 2.8, WELTEN = { sternbilder, asteroiden, raketen };
+// 679: mehr Wörter in kürzerer Zeit – gefragt wird möglichst ein Wort, dessen Übersetzung schon unterwegs ist: höchstens SN_WARTE s bis zum Antippen, dann noch mindestens SN_ZEIT s Zeit
+export const SN_RUNDEN = 15, SN_WARTE = 2.2, SN_ZEIT = 3;
+const DAUER = 2.8, EILE = 2.4, WELTEN = { sternbilder, asteroiden, raketen };
 /** Sekunden für den Weg durchs Bild: mit jedem Fund ein wenig schneller, nach einem Fehler ein wenig langsamer */
-export const flugdauer = (funde, fehler) => clamp(7.6 - .2 * funde + .25 * fehler, 5.6, 8.2);
-/** Welches falsche Wort als Nächstes fliegt: möglichst eines, das nicht schon da ist oder eben da war; warte = Wörter, die noch gefragt werden (gegen Ende nicht verbrauchen) */
+export const flugdauer = (funde, fehler) => clamp(6 - .1 * funde + .25 * fehler, 4.6, 6.8);
+/** Welches falsche Wort als Nächstes fliegt: möglichst eines, das nicht schon da ist oder eben da war – und davon eines aus warte, damit die nächsten Antworten schon unterwegs sind */
 export function ablenker(anzahl, p, fliegen, letzte, warte) {
-  const alle = mische(Array.from({ length: anzahl }, (_, i) => i).filter(i => i !== p)), neu = alle.filter(i => !fliegen.includes(i)), frei = neu.filter(i => !letzte.includes(i)), gut = warte.length < 4 ? frei.filter(i => !warte.includes(i)) : frei; return [gut, frei, neu, alle].find(l => l.length)[0];
+  const alle = mische(Array.from({ length: anzahl }, (_, i) => i).filter(i => i !== p)), neu = alle.filter(i => !fliegen.includes(i)), frei = neu.filter(i => !letzte.includes(i)), gut = frei.filter(i => warte.includes(i)), bald = neu.filter(i => warte.includes(i)); return [gut, warte.length < 4 ? bald : [], frei, neu, alle].find(l => l.length)[0];
 }
 let vorrat = [];   // die drei Welten wechseln sich zufällig ab; erst wenn alle dran waren, beginnt es von vorn
 
 export function starteSchnuppen(cv, inhalt, cb = {}) {
   if (!vorrat.length) vorrat = mische(Object.keys(WELTEN)); const name = vorrat.pop();
   return spielRahmen(cv, cb, R => {
-    const g = R.g, paare = waehlePaare(kurzeZuerst(inhalt.paare), 16), n = Math.min(SN_RUNDEN, paare.length), wertung = machWertung(paare.map(p => p.key)), stand = Array(n).fill("offen"), warte = Array.from({ length: n }, (_, i) => i), nochmal = new Set(), falschBei = new Set(), funde = [], flug = [];
-    let S = [], p = -1, seit = 0, phase = 0, naechste = .05, bis = 0, zaehler = rnd(2), patzer = 0, dauer = flugdauer(0, 0), tempo = 1, tipp = 0, halt = null, letzte = [];
+    const g = R.g, paare = waehlePaare(kurzeZuerst(inhalt.paare), 22), n = Math.min(SN_RUNDEN, paare.length), wertung = machWertung(paare.map(p => p.key)), stand = Array(n).fill("offen"), warte = Array.from({ length: n }, (_, i) => i), nochmal = new Set(), falschBei = new Set(), funde = [], flug = [];
+    let S = [], p = -1, seit = 0, phase = 0, naechste = .05, bis = 0, zaehler = rnd(2), patzer = 0, dauer = flugdauer(0, 0), tempo = EILE, tipp = 0, halt = null, letzte = [];
     const welt = WELTEN[name](R, g), REIHE = welt.reihe, zeit = welt.zeit; R.sag(welt.auftakt, 3.6, .3);
     const da = q => S.some(s => s.p === q && !s.weg), wuchs = i => funde[i] ? weich(clamp((R.UHR - funde[i] - .85) / .7)) : 0;
     function M() { const { W, H } = R, bb = Math.min(W, 620); return { W, H, bb, boden: H - UNTEN - 26, oben: 128, b: Math.min(bb * .39, 200), h: 46, n, wuchs, ...welt.mass?.(bb) }; }
     const ort = (m, s) => { const u = phase - s.u0; return { u, ...welt.ort(m, s, u) }; };
-    /** nächste Frage: ein Wort, dessen Übersetzung gerade nicht schon unterwegs ist; die richtige kommt als 1. bis 5. neues Wort */
-    function frage() { if (!warte.length) { p = -1; R.froh = R.UHR; R.schluss(welt.schluss, 4); return; } let i = warte.findIndex(q => !da(q)); bis = rnd(SN_ABSTAND); if (i < 0) { i = Math.max(0, warte.indexOf(S.filter(s => !s.weg && warte.includes(s.p)).at(-1)?.p)); bis = -1; } p = warte.splice(i, 1)[0]; seit = R.UHR; tipp = 0; }   // bei sehr wenigen Wörtern fliegt schon alles: dann gilt das zuletzt gestartete
+    const tippbar = (m, o) => !o.aus && o.y > GLAS + 6 && Math.abs(o.x - m.W / 2) < m.W / 2 - m.b * .15;
+    const sichtbar = m => S.filter(s => !s.weg && tippbar(m, ort(m, s))).length; let ohne = null;
+    /** Sekunden, bis das Wort antippbar ist, und wie lange dann noch */
+    function frist(m, s) { const t = dauer * zeit, da = phase - s.u0; let ab = null; for (let u = 0; u < 1.2; u += .02) { const o = welt.ort(m, s, da + u); if (ab == null) { if (tippbar(m, o)) ab = u; else if (o.aus) break; } else if (o.aus) return { ab: ab * t, zeit: (u - ab) * t }; } return { ab: ab == null ? 99 : ab * t, zeit: ab == null ? 0 : 9 }; }
+    /** nächste Frage: am liebsten ein Wort, dessen Übersetzung gleich zu sehen ist; sonst eines, das noch nicht fliegt – es startet als Nächstes */
+    function frage() {
+      if (!warte.length) { p = -1; R.froh = R.UHR; R.schluss(welt.schluss, 4); return; }
+      const m = M(), n = sichtbar(m); if (n < 2 && (ohne ??= R.UHR) > R.UHR - 1.6) { p = -1; return; } ohne = null;   // erst fragen, wenn mehrere Wörter zur Wahl stehen
+      const L = S.filter(s => !s.weg && warte.includes(s.p)).map(s => ({ q: s.p, ...frist(m, s) })).filter(x => x.ab <= SN_WARTE && x.zeit >= SN_ZEIT); const gleich = L.filter(x => x.ab > .3), Q = gleich.length && Math.random() < .7 ? gleich : L; let i = L.length ? warte.indexOf(Q[rnd(Q.length)].q) : warte.findIndex(q => !da(q)); if (i < 0) { p = -1; return; }   // alle übrigen fliegen gerade hinaus: kurz warten
+      bis = L.length ? -1 : 0; p = warte.splice(i, 1)[0]; seit = R.UHR; tipp = 0;
+    }
     function neu(q) { zaehler++; S.push({ p: q, i: zaehler, u0: phase, ph: Math.random() * 6.3, dx: (Math.random() - .5) * 8 }); letzte = [...letzte, q].slice(-5); }
     function fange(s, o) {
       if (s.p === p) {
@@ -47,14 +57,14 @@ export function starteSchnuppen(cv, inhalt, cb = {}) {
     }
     function lauf(dt) {
       if (R.fertig) { phase += dt / (dauer * zeit) * tempo; return; }
-      const m = M(); dauer = lerp(dauer, flugdauer(funde.length, patzer), .02); tempo = lerp(tempo, halt ? 0 : 1, halt ? .16 : .12); phase += dt / (dauer * zeit) * tempo;
+      const m = M(); dauer = lerp(dauer, flugdauer(funde.length, patzer), .02); tempo = lerp(tempo, halt ? 0 : [EILE, 1.7, 1.25][sichtbar(m)] || 1, halt ? .16 : .12); phase += dt / (dauer * zeit) * tempo;
       if (halt) { if (R.UHR - halt.t > DAUER) { halt = null; S = []; naechste = phase + .02; letzte = []; frage(); } return; }
-      if (p < 0) { frage(); return; }
+      S = S.filter(s => !s.weg && !ort(m, s).raus); if (p < 0) frage(); if (R.fertig) return;
       while (phase >= naechste) {
-        naechste += REIHE; if (bis-- === 0) { neu(p); continue; }
+        naechste += REIHE; if (p >= 0 && bis-- === 0) { neu(p); continue; }
         neu(ablenker(paare.length, p, S.filter(s => !s.weg).map(s => s.p), letzte, warte));
       }
-      S = S.filter(s => !s.weg && !ort(m, s).raus); const s = S.filter(q => q.p === p).at(-1); if (s) { const o = ort(m, s); if (o.aus) verpasst(s, o); }
+      const s = S.filter(q => q.p === p).at(-1); if (s) { const o = ort(m, s); if (o.aus) verpasst(s, o); }
     }
     const T = () => R.UHR - halt.t, ende = () => clamp((DAUER - T()) / .4);
     function schild(m, t, x, y, a) { g.save(); g.globalAlpha *= a; g.translate(x, y - (1 - a) * 10); welt.schild(m, t); g.restore(); }
@@ -95,7 +105,7 @@ export function starteSchnuppen(cv, inhalt, cb = {}) {
       raeume() { glasA.width = glasB.width = 0; welt.raeume?.(); },
       zustand() {
         const m = M(), f = s => { if (!s) return null; const o = ort(m, s); return !o.aus && o.y > GLAS + 12 && o.x > 20 && o.x < R.W - 20 ? [[o.x, o.y]] : null; }, sucht = !halt && p >= 0;
-        return { spiel: "schnuppen", welt: name, rest: warte.length + (p >= 0 || halt ? 1 : 0), frage: paare[p]?.frage, dauer, funde: funde.length, halt: !!halt, fliegen: S.length, taps: sucht ? f(S.find(s => s.p === p)) : null, falsche: sucht ? S.filter(s => s.p !== p).map(f).find(Boolean) || null : null };
+        return { spiel: "schnuppen", welt: name, rest: warte.length + (p >= 0 || halt ? 1 : 0), frage: paare[p]?.frage, dauer, funde: funde.length, halt: !!halt, fliegen: S.length, sichtbar: sichtbar(m), taps: sucht ? f(S.find(s => s.p === p)) : null, falsche: sucht ? S.filter(s => s.p !== p).map(f).find(Boolean) || null : null };
       } };
   });
 }

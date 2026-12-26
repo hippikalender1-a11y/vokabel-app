@@ -1,4 +1,4 @@
-// 653 Gemeinsamer Ablauf der neuen Entwürfe (Schwarzer Kater, Klingeln, Domino, Planeten, Werft, Sternschnuppen, Wendekacheln):
+// 653 Gemeinsamer Ablauf der neuen Entwürfe (Klingeln, Domino, Planeten, Sternschnuppen, Wendekacheln):
 // Uhr, Zeiger, Katzenstreifen unten mit Sprechblase und Tipp, Funken, Endbild. Das Spiel selbst liefert nur Regeln und Bild.
 import { hoereZeiger, licht, starteLeinwand, tafel, tonRgb } from "./spielbau.js";
 import { UNTEN, katzenPlatz, leiste, machFunken, tippGetroffen } from "./paarbuehne.js";

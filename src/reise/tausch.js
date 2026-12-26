@@ -113,7 +113,7 @@ export function starteTausch(cv, inhalt, cb = {}) {
   const lw = starteLeinwand(cv, { groesse(w, h) { W = w; H = h; }, zeichne(dt) {
     if (!RUNDEN) return; UHR += dt; schritt(dt); const m = masse(); hintergrund(m); rakete(m); bretter(m);
     leiste(g, W, H, UHR, { katze: false, tipp: !start, punkte: Z.map(q => q.fertig != null && UHR > q.fertig ? !q.hilfe : "offen"), ende: !!ende });
-    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Vollgetankt und auf und davon!", k: sterne(), n: RUNDEN, ohneKatze: true, dunkel: .3 });
+    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Vollgetankt – und schon zurück!", k: sterne(), n: RUNDEN, ausMitte: true, dunkel: .3 });
   } }); lw.los();
   return { stop() { lw.stop(); ab(); }, weiter: beenden,
     zustand: () => { const m = masse(); return { spiel: "tausch", runden: RUNDEN, zuege, sterne: sterne(), fertig: Z.map(q => q.fertig != null), start: !!start, ende: !!ende, knopf: ende?.knopf, tipp: m.tipp, ziel, feld: K.map(z => z.map(k => k.z)), mitte: K.map((z, r) => z.map((_, c) => ort(m, r, c))) }; } };

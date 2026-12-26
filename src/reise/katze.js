@@ -225,7 +225,7 @@ export function starteKatze(cv, { woerter }, cb = {}) {
     for (const f of S.funken) { const t = UHR - f.t; g.globalAlpha = 1 - t; g.fillStyle = ["#ffd76a", "#7dfbd0", "#ff9ab0"][f.h]; g.beginPath(); g.arc(f.x + f.vx * t, f.y + f.vy * t, 3 * (1 - t) + .5, 0, 7); g.fill(); } g.globalAlpha = 1;
     if (!ende) { zeile(m); tafel(m); fluege(m); kopf(); }
     leiste(g, W, H, UHR, { katze: false, tipp: !S.ausgang, punkte: stand.map((x, i) => i === nr && x === "offen" ? "jetzt" : x), ende: !!ende });
-    if (ende) { const l = gerettet.length; ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: l > 1 ? "Alle sind wieder an Bord!" : "Wieder an Bord!", k: sterne(), n: woerter.length, ohneKatze: true }); }
+    if (ende) { const l = gerettet.length; ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: l > 1 ? "Alle sind wieder an Bord!" : "Wieder an Bord!", k: sterne(), n: woerter.length, ausMitte: true, fell: FELLE[gerettet[l - 1] ?? 0] }); }
   } });
   lw.los();
   return {

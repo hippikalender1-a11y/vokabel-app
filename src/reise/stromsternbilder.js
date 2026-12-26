@@ -9,8 +9,10 @@ const FIGUREN = [
   [[-.78, -.2], [-.72, -.95], [-.28, -.55], [.28, -.55], [.72, -.95], [.78, -.2], [.62, .4], [.24, .74], [-.24, .74], [-.62, .4]],                 // Katze
   [[0, -1], [.33, -.45], [.33, .25], [.72, .78], [.24, .58], [0, .98], [-.24, .58], [-.72, .78], [-.33, .25], [-.33, -.45]],                        // Rakete
 ];
+/** Figur mit n Sternen: die jeweils längste Strecke bekommt in der Mitte einen Stern dazu */
+export function teile(P, n) { const L = [...P]; while (L.length < n) { let i = 0, d = -1; L.forEach((p, k) => { const q = L[(k + 1) % L.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > d + 1e-9) { d = l; i = k; } }); const q = L[(i + 1) % L.length]; L.splice(i + 1, 0, [(L[i][0] + q[0]) / 2, (L[i][1] + q[1]) / 2]); } return L; }
 export function sternbilder(R, g) {
-  const ST = machSterne(190), H4 = [228, 286, 202, 312], ton = s => H4[s.i % 4], F = FIGUREN[Math.random() * 2 | 0], r = m => Math.min(m.bb * .33, m.H * .2), platz = (m, i) => [m.W / 2 + F[i % 10][0] * r(m), m.H * .43 + F[i % 10][1] * r(m)];
+  const ST = machSterne(190), H4 = [228, 286, 202, 312], ton = s => H4[s.i % 4], W0 = Math.random() * 2 | 0, N = 15, F = teile(FIGUREN[W0], N), r = m => Math.min(m.bb * .33, m.H * .2), platz = (m, i) => [m.W / 2 + F[i % N][0] * r(m), m.H * .43 + F[i % N][1] * r(m)];
   /** unregelmäßiges Sternbild um das Wort; Ecken bewegen sich kaum merklich */
   const ecken = (b, h, k) => [[-.5, .02], [-.4, -.4], [.02, -.47], [.36, -.5], [.5, -.08], [.4, .42], [-.32, .48]].filter((_, i) => i !== 2 || k % 3 === 0).map(([x, y], i) => [x * b + (zufall(k * 7 + i) - .5) * b * .07 + Math.sin(R.UHR * .8 + k + i * 2) * 1.2, y * h + (zufall(k * 5 + i + 3) - .5) * h * .2 + Math.cos(R.UHR * .7 + k + i) * 1.2]);
   function bild(b, h, k, hue) {
@@ -28,9 +30,9 @@ export function sternbilder(R, g) {
     hinter(m) {
       const { W, H } = m, t = R.UHR; himmel(g, m, [0, "#04072c"], [.5, "#0b1450"], [.8, "#2a56a8"], [.88, "#4d8bd0"], [1, "#0a1240"]); g.save(); g.translate(W * .65, H * .3); g.rotate(-.75); g.scale(1, .22); licht(g, 0, 0, H * .62, "120,120,255", .32); g.restore(); sterneMalen(g, W, H * .82, ST, t);
       for (let i = 0; i < 7; i++) { const f = .5 + .5 * Math.sin(t * .9 + i * 2.2); funkel(g, W * zufall(i + 4), H * (.16 + .55 * zufall(i + 21)), (i % 3 ? 11 : 24) * (.7 + .3 * f), .35 + .6 * f); }
-      const e = R.fertig ? weich(clamp((t - R.fertig) / 1.2)) : 0, P = F.map((_, i) => platz(m, i)), da = F.map((_, i) => m.wuchs(i)); for (let i = 0; i < 10; i++) { const j = (i + 1) % 10, k = Math.min(da[i], da[j]); if (k < .02) continue; g.beginPath(); g.moveTo(...P[i]); g.lineTo(lerp(P[i][0], P[j][0], k), lerp(P[i][1], P[j][1], k)); leuchtlinie(g, 46, .5 + .5 * e); }
+      const e = R.fertig ? weich(clamp((t - R.fertig) / 1.2)) : 0, P = F.map((_, i) => platz(m, i)), da = F.map((_, i) => m.wuchs(i)); for (let i = 0; i < N; i++) { const j = (i + 1) % N, k = Math.min(da[i], da[j]); if (k < .02) continue; g.beginPath(); g.moveTo(...P[i]); g.lineTo(lerp(P[i][0], P[j][0], k), lerp(P[i][1], P[j][1], k)); leuchtlinie(g, 46, .5 + .5 * e); }
       P.forEach(([x, y], i) => { const k = da[i]; g.fillStyle = `rgba(190,205,255,${.28 * (1 - k)})`; g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.fill(); if (k > .02) { licht(g, x, y, (18 + 12 * e) * k, "255,220,130", .9); g.fillStyle = "#fff8df"; g.beginPath(); g.arc(x, y, (3.4 + e) * k, 0, 7); g.fill(); } });
-      if (e && F === FIGUREN[0]) for (const d of [-1, 1]) funkel(g, W / 2 + d * r(m) * .27, H * .43 + r(m) * .02, 26 * e, e, "255,240,190");
+      if (e && !W0) for (const d of [-1, 1]) funkel(g, W / 2 + d * r(m) * .27, H * .43 + r(m) * .02, 26 * e, e, "255,240,190");
       berge(m, m.boden + 6, m.H * .15, [[.2, 1, .44], [.93, .72, .4]], "#3e6cbb", "#2c4f9c", "#1d3a80"); berge(m, m.boden + 34, m.H * .14, [[.56, .95, .46], [-.02, .7, .36], [1.06, .62, .3]], "#24458f", "#193270", "#101f56");
     },
     male(m, s, o, t) { strahlen(g, m, o, ton(s), -m.h * .42); bild(m.b, m.h, s.i, ton(s)); hellText(g, s, t, m.b - 40, 26); } };
