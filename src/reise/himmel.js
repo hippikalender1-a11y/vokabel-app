@@ -11,6 +11,8 @@ import { sternZustaende, wortZustand } from "./sterne.js";
 
 const ZCODE = { hell: "h", schwach: "s", offen: "o" };
 export const datumName = iso => { const [, m, t] = String(iso || "").split("-"); return t && m ? `Bild vom ${t}.${m}.` : "Bild"; };
+/** Name eines Tagesbilds – überall derselbe: eigenes Bild = vergebener Name, sonst „Bild vom …“; Überraschung = Motivname (675: auch beim Aufleuchten am Tagesziel) */
+export const bildTitel = (bild, datum) => (bild?.eigen ? bild.titel : bild?.name) || datumName(datum);
 
 /**
  * Eintrag aus einer Reise mit erreichtem Tagesziel. tor(key) liefert für ein offenes Wort { f, a, w } (Frage, Antwort,
@@ -27,7 +29,7 @@ export function himmelEintrag(reise, tor = () => null) {
   });
   const keys = [...new Set((reise.abschnitte || []).flatMap(a => a.keys))], erst = reise.erst || {};
   const G = bild.GR && bild.GR.some(x => x !== 1) ? bild.GR : undefined;
-  return { ...(reise.id ? { id: reise.id } : {}), d: reise.datum, n: bild.eigen ? bild.titel || datumName(reise.datum) : bild.name || datumName(reise.datum),
+  return { ...(reise.id ? { id: reise.id } : {}), d: reise.datum, n: bildTitel(bild, reise.datum),
     S: bild.S, L: bild.L, ...(G ? { G } : {}), z, o,
     c: { w: keys.length, a: keys.filter(k => erst[k] === "richtig").length, n: keys.filter(k => erst[k] === "nachgeholt").length, r: (reise.ruht || []).length } };
 }

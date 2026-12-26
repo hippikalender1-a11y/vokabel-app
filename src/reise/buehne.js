@@ -67,6 +67,7 @@ export function starteBuehne(cv, daten, cb = {}) {
 
   // ── Sternbild ──
   const BILD = daten.bild || { S: [], L: [], GR: [], name: "" };
+  let bildName = daten.bildName ?? BILD.name;   // 675: steht am Tagesziel unter dem Sternbild
   const { mitte: MITTE, tiefe: TIEFE } = linienTiefe(BILD.S, BILD.L);
   const SD = daten.sterne || {};
   const wortZ = { ...(SD.woerter || {}) };   // key -> "hell" | "schwach" | "offen" | null
@@ -414,8 +415,8 @@ export function starteBuehne(cv, daten, cb = {}) {
       if (zz === "schwach") schwachStern(x, y); else if (zz === "hell") hellStern(x, y, (1 + auf * .9) * (BILD.GR[i] || 1));
       if (auf > 0) schein(x, y, 16 * auf, "255,255,255", .7 * auf);
     }
-    if (ft > T_NAME && BILD.name) { const a = easeOut(clamp((ft - T_NAME) / .6)); g.globalAlpha = a; g.fillStyle = "#fff"; g.font = `900 26px ${SCHRIFT}`; g.textAlign = "center";
-      const ys = BILD.S.length ? Math.max(...BILD.S.map((_, i) => pos(i)[1])) : 200; g.fillText(BILD.name, CX, ys + 34 + (1 - a) * 8); g.globalAlpha = 1; }
+    if (ft > T_NAME && bildName) { const a = easeOut(clamp((ft - T_NAME) / .6)); g.globalAlpha = a; g.fillStyle = "#fff"; g.font = `900 26px ${SCHRIFT}`; const br = g.measureText(bildName).width; if (br > W - 40) g.font = `900 ${26 * (W - 40) / br}px ${SCHRIFT}`; g.textAlign = "center";
+      const ys = BILD.S.length ? Math.max(...BILD.S.map((_, i) => pos(i)[1])) : 200; g.fillText(bildName, CX, ys + 34 + (1 - a) * 8); g.globalAlpha = 1; }
   }
   const endZ = i => sternZ(i) || "offen";
   function aufsteigende() {
@@ -554,6 +555,7 @@ export function starteBuehne(cv, daten, cb = {}) {
   return {
     stop() { lauf = false; nebel.stop(); cancelAnimationFrame(id); removeEventListener("resize", groesse); removeEventListener("keydown", taste);
       cv.removeEventListener("pointerdown", runter); cv.removeEventListener("pointermove", bewegt); cv.removeEventListener("pointerup", hoch); },
+    setzeBildName(n) { bildName = n; },   // auf der Karte umbenannt
     antippen() { if (phase === "warten") { phase = "zoom"; t = 0; } },
     /** 605: Lage der Station, an der die Rakete hielt, und der untere Rand des Himmels (dort beginnt die Bahn) – in Bildpunkten der Leinwand (für die Anleitung) */
     ort() { if (nach >= N) return null; const p = planetGeo(stationZ(nach), GROSS); return { x: p.x * S, y: p.y * S, r: p.r * S, hor: (GR + 24) * S }; },
@@ -561,7 +563,7 @@ export function starteBuehne(cv, daten, cb = {}) {
     ueberspringen() { if (phase === "mini") { phase = "vorFinale"; t = 0; } },
     setzeEinst(e) { Object.assign(EIN, e); if (e.vorlesen) { const ai = TORE.findIndex((_, i) => !ergebnis[i]); if (ai >= 0) gesprochen.delete(ai); } },
     bahn(j) { raketeBahn = clamp(j, 0, 2); },   // für Tests
-    zustand: () => ({ phase, t, nach, von, miniS, tor: TORE.findIndex((_, i) => !ergebnis[i]), tore: TORE.length, oben: [...oben], fin: fin?.t ?? null }),
+    zustand: () => ({ phase, t, nach, von, miniS, tor: TORE.findIndex((_, i) => !ergebnis[i]), tore: TORE.length, oben: [...oben], fin: fin?.t ?? null, bildName }),
     optik: () => ({ ...KUL, ruhig: RUHIG, nebel: nebel.da(), kameraZ: camZ + (LK ? LK.E[2] : 0), landet: LAND, grenze: GR }),   // für Tests
     toreDaten: () => TORE.map(x => ({ key: x.key, z: x.z, ok: x.ok })),
   };

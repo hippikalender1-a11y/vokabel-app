@@ -10,6 +10,7 @@ import { NameFeld } from "./NameFeld.jsx";
 const langesDatum = iso => { const [j, m, t] = String(iso).split("-").map(Number); return new Date(j, m - 1, t).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }); };
 const mischen = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
+const Pfeil = ({ d }) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d}/></svg>;
 export function HimmelAnsicht({ bilder: gespeichert, neu = false, titel = "", einst: einst0, onEinst, onZurueck, onUmbenennen, onLuecke, tt = () => ({}) }) {
   const ref = useRef(null), bRef = useRef(null);
   const [bilder, setBilder] = useState(() => [...(gespeichert || [])].reverse());   // neuestes zuerst (wie am Himmel)
@@ -50,15 +51,17 @@ export function HimmelAnsicht({ bilder: gespeichert, neu = false, titel = "", ei
   const f = quiz ? quiz.fragen[quiz.k] : null;
 
   return (
-    <div className="reise himmel" data-himmel data-himmel-bilder={bilder.length} data-himmel-fokus={fokus ?? ""}>
+    <div className="reise himmel" data-himmel data-himmel-bilder={bilder.length} data-himmel-fokus={fokus ?? ""} data-himmel-neu={neu ? "" : undefined}>
       <canvas ref={ref} className="reise-buehne" data-himmel-buehne/>
       <div className="reise-kopf">
-        <button className="rundknopf reise-zurueck" data-himmel-zurueck onClick={onZurueck} {...tt("Zurück zum Schulordner")}>‹</button>
         <b>Himmel</b>{titel && <span className="reise-datum">· {titel}</span>}
         <span style={{ flex: 1 }}/>
         <button className={"reise-rund himmel-schalter" + (einst.milch ? " an" : "")} data-himmel-milch={einst.milch ? "an" : "aus"} onClick={() => schalte("milch")} {...tt("Milchstraße ein/aus")}>🌌</button>
         <button className={"reise-rund himmel-schalter" + (einst.schnuppe ? " an" : "")} data-himmel-schnuppe={einst.schnuppe ? "an" : "aus"} onClick={() => schalte("schnuppe")} {...tt("Sternschnuppen ein/aus")}>☄️</button>
       </div>
+      {/* 675: am Tagesende geht es hier normal weiter – „Weiter“ unten rechts; sonst (von der Startrampe geöffnet) Zurück unten links */}
+      {!quiz && (neu ? <button className="mal-gross mal-los himmel-weiter" data-himmel-zurueck data-himmel-weiter onClick={onZurueck} {...tt("Weiter zur Startrampe")}>Weiter<Pfeil d="M9.500 5l6.500 7-6.500 7"/></button>
+        : <button className="mal-rund himmel-zurueck" data-himmel-zurueck onClick={onZurueck} aria-label="Zurück" {...tt("Zurück zum Schulordner")}><Pfeil d="M14.500 5L8 12l6.500 7"/></button>)}
       {!quiz && !kt && t && (
         <div className="himmel-schild" data-himmel-schild={t.d}>
           <NameFeld key={bildKennung(t)} name={t.n} onName={benenne} tt={tt} attr="data-himmel-name"/>

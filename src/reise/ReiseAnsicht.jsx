@@ -6,6 +6,7 @@ import { reiseFarbe, starteBuehne } from "./buehne.js";
 import { starteMalen } from "./malen.js";
 import { bildAus, sternZustaende, wortZustand } from "./sterne.js";
 import { waehleMotiv } from "./motive.js";
+import { bildTitel } from "./himmel.js";
 import { SK, lsGet } from "../speicher.js";
 import { Anleitung } from "./Anleitung.jsx";
 import { NameFeld } from "./NameFeld.jsx";
@@ -88,12 +89,13 @@ function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, b
     const unterwegs = reise.unterwegs || [], oben = (reise.oben || []).filter(i => !unterwegs.includes(i));
     const mini = (reise.miniTore || []).map(x => ({ ...x, erledigt: x.key in (reise.mini || {}) ? reise.mini[x.key] : x.key in (reise.miniExtra || {}) ? reise.miniExtra[x.key] : null }));
     const lr = lernRegeln(), optik = { bahn: lr.reiseBahn, nebel: lr.reiseNebel, ring: lr.reiseRing };   // 617: Aussehen
-    const b = starteBuehne(ref.current, { stationen, start: reise.start, saat, bild: reise.bild, sterne: { woerter, keys: reise.sterne, oben, unterwegs }, mini, einst, einblenden: !!reise.einblenden, optik },
+    const b = starteBuehne(ref.current, { stationen, start: reise.start, saat, bild: reise.bild, bildName: reise.bild ? bildTitel(reise.bild, reise.datum) : "", sterne: { woerter, keys: reise.sterne, oben, unterwegs }, mini, einst, einblenden: !!reise.einblenden, optik },
       { planet: i => cbRef.current.onPlanet?.(i), ziel: () => cbRef.current.onZiel?.(), mini: (k, ok, gew) => cbRef.current.onMini?.(k, ok, gew),
         sprich: (text, lang) => sprich(text, lang), phase: setPhase });
     bRef.current = b; window.__reiseBuehne = b;   // für Tests
     return () => { b.stop(); if (window.__reiseBuehne === b) window.__reiseBuehne = null; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (bildName) bRef.current?.setzeBildName(bildName); }, [bildName]);
   const schalte = k => { const anders = k === "zeigen" ? "vorlesen" : "zeigen", neu = { ...einst, [k]: !einst[k] }; if (!neu.zeigen && !neu.vorlesen) neu[anders] = true;
     setEinst(neu); bRef.current?.setzeEinst(neu); onEinst?.(neu); };
   const keys = [...new Set(reise.abschnitte.flatMap(a => a.keys))], erst = reise.erst || {};

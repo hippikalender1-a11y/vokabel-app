@@ -687,7 +687,11 @@ export const CSS_BASIS = `
   .ts-frei{text-align:center;color:var(--text2);padding:22px 0;margin:0;}
   .himmel-schalter{width:40px;height:40px;font-size:17px;opacity:.5;}
   .himmel-schalter.an{opacity:1;border-color:var(--haupt-hell);}
-  .himmel-schild{position:absolute;left:12px;right:12px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--text-stark);text-align:center;animation:reiseZielAuf .35s ease-out both;pointer-events:none;}
+  .himmel-weiter{position:absolute;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;padding:0 20px 0 28px;}
+  .himmel-zurueck{position:absolute;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;z-index:2;}
+  .himmel[data-himmel-neu] .himmel-schild{left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));}
+  body:has([data-himmel]) [data-testleiste]{left:auto !important;right:14px;top:calc(60px + env(safe-area-inset-top));bottom:auto !important;}
+  .himmel-schild{position:absolute;left:78px;right:78px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--text-stark);text-align:center;animation:reiseZielAuf .35s ease-out both;pointer-events:none;}
   .himmel-schild button,.himmel-schild input{pointer-events:auto;}
   .himmel-name{background:transparent;border:none;color:var(--text-stark);font-weight:800;font-size:20px;padding:4px 12px;border-radius:12px;}
   .himmel-name-feld{font:inherit;font-weight:800;font-size:18px;text-align:center;padding:6px 10px;border-radius:12px;border:2px solid var(--haupt);background:var(--karte);color:var(--text);width:min(280px,80vw);}

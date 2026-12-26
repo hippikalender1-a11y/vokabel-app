@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ANTEIL, himmelPlaetze } from "./himmelBuehne.js";
-import { bildKennung, datumName, himmelEintrag, himmelFragen, lueckenZahl, merkeImHimmel, schliesseLuecke, zaehleSterne } from "./himmel.js";
+import { bildKennung, bildTitel, datumName, himmelEintrag, himmelFragen, lueckenZahl, merkeImHimmel, schliesseLuecke, zaehleSterne } from "./himmel.js";
 
 // Reise mit erreichtem Tagesziel: 4 Sterne, Wörter a–e
 const reise = () => ({
@@ -26,7 +26,7 @@ describe("591 Sternenhimmel", () => {
   it("Überraschung behält den Motivnamen", () => {
     const r = reise(); r.bild = { ...r.bild, name: "Die Katze", eigen: false };
     expect(himmelEintrag(r).n).toBe("Die Katze");
-    expect(datumName("2026-01-05")).toBe("Bild vom 05.01.");
+    expect(datumName("2026-01-05")).toBe("Bild vom 05.01."); expect([bildTitel({ name: "Dein Bild", eigen: true, titel: "Blume" }, "2026-01-05"), bildTitel({ name: "Dein Bild", eigen: true }, "2026-01-05"), bildTitel({ name: "Der Wal" }, "2026-01-05")]).toEqual(["Blume", "Bild vom 05.01.", "Der Wal"]);
   });
   it("merken: gleiches Datum ersetzt, der vergebene Name bleibt, nach Datum sortiert", () => {
     let b = merkeImHimmel([], himmelEintrag(reise()));

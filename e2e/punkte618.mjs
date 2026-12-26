@@ -90,12 +90,15 @@ await lade({ reise: { ...fertig, titel: "Mein Drache" } });
 ok(!!(await warteAuf(() => page.$("[data-reise-ziel]"), 25000)), "Tagesziel erreicht");
 ok((await himmelLs())[0]?.n === "Mein Drache", `im Himmel steht der vergebene Name (${(await himmelLs())[0]?.n})`);
 ok(await page.evaluate(() => document.querySelector("[data-reise-bild-name]")?.textContent) === "Mein Drache", "Karte zeigt den Namen");
+ok(await page.evaluate(() => window.__reiseBuehne.zustand().bildName) === "Mein Drache", "675: auch unter dem aufleuchtenden Sternbild steht der vergebene Name");
 await sleep(800); if (SHOT) await page.screenshot({ path: `${SHOT}/618_ziel.png` });
 await klick("[data-reise-bild-name]"); await sleep(200);
 if (await page.$("[data-reise-bild-name-feld]")) { await setze("[data-reise-bild-name-feld]", "Feuerdrache"); await page.keyboard.press("Enter"); await sleep(300); }
 ok((await himmelLs())[0]?.n === "Feuerdrache" && await page.evaluate(() => document.querySelector("[data-reise-bild-name]")?.textContent) === "Feuerdrache", "Karte: antippen ändert den Namen, auch im Himmel");
+ok(await page.evaluate(() => window.__reiseBuehne.zustand().bildName) === "Feuerdrache", "… und unter dem Sternbild dahinter");
 await klick("[data-reise-fertig]"); await warteAuf(() => page.$("[data-himmel-schild]"), 12000);
-ok(await page.evaluate(() => document.querySelector("[data-himmel-name]")?.textContent) === "Feuerdrache", "Himmel zeigt den geänderten Namen");
+ok(await page.evaluate(() => document.querySelector("[data-himmel-name]")?.textContent) === "Feuerdrache", "Himmel zeigt den geänderten Namen"); await sleep(4500); if (SHOT) await page.screenshot({ path: `${SHOT}/675_himmel_neu.png` });
+ok(await page.evaluate(() => { const r = document.querySelector("[data-himmel-weiter]")?.getBoundingClientRect(); return !!r && innerWidth - r.right < 30 && innerHeight - r.bottom < 40 && document.querySelectorAll("[data-himmel-zurueck]").length === 1; }), "675: am Tagesende „Weiter“ unten rechts, kein Zurück");
 await klick("[data-himmel-name]"); await sleep(200); await setze("[data-himmel-name-feld]", "Verworfen"); await page.keyboard.press("Escape"); await sleep(200);
 ok((await himmelLs())[0]?.n === "Feuerdrache", "Escape verwirft");
 await wische(-200); await klick("[data-himmel-zurueck]"); await sleep(900);
