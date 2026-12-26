@@ -1,14 +1,19 @@
 // Spielstation Luftballons: oben die Frage, unten die Lösungszeile. Ballons mit Buchstaben steigen hinter dem Hügel auf; den nächsten
 // passenden antippen – er platzt, der Buchstabe fällt in sein Feld. Falsche steigen lassen, Verpasstes kommt wieder. Der Artikel ist ein ganzer Ballon.
 // Gestaltung (Ballons, Blasen, Laternen) je Spiel zufällig, nie zweimal dieselbe hintereinander. Die Markierung rückt erst weiter, wenn der
-// Buchstabe in seinem Feld angekommen ist (der nächste zählt trotzdem schon im Flug). ★ = Wort ohne Fehlgriff. Zählt im Lernstand wie eine leichte Frage.
-import { ARTIKEL, KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, hsl, lerp, machSterne, mische, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld, verwechselbar } from "./spielbau.js";
+// Buchstabe in seinem Feld angekommen ist (der nächste zählt trotzdem schon im Flug). ★ = Wort ohne Fehlgriff.
+// Erster Fehlgriff je Wort ist frei, der zweite zählt als falsch (673); Tipp: der nächste Buchstabe leuchtet. Zählt im Lernstand wie eine leichte Frage.
+import { ARTIKEL, KOPF_H, KOPF_Y, SCHRIFT, clamp, frageSchild, hoereZeiger, hsl, lerp, licht, machSterne, mische, rnd, starteLeinwand, sterneMalen, verwechselbar } from "./spielbau.js";
+import { UNTEN, katzenPlatz, leiste, tippGetroffen } from "./paarbuehne.js";
+import { wertungOk } from "./paarspiel.js";
+import { schlussBild } from "./schlussbild.js";
 
 let letzteGestaltung = null;
 const ABC = "abcdefghijlmnoprstuvz";
 const FARBEN = [352, 24, 145, 190, 214, 262, 318];   // Farbton der Ballons – hat nichts mit richtig/falsch zu tun
 const HIMMEL = { ballon: ["#0b1446", "#2a2f86", "#5a4aa8"], blase: ["#0a0b2c", "#231a5e", "#46307f"], laterne: ["#080a24", "#1f1a4c", "#6b3a55"] };
 const BERG = { ballon: ["#262a74", "#171b54", "#0d1038"], blase: ["#2a2160", "#191343", "#0d0a2a"], laterne: ["#33214a", "#1f1534", "#100b20"] };
+const FRAGE = { ballon: ["#5b62cf", "#33389a"], blase: ["#5a49b4", "#33266e"], laterne: ["#8a5076", "#4c2c58"] };   // Frageschild in den Farben des Himmels
 
 /**
  * inhalt: { woerter: [{ frage, art: Artikel oder "", wort, sprache: "fr" }] }
@@ -17,19 +22,22 @@ const BERG = { ballon: ["#262a74", "#171b54", "#0d1038"], blase: ["#2a2160", "#1
 export function starteBallons(cv, { woerter }, cb = {}) {
 const g = cv.getContext("2d"), RUNDEN = woerter.length, HSTERNE = machSterne(130).map(s => ({ ...s, y: s.y ** 1.3 }));
 let stil = letzteGestaltung = mische(["ballon", "blase", "laterne"].filter(x => x !== letzteGestaltung))[0];
-let W = 390, H = 800, UHR = 0, runde = 0, sterne = 0, fehlerGes = 0, S = null, ende = null, beendet = false; const ergebnis = [];
-const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne, fehler: fehlerGes, ergebnis }); };
+let W = 390, H = 800, UHR = 0, runde = 0, fehlerGes = 0, S = null, ende = null, beendet = false, satz = { t: "Fang die Buchstaben der Reihe nach!", ab: .5, bis: 5 }; const ergebnis = [], stand = woerter.map(() => "offen"), sterne = () => stand.filter(x => x === true).length, sag = (t, d = 2.4) => { satz = { t, ab: UHR, bis: UHR + d }; };
+const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: sterne(), fehler: fehlerGes, ergebnis }); };
 
 function neuesWort() {
   const { frage, art, wort, sprache } = woerter[runde];
-  S = { frage, sprache, artikel: ((ARTIKEL[sprache] || []).find(l => l.includes(art.toLowerCase())) || []), felder: [...(art ? [art] : []), ...wort].map((z, i) => ({ z, artikel: !!art && !i, reserviert: false, da: null })), ballons: [], fallend: [], teile: [], fehler: 0, naechster: .1, gestartet: 0, fertig: null, ruck: null, beginn: UHR, zuletztFalsch: 0 };
+  S = { frage, sprache, artikel: ((ARTIKEL[sprache] || []).find(l => l.includes(art.toLowerCase())) || []), felder: [...(art ? [art] : []), ...wort].map((z, i) => ({ z, artikel: !!art && !i, reserviert: false, da: null })), ballons: [], fallend: [], teile: [], fehler: 0, naechster: .1, gestartet: 0, fertig: null, ruck: null, beginn: UHR, zuletztFalsch: 0, tipp: null };
 }
+/** Tipp: der nächste Buchstabe steht blass im Feld, sein Ballon leuchtet; ist keiner in der Luft, steigt gleich einer auf */
+function tipp() { if (S.fertig || !offen().length) return; S.tipp = UHR; sag("Der leuchtende ist dran!", 3); if (!S.ballons.some(q => !q.weg && gesucht(q.z))) S.naechster = 0; }
+const hinweis = () => S.tipp == null ? 0 : clamp((5 - (UHR - S.tipp)) / .5) * (.65 + .35 * Math.sin((UHR - S.tipp) * 6));
 const offen = () => S.felder.filter(f => !f.reserviert);
 const gesucht = z => offen()[0]?.z === z;
 
 // ---------- Maße ----------
 function masse() {
-  const unten = 24, zeileH = 46, yZeile = H - unten - 22 - zeileH;
+  const unten = UNTEN - 14, zeileH = 46, yZeile = H - unten - 22 - zeileH;
   const n = S.felder.reduce((s, f) => s + (f.artikel ? 1.45 : 1), 0), luecke = 5, artikelLuecke = 8;
   const b = Math.min(W > 600 ? 54 : 42, (W - 28 - luecke * (S.felder.length - 1) - artikelLuecke) / n);
   let x = (W - (n * b + luecke * (S.felder.length - 1) + (S.felder[0].artikel ? artikelLuecke : 0))) / 2;
@@ -93,8 +101,8 @@ function schritt(dt) {
   for (const f of S.fallend) if (f.i >= 0 && UHR - f.t >= f.d && !S.felder[f.i].da) S.felder[f.i].da = UHR;
   S.fallend = S.fallend.filter(f => f.i >= 0 ? UHR - f.t < f.d : UHR - f.t < (f.aus ? .45 : 2.2));
   S.teile = S.teile.filter(t => UHR - t.t < .7);
-  if (!S.fertig && S.felder.every(f => f.da)) { S.fertig = UHR; if (!S.fehler) sterne++; ergebnis.push({ key: woerter[runde].key, ok: !S.fehler ? true : S.fehler > 2 ? false : null }); }   // ein, zwei Fehlgriffe: weder richtig noch falsch
-  if (S.fertig && UHR - S.fertig > 1) { runde++; if (runde >= RUNDEN) ende = { t: UHR }; else neuesWort(); }
+  if (!S.fertig && S.felder.every(f => f.da)) { S.fertig = UHR; stand[runde] = !S.fehler && S.tipp == null; ergebnis.push({ key: woerter[runde].key, ok: wertungOk(S.fehler, S.tipp != null) }); const w = woerter[runde]; sag(`${w.frage} – ${w.art ? w.art + (/['’]$/.test(w.art) ? "" : " ") : ""}${w.wort}`, 1.9); }
+  if (S.fertig && UHR - S.fertig > 1.5) { runde++; if (runde >= RUNDEN) ende = { t: UHR }; else neuesWort(); }
 }
 
 const rrect = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
@@ -113,6 +121,7 @@ function berg(k) {
 function zeichen(z, x, y, fs, farbe, schatten) { g.font = `800 ${fs}px ${SCHRIFT}`; g.textAlign = "center"; g.textBaseline = "middle"; if (schatten) { g.fillStyle = schatten; g.fillText(z, x + 1, y + 2); } g.fillStyle = farbe; g.fillText(z, x, y); }
 function ballon(q) {
   const { x, y, r, h } = q, neig = Math.sin(UHR * 1.1 + q.ph) * .07, fs = r * (q.z.length > 1 ? .8 : .98);
+  if (S.tipp != null && gesucht(q.z)) licht(g, x, y, r * 2.4, "255,240,170", hinweis());
   g.save(); g.translate(x, y); g.rotate(neig);
   if (stil === "ballon") {
     g.strokeStyle = "rgba(230,235,255,.5)"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, r * 1.22); for (let k = 1; k <= 10; k++) g.lineTo(Math.sin(k * .75 + UHR * 2 + q.ph) * k * .42, r * 1.22 + k * r * .12); g.stroke();
@@ -148,6 +157,7 @@ function zeile() {
     g.fillStyle = S.fertig ? `rgba(0,229,212,${.18 + .2 * fert})` : f.da ? "rgba(70,62,150,.95)" : "rgba(14,20,58,.88)";
     g.strokeStyle = S.fertig ? "#00e5d4" : i === erstes ? "#ffd76a" : f.da ? "#a99bff" : "rgba(169,155,255,.5)"; g.lineWidth = i === erstes && !S.fertig ? 2.6 : 1.8;
     rrect(x, q.y + hupf, q.b, q.h, 10); g.fill(); g.stroke();
+    if (!f.da && i === erstes && S.tipp != null) { g.globalAlpha = .55 * hinweis(); zeichen(f.z, x + q.b / 2, q.y + q.h / 2 + 1, m.fs, "#ffe9a8"); g.globalAlpha = 1; }
     if (f.da) { const pr = seit < .3 ? 1 + .35 * Math.sin(seit / .3 * Math.PI) : 1; g.save(); g.translate(x + q.b / 2, q.y + q.h / 2 + 1 + hupf); g.scale(pr, 2 - pr); zeichen(f.z, 0, 0, m.fs, "#fff"); g.restore();
       if (seit < .5) { g.globalAlpha = 1 - seit / .5; g.strokeStyle = "#ffe9a8"; g.lineWidth = 2; const s = seit * 26; rrect(x - s / 2, q.y - s / 2, q.b + s, q.h + s, 12); g.stroke(); g.globalAlpha = 1; } }
   });
@@ -169,15 +179,9 @@ function teile() {
     else { g.fillStyle = p.art === "blase" ? hsl(p.h, 90, 85) : hsl(38, 100, 68); g.beginPath(); g.arc(x, y, p.gr * (p.art === "blase" ? .42 : .38) * (1 - u * .5), 0, 7); g.fill(); } }
   g.globalAlpha = 1;
 }
-function kopf() {
-  const b = Math.min(W - 130, 300);
-  schild(g, W / 2 - b / 2, KOPF_Y, b, KOPF_H, 25, "rgba(14,22,62,.96)", "#a99bff"); textFeld(g, S.frage, W / 2, KOPF_Y + KOPF_H / 2 + 1, b - 30, KOPF_H - 8, 23, "#fff", 900);
-  punkte(g, W, RUNDEN, i => i < runde ? "#00e5d4" : i === runde ? "#c9bfff" : "rgba(201,191,255,.35)");
-  g.textAlign = "right"; g.textBaseline = "middle"; g.fillStyle = "#ffd76a"; g.font = `700 15px ${SCHRIFT}`; g.fillText("★ " + sterne, W - 14, KOPF_Y + KOPF_H / 2 + 1);
-}
-
 const ab = hoereZeiger(cv, { ab(x, y) {
   if (ende) { if (ende.knopf && Math.abs(y - ende.knopf) < 32) beenden(); return; }
+  if (tippGetroffen(W, H, x, y)) { tipp(); return; }
   if (y < KOPF_Y + KOPF_H + 4 || y > kamm(2, x)) return;   // unter der Frage bzw. hinter dem Hügel liegende Ballons nicht treffen
   let best = null, bd = 1e9; for (const q of S.ballons) { const d = Math.hypot(x - q.x, y - q.y); if (d < q.r * 1.25 && d < bd) { bd = d; best = q; } }
   if (best) platze(best);
@@ -185,15 +189,16 @@ const ab = hoereZeiger(cv, { ab(x, y) {
 if (RUNDEN) neuesWort(); else setTimeout(beenden, 0);
 const lw = starteLeinwand(cv, { groesse(w, h) { W = w; H = h; }, zeichne(dt) {
   if (!S) return; UHR += dt; schritt(dt);
-  hintergrund(); for (const q of S.ballons) ballon(q); berg(2); teile(); zeile(); fallende(); kopf();
-  if (ende) ende.knopf = endeBild(g, W, H, clamp((UHR - ende.t) / .5), "★".repeat(sterne) + "☆".repeat(RUNDEN - sterne));
+  hintergrund(); for (const q of S.ballons) ballon(q); berg(2); teile(); if (!ende) zeile(); fallende(); if (!ende) frageSchild(g, W, S.frage, { f: FRAGE[stil], zustand: S.fertig ? "gut" : "" });
+  leiste(g, W, H, UHR, { text: UHR > satz.ab && UHR < satz.bis ? satz.t : "", seit: UHR - satz.ab, froh: !!S.fertig, uff: S.zuletztFalsch && UHR - S.zuletztFalsch < 1.1, tipp: !S.fertig, punkte: stand.map((q, i) => i === runde && q === "offen" ? "jetzt" : q), ende: !!ende });
+  if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: { ballon: "Alle Buchstaben gefangen!", blase: "Alle Blasen geplatzt!", laterne: "So viele schöne Laternen!" }[stil], k: sterne(), n: RUNDEN, von: katzenPlatz(W, H) });
 } });
 lw.los();
 return {
   stop() { lw.stop(); ab(); }, weiter: beenden,
   // für Tests
   stil: x => { if (x) stil = x; return stil; },
-  zustand: () => ({ spiel: "ballons", runde, runden: RUNDEN, sterne, ende: !!ende, knopf: ende?.knopf, frage: S.frage, fehler: fehlerGes, fertig: !!S.fertig, markiert: S.fertig ? -1 : S.felder.findIndex(f => !f.da),
+  zustand: () => ({ spiel: "ballons", runde, runden: RUNDEN, sterne: sterne(), ergebnis, ende: !!ende, knopf: ende?.knopf, frage: S.frage, fehler: fehlerGes, fertig: !!S.fertig, markiert: S.fertig ? -1 : S.felder.findIndex(f => !f.da),
     felder: S.felder.map(f => ({ z: f.z, da: !!f.da, res: f.reserviert })), ballons: S.ballons.map(q => ({ z: q.z, x: q.x, y: q.y, r: q.r, richtig: gesucht(q.z), frei: q.y > KOPF_Y + KOPF_H + 4 && q.y < kamm(2, q.x) })) }),
 };
 }

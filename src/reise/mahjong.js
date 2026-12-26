@@ -1,11 +1,11 @@
 // 671 Spielstation „Mahjong“ (Solitär, Idee des Nutzers), neue Fassung: dicke Steine schweben perspektivisch vor einem Weltraumbild. Regeln wie bisher: immer Wort und Übersetzung zusammen, nehmen kann man
 // nur freie Steine. Jedes Wort bleibt lesbar: es rückt auf den freien Streifen seines Steins; Antippen eines gesperrten Steins zeigt es zusätzlich groß.
-import { FELLE, katzeMalen } from "./weltraumkatze.js";
-import { SCHRIFT, clamp, hoereZeiger, hsl, lerp, mische, starteLeinwand, textFeld } from "./spielbau.js";
+import { SCHRIFT, clamp, hoereZeiger, hsl, lerp, mische, starteLeinwand } from "./spielbau.js";
 import { machWertung, waehlePaare } from "./paarspiel.js";
 import { UNTEN, kurzeZuerst, leiste, machFunken, tippGetroffen, weich } from "./paarbuehne.js";
-import { licht, tonRgb } from "./spielrahmen.js";
-import { nach, neonF, pfotenAbdruck, weg } from "./strombild.js";
+import { licht } from "./spielrahmen.js";
+import { schlussBild } from "./schlussbild.js";
+import { nach, pfotenAbdruck, weg } from "./strombild.js";
 import { M_PAARE, STAPEL, flach, istFrei, legePaare, plaetzeFuer } from "./mahjongstapel.js";
 import { HIMMEL } from "./mahjongwelten.js";
 import { KATZEN } from "./mahjongkatzen.js";
@@ -26,11 +26,11 @@ function huelle(P) { const p = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1])
 
 // Himmel und Stapelform wechseln sich zufällig ab; erst wenn alle dran waren, beginnt es von vorn
 const vorrat = { welt: [], form: [] }, naechste = (k, alle) => { if (!vorrat[k].length) vorrat[k] = mische(Object.keys(alle)); return vorrat[k].pop(); };
-/** inhalt: { paare: [{ key, frage, antwort }], form?, welt? }; cb.fertig({ sterne, fehler, ergebnis }); cb.nochmal: Knopf „Noch einmal“ am Schluss (fehlt er, gibt es den Knopf nicht) */
+/** inhalt: { paare: [{ key, frage, antwort }], form?, welt? }; cb.fertig({ sterne, fehler, ergebnis }) */
 export function starteMahjong(cv, inhalt, cb = {}) {
   const g = cv.getContext("2d"), paare = waehlePaare(kurzeZuerst(inhalt.paare), M_PAARE), n = paare.length, form = inhalt.form || naechste("form", STAPEL), name = inhalt.welt || naechste("welt", MAHJONG_WELTEN), wertung = machWertung(paare.map(p => p.key)), funken = machFunken(), stand = paare.map(() => "offen"), fehl = new Set();
   const R = { g, UHR: 0, fertig: 0 }, welt = MAHJONG_WELTEN[name](R, g), weg0 = [], blitze = [];
-  let W = 390, H = 780, S = [], wahl = null, falsch = null, tipp = null, froh = -9, ende = null, beendet = false, zeig = null, m = null, sag0 = { t: "Räumen wir den Himmel frei!", ab: .4, bis: 4.2 }, stufe = 0;
+  let W = 390, H = 780, S = [], wahl = null, falsch = null, tipp = null, froh = -9, ende = null, beendet = false, zeig = null, m = null, sag0 = { t: "Räumen wir den Himmel frei!", ab: .4, bis: 4.2 };
   const spiel = n >= 2, beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: wertung.sauber(), fehler: 0, ergebnis: wertung.ergebnis() }); }, sag = (t, d = 2.2) => { sag0 = { t, ab: R.UHR, bis: R.UHR + d }; }, text = s => s.s ? paare[s.p].antwort : paare[s.p].frage;
   if (spiel) mische(legePaare(plaetzeFuer(form, n)) || legePaare(flach(n))).forEach(([a, b], p) => { const um = Math.random() < .5; S.push({ ...a, p, s: um ? 1 : 0 }, { ...b, p, s: um ? 0 : 1 }); });
   S.forEach((s, i) => { s.hell = istFrei(s, S) ? 1 : 0; s.fall = .15 + s.z * .2 + (s.y / 14) * .35 + Math.random() * .15; s.ph = i * 2.4; s.hoch = 0; });
@@ -70,7 +70,7 @@ export function starteMahjong(cv, inhalt, cb = {}) {
   }
   const treffer = (x, y) => [...S].sort((a, b) => b.z - a.z || b.y - a.y).find(s => { const P = rand(s, s.z + 1, 0), X = P.map(p => p[0]), Y = P.map(p => p[1]); return x >= Math.min(...X) - 1 && x <= Math.max(...X) + 1 && y >= Math.min(...Y) - 1 && y <= Math.max(...Y) + m.D; });
   const ab = hoereZeiger(cv, { ab(x, y) {
-    if (ende) { if (ende.knopf && Math.abs(x - W / 2) < 120) { if (Math.abs(y - ende.knopf) < 27) beenden(); else if (cb.nochmal && Math.abs(y - ende.knopf - 62) < 26) cb.nochmal(); } return; }
+    if (ende) { if (ende.knopf && Math.abs(x - W / 2) < 120) { if (Math.abs(y - ende.knopf) < 32) beenden(); } return; }
     if (!spiel || R.fertig || R.UHR < 1) return;
     if (tippGetroffen(W, H, x, y)) { const q = paarFrei(); if (q) { tipp = { p: q[0].p, t: R.UHR, war: (tipp?.war || new Set()).add(q[0].p) }; wertung.tipp(paare[q[0].p].key); wahl = null; } return; }
     const s = treffer(x, y); if (s) tippeAn(s); else { wahl = null; zeig = null; }
@@ -89,6 +89,8 @@ export function starteMahjong(cv, inhalt, cb = {}) {
     if (!s.pic) { const d = Math.min(2, window.devicePixelRatio || 1), p = bild(s.X + 1, s.Y + 1, s.z + .5), b = Math.ceil(m.u * 2.8), h = Math.ceil(m.v * 2.9), c = document.createElement("canvas"); c.width = b * d; c.height = h * d; const q = c.getContext("2d"), x = Math.round((p[0] - b / 2) * d) / d, y = Math.round((p[1] - h / 2) * d) / d; q.scale(d, d); q.translate(-x, -y); stein(s, { still: true }, q); s.pic = { c, x, y, b, h }; }
     const { c, x, y, b, h } = s.pic; haupt.drawImage(c, x, y + Math.sin(R.UHR * 1.1 + s.ph) * 1.1, b, h);
   }
+  /** reicht die Schrift bis an den Pfotenabdruck in der Ecke unten rechts? */
+  const enden = t => { const v = t.f * 1.1, unten = t.y + (t.z.length / 2) * v, rechts = t.x + breite(t.z.at(-1)) * t.f / 2; return unten > m.v * .6 - Math.min(9, m.v * .2) * 1.35 && rechts > m.u * .66 - Math.min(9, m.v * .2) * 1.35; };
   function stein(s, o = {}, g = haupt) {
     const f = falsch && (falsch.a === s || falsch.b === s) ? (R.UHR - falsch.t) / .6 : 9, k = s.klemmt != null ? (R.UHR - s.klemmt) / .35 : 9, an = wahl === s, hin = tipp?.p === s.p && !o.weg ? .55 + .45 * Math.sin((R.UHR - tipp.t) * 6) : 0, gut = o.weg || 0;
     const al = o.al ?? 1; if (al <= .01) return; const hell = Math.max(s.hell, gut), F = FARBEN[s.s][Math.round(hell * 16)], q = i => F[i], z = s.z + s.hoch * .8 + (o.hub || 0), al0 = al;
@@ -100,7 +102,7 @@ export function starteMahjong(cv, inhalt, cb = {}) {
     weg(g, O); g.fillStyle = f < 1 ? "#ffc2cb" : an ? "#ffcf7d" : q(0); g.fill(); weg(g, I); g.fillStyle = f < 1 ? nach(g, 0, y0, 0, y1, [0, "#ff93a4"], [1, "#e84a68"]) : gut ? nach(g, 0, y0, 0, y1, [0, "#ffffff"], [1, hsl(welt.toene[0], 100, 90)]) : nach(g, mi[0] - m.u * .3, y0, mi[0] + m.u * .3, y1 - m.D, [0, q(1)], [1, q(2)]); g.fill();
     // Schrift und Pfote liegen in der Fläche des Steins
     const e = .02, px = bild(s.X + 1 + e, s.Y + 1, z + 1), py = bild(s.X + 1, s.Y + 1 + e, z + 1), a = (px[0] - mi[0]) / (e * m.u), b = (px[1] - mi[1]) / (e * m.u), c = (py[0] - mi[0]) / (e * m.v), d = (py[1] - mi[1]) / (e * m.v); g.transform(a, b, c, d, mi[0], mi[1]);
-    const dunkel = f >= 1 && (gut || hell > .5); g.globalAlpha = al0 * (gut ? 0 : .12 * hell); pfotenAbdruck(g, m.u * .66, m.v * .6, Math.min(9, m.v * .2), .25, dunkel ? hsl(welt.toene[0], 60, 35) : "#ffffff"); g.globalAlpha = al0;
+    const dunkel = f >= 1 && (gut || hell > .5); g.globalAlpha = al0 * (gut || !s.feld || enden(s.feld) ? 0 : .12 * hell); pfotenAbdruck(g, m.u * .66, m.v * .6, Math.min(9, m.v * .2), .25, dunkel ? hsl(welt.toene[0], 60, 35) : "#ffffff"); g.globalAlpha = al0;
     g.beginPath(); g.moveTo(-m.u + 14, -m.v + 7); g.lineTo(m.u - 18, -m.v + 7); g.lineCap = "round"; g.lineWidth = 1.6; g.strokeStyle = `rgba(255,255,255,${.7 * hell})`; g.stroke();
     const t = s.feld; if (t) { const v = s.tf / t.f; g.translate(s.tx, s.ty); g.scale(v, v); g.font = `800 ${t.f}px ${SCHRIFT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = dunkel ? hsl(welt.toene[0], 62, 17) : hell < .5 ? "#a4a1c4" : "#fff"; t.z.forEach((x, i) => g.fillText(x, 0, .5 + (i - (t.z.length - 1) / 2) * t.f * 1.1)); }
     g.restore();
@@ -111,22 +113,10 @@ export function starteMahjong(cv, inhalt, cb = {}) {
     g.save(); g.globalAlpha = a; g.translate(x, y + (1 - a) * 8); licht(g, 0, 0, b * .8, "4,4,30", .75); g.fillStyle = "#f3f0ff"; g.beginPath(); g.roundRect(-b / 2, -h / 2, b, h, Math.min(20, h / 2)); g.fill(); const q = clamp(p[0] - x, -b / 2 + 22, b / 2 - 22); g.beginPath(); g.moveTo(q - 9, h / 2 - 1); g.lineTo(q, h / 2 + 9); g.lineTo(q + 9, h / 2 - 1); g.fill(); g.font = `800 ${t.f}px ${SCHRIFT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#1b1650"; t.z.forEach((x, i) => g.fillText(x, 0, 1 + (i - (t.z.length - 1) / 2) * t.f * 1.14)); g.restore();
   }
 
-  // ── Schlussbild ──
-  function schluss(t) {
-    const cx = W / 2, e = m.bb, ku = Math.min(1, H / 780), cy = H * .29, r = e * .1 * ku, h0 = welt.toene[0], da = weich(clamp((t - .35) / 1.1)), karte = weich(clamp((t - 1.5) / .5));
-    g.fillStyle = `rgba(6,5,34,${(welt.daemmer ?? .26) * da})`; g.fillRect(0, 0, W, H); licht(g, cx, cy, e * .62, welt.schein || tonRgb(welt.toene[1]), (welt.daemmer ?? .42) * da);
-    // Pfote aus Licht: vier Zehenbögen, die sich nacheinander zeichnen
-    const zug = clamp((t - .5) / 1.3), Z = [[-.3, .02, .115, 2.35, 5.35], [-.125, -.13, .125, 2.95, 5.75], [.125, -.13, .125, 3.67, 6.47], [.3, .02, .115, 4.08, 7.08]]; Z.forEach(([x, y, q, a, b], i) => { const u = clamp(zug * 4 - i); if (!u) return; g.beginPath(); g.arc(cx + x * e, cy + (y - .06) * e * ku, q * e * ku, a, lerp(a, b, u)); neonF(g, al => nach(g, cx - e * .4, 0, cx + e * .4, 0, [0, `rgba(255,150,230,${al})`], [.5, `rgba(255,226,190,${al})`], [1, `rgba(255,150,220,${al})`]), 1.35); });
-    const f = weich(clamp((t - .3) / 1.25)), kx = cx + (1 - f) * -W * .75 + Math.sin(R.UHR * 1.1) * 4, ky = cy + (1 - f) * H * .24 + Math.sin(R.UHR * 1.7) * 5 - Math.sin(f * Math.PI) * 50, bahn = v => { g.save(); g.translate(kx, ky + r * 1.25); g.rotate(-.13); g.beginPath(); if (v) g.ellipse(0, 0, e * .36, e * .062, 0, -.1, Math.PI + .3); else g.ellipse(0, 0, e * .36, e * .062, 0, Math.PI + .3, 6.18); neonF(g, al => nach(g, -e * .36, 0, e * .36, 0, [0, `rgba(150,110,255,${al * .1})`], [.35, `rgba(255,190,110,${al})`], [.75, `rgba(255,226,170,${al})`], [1, `rgba(120,220,255,${al * .2})`]), 1.3); g.restore(); };
-    if (f > 0) { bahn(0); g.save(); g.translate(kx, ky); g.rotate(lerp(.5, -.1, f) + Math.sin(R.UHR * 1.3) * .04); katzeMalen(g, r, FELLE[stufe], { t: R.UHR, freut: true, frei: true, blinzelt: false, blick: [0, -.2], schweif: -1 }); g.restore(); bahn(1); }
-    if (karte <= 0) return; const y = H * .555 + (1 - karte) * 18, b = Math.min(W - 84, 330), sek = Math.round(R.fertig - 1), k = Math.min(n, wertung.sauber()); g.save(); g.globalAlpha = karte;
-    for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const w = i / 5, X = cx + d * (b / 2 + 14 + Math.sin(w * 2.6) * 11), Y = y + 26 - w * 60; for (const q of [-1, 1]) { g.save(); g.translate(X, Y); g.rotate(d * (.5 - w * .75) + q * .75); g.fillStyle = q > 0 ? "#ffd98a" : "#f0ae4e"; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-4.4, -7, 0, -14); g.quadraticCurveTo(4.4, -7, 0, 0); g.fill(); g.restore(); } }
-    const P = [[cx - b / 2 + 16, y - 25], [cx + b / 2 - 16, y - 25], [cx + b / 2, y], [cx + b / 2 - 16, y + 25], [cx - b / 2 + 16, y + 25], [cx - b / 2, y]]; weg(g, P); g.fillStyle = nach(g, 0, y - 25, 0, y + 25, [0, "#33248a"], [1, "#191150"]); g.fill(); weg(g, P); neonF(g, al => nach(g, cx - b / 2, 0, cx + b / 2, 0, [0, `rgba(160,120,255,${al})`], [1, `rgba(100,235,255,${al})`]), .8); g.save(); g.translate(cx, y); g.transform(1, 0, -.12, 1, 0, 0); textFeld(g, "Geschafft!", 0, 1, b - 40, 44, 29, "#fff", 900); g.restore();
-    const y2 = y + 68, bb = Math.min(W - 44, 340); g.fillStyle = "rgba(34,26,104,.86)"; g.beginPath(); g.roundRect(cx - bb / 2, y2 - 30, bb, 60, 18); g.fill(); [[String(n), "Paare"], [`${sek / 60 | 0}:${String(sek % 60).padStart(2, "0")}`, "Zeit"], [`${k} von ${n}`, "Sterne"]].forEach(([a, c], i) => { const x = cx + (i - 1) * bb / 3; if (i) { g.fillStyle = "rgba(170,160,255,.3)"; g.fillRect(x - bb / 6 - .5, y2 - 17, 1, 34); } textFeld(g, a, x, y2 - 7, bb / 3 - 14, 26, 20, i === 2 ? "#ffdc83" : "#fff", 800); textFeld(g, c, x, y2 + 14, bb / 3 - 14, 18, 12.5, "#c5c2f4", 600); });
-    const y3 = y2 + 68; licht(g, cx, y3, 150, "60,200,255", .3); for (const [yy, bk, c0, c1, t0] of [[y3, 220, "#35c9ec", "#1573c4", "Weiter"], ...(cb.nochmal ? [[y3 + 62, 190, "#6a4fcf", "#46309c", "Noch einmal"]] : [])]) { g.fillStyle = nach(g, 0, yy - 24, 0, yy + 24, [0, c0], [1, c1]); g.beginPath(); g.roundRect(cx - bk / 2, yy - 23, bk, 46, 23); g.fill(); g.fillStyle = nach(g, 0, yy - 22, 0, yy, [0, "rgba(255,255,255,.3)"], [1, "rgba(255,255,255,0)"]); g.beginPath(); g.roundRect(cx - bk / 2 + 3, yy - 21, bk - 6, 21, 18); g.fill(); textFeld(g, t0, cx, yy + 1, bk - 30, 40, t0 === "Weiter" ? 21 : 17, "#fff", 800); } g.restore(); if (karte > .9) ende = { knopf: y3 };
-  }
+  // ── Schlussbild: der freigeräumte Himmel steht erst kurz allein ──
+  const schluss = t => { const knopf = schlussBild(g, W, H, R.UHR, t, { satz: "Der Himmel ist frei!", k: wertung.sauber(), n, dunkel: Math.min(.3, welt.daemmer ?? .26) }); if (knopf) ende = { knopf }; };
 
-  if (!spiel) setTimeout(beenden, 0); stufe = [1, 2, 3][Math.random() * 3 | 0];
+  if (!spiel) setTimeout(beenden, 0);
   let v = 0; const lw = starteLeinwand(cv, { groesse(w, h) { W = w; H = h; if (!S.length && m) { Object.assign(m, { W, H, bb: Math.min(W, 620), cx: W / 2, unten: H - UNTEN }); return; } if (!S.length) return; const alle = S; masse(); alle.forEach(s => { s.X ??= s.x; s.Y ??= s.y; s.tx = s.ty = s.tf = undefined; s.pic = null; }); felder(); }, zeichne(dt) {
     if (!spiel) return; R.UHR += dt; const UHR = R.UHR, q = 1 - Math.exp(-dt * 9), ziel = 1 - S.length / (2 * n); v = lerp(v, ziel, 1 - Math.exp(-dt * 2.4)); m.v1 = v; welt.hinter(m, v, R.fertig ? UHR - R.fertig : 0);
     for (const s of S) { s.X = lerp(s.X, s.x, q); s.Y = lerp(s.Y, s.y, q); s.tx = lerp(s.tx, s.feld.x, q); s.ty = lerp(s.ty, s.feld.y, q); s.tf = lerp(s.tf, s.feld.f, q); const hz = istFrei(s, S) ? 1 : 0; s.hell = lerp(s.hell, hz, 1 - Math.exp(-dt * 6)); if (Math.abs(s.hell - hz) < .02) s.hell = hz; s.fest = s.hell === hz && Math.abs(s.X - s.x) + Math.abs(s.Y - s.y) < .004 && Math.abs(s.tx - s.feld.x) + Math.abs(s.ty - s.feld.y) + Math.abs(s.tf - s.feld.f) < .15; if (s.fest) { s.X = s.x; s.Y = s.y; s.tx = s.feld.x; s.ty = s.feld.y; s.tf = s.feld.f; } s.hoch = lerp(s.hoch, wahl === s ? 1 : 0, 1 - Math.exp(-dt * 14)); }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baueKarten, machWertung, waehlePaare } from "./paarspiel.js";
+import { baueKarten, machWertung, waehlePaare, wertungOk } from "./paarspiel.js";
 import { L_PAARE, L_SPALTEN, bauePlatine } from "./leitungen.js";
 import { mischeZeilen, zeile } from "./tausch.js";
 
@@ -25,4 +25,9 @@ describe("640 Paarspiele", () => {
     const w = [{ wort: "school" }, { art: "the", wort: "neighbour" }, { wort: "T-shirt" }], sort = l => [...l].sort().join();
     for (let v = 0; v < 40; v++) for (const ueberall of [true, false]) { const { feld, ziel } = mischeZeilen(w, ueberall); expect(ziel).toEqual(w.map(zeile)); expect(feld[2][1]).toBe("-"); if (ueberall) expect(sort(feld.flat())).toBe(sort(ziel.flat())); else feld.forEach((z, r) => expect(sort(z)).toBe(sort(ziel[r]))); expect(feld.some((z, r) => z.join() === ziel[r].join())).toBe(false); }
   });
+});
+
+it("673: in allen Spielen ist der erste Fehler frei, der zweite zählt, mit Tipp zählt es nicht", () => {
+  expect([[0, false], [1, false], [2, false], [0, true], [1, true], [2, true]].map(([f, t]) => wertungOk(f, t))).toEqual([true, true, false, null, null, false]);
+  const w = machWertung(["a", "b"]); w.falsch("a"); w.richtig("a"); w.richtig("b"); expect([w.rein("a"), w.rein("b"), w.sauber()]).toEqual([false, true, 1]);
 });

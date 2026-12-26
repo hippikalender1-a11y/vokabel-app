@@ -140,14 +140,14 @@ function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, b
 }
 
 // 594: Spielstation – das Minispiel über die ganze Seite; „überspringen ›“ oben rechts, ‹ zurück zur Station (die Reise bleibt stehen)
-export function SpielStation({ reise, onFertig, onZurueck, onNochmal, tt = () => ({}) }) {
+export function SpielStation({ reise, onFertig, onZurueck, tt = () => ({}) }) {
   const ref = useRef(null), fertigRef = useRef(onFertig);
   fertigRef.current = onFertig;
   const a0 = reise.abschnitte[reise.spiel?.i] || {}, a = a0.spiel === "schiebe" ? { ...a0, spiel: "tausch" } : a0;   // 649: laufende Reise mit dem früheren Schiebepuzzle
   useEffect(() => { document.body.dataset.spiel = a.spiel || ""; return () => { delete document.body.dataset.spiel; }; }, [a.spiel]);   // Testversion: das Schild unten links weicht
   useEffect(() => {
     // Inhalt erst beim Öffnen: Wörter, die auf den Planeten falsch waren, kommen zuerst
-    let s = null, weg = false; const cb = { fertig: erg => fertigRef.current?.(erg), ...(onNochmal && { nochmal: onNochmal }) };
+    let s = null, weg = false; const cb = { fertig: erg => fertigRef.current?.(erg) };
     const los = (starte, inhalt) => { if (weg) return; s = starte(ref.current, inhalt, cb); window.__reiseSpiel = s; };   // __reiseSpiel: für Tests
     if (a.starte) los(a.starte, a.inhalt);   // 650: Entwurf aus der Spielhalle, noch keine Station
     else if (a.spiel === "flagge" && a.vorrat) flaggeInhalt(a.vorrat, reise.erst).then(inhalt => los(starteWortlegen, inhalt));   // lädt die Wortliste nach

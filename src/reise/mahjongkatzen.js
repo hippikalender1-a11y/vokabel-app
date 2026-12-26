@@ -53,6 +53,7 @@ function leuchtkatze(R, g) {
   } };
 }
 // ── Fenster im Himmel: die Wolken lassen eine Lücke in Kopfform, sie geht mit jedem Paar weiter auf; dahinter zwei dunkle Planeten als Augen und die Schnauze aus Licht ──
+const BAENKE = [[1, .215, 21, 1.25, "#9068d6", "#8159ca", 9, .16], [1, .13, 34, 1.05, "#7d54c6", "#6c45b6", 7, .21], [1, .052, 47, .95, "#6a43b4", "#583699", 5, .27], [0, .765, 55, 1.2, "#c57fc4", "#b066b6", 9, .15], [0, .845, 63, 1.1, "#ae68b8", "#9a55ac", 7, .2], [0, .925, 78, 1, "#975aae", "#7c469c", 5, .26]];   // oben?, Höhe, Saat, Größe, Rand, Tiefe, Drift, Tempo
 function himmelsfenster(R, g) {
   const ST = machSterne(260), LEUCHT = "255,226,246", ROSA = "255,140,215";
   const planet = (r, s, q, t) => {   // dunkle Kugel, Lichtsaum rundum, der Stern dahinter blitzt oben rechts hervor
@@ -62,8 +63,12 @@ function himmelsfenster(R, g) {
     const { W, H } = m, t = R.UHR, { b, h, x, y } = ort(m), auf = lerp(.66, 1, v), q = .45 + .55 * v; himmel(g, m, [0, "#0a1246"], [.6, "#141a66"], [1, "#0b0f40"]); licht(g, x, y, b * .6, "70,110,255", .4 * q); sterneMalen(g, W, H, ST, t);
     g.save(); g.translate(x, y); g.scale(auf, auf); for (const s of [-1, 1]) { g.save(); g.translate(s * b * .19, -h * .015); planet(b * .088, s, q, t); g.restore(); }
     licht(g, 0, h * .125, b * .08, ROSA, .75 * q); licht(g, 0, h * .12, b * .03, LEUCHT, .95 * q); g.lineCap = "round"; for (const [w, a] of [[6, .16], [2.1, .85]]) { g.lineWidth = w * b / 343; g.strokeStyle = `rgba(255,200,236,${a * q})`; g.beginPath(); g.moveTo(-b * .082, h * .17); g.quadraticCurveTo(-b * .044, h * .206, 0, h * .152); g.quadraticCurveTo(b * .044, h * .206, b * .082, h * .17); g.stroke(); } g.restore();
-    const wolken = (s, dick, saat, f, dx) => { g.save(); g.translate(x + Math.sin(t * .35 + saat) * dx, y); g.scale(s * auf, s * auf); g.fillStyle = f; g.beginPath(); g.rect(-3 * W, -3 * H, 6 * W, 6 * H); umriss(g, b, h); g.fill("evenodd"); g.beginPath(); baeusche(g, b, h, dick, saat, .35, 1.15, .55); g.fill(); g.restore(); };
+    const wolken = (s, dick, saat, f, dx) => { g.save(); g.translate(x + Math.sin(t * .35 + saat) * dx, y); g.scale(s * auf, s * auf); g.fillStyle = f; g.beginPath(); g.rect(-3 * W, -3 * H, 6 * W, 6 * H); umriss(g, b, h); g.fill("evenodd"); g.beginPath(); baeusche(g, b, h, dick, saat, .35, 1.15, .55); { const r = b * dick, X = -.49 * b - r * .5, Y = h * .06; g.moveTo(X + r, Y); g.arc(X, Y, r, 0, 7); } g.fill(); g.restore(); };   // letzter Bausch schließt die Naht an der linken Wange
     wolken(1.02, .085, 2, "#3b2a92", 1.5); wolken(1.13, .1, 5, nach(g, 0, -H / 2, 0, H / 2, [0, "#5a3bb0"], [1, "#7a4aae"]), 2.5); wolken(1.27, .12, 9, nach(g, 0, -H / 2, 0, H / 2, [0, "#7f55c8"], [1, "#b265b4"]), 3.5);
+    // 673: außerhalb des Fensters liegen weitere Wolkenbänke, oben und unten je drei, Farben nah am Grundton
+    g.save(); g.beginPath(); g.rect(0, 0, W, H); RAND.forEach(([X, Y], i) => { const q = 1.27 * auf; g[i ? "lineTo" : "moveTo"](x + X * b * q, y + Y * h * q); }); g.closePath(); g.clip("evenodd"); const R0 = Math.min(W, 620) * .115;
+    for (const [oben, y0, k, r, c0, c1, dx, w] of BAENKE) { g.save(); g.translate(Math.sin(t * w + k) * dx, y0 * H); if (oben) g.scale(1, -1); bank(g, W, 0, k, R0 * r, nach(g, 0, -R0 * r, 0, R0 * r * 2.4, [0, c0], [1, c1]), H * .4); g.restore(); }
+    g.restore();
   } };
 }
 export const KATZEN = { wolkenkatze, schlafwolke, leuchtkatze, himmelsfenster };

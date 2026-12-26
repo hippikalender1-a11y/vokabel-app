@@ -1,9 +1,10 @@
 // 650 Spielstation „Sternenkurier“ (Um die Ecke verbinden): Wort und Übersetzung antippen, eine kleine Rakete fliegt vom einen zum anderen. Sie kommt nur
 // durch freie Felder (auch außen herum) und biegt höchstens zweimal ab. Ist der Weg versperrt, zählt das nicht als Fehler; geht gar nichts mehr, wird
 // neu gemischt. Drei Felder wechseln sich ab: ruhig, mit Lücke in der Mitte, nachrutschend. Falsches Paar: Wertung wie überall in paarspiel.js.
-import { clamp, endeBild, hoereZeiger, hsl, lerp, machSterne, mische, starteLeinwand, sterneMalen } from "./spielbau.js";
+import { clamp, hoereZeiger, hsl, lerp, machSterne, mische, starteLeinwand, sterneMalen } from "./spielbau.js";
 import { machWertung, waehlePaare } from "./paarspiel.js";
-import { UNTEN, kurzeZuerst, leiste, machFunken, steinText, tippGetroffen, weich } from "./paarbuehne.js";
+import { UNTEN, katzenPlatz, kurzeZuerst, leiste, machFunken, steinText, tippGetroffen, weich } from "./paarbuehne.js";
+import { schlussBild } from "./schlussbild.js";
 
 export const K_PAARE = 12, K_SPALTEN = 4, FELDER = ["ruhig", "luecke", "rutscht"];
 const DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]];
@@ -80,9 +81,9 @@ export function starteKurier(cv, inhalt, cb = {}) {
     const b = m.cw - 9, h = m.ch - 9, r = Math.min(20, h * .36), an = wahl === s, f = falsch && (falsch.a === s || falsch.b === s) ? (UHR - falsch.t) / .6 : 9, z = zu && (zu.a === s || zu.b === s) ? (UHR - zu.t) / 1 : 9, hin = tipp?.p === s.p && !o.gut ? .5 + .5 * Math.sin((UHR - tipp.t) * 6) : 0, gut = o.gut || 0;
     g.save(); g.translate(x + (f < 1 ? Math.sin(f * 25) * 6 * (1 - f) : 0), y + Math.sin(UHR * 1.1 + s.p * 2 + s.s) * 1.2); const q = (o.gr ?? 1) * (an ? 1.05 : 1); g.scale(q, q); g.globalAlpha = o.al ?? 1;
     const li = Math.max(an ? .95 : 0, hin, gut, z < 1 ? Math.sin(z * Math.PI) * .9 : 0); if (li > .02) { const c = gut ? "255,255,255" : an ? "90,255,240" : z < 1 ? "255,190,90" : "255,222,140", Q = b * .8, v = g.createRadialGradient(0, 0, h * .3, 0, 0, Q); v.addColorStop(0, `rgba(${c},${.85 * li})`); v.addColorStop(1, `rgba(${c},0)`); g.save(); g.scale(1, .82); g.fillStyle = v; g.beginPath(); g.arc(0, 0, Q, 0, 7); g.fill(); g.restore(); }
-    const F = f < 1 ? ["#ffa3b0", "#e84a68"] : an ? ["#c9fffa", "#2fe3d6"] : gut ? ["#ffffff", "#dff8ff"] : s.s ? ["#2f8fae", "#1d5a86"] : ["#f7f4ff", "#c9c2f2"], v = g.createLinearGradient(-b * .25, -h / 2, b * .25, h / 2); v.addColorStop(0, F[0]); v.addColorStop(1, F[1]); g.fillStyle = "rgba(4,4,30,.38)"; g.beginPath(); g.roundRect(-b / 2, -h / 2 + 4, b, h, r); g.fill(); g.fillStyle = v; g.beginPath(); g.roundRect(-b / 2, -h / 2, b, h, r); g.fill();
-    const gl = g.createLinearGradient(0, -h / 2, 0, 0); gl.addColorStop(0, `rgba(255,255,255,${s.s && !an && !gut ? .26 : .5})`); gl.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gl; g.beginPath(); g.roundRect(-b / 2 + 3, -h / 2 + 2, b - 6, h * .42, r - 3); g.fill();
-    steinText(g, s, text(s), b - 10, h - 8, f < 1 ? "#fff" : an || gut ? "#04343a" : s.s ? "#fff" : "#1d1650", m.cw > 100 ? 21 : 18); g.restore();
+    const F = f < 1 ? ["#ffa3b0", "#e84a68"] : an ? ["#c9fffa", "#2fe3d6"] : gut ? ["#ffffff", "#dff8ff"] : s.s ? ["#d9ccff", "#ab9bec"] : ["#f7f4ff", "#c9c2f2"], v = g.createLinearGradient(-b * .25, -h / 2, b * .25, h / 2); v.addColorStop(0, F[0]); v.addColorStop(1, F[1]); g.fillStyle = "rgba(4,4,30,.38)"; g.beginPath(); g.roundRect(-b / 2, -h / 2 + 4, b, h, r); g.fill(); g.fillStyle = v; g.beginPath(); g.roundRect(-b / 2, -h / 2, b, h, r); g.fill();
+    const gl = g.createLinearGradient(0, -h / 2, 0, 0); gl.addColorStop(0, `rgba(255,255,255,.5)`); gl.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gl; g.beginPath(); g.roundRect(-b / 2 + 3, -h / 2 + 2, b - 6, h * .42, r - 3); g.fill();
+    steinText(g, s, text(s), b - 10, h - 8, f < 1 ? "#fff" : an || gut ? "#04343a" : "#1d1650", m.cw > 100 ? 21 : 18); g.restore();
   }
   function rakete(x, y, w, k = 1) {
     g.save(); g.translate(x, y); g.rotate(w); g.scale(k, k); const fl = 13 + Math.sin(UHR * 50) * 3, v0 = g.createLinearGradient(-9 - fl, 0, -8, 0); v0.addColorStop(0, "rgba(255,120,60,0)"); v0.addColorStop(1, "#ffe08a"); g.fillStyle = v0; g.beginPath(); g.moveTo(-8, -3.6); g.quadraticCurveTo(-9 - fl * .4, -3, -9 - fl, 0); g.quadraticCurveTo(-9 - fl * .4, 3, -8, 3.6); g.fill();
@@ -103,9 +104,9 @@ export function starteKurier(cv, inhalt, cb = {}) {
   const lw = starteLeinwand(cv, { groesse(w, h) { W = w; H = h; S.forEach(s => { s.X = null; }); }, zeichne(dt) {
     if (!spiel) return; UHR += dt; if (fertigT && UHR - fertigT > 2.9 && !ende) ende = { t: UHR }; const m = M(), q = 1 - Math.exp(-dt * 11); weltraum();
     for (const s of S) { const [x, y] = ort(m, s.r, s.c); if (s.X == null) { s.X = x; s.Y = y; } s.X = lerp(s.X, x, q); s.Y = lerp(s.Y, y, q); const e = weich(clamp((UHR - s.da) / .35)); if (e && s !== wahl) kapsel(m, s, s.X, s.Y, { al: e, gr: .6 + .4 * e }); } if (wahl) kapsel(m, wahl, wahl.X, wahl.Y);
-    for (let i = fluege.length - 1; i >= 0; i--) if (!flug(m, fluege[i])) fluege.splice(i, 1); if (fertigT) schluss(m); funken.male(g, dt);
-    const sp = fertigT ? { t: "Alles zugestellt!", ab: fertigT + .4, bis: 1e9 } : satz; leiste(g, W, H, UHR, { text: UHR > sp.ab && UHR < sp.bis ? sp.t : "", seit: UHR - sp.ab, froh: UHR - froh < 1 || fertigT > 0, uff: (falsch && UHR - falsch.t < 1.1) || (zu && UHR - zu.t < 1.1), tipp: !fertigT, punkte: stand });
-    if (ende) ende.knopf = endeBild(g, W, H, clamp((UHR - ende.t) / .5), "★".repeat(wertung.sauber()) + "☆".repeat(n - wertung.sauber()));
+    for (let i = fluege.length - 1; i >= 0; i--) if (!flug(m, fluege[i])) fluege.splice(i, 1); if (fertigT && !ende) schluss(m); funken.male(g, dt);
+    leiste(g, W, H, UHR, { text: UHR > satz.ab && UHR < satz.bis ? satz.t : "", seit: UHR - satz.ab, froh: UHR - froh < 1 || fertigT > 0, uff: (falsch && UHR - falsch.t < 1.1) || (zu && UHR - zu.t < 1.1), tipp: !fertigT, punkte: stand, ende: !!ende });
+    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Alles zugestellt!", k: wertung.sauber(), n, von: katzenPlatz(W, H), dunkel: .3 });
   } }); lw.los();
   return { stop() { lw.stop(); ab(); }, weiter: beenden, neuMischen,
     zustand: () => { const m = M(), k = findeKurier(S, R), z = belegung(S); return { spiel: "kurier", feld: art, n, R, rest: S.length, bereit: UHR >= .8 && !fluege.some(f => !f.an), sterne: wertung.sauber(), ergebnis: wertung.ergebnis(), ende: !!ende, knopf: ende?.knopf, paar: k && [S.indexOf(k.a), S.indexOf(k.b)], versperrt: S.filter(a => !a.s).map(a => [a, S.find(b => b.p === a.p && b.s)]).filter(([a, b]) => !wegMitKnicken(a, b, z, R, K_SPALTEN)).map(l => l.map(s => S.indexOf(s)))[0] || null, steine: S.map(s => ({ p: s.p, s: s.s, r: s.r, c: s.c, text: text(s), ort: ort(m, s.r, s.c) })) }; } };

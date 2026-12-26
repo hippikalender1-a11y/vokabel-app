@@ -2,9 +2,13 @@
 // (überall auf dem Bildschirm) – ein Wisch = geradeaus bis zur nächsten Ecke, Abzweigung, Sackgasse oder zum Ausgang (603: nie von selbst um die Ecke).
 // Richtiger Ausgang = türkis, nächste Runde (Labyrinth wächst). Falscher Ausgang = rot, Ausgang schließt, zurück zur letzten Abzweigung.
 // Nebel: nur die Umgebung der Rakete ist klar, besuchte Felder bleiben schwach sichtbar. Bonussterne in Sackgassen.
+// Erster falscher Ausgang ist frei, der zweite zählt als falsch (673); Tipp zeigt den Weg zum richtigen.
 // Zählt im Lernstand wie eine leichte Frage. Läuft wie die Bühne unabhängig von React.
 
-import { textFeld } from "./spielbau.js";
+import { frageSchild, licht, textFeld } from "./spielbau.js";
+import { UNTEN, katzenPlatz, leiste, tippGetroffen } from "./paarbuehne.js";
+import { wertungOk } from "./paarspiel.js";
+import { schlussBild } from "./schlussbild.js";
 
 const D = [[-1, 0, 1, 4], [0, 1, 2, 8], [1, 0, 4, 1], [0, -1, 8, 2]];   // dr, dc, eigenes Bit, Bit beim Nachbarn (N1 O2 S4 W8)
 export const LAB_GROESSEN = [[7, 9], [8, 10], [9, 12], [10, 13], [11, 14]];
@@ -62,7 +66,8 @@ export function erzeugeLabyrinth(C, R, zuf = Math.random, versuche = 260) {
 export function starteLabyrinth(cv, { fragen }, cb = {}) {
   const g = cv.getContext("2d");
   let W = 390, H = 780, UHR = 0, lauf = true, runde = 0, sterneGes = 0, fehlerGes = 0, M = null, ende = null;
-  const RUNDEN = fragen.length, ergebnis = [];
+  const RUNDEN = fragen.length, ergebnis = [], stand = fragen.map(() => "offen"), sterne = () => stand.filter(x => x === true).length;
+  let satz = { t: "Wische zum richtigen Ausgang!", ab: .5, bis: 5 }, froh = -9; const sag = (t, d = 2.6) => { satz = { t, ab: UHR, bis: UHR + d }; };
   const HSTERNE = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), r: .4 + Math.random() ** 3 * 1.6, a: .25 + Math.random() * .55, ph: Math.random() * 6.3 }));
   const nebelCv = document.createElement("canvas");
   const mische = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -71,7 +76,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
     const [C, R] = LAB_GROESSEN[Math.min(runde + (RUNDEN === 1 ? 1 : 0), LAB_GROESSEN.length - 1)], f = fragen[runde];
     M = erzeugeLabyrinth(C, R);
     M.frage = f.frage; M.woerter = f.w; M.richtig = f.ok; M.zu = new Set();
-    M.pos = [...M.start]; M.weg = [[...M.start]]; M.queue = []; M.wunsch = null; M.winkel = 0; M.blitz = null; M.fertig = false; M.besucht = new Set([M.start.join()]); M.stoss = null;
+    M.pos = [...M.start]; M.weg = [[...M.start]]; M.queue = []; M.wunsch = null; M.winkel = 0; M.blitz = null; M.fertig = false; M.besucht = new Set([M.start.join()]); M.stoss = null; M.tipp = null;
     const sack = []; for (let r = 1; r < R; r++) for (let c = 0; c < C; c++) { const n = D.filter(([, , b]) => M.offen[r][c] & b).length; if (n === 1 && !gleich([r, c], M.start)) sack.push([r, c]); }
     M.sterne = mische(sack).slice(0, 3).map(([r, c]) => ({ r, c, weg: null }));
     M.teilchen = []; M.saat = Array.from({ length: 400 }, () => Math.random());
@@ -79,7 +84,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
   }
   function layout() {
     if (!M) return;
-    const oben = 62, frageH = 50, labelH = 46, unten = 26, frei = oben + frageH + 22;
+    const oben = 62, frageH = 50, labelH = 46, unten = UNTEN + 4, frei = oben + frageH + 12;
     const verfuegbarH = H - frei - unten - labelH - 8, cell = Math.min((W - 24) / M.C, verfuegbarH / (M.R + 1.1));
     const mw = cell * M.C, mh = cell * M.R, block = labelH + cell * 1.1 + mh;
     const labelTop = frei + Math.max(0, (H - frei - unten - block) / 2), y0 = labelTop + labelH + cell * 1.1;
@@ -124,11 +129,11 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
     if (p[0] !== -1) return;
     const i = M.ausg.indexOf(p[1]); M.queue = []; M.wunsch = null;
     if (i === M.richtig) {
-      ergebnis.push({ key: fragen[runde].key, ok: !M.zu.size });
+      ergebnis.push({ key: fragen[runde].key, ok: wertungOk(M.zu.size, M.tipp != null) }); stand[runde] = !M.zu.size && M.tipp == null; froh = UHR; sag(`${M.frage} – ${M.woerter[i]}`, 3);
       M.blitz = { ok: true, t: UHR, i, sperre: true }; M.fertig = true; funken(mitte(p), "#00e5d4", 26);
       setTimeout(() => { if (!lauf) return; runde++; if (runde >= RUNDEN) ende = { t: UHR }; else neueRunde(); }, 1300);
     } else {
-      fehlerGes++; M.blitz = { ok: false, t: UHR, i, sperre: true }; M.zu.add(p[1]);
+      fehlerGes++; M.blitz = { ok: false, t: UHR, i, sperre: true }; M.zu.add(p[1]); sag(`„${M.woerter[i]}“ passt nicht.`);
       setTimeout(() => {
         if (!lauf) return; const zur = []; let n = M.weg.length - 2;
         while (n >= 0) { zur.push(M.weg[n]); if (n === 0 || nachbarn(M.weg[n]).length >= 3) break; n--; }
@@ -137,10 +142,19 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
     }
   }
 
+  /** Tipp: der richtige Ausgang leuchtet, und der Weg dorthin ist kurz zu sehen */
+  function tipp() { if (!M || M.fertig || ende) return; M.tipp = UHR; sag("Da entlang!", 3); }
+  function weglicht() {
+    const u = M.tipp == null ? 9 : UHR - M.tipp; if (u > 4) return; const w = pfad(M.pos, [-1, M.ausg[M.richtig]]) || [], a = clamp(u / .3) * clamp((4 - u) / .6);
+    w.forEach((p, i) => { const [x, y] = mitte(p), n = clamp(u * 14 - i); if (n > 0) licht(g, x, y, M.L.cell * .42, "255,222,140", a * n * (.6 + .3 * Math.sin(UHR * 6 - i * .7))); });
+    licht(g, W / 2 + (M.richtig - 1) * (lw() + 8), M.L.labelTop + M.L.labelH / 2, lw() * .8, "255,222,140", a * (.5 + .25 * Math.sin(UHR * 6)));
+  }
+
   // Eingabe: ein Wisch = ein Abschnitt
   let wisch = null;
   const ab = e => {
     if (ende) { if (ende.knopf && Math.abs(e.clientY - cv.getBoundingClientRect().top - ende.knopf) < 32) beenden(); return; }
+    { const r = cv.getBoundingClientRect(); if (tippGetroffen(W, H, e.clientX - r.left, e.clientY - r.top)) { tipp(); return; } }
     wisch = { x: e.clientX, y: e.clientY, fertig: false }; try { cv.setPointerCapture(e.pointerId); } catch { /* egal */ }
   };
   const bew = e => {
@@ -150,7 +164,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
   const los = () => { wisch = null; };
   cv.addEventListener("pointerdown", ab); cv.addEventListener("pointermove", bew); cv.addEventListener("pointerup", los); cv.addEventListener("pointercancel", los);
   let beendet = false;
-  const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: sterneGes, fehler: fehlerGes, ergebnis }); };
+  const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: sterne(), fehler: fehlerGes, ergebnis }); };
 
   // ---------- Zeichnen ----------
   const rrect = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
@@ -160,14 +174,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
     for (const s of HSTERNE) { g.globalAlpha = s.a * (.7 + .3 * Math.sin(UHR * 1.7 + s.ph)); g.fillStyle = "#fff"; g.beginPath(); g.arc(s.x * W, s.y * H, s.r, 0, 7); g.fill(); }
     g.globalAlpha = 1;
   }
-  function kopf() {
-    const { oben, frageH } = M.L, bw = Math.min(W - 130, 300);
-    g.fillStyle = "rgba(14,22,62,.94)"; g.strokeStyle = "#a99bff"; g.lineWidth = 2; rrect(W / 2 - bw / 2, oben, bw, frageH, 25); g.fill(); g.stroke();
-    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; textFeld(g, M.frage, W / 2, oben + frageH / 2 + 1, bw - 30, frageH - 8, 24, "#fff", 900);
-    for (let i = 0; i < RUNDEN; i++) { g.fillStyle = i < runde ? "#00e5d4" : i === runde ? "#a99bff" : "rgba(169,155,255,.3)"; g.beginPath(); g.arc(W / 2 + (i - (RUNDEN - 1) / 2) * 13, oben + frageH + 9, 3.2, 0, 7); g.fill(); }
-    g.textAlign = "right"; g.textBaseline = "middle"; g.fillStyle = "#ffd76a"; g.font = `700 14px ${SCHRIFT}`; g.fillText("★ " + sterneGes, W - 14, oben + frageH / 2);
-    g.textBaseline = "alphabetic";
-  }
+  const kopf = () => frageSchild(g, W, M.frage, { f: ["#5a4c9c", "#2e2560"], zustand: M.fertig ? "gut" : M.blitz && !M.blitz.ok && UHR - M.blitz.t < .7 ? "falsch" : "" });
   const lw = () => Math.min((W - 28) / 3, 140);
   function ausgaenge() {
     const { x0, y0, cell, labelTop, labelH } = M.L, b0 = lw();
@@ -265,12 +272,9 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
     const farbe = b.ok ? "0,229,212" : "255,90,110", gr = g.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .65);
     gr.addColorStop(0, `rgba(${farbe},0)`); gr.addColorStop(1, `rgba(${farbe},${a})`); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   }
-  function endeBild() {
-    const u = clamp((UHR - ende.t) / .5); g.fillStyle = `rgba(5,7,25,${.75 * u})`; g.fillRect(0, 0, W, H); g.globalAlpha = u;
-    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.font = `900 30px ${SCHRIFT}`; g.fillText("Geschafft!", W / 2, H * .38);
-    if (sterneGes) { g.fillStyle = "#ffd76a"; g.font = `700 20px ${SCHRIFT}`; g.fillText("★ " + sterneGes, W / 2, H * .38 + 42); }
-    const ky = H * .38 + 100; ende.knopf = ky; g.fillStyle = "#7c6bff"; rrect(W / 2 - 80, ky - 22, 160, 44, 22); g.fill(); g.fillStyle = "#fff"; g.font = `700 17px ${SCHRIFT}`; g.fillText("Weiter", W / 2, ky + 1);
-    g.globalAlpha = 1; g.textBaseline = "alphabetic";
+  function unten() {
+    leiste(g, W, H, UHR, { text: UHR > satz.ab && UHR < satz.bis ? satz.t : "", seit: UHR - satz.ab, froh: UHR - froh < 1.4, uff: M.blitz && !M.blitz.ok && UHR - M.blitz.t < 1.3, tipp: !M.fertig, punkte: stand.map((x, i) => i === runde && x === "offen" ? "jetzt" : x), ende: !!ende });
+    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: sterneGes > 1 ? `Raus! Und ${sterneGes} Sterne eingesammelt!` : "Raus aus dem Labyrinth!", k: sterne(), n: RUNDEN, von: katzenPlatz(W, H), dunkel: .4 });
   }
 
   const groesse = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); W = r.width || 390; H = r.height || 780;
@@ -282,7 +286,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
     if (!lauf) return;
     const dt = Math.min(.05, (jetzt - alt) / 1000); alt = jetzt; UHR += dt;
     hintergrund();
-    if (M) { kopf(); ausgaenge(); felsen(); bonus(); nebel(); figur(dt); teilchen(); rahmenBlitz(); if (ende) endeBild(); }
+    if (M) { if (!ende) kopf(); ausgaenge(); felsen(); bonus(); nebel(); weglicht(); figur(dt); teilchen(); rahmenBlitz(); unten(); }
     requestAnimationFrame(bild);
   }
   requestAnimationFrame(bild);
@@ -291,7 +295,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
   return {
     stop() { lauf = false; removeEventListener("resize", groesse); cv.removeEventListener("pointerdown", ab); cv.removeEventListener("pointermove", bew); cv.removeEventListener("pointerup", los); cv.removeEventListener("pointercancel", los); },
     // für Tests
-    zustand: () => ({ runde, runden: RUNDEN, pos: M?.pos, fahrt: M?.queue.length || 0, zu: M ? [...M.zu] : [], ende: !!ende, sterne: sterneGes, fehler: fehlerGes, C: M?.C, R: M?.R, richtig: M?.richtig }),
+    zustand: () => ({ runde, runden: RUNDEN, pos: M?.pos, fahrt: M?.queue.length || 0, zu: M ? [...M.zu] : [], ende: !!ende, knopf: ende?.knopf, sterne: sterne(), gesammelt: sterneGes, ergebnis, fehler: fehlerGes, C: M?.C, R: M?.R, richtig: M?.richtig }),
     grad: p => nachbarn(p).length, offen: () => nachbarn(M.pos).map(q => [q[1] - M.pos[1], q[0] - M.pos[0]]),
     gehe(i) { if (!M) return; const w = pfad(M.queue.length ? M.queue[M.queue.length - 1] : M.pos, [-1, M.ausg[i]]); if (w) M.queue.push(...w); },
     weiter: beenden,

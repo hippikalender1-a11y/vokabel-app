@@ -5,7 +5,7 @@ import { FELLE, katzeMalen, kopfMalen } from "./weltraumkatze.js";
 import { clamp, lerp, machSterne, mische, sterneMalen, textFeld } from "./spielbau.js";
 import { machWertung, waehlePaare } from "./paarspiel.js";
 import { kurzeZuerst, steinText, weich } from "./paarbuehne.js";
-import { FARBE, TEXT, UNTEN, kugel, licht, spielRahmen, tafel } from "./spielrahmen.js";
+import { FARBE, UNTEN, kugel, licht, spielRahmen, tafel } from "./spielrahmen.js";
 
 export const KT_PAARE = 9;
 /** ein Paar in der Hand oder null; p −1 ist der Kater */
@@ -33,7 +33,7 @@ export function starteKater(cv, inhalt, cb = {}) {
     // ── Regeln ──
     function pruefeEnde() {
       if (R.fertig) return true; const rest = H.flat().some(k => k.p >= 0); if (H[0].length && rest) return false;
-      verloren = H[0].some(k => k.p < 0); if (!verloren) R.froh = R.UHR + .2; R.schluss(verloren ? "Der Kater bleibt bei dir – er mag dich!" : "Geschafft, du bist den Kater los!", 3.4); return true;
+      verloren = H[0].some(k => k.p < 0); if (!verloren) R.froh = R.UHR + .2; R.schluss(verloren ? "Der Kater bleibt bei dir – er mag dich!" : "Du bist den Kater los!", 3.4, verloren ? "Knapp vorbei!" : "Geschafft!"); return true;
     }
     function legeAb(i, a, b) { H[i] = H[i].filter(k => k !== a && k !== b); ablage.push({ a: a.s ? b : a, b: a.s ? a : b, t: R.UHR, wer: i }); R.sag(`${paare[a.p].frage} – ${paare[a.p].antwort}`, 2.2); if (i) { stand[a.p] = false; miene[i] = { t: R.UHR, froh: true }; } }
     function nimm(i, j, k) {
@@ -75,8 +75,8 @@ export function starteKater(cv, inhalt, cb = {}) {
       g.save(); g.translate(x + (f < 1 ? Math.sin(f * 25) * 6 * (1 - f) : 0), y); g.rotate(w); g.scale(eng * (o.gr || 1), o.gr || 1); g.globalAlpha = o.al ?? 1;
       if (!vorn) { tafel(g, b, h, r, ["#8f78ea", "#4a37a4"], { li: o.li, c: "255,222,140", glanz: .22 }); g.fillStyle = "#ffe3a0"; for (const [a, c, q] of [[0, 2.4, 5], [-5.4, -2.6, 2.1], [-1.9, -5.6, 2.1], [1.9, -5.6, 2.1], [5.4, -2.6, 2.1]]) { g.beginPath(); g.ellipse(a * b / 42, c * b / 42, q * b / 42, q * .82 * b / 42, 0, 0, 7); g.fill(); } }
       else {
-        tafel(g, b, h, r, f < 1 ? FARBE.falsch : kat ? ["#54407f", "#1c1238"] : an ? FARBE.wahl : k.s ? FARBE.antwort : FARBE.frage, { li: Math.max(an ? .8 : 0, hin, o.li || 0), c: an ? "90,255,240" : "255,222,140", glanz: kat ? .12 : k.s ? .24 : .45 });
-        if (kat) { licht(g, 0, 0, h * .5, "190,120,255", .4 + .15 * Math.sin(R.UHR * 3)); kopfMalen(g, h * .36, FELLE[3], { t: R.UHR, blinzelt: R.UHR % 3.1 < .12, blick: [Math.sin(R.UHR * .8) * .7, 0] }); } else steinText(g, k, text(k), b - 10, h - 8, f < 1 ? "#fff" : an ? "#04343a" : TEXT(k.s), 21);
+        tafel(g, b, h, r, f < 1 ? FARBE.falsch : kat ? ["#54407f", "#1c1238"] : an ? FARBE.wahl : k.s ? FARBE.antwort : FARBE.frage, { li: Math.max(an ? .8 : 0, hin, o.li || 0), c: an ? "90,255,240" : "255,222,140", glanz: kat ? .12 : .45 });
+        if (kat) { licht(g, 0, 0, h * .5, "190,120,255", .4 + .15 * Math.sin(R.UHR * 3)); kopfMalen(g, h * .36, FELLE[3], { t: R.UHR, blinzelt: R.UHR % 3.1 < .12, blick: [Math.sin(R.UHR * .8) * .7, 0] }); } else steinText(g, k, text(k), b - 10, h - 8, f < 1 ? "#fff" : an ? "#04343a" : "#1d1650", 21);
       }
       g.restore();
     }

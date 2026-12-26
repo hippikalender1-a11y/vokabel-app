@@ -3,7 +3,9 @@
 // Nach dem Fund zieht in einem Feld (abwechselnd) das Weltall weiter und der nächste Planet fährt herein. Unten die Katze mit ihrem Teleskop.
 // Allein, ohne Zeitdruck; ein falsches Paar wackelt nur, erst der zweite Fehler beim selben Wort zählt (paarspiel.js). Nur eine Zeichenfläche.
 import { FELLE, katzeMalen } from "./weltraumkatze.js";
-import { SCHRIFT, clamp, endeBild, hoereZeiger, hsl, lerp, starteLeinwand, textFeld } from "./spielbau.js";
+import { SCHRIFT, clamp, hoereZeiger, hsl, lerp, starteLeinwand, textFeld } from "./spielbau.js";
+import { katzenPlatz } from "./paarbuehne.js";
+import { schlussBild } from "./schlussbild.js";
 import { zufall } from "./sterne.js";
 import { baueKarten, machWertung, waehlePaare } from "./paarspiel.js";
 
@@ -60,6 +62,7 @@ export function starteFernrohr(cv, inhalt, cb = {}) {
     // Teleskop: schaut zu dem Blickfeld, das gerade schwenkt, sonst nach oben
     const tx = kx + 36, fy = bo(tx) + 4, ty = fy - 25, wi = -PI * .36 + (schwenk ? Math.sin(clamp((UHR - schwenk.t) / SCHWENK) * PI * 2) * .3 : 0) + Math.sin(UHR * .7) * .012; g.lineCap = "round"; g.strokeStyle = "#6d75c4"; g.lineWidth = 2.6; for (const d of [-9, 0, 9]) { g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + d, fy - Math.abs(d) * .15); g.stroke(); }
     g.save(); g.translate(tx, ty); g.rotate(wi); const t = g.createLinearGradient(0, -6, 0, 6); t.addColorStop(0, "#e6e9ff"); t.addColorStop(.5, "#a2aae8"); t.addColorStop(1, "#525aa6"); g.fillStyle = t; g.beginPath(); g.moveTo(-15, -3); g.lineTo(18, -6); g.lineTo(18, 6); g.lineTo(-15, 3); g.fill(); g.fillStyle = "#5d65b4"; g.beginPath(); g.roundRect(17, -7.2, 5, 14.4, 2); g.roundRect(-19, -3.6, 5, 7.2, 1.5); g.fill(); g.restore();
+    if (ende) return;
     g.save(); g.translate(kx, bo(kx) + 4 - kr * 2.9 + (froh ? -Math.abs(Math.sin(UHR * 6)) * 4 : 0)); katzeMalen(g, kr, FELLE[0], { t: UHR, freut: froh, winkt: froh, sorge: uff ? .45 : 0, blinzelt: UHR % 3.7 < .12, blick: [.8, -.7], schweif: -1 }); g.restore();
     // Sprechblase: erst die Frage, bei einem Fund das Paar
     const aus = treffer?.aus ?? 0, frage = !treffer && !schwenk && !ende && (runde === 0 || falsch && UHR - falsch.t < 2.4), bx = tx + 26, bb = Math.min(W - bx - 12, 300), by = y0 + 8, txt = treffer && aus > 0 ? `${paare[treffer.p].frage} – ${paare[treffer.p].antwort}` : frage ? "Was haben sie gemeinsam?" : "", u = treffer ? weich(clamp((UHR - treffer.t - .08) / .22)) * aus : frage ? clamp((UHR - (runde ? falsch.t : .5)) / .3) : 0;
@@ -70,7 +73,7 @@ export function starteFernrohr(cv, inhalt, cb = {}) {
   if (!spiel) setTimeout(beenden, 0);
   const lw = starteLeinwand(cv, { groesse(w, h) { W = w; H = h; }, zeichne(dt) {
     if (!spiel) return; UHR += dt; const m = M(); if (treffer) treffer.aus = schwenk ? 1 - clamp((UHR - schwenk.t) / .35) : 1; if (treffer && !schwenk && !ende && UHR - treffer.t > ZEIGT) { if (runde + 1 < RUNDEN) schwenk = { t: UHR, o: runde % 2 }; else ende = { t: UHR }; } if (schwenk && UHR - schwenk.t >= SCHWENK) { schwenk = null; treffer = null; runde++; sauber = true; tipp = null; }
-    g.fillStyle = "#000"; g.fillRect(0, 0, W, H); feld(0, m); feld(1, m); unten(m); if (ende) ende.knopf = endeBild(g, W, H, clamp((UHR - ende.t) / .5), "★".repeat(sterne()) + "☆".repeat(RUNDEN - sterne()));
+    g.fillStyle = "#000"; g.fillRect(0, 0, W, H); feld(0, m); feld(1, m); unten(m); if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Was für eine Aussicht!", k: sterne(), n: RUNDEN, von: katzenPlatz(W, H) });
   } }); lw.los();
   return { stop() { lw.stop(); ab(); }, weiter: beenden, zustand: () => { const m = M(); return { spiel: "fernrohr", runde, runden: RUNDEN, ergebnis: wertung.ergebnis(), je, sterne: sterne(), frei: !!spiel && !treffer && !schwenk && !ende && UHR > .8, schwenk: schwenk ? (UHR - schwenk.t) / SCHWENK : 0, ende: !!ende, knopf: ende?.knopf, tipp: m.tipp, ziel: spiel?.ziele[runde], woerter: spiel && karten[runde + 1] ? [0, 1].flatMap(o => { const k = imBild(o); return k.w.map(w => { const q = ort(k, w, m); return { o, p: w.p, text: text(k, w), x: q.x, y: q.y, b: q.b, h: q.h }; }); }) : [] }; } };
 }

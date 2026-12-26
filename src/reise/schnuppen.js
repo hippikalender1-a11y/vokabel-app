@@ -42,7 +42,7 @@ export function starteSchnuppen(cv, inhalt, cb = {}) {
       }
     }
     function verpasst(s, o) {
-      if (!nochmal.has(p)) { nochmal.add(p); warte.push(p); stand[p] = false; wertung.falsch(paare[p].key); wertung.falsch(paare[p].key); }
+      wertung.falsch(paare[p].key); if (!nochmal.has(p)) { nochmal.add(p); warte.push(p); stand[p] = false; }   // 673: einmal verpasst ist frei, zweimal zählt als falsch
       halt = { t: R.UHR, p, x: o.x, y: Math.max(o.y, 172), s: { ...s, d: o.d } }; s.weg = true; p = -1; patzer++; R.sag("", 0); R.froh = -9;
     }
     function lauf(dt) {

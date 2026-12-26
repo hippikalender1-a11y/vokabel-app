@@ -104,10 +104,12 @@ for (let k = 0; k < 5; k++) {   // immer in eine offene Richtung (das Labyrinth 
 }
 ok(bewegt === 5 && halt, `Wischen: jeder Wisch wirkt (${bewegt}/5), immer geradeaus in die gewischte Richtung`);
 
-// falscher Ausgang schließt sich, dann alle Runden richtig
+// falsche Ausgänge schließen sich (673: der erste ist frei, der zweite zählt als falsch), dann der richtige
 const r0 = await page.evaluate(() => window.__reiseSpiel.zustand().richtig);
 await page.evaluate(i => window.__reiseSpiel.gehe(i), (r0 + 1) % 3);
-ok(!!(await warteAuf(() => page.evaluate(() => { const z = window.__reiseSpiel.zustand(); return z.zu.length === 1 && z.fehler === 1 && z.fahrt === 0 && z.pos[0] !== -1; }), 15000)), "falscher Ausgang: rot, schließt sich, Rakete zurück zur Abzweigung");
+ok(!!(await warteAuf(() => page.evaluate(() => { const z = window.__reiseSpiel.zustand(); return z.zu.length === 1 && z.fehler === 1 && z.fahrt === 0 && z.pos[0] !== -1; }), 15000)), "falscher Ausgang: rot, schließt sich, Rakete zurück zur Abzweigung"); await sleep(400);
+await page.evaluate(i => window.__reiseSpiel.gehe(i), (r0 + 2) % 3);
+ok(!!(await warteAuf(() => page.evaluate(() => { const z = window.__reiseSpiel.zustand(); return z.zu.length === 2 && z.fahrt === 0 && z.pos[0] !== -1; }), 15000)), "zweiter falscher Ausgang ebenso"); await sleep(400);
 for (const t0 = Date.now(); Date.now() - t0 < 60000;) {   // so lange zum richtigen Ausgang, bis alle Runden geschafft sind
   const z = await page.evaluate(() => window.__reiseSpiel.zustand()); if (z.ende) break;
   if (z.fahrt === 0 && z.pos[0] !== -1) await page.evaluate(() => window.__reiseSpiel.gehe(window.__reiseSpiel.zustand().richtig));
@@ -118,13 +120,13 @@ ok(ze.ende && ze.runde === 1, "ein Labyrinth, eine Vokabel – geschafft");
 await foto("reise594_geschafft");
 // „Weiter“ auf dem Bildschirm (Leinwand)
 const hoehe = await page.evaluate(() => document.querySelector("[data-reise-spiel] canvas").getBoundingClientRect().height);
-await page.mouse.click(195, hoehe * .38 + 100); 
+await page.mouse.click(195, await warteAuf(() => page.evaluate(() => window.__reiseSpiel.zustand().knopf), 6000)); ok(hoehe > 0, "Schlussbild mit „Weiter“");
 ok(!!(await warteAuf(() => page.evaluate(() => !document.querySelector("[data-reise-spiel]") && !!document.querySelector("[data-reise]")), 15000)), "„Weiter“: zurück in der Reise");
 const r2 = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")));
 ok(r2.idx === S + 1 && r2.start?.modus === "rueck", `weiter zum nächsten Planeten (idx ${r2.idx}, ${r2.start?.modus})`);
-{ // 606: die Vokabel zählt (hier: erst falscher Ausgang -> eine Stufe zurück), die übrigen bleiben; die Sterne der Station steigen auf
+{ // 606: die Vokabel zählt (hier: zwei falsche Ausgänge -> eine Stufe zurück), die übrigen bleiben; die Sterne der Station steigen auf
   const vor = vorher.split("|"), nach = (await stand()).split("|"), anders = nach.map((x, i) => x !== vor[i] ? i : -1).filter(i => i >= 0), sc = x => JSON.parse(x)?.score ?? 0;
-  ok(anders.length === 1 && sc(nach[anders[0]]) === sc(vor[anders[0]]) - 1, `falscher Ausgang: genau diese Vokabel geht eine Stufe zurück (${anders.map(i => vor[i] + " -> " + nach[i])})`);
+  ok(anders.length === 1 && sc(nach[anders[0]]) === sc(vor[anders[0]]) - 1, `zwei falsche Ausgänge: genau diese Vokabel geht eine Stufe zurück (${anders.map(i => vor[i] + " -> " + nach[i])})`);
   const eigene = r2.sterne.map((l, i) => l.includes(`spiel:${S}`) ? i : -1).filter(i => i >= 0); ok(eigene.length >= 1 && eigene.every(i => r2.unterwegs.includes(i)) && r2.erst[`spiel:${S}`] === "nachgeholt", `Sterne der Station fliegen auf (${eigene}), schwach nach dem Fehler`); }
 ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 24000)), "Rakete wartet am nächsten Planeten");
 

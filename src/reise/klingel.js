@@ -59,7 +59,7 @@ export function starteKlingel(cv, inhalt, cb = {}) {
       const { UHR } = R; if (R.fertig) return;
       if (pause) {
         if (UHR - pause.t < 1.7) return; for (const i of [pause.a, pause.b]) { weg.push({ k: offen[i], i, t: UHR, zu: pause.wer ? "katze" : "ich" }); offen[i] = null; } pause = null; seit = 0; geplant = 1 + (Math.random() * 4 | 0); naechst = UHR + .5; if (fertig.size < RUNDEN) return;
-        if (ich >= sie) R.froh = UHR + .3; R.schluss(ich === sie ? `Unentschieden, ${ich} zu ${sie}!` : ich > sie ? `Gewonnen, ${ich} zu ${sie}!` : `Die Katze war schneller: ${ich} zu ${sie}`, 3);
+        if (ich >= sie) R.froh = UHR + .3; R.schluss(ich === sie ? `Unentschieden, ${ich} zu ${sie}!` : ich > sie ? `Gewonnen, ${ich} zu ${sie}!` : `Die Katze war schneller: ${ich} zu ${sie}`, 3, ich === sie ? "Gleichstand!" : ich > sie ? "Geschafft!" : "Knapp vorbei!");
       } else if (suche) { if (UHR - suche.t > SUCHZEIT) geholt(1); } else if (paar && UHR - paar.t > reaktion) geholt(1); else if (UHR > naechst && UHR > 1) decke();
     }
 

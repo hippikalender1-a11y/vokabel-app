@@ -3,8 +3,10 @@
 // Die Katze behält immer ihre Größe; das Tor geht auf, bleibt offen, solange sie draußen ist, und schließt sich hinter ihr. Drei Stationen im
 // Wechsel (je Spiel eine, nie zweimal dieselbe hintereinander): Andockrohr mit Klappe, Rundtor mit Irisblende, Bodenluke.
 // Wort fertig = sie wird hereingezogen und schaut aus einem Fenster; Seil gerissen = Wort wird gezeigt und kommt am Ende noch einmal.
-// Kein Zeitdruck. ★ = beim ersten Versuch gerettet. Zählt im Lernstand wie eine leichte Frage.
-import { ARTIKEL, KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, mische, punkte, rnd, schild, starteLeinwand, sterneMalen, textFeld, verwechselbar } from "./spielbau.js";
+// Tipp legt den nächsten Buchstaben. Kein Zeitdruck. ★ = beim ersten Versuch und ohne Tipp gerettet. Zählt im Lernstand wie eine leichte Frage.
+import { ARTIKEL, KOPF_H, KOPF_Y, SCHRIFT, clamp, frageSchild, hoereZeiger, lerp, machSterne, mische, rnd, schild, starteLeinwand, sterneMalen, verwechselbar } from "./spielbau.js";
+import { leiste, tippGetroffen } from "./paarbuehne.js";
+import { schlussBild } from "./schlussbild.js";
 import { FELLE, handOrt, katzeMalen, kopfMalen } from "./weltraumkatze.js";
 
 export const STRAENGE = 6, BAUARTEN = ["roehre", "iris", "luke"];
@@ -17,9 +19,9 @@ const ABC = "abcdefghijlmnopqrstuvz";
  */
 export function starteKatze(cv, { woerter }, cb = {}) {
   let bauart = letzteBauart = mische(BAUARTEN.filter(x => x !== letzteBauart))[0];
-  const g = cv.getContext("2d"), HSTERNE = machSterne(150), folge = woerter.map((w, i) => ({ ...w, fell: i % FELLE.length, nochmal: false })), gerettet = [], ergebnis = [];
-  let W = 390, H = 800, UHR = 0, nr = 0, sterne = 0, fehlerGes = 0, S = null, ende = null, beendet = false;
-  const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne, fehler: fehlerGes, ergebnis }); };
+  const g = cv.getContext("2d"), HSTERNE = machSterne(150), folge = woerter.map((w, i) => ({ ...w, fell: i % FELLE.length, nochmal: false })), gerettet = [], ergebnis = [], stand = woerter.map(() => "offen"), sterne = () => stand.filter(x => x === true).length;
+  let W = 390, H = 800, UHR = 0, nr = 0, fehlerGes = 0, S = null, ende = null, beendet = false;
+  const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: sterne(), fehler: fehlerGes, ergebnis }); };
 
   function neuesWort() {
     const { art, wort, sprache } = folge[nr], felder = [...(art ? [art] : []), ...wort].map((z, i) => ({ z, artikel: !!art && !i, da: null, res: false }));
@@ -29,9 +31,10 @@ export function starteKatze(cv, { woerter }, cb = {}) {
     for (let k = 0; k < 200 && richtig.length + extra.length < soll; k++) { const b = richtig[rnd(richtig.length)], v = verwechselbar(b, sprache); let z = extra.length < 5 && v && k < 60 ? v[rnd(v.length)] : ABC[rnd(ABC.length)]; if (gross(b)) z = z.toUpperCase(); if (!richtig.includes(z) && !extra.includes(z)) extra.push(z); }
     const artikel = art ? [...new Set([art, ...((ARTIKEL[sprache] || []).find(l => l.includes(art.toLowerCase())) || []).filter(a => a !== art.toLowerCase()).slice(0, 3)])].sort() : [];
     S = { ...folge[nr], felder, tafel: [...artikel.map(z => ({ z, artikel: true })), ...[...richtig, ...extra].sort((a, b) => a.localeCompare(b, "fr")).map(z => ({ z }))].map(q => ({ ...q, zustand: "" })),
-      fehler: 0, weit: 0, risse: [], fluege: [], funken: [], ausgang: null, beginn: UHR, zuletztGut: -9, zuletztFalsch: -9 };
+      fehler: 0, weit: 0, risse: [], fluege: [], funken: [], ausgang: null, beginn: UHR, zuletztGut: -9, zuletztFalsch: -9, tipp: false };
   }
   const gerissen = () => S.fehler >= STRAENGE;
+  function tipp() { const f = S.felder.find(f => !f.res); if (!f || S.ausgang) return; S.tipp = true; tippe(S.tafel.findIndex(q => q.z === f.z && !!q.artikel === f.artikel)); }
   function tippe(i) {
     const q = S.tafel[i]; if (!q || q.zustand || S.ausgang) return;
     const treffer = S.felder.map((f, j) => !f.res && f.z === q.z && f.artikel === !!q.artikel ? j : -1).filter(j => j >= 0), p = tafelPlaetze()[i];
@@ -46,16 +49,16 @@ export function starteKatze(cv, { woerter }, cb = {}) {
     for (const f of S.fluege) if (UHR - f.t >= f.d && !S.felder[f.j].da) S.felder[f.j].da = UHR;
     S.fluege = S.fluege.filter(f => UHR - f.t < f.d); S.funken = S.funken.filter(f => UHR - f.t < 1);
     const a = S.ausgang; if (!a || UHR < a.t) return; const u = UHR - a.t;
-    if (a.gut && u > .3 + REIN + .35 && !a.drin) { a.drin = UHR; gerettet.push(S.fell); if (!S.nochmal) { sterne++; ergebnis.push({ key: S.key, ok: S.fehler < 3 ? true : null }); } const s = szene(); for (let k = 0; k < 26; k++) { const w = Math.random() * 6.28, v = 40 + Math.random() * 130; S.funken.push({ x: s.anker[0], y: s.anker[1], vx: Math.cos(w) * v, vy: Math.sin(w) * v, t: UHR, h: k % 3 }); } }
-    if (u > (a.gut ? AUS_GUT : AUS_WEG)) { if (!a.gut && !S.nochmal) ergebnis.push({ key: S.key, ok: false }), folge.push({ ...folge[nr], nochmal: true }); nr++; if (nr >= folge.length) ende = { t: UHR }; else neuesWort(); }
+    if (a.gut && u > .3 + REIN + .35 && !a.drin) { a.drin = UHR; gerettet.push(S.fell); if (!S.nochmal) { stand[nr] = !S.tipp; ergebnis.push({ key: S.key, ok: S.fehler < 3 && !S.tipp ? true : null }); } const s = szene(); for (let k = 0; k < 26; k++) { const w = Math.random() * 6.28, v = 40 + Math.random() * 130; S.funken.push({ x: s.anker[0], y: s.anker[1], vx: Math.cos(w) * v, vy: Math.sin(w) * v, t: UHR, h: k % 3 }); } }
+    if (u > (a.gut ? AUS_GUT : AUS_WEG)) { if (!a.gut && !S.nochmal) stand[nr] = false, ergebnis.push({ key: S.key, ok: false }), folge.push({ ...folge[nr], nochmal: true }); nr++; if (nr >= folge.length) ende = { t: UHR }; else neuesWort(); }
   }
 
   // ---------- Maße ----------
   function masse() {
     const n = S.tafel.length, l = 7, je = W > 600 ? 9 : 6, br = q => q.artikel ? 1.25 : 1, reihen = []; let akt = [], b = 0;
     S.tafel.forEach((q, i) => { if (akt.length && (b + br(q) > je + .3 || (!q.artikel && S.tafel[i - 1]?.artikel))) { reihen.push(akt); akt = []; b = 0; } akt.push(i); b += br(q); }); if (akt.length) reihen.push(akt);
-    const gr = Math.min(W > 600 ? 56 : 47, (W - 24 - l * (je - 1)) / je, (H * .3) / reihen.length - l), tafelH = Math.max(3, reihen.length) * (gr + l), tafelY = H - 22 - tafelH, leer = Math.max(0, 3 - reihen.length) * (gr + l) / 2, zeileH = 44, zeileY = tafelY - 18 - zeileH;
-    return { n, l, reihen, br, gr, leer, tafelY, zeileH, zeileY, oben: KOPF_Y + KOPF_H + 22 };
+    const gr = Math.min(W > 600 ? 56 : 47, (W - 24 - l * (je - 1)) / je, (H * .3) / reihen.length - l), tafelH = Math.max(3, reihen.length) * (gr + l), tafelY = H - 46 - tafelH, leer = Math.max(0, 3 - reihen.length) * (gr + l) / 2, zeileH = 44, zeileY = tafelY - 14 - zeileH;
+    return { n, l, reihen, br, gr, leer, tafelY, zeileH, zeileY, oben: KOPF_Y + KOPF_H + 14 };
   }
   function tafelPlaetze(m = masse()) { const p = []; m.reihen.forEach((re, z) => { const b = re.reduce((s, i) => s + m.gr * m.br(S.tafel[i]), 0) + m.l * (re.length - 1); let x = W / 2 - b / 2; for (const i of re) { const w = m.gr * m.br(S.tafel[i]); p[i] = { x: x + w / 2, y: m.tafelY + m.leer + z * (m.gr + m.l) + m.gr / 2, b: w, h: m.gr }; x += w + m.l; } }); return p; }
   function feldPlaetze(m = masse()) { const l = 5, n = S.felder.reduce((s, f) => s + (f.artikel ? 1.45 : 1), 0), al = S.felder[0].artikel ? 8 : 0, b = Math.min(W > 600 ? 50 : 40, (W - 26 - l * (S.felder.length - 1) - al) / n); let x = (W - (n * b + l * (S.felder.length - 1) + al)) / 2;
@@ -96,7 +99,8 @@ export function starteKatze(cv, { woerter }, cb = {}) {
   const naht = (...l) => { g.strokeStyle = "rgba(20,26,66,.38)"; g.lineWidth = 1.4; for (const [x0, y0, x1, y1] of l) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } };
   function lampen(p) { const an = STRAENGE - S.fehler; p.forEach(([x, y], i) => { const hell = i < an; g.fillStyle = "#262d5c"; g.beginPath(); g.arc(x, y, 5.4, 0, 7); g.fill(); g.fillStyle = hell ? (an <= 2 ? "#ff8f6b" : "#7dfbd0") : "#39427a"; if (hell) { g.shadowColor = g.fillStyle; g.shadowBlur = 7; } g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill(); g.shadowBlur = 0; }); }
   function fenster(s) {   // gerettete Katzen schauen heraus
-    const fr = s.fr; s.fenster.forEach(([x, y], i) => { const da = gerettet[i] != null; g.fillStyle = "#39427a"; g.beginPath(); g.arc(x, y, fr * 1.2, 0, 7); g.fill();
+    const fr = s.fr; s.fenster.forEach(([x, y], i) => { const da = gerettet[i] != null && !(ende && i === gerettet.length - 1);   // die zuletzt gerettete fliegt ins Schlussbild
+      g.fillStyle = "#39427a"; g.beginPath(); g.arc(x, y, fr * 1.2, 0, 7); g.fill();
       const w = g.createRadialGradient(x, y - fr * .3, 0, x, y, fr); w.addColorStop(0, da ? "#fff1c0" : "#1c2459"); w.addColorStop(1, da ? "#ffbf58" : "#0d1238"); g.fillStyle = w; if (da) { g.shadowColor = "rgba(255,205,100,.7)"; g.shadowBlur = 12; } g.beginPath(); g.arc(x, y, fr, 0, 7); g.fill(); g.shadowBlur = 0;
       if (da) { g.save(); g.beginPath(); g.arc(x, y, fr, 0, 7); g.clip(); g.translate(x, y + fr * .28 + Math.sin(UHR * 1.5 + i) * fr * .05); kopfMalen(g, fr * .84, FELLE[gerettet[i]], { blinzelt: (UHR + i * 1.3) % 4 < .13, blick: bauart === "luke" ? [i < 2 ? .5 : -.5, .8] : [.7, i < 2 ? .4 : -.4] }); g.restore(); }
       g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, fr * .8, Math.PI * 1.1, Math.PI * 1.4); g.stroke(); });
@@ -207,15 +211,11 @@ export function starteKatze(cv, { woerter }, cb = {}) {
       schild(g, p.x - p.b / 2, p.y - p.h / 2, p.b, p.h, 11, gut ? "rgba(0,229,212,.25)" : falsch ? "rgba(255,107,129,.16)" : v, gut ? "#00e5d4" : falsch ? "#ff6b81" : q.artikel ? "#a9cbff" : "#b6acff", 1.5);
       g.save(); g.translate(p.x, p.y + 1); zeichen(q.z, q.artikel ? 19 : 23); g.restore(); g.globalAlpha = 1; });
   }
-  function kopf() {
-    const b = Math.min(W - 130, 300), a = S.ausgang, gelb = a && !a.gut && UHR > a.t, gruen = a?.gut && UHR > a.t;
-    schild(g, W / 2 - b / 2, KOPF_Y, b, KOPF_H, 25, "rgba(14,22,62,.96)", gruen ? "#00e5d4" : gelb ? "#ff9f7d" : "#a99bff"); textFeld(g, S.frage, W / 2, KOPF_Y + KOPF_H / 2 + 1, b - 30, KOPF_H - 8, 23, "#fff", 900);
-    punkte(g, W, folge.length, i => i < nr ? "#00e5d4" : i === nr ? "#c9bfff" : "rgba(201,191,255,.35)");
-    g.textAlign = "right"; g.textBaseline = "middle"; g.fillStyle = "#ffd76a"; g.font = `700 15px ${SCHRIFT}`; g.fillText("★ " + sterne, W - 14, KOPF_Y + KOPF_H / 2 + 1); g.textBaseline = "alphabetic";
-  }
+  function kopf() { const a = S.ausgang, da = a && UHR > a.t; frageSchild(g, W, S.frage, { f: ["#5560b4", "#2c3478"], zustand: !da ? "" : a.gut ? "gut" : "falsch" }); }
 
   const ab = hoereZeiger(cv, { ab(x, y) {
     if (ende) { if (ende.knopf && Math.abs(y - ende.knopf) < 32) beenden(); return; }
+    if (tippGetroffen(W, H, x, y)) { tipp(); return; }
     const i = tafelPlaetze().findIndex(p => Math.abs(x - p.x) < p.b / 2 + 3 && Math.abs(y - p.y) < p.h / 2 + 3); if (i >= 0) tippe(i);
   } });
   if (folge.length) neuesWort(); else setTimeout(beenden, 0);
@@ -223,15 +223,16 @@ export function starteKatze(cv, { woerter }, cb = {}) {
     if (!S) return; UHR += dt; schritt(dt); const m = masse(), s = szene(m);
     hintergrund(); buehne(s);
     for (const f of S.funken) { const t = UHR - f.t; g.globalAlpha = 1 - t; g.fillStyle = ["#ffd76a", "#7dfbd0", "#ff9ab0"][f.h]; g.beginPath(); g.arc(f.x + f.vx * t, f.y + f.vy * t, 3 * (1 - t) + .5, 0, 7); g.fill(); } g.globalAlpha = 1;
-    zeile(m); tafel(m); fluege(m); kopf();
-    if (ende) ende.knopf = endeBild(g, W, H, clamp((UHR - ende.t) / .5), "★".repeat(sterne) + "☆".repeat(woerter.length - sterne));
+    if (!ende) { zeile(m); tafel(m); fluege(m); kopf(); }
+    leiste(g, W, H, UHR, { katze: false, tipp: !S.ausgang, punkte: stand.map((x, i) => i === nr && x === "offen" ? "jetzt" : x), ende: !!ende });
+    if (ende) { const l = gerettet.length, f = s.fenster[l - 1]; ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: l > 1 ? "Alle sind wieder an Bord!" : "Wieder an Bord!", k: sterne(), n: woerter.length, von: f ? [...f, s.fr * .84] : null, fell: FELLE[gerettet[l - 1] ?? 0] }); }
   } });
   lw.los();
   return {
     stop() { lw.stop(); ab(); }, weiter: beenden, 
     // für Tests
     bauart(x) { if (x) { bauart = x; if (!S.ausgang) S.beginn = UHR; } return bauart; },
-    zustand: () => ({ spiel: "katze", nr, runden: folge.length, sterne, fehler: fehlerGes, straenge: STRAENGE - S.fehler, gerettet: [...gerettet], ausgang: S.ausgang && (S.ausgang.gut ? "gut" : "weg"), ende: !!ende, knopf: ende?.knopf, frage: S.frage,
+    zustand: () => ({ spiel: "katze", nr, runden: folge.length, sterne: sterne(), ergebnis, fehler: fehlerGes, straenge: STRAENGE - S.fehler, gerettet: [...gerettet], ausgang: S.ausgang && (S.ausgang.gut ? "gut" : "weg"), ende: !!ende, knopf: ende?.knopf, frage: S.frage,
       felder: S.felder.map(f => ({ z: f.z, da: !!f.da, res: f.res })), tafel: tafelPlaetze().map((p, i) => ({ ...S.tafel[i], x: p.x, y: p.y, richtig: S.felder.some(f => f.z === S.tafel[i].z && f.artikel === !!S.tafel[i].artikel) })) }),
   };
 }

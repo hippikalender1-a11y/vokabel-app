@@ -1,4 +1,4 @@
-// 595 Gemeinsames der Minispiele: Leinwand mit Takt und Größe, umbrechender Text, Frage-Schild, Endbild, Sternenhimmel.
+// 595 Gemeinsames der Minispiele: Leinwand mit Takt und Größe, umbrechender Text, Frage-Schild, Licht, Sternenhimmel (Schlussbild: schlussbild.js, Streifen unten: paarbuehne.js).
 export const SCHRIFT = "system-ui,-apple-system,'Segoe UI',sans-serif";
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -36,15 +36,26 @@ export function textFeld(g, t, x, y, maxW, maxH, fs, farbe = "#fff", gewicht = 8
   g.textBaseline = "alphabetic"; return Math.max(...zeilen.map(z => g.measureText(z).width));
 }
 export function schild(g, x, y, b, h, r, fuell, rand, breite = 2) { g.fillStyle = fuell; g.strokeStyle = rand; g.lineWidth = breite; g.beginPath(); g.roundRect(x, y, b, h, r); g.fill(); g.stroke(); }
-/** Fortschrittspunkte unter dem Frage-Schild; farbe(i) */
-export function punkte(g, W, n, farbe) { for (let i = 0; i < n; i++) { g.fillStyle = farbe(i); g.beginPath(); g.arc(W / 2 + (i - (n - 1) / 2) * 13, KOPF_Y + KOPF_H + 10, 3.2, 0, 7); g.fill(); } }
 export const machSterne = n => Array.from({ length: n }, () => ({ x: Math.random(), y: Math.random(), r: .4 + Math.random() ** 3 * 1.6, a: .25 + Math.random() * .55, ph: Math.random() * 6.3 }));
 export function sterneMalen(g, W, H, liste, UHR, dampf = () => 1) { for (const s of liste) { g.globalAlpha = s.a * (.7 + .3 * Math.sin(UHR * 1.6 + s.ph)) * dampf(s.y); g.fillStyle = "#fff"; g.beginPath(); g.arc(s.x * W, s.y * H, s.r, 0, 7); g.fill(); } g.globalAlpha = 1; }
-/** „Geschafft!“ mit Sternen und „Weiter“; u = Einblenden 0..1. Ergebnis: Höhe des Knopfs */
-export function endeBild(g, W, H, u, sterne) {
-  g.fillStyle = `rgba(5,7,25,${.75 * u})`; g.fillRect(0, 0, W, H); g.globalAlpha = u; const y = H * .38;
-  textFeld(g, "Geschafft!", W / 2, y, W - 40, 60, 30, "#fff", 900); if (sterne) textFeld(g, sterne, W / 2, y + 44, W - 40, 40, 23, "#ffd76a", 700);
-  g.fillStyle = "#7c6bff"; g.beginPath(); g.roundRect(W / 2 - 80, y + 78, 160, 44, 22); g.fill(); textFeld(g, "Weiter", W / 2, y + 101, 140, 40, 17, "#fff", 700); g.globalAlpha = 1; return y + 100;
+
+// ── Licht und Flächen ──
+/** weicher Lichtfleck; c = "r,g,b" */
+export function licht(g, x, y, r, c, a = 1) { if (a <= .01 || r <= 0) return; const v = g.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, `rgba(${c},${a})`); v.addColorStop(.45, `rgba(${c},${a * .34})`); v.addColorStop(1, `rgba(${c},0)`); g.fillStyle = v; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+/** Fläche b × h um 0/0 mit Schatten, Verlauf und Glanz, ohne Umriss. o: { li, c } = Leuchten in der Farbe c, schatten, glanz */
+export function tafel(g, b, h, r, [f0, f1], o = {}) {
+  if (o.li > .02) { g.save(); g.scale(1, Math.max(.6, h / b)); licht(g, 0, 0, b * .92, o.c || "90,255,240", o.li); g.restore(); }
+  if (o.schatten !== 0) { g.fillStyle = "rgba(4,4,30,.34)"; g.beginPath(); g.roundRect(-b / 2, -h / 2 + (o.schatten || 4), b, h, r); g.fill(); }
+  const v = g.createLinearGradient(-b * .4, -h / 2, b * .4, h / 2); v.addColorStop(0, f0); v.addColorStop(1, f1); g.fillStyle = v; g.beginPath(); g.roundRect(-b / 2, -h / 2, b, h, r); g.fill();
+  const gl = g.createLinearGradient(0, -h / 2, 0, 0); gl.addColorStop(0, `rgba(255,255,255,${o.glanz ?? .3})`); gl.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gl; g.beginPath(); g.roundRect(-b / 2, -h / 2, b, h, r); g.fill();
+}
+/** Farbton als "r,g,b" für licht() */
+export const tonRgb = h => { const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (.62 - .38 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return `${f(0)},${f(8)},${f(4)}`; };
+const SCHILD = { gut: ["#1cc9bb", "#0b8a96"], falsch: ["#ea6a82", "#a83653"], wahl: ["#f0b04a", "#b8702c"] };
+/** 673 die Frage oben, in allen Spielen ohne Rand. o: { f: Verlauf passend zum Bild, text: Schriftfarbe, zustand: "gut" | "falsch" | "wahl", u: Einblenden 0..1, b: Breite, dx }. Ergebnis: Breite des Texts */
+export function frageSchild(g, W, t, o = {}) {
+  const u = o.u ?? 1, b = o.b || Math.min(W - 36, 360), f = SCHILD[o.zustand] || o.f || ["#f7f4ff", "#c9c2f2"], hell = !o.zustand && !o.f; g.save(); g.globalAlpha = u; g.translate(W / 2, KOPF_Y + 25 - (1 - u) * 10); tafel(g, b, 48, 24, f, { glanz: hell ? .5 : .16 });
+  const br = textFeld(g, t, o.dx || 0, 1, b - (o.dx ? 62 : 34), 42, 25, o.zustand ? "#fff" : o.text || (hell ? "#1d1650" : "#fff"), 800); g.restore(); return br;
 }
 
 // ── Buchstabenspiele: andere Artikel und leicht verwechselbare Buchstaben der Sprache ──

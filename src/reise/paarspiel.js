@@ -3,6 +3,8 @@
 import { mische } from "./spielbau.js";
 
 export const FEHLER_FREI = 1;
+/** 673 gilt für alle Spiele (nur die Weltraumkatze hat ihre Seilstränge): zweiter Fehler = falsch, mit Tipp = zählt nicht */
+export const wertungOk = (fehler, tipp) => fehler > FEHLER_FREI ? false : tipp ? null : true;
 /** Wertung eines Spiels: je Wort Fehler, Tipps und gefunden. ergebnis() passt zu spielWertung: ok = true | false | null (null = mit Tipp, zählt nicht) */
 export function machWertung(keys) {
   const m = new Map(keys.map(k => [k, { fehler: 0, tipp: false, da: false }]));
@@ -10,8 +12,9 @@ export function machWertung(keys) {
     falsch(k) { const x = m.get(k); if (x && !x.da) x.fehler++; return x?.fehler || 0; },
     tipp(k) { const x = m.get(k); if (x && !x.da) x.tipp = true; },
     richtig(k) { const x = m.get(k); if (x) x.da = true; },
+    rein: k => { const x = m.get(k); return !!x && x.da && !x.fehler && !x.tipp; },
     sauber: () => [...m.values()].filter(x => x.da && !x.fehler && !x.tipp).length,   // Sterne: ohne Fehler und ohne Tipp
-    ergebnis: () => [...m].filter(([, x]) => x.da || x.fehler > FEHLER_FREI).map(([key, x]) => ({ key, ok: x.fehler > FEHLER_FREI ? false : x.tipp ? null : true })),
+    ergebnis: () => [...m].filter(([, x]) => x.da || x.fehler > FEHLER_FREI).map(([key, x]) => ({ key, ok: wertungOk(x.fehler, x.tipp) })),
   };
 }
 const gleich = s => String(s).trim().toLowerCase();

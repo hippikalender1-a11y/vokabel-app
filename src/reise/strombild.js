@@ -1,6 +1,5 @@
 // 660 Zeichenhilfen für die Welten der Spiele (Sternschnuppen, Wendekacheln, Klingeln)
-import { SCHRIFT, hsl } from "./spielbau.js";
-import { licht, tonRgb } from "./spielrahmen.js";
+import { SCHRIFT, hsl, licht, tonRgb } from "./spielbau.js";
 
 export const nach = (g, x0, y0, x1, y1, ...f) => { const v = g.createLinearGradient(x0, y0, x1, y1); f.forEach(([s, c]) => v.addColorStop(s, c)); return v; };
 export const himmel = (g, m, ...f) => { g.fillStyle = nach(g, 0, 0, 0, m.H, ...f); g.fillRect(0, 0, m.W, m.H); };

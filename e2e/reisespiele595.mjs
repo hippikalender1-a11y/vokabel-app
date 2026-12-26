@@ -88,7 +88,7 @@ for (const t0 = Date.now(); Date.now() - t0 < 120000;) {
 s = await z(); ok(s.ende && s.sterne === 3, `alle Wörter geschafft, ★ für die drei ohne Fehler (${s.sterne})`);
 ok(flug > 12 && flugOk === flug && landOk === land, `Markierung bleibt bis zur Landung und rückt dann weiter (${flugOk}/${flug}, ${landOk}/${land})`);
 ok(bedarf.every(e => gefragt.has(e.f)), `Wörter mit Fehlern sind dabei (${[...gefragt].join(", ")})`);
-await sleep(600); s = await z(); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
+await sleep(600); s = await z(); await page.mouse.click(195, await warteAuf(async () => (await z()).knopf, 6000)); await zurueckInReise("„Weiter“: zurück in der Reise");
 
 // ── Kreuzworträtsel ──
 async function kreuz(name) {
@@ -119,7 +119,7 @@ const k1 = await kreuz("reise595_kreuzwort"); s = await z();
 ok(s.woerter.every(w => w.geloest), `alle Wörter gelöst (${JSON.stringify(k1)})`);
 if (s.bonus) { await warteAuf(async () => (await z()).bonus.bereit, 6000); await sleep(400); await foto("reise595_loesungswort"); s = await z(); const p = s.bonus.wahl.find(q => q.t === s.bonus.frage); await page.mouse.click(p.x, p.y); }
 ok(!!(await warteAuf(async () => (await z()).ende, 5000)), `Lösungswort (${s.bonus?.wort} = ${s.bonus?.frage}) und Ende`);
-await sleep(700); s = await z(); await foto("reise595_ende"); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
+await sleep(700); s = await z(); await foto("reise595_ende"); await page.mouse.click(195, await warteAuf(async () => (await z()).knopf, 6000)); await zurueckInReise("„Weiter“: zurück in der Reise");
 // Antwort deutsch: Nomen groß im Gitter, der/die/das vor dem Wort getrennt
 ok(await oeffne("kreuzwort", {}, "(e, i) => { const [art, wort] = e.f.includes(' ') ? e.f.split(' ') : ['', e.f]; return { ...e, f: e.a, a: e.f, art, wort, sprache: 'de', neu: i % 3 === 0 }; }"), "Kreuzworträtsel mit deutschen Antworten");
 s = await z(); ok(s.woerter.length >= 3 && s.woerter.every(w => w.wort === [...w.wort].map(c => c === "ß" ? c : c.toUpperCase()).join("")), `deutsche Wörter in Großbuchstaben (${s.woerter.map(w => w.wort)})`);
@@ -141,26 +141,26 @@ const verloren = s.frage; ok(!!(await warteAuf(async () => { const q = await z()
 let letzte = "", rett = 0;
 for (const t0 = Date.now(); Date.now() - t0 < 90000;) { s = await z(); if (s.ende) break; letzte = s.frage; if (!s.ausgang) await tippe(true); else { if (++rett === 6) await foto("reise596_rettung"); await sleep(200); } }
 s = await z(); ok(s.ende && letzte === verloren && s.gerettet.length === 4 && s.sterne === 3, `alle vier gerettet, ★ für die drei beim ersten Versuch (${s.gerettet.length}, ${s.sterne})`);
-await sleep(700); s = await z(); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
+await sleep(700); s = await z(); await page.mouse.click(195, await warteAuf(async () => (await z()).knopf, 6000)); await zurueckInReise("„Weiter“: zurück in der Reise");
 
 // ── Tauschen (649, statt Schiebepuzzle) ── auch eine laufende Reise mit dem früheren Schiebepuzzle zeigt es
 await oeffneAlt("schiebe"); ok(!!(await warteAuf(() => page.$('[data-reise-spiel="tausch"]'), 9000)), "Reise mit dem früheren Schiebepuzzle: es öffnet sich „Tauschen“");
 s = await warteAuf(z, 5000); ok(s.spiel === "tausch" && s.runden === 3 && s.feld.flat().sort().join() === s.ziel.flat().sort().join(), `drei Zeilen mit den richtigen Buchstaben (${s.ziel.map(q => q.join("")).join(", ")})`); await sleep(400); await foto("reise649_tausch");
 { const falschN = q => q.feld.flat().filter((x, i) => x !== q.ziel.flat()[i]).length; let vor = falschN(s), zuege = 0, faellt = true; while (vor > 0 && zuege < 60) { let zug = null; for (let r = 0; r < 3 && !zug; r++) for (let c = 0; c < s.ziel[r].length && !zug; c++) if (s.feld[r][c] !== s.ziel[r][c]) for (let y = 0; y < 3 && !zug; y++) for (let x = 0; x < s.ziel[y].length && !zug; x++) if (s.feld[y][x] === s.ziel[r][c] && s.feld[y][x] !== s.ziel[y][x]) zug = [[r, c], [y, x]]; for (const [a, b] of zug) { await page.mouse.click(...s.mitte[a][b]); await sleep(70); } s = await z(); const n = falschN(s); if (n >= vor) faellt = false; vor = n; zuege++; }
   ok(vor === 0 && faellt && s.sterne === 3, `gelöst in ${zuege} Tauschen, jeder bringt einen Buchstaben ans Ziel, drei Sterne`); }
-ok(!!(await warteAuf(async () => (await z()).ende, 15000)), "die Rakete hebt ab, Ende"); await sleep(700); s = await z(); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
+ok(!!(await warteAuf(async () => (await z()).ende, 15000)), "die Rakete hebt ab, Ende"); await sleep(700); s = await z(); await page.mouse.click(195, await warteAuf(async () => (await z()).knopf, 6000)); await zurueckInReise("„Weiter“: zurück in der Reise");
 
 // ── Leitungen ──
 ok(await oeffne("leitungen"), "Leitungen öffnen sich an der Station"); s = await warteAuf(z, 5000); await sleep(500); ok(s.n === 5 && s.buchsen.length === 10, `fünf Paare auf der Platine (${s.n})`);
 { const ziehe = async P => { await page.mouse.move(...P[0]); await page.mouse.down(); for (const q of P.slice(1)) { await page.mouse.move(...q, { steps: 3 }); await sleep(15); } await page.mouse.up(); await sleep(80); };
   for (let i = 0; i < s.n; i++) { await ziehe([s.buchsen[2 * i].ort, ...s.wege[i], s.buchsen[2 * i + 1].ort]); if (i === 2) await foto("reise649_leitungen"); } s = await z(); ok(s.verbunden.every(Boolean) && s.sterne === 5, `alle Paare verbunden, fünf Sterne (${s.verbunden})`); }
-ok(!!(await warteAuf(async () => (await z()).ende, 9000)), "Strom fließt, Ende"); await sleep(700); s = await z(); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
+ok(!!(await warteAuf(async () => (await z()).ende, 9000)), "Strom fließt, Ende"); await sleep(700); s = await z(); await page.mouse.click(195, await warteAuf(async () => (await z()).knopf, 6000)); await zurueckInReise("„Weiter“: zurück in der Reise");
 
 // ── Fernrohr ──
 ok(await oeffne("fernrohr"), "Fernrohr öffnet sich an der Station"); { const da = () => warteAuf(async () => { const q = await z(); return (q?.frei || q?.ende) && q; }, 9000); s = await da(); await foto("reise649_fernrohr"); const falsch = [s.woerter.find(w => !w.o && w.p !== s.ziel), s.woerter.find(w => w.o && w.p !== s.ziel)]; for (const w of falsch) await page.mouse.click(w.x, w.y); await sleep(300); ok((await z()).runde === 0 && (await z()).frei, "falsches Paar: es geht nicht weiter");
   const runden = s.runden; for (let r = 0; r < runden; r++) { s = await da(); const A = s.woerter.filter(w => w.p === s.ziel); if (A.length !== 2) { ok(false, "genau ein gemeinsames Wort"); break; } for (const w of A) await page.mouse.click(w.x, w.y); await sleep(250); if (r === 1) { await warteAuf(async () => (await z()).schwenk > .4, 5000); await foto("reise649_schwenk"); } }
   ok(!!(await warteAuf(async () => (await z()).ende, 9000)), "alle Runden gefunden, Ende"); s = await z(); ok(s.sterne === runden - 1 && s.ergebnis.every(e => e.ok === true), `ein Fehlversuch kostet den Stern, zählt aber nicht als falsch (${s.sterne} von ${runden})`); }
-await sleep(700); s = await z(); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
+await sleep(700); s = await z(); await page.mouse.click(195, await warteAuf(async () => (await z()).knopf, 6000)); await zurueckInReise("„Weiter“: zurück in der Reise");
 
 // ── Sudoku ──
 ok(sp.vorrat.every(e => typeof e.stand === "number"), "Vorrat kennt den Lernstand");
@@ -171,7 +171,7 @@ const goldVor = gold(s); await page.mouse.click(...s.mitte[s.reihe * N]); await 
 const verlauf = [goldVor]; for (const i of frei) { await page.mouse.click(...s.mitte[i]); await sleep(30); await page.mouse.click(...s.tafel[s.loesung[i]]); await sleep(50); verlauf.push(gold(await z())); }
 ok(verlauf.at(-1) === N && new Set(verlauf).size > 2 && verlauf.every((q, i) => !i || q >= verlauf[i - 1]), `goldene Reihe füllt sich von selbst (${[...new Set(verlauf)]})`);
 await sleep(500); s = await z(); ok(s.geloest && s.sterne === 1, "gelöst, ★ ohne Tipp"); ok(!!(await warteAuf(async () => (await z()).ende, 12000)), "Funkspruch geht hinaus, Ende");
-await sleep(700); s = await z(); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
+await sleep(700); s = await z(); await page.mouse.click(195, await warteAuf(async () => (await z()).knopf, 6000)); await zurueckInReise("„Weiter“: zurück in der Reise");
 
 // ── Flagge hissen ──
 ok(await oeffne("flagge"), "Flagge hissen öffnet sich an der Station"); s = await warteAuf(z, 8000); const sprache = await page.evaluate(S => JSON.parse(localStorage.getItem("vokabel_reise587")).abschnitte[S].vorrat[0].sprache, S);
@@ -189,7 +189,7 @@ for (let r = 0; r < 3; r++) { await warteAuf(async () => { const q = await z(); 
   for (const c of w) { const q = (await z()).hand.find(h => h.z === c && !h.liegt); await page.mouse.click(q.x, q.y); await sleep(200); } if (r === 1) await foto("reise599_flagge"); await page.mouse.click(...s.knoepfe.hiss); await sleep(200); const bed = s.ziel.frage; s = await z(); ok(s.kopf.includes(s.gelegt.at(-1)) && !s.kopf.includes(bed), `beim Hissen ohne Übersetzung („${s.kopf}“)`); ok((s.gelegt.length === r + 1 && s.zielHoch > vorH || s.zielHoch >= .85) && (r || Math.abs(s.zielHoch - Math.max(.5, w.length - 3) / 18) < .001), `${s.gelegt.at(-1)}: Flagge steigt (${vorH.toFixed(2)} → ${s.zielHoch.toFixed(2)})`); }
 { const nachLegen = (await z()).zielHoch; ok(nachLegen < .87, `durchs Legen nicht ganz oben (${nachLegen.toFixed(2)})`); for (let k = 0; k < 3; k++) { const q = await warteAuf(async () => { const q = await z(); return q.abfrage?.nr === k && q.abfrage.wahl == null ? q : null; }, 9000); if (!q) { ok(false, `Abfrage ${k + 1} fehlt`); break; } await sleep(350); if (k === 1) await foto("reise600_abfrage"); await page.mouse.click(...q.abfrage.knoepfe[q.abfrage.ok]); await sleep(150); }
   s = await z(); ok(s.gewusst === 3 && s.zielHoch === 1, "alle drei Bedeutungen gewusst: Flagge ganz nach oben"); }
-ok(!!(await warteAuf(async () => (await z()).knopf, 12000)), "nach drei Wörtern und der Abfrage fertig"); await sleep(500); s = await z(); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
+ok(!!(await warteAuf(async () => (await z()).knopf, 12000)), "nach drei Wörtern und der Abfrage fertig"); await sleep(500); s = await z(); await page.mouse.click(195, await warteAuf(async () => (await z()).knopf, 6000)); await zurueckInReise("„Weiter“: zurück in der Reise");
 
 // ── Vereiste Fenster ──
 ok(await oeffne("rubbeln"), "Vereiste Fenster öffnen sich an der Station"); s = await z(); ok(s.runden === 3 && s.stufe === "leicht" && s.scheiben.length === 3, `drei Runden, Beginn leicht (${s.scheiben.map(q => q.wort)})`);
@@ -198,7 +198,7 @@ const fa = s.scheiben.find(q => !q.ok), ri = s.scheiben.find(q => q.ok); await r
 await page.mouse.move(fa.x, fa.y + fa.h * .3); await page.mouse.down(); for (const t of [.28, .6, .92]) { await page.mouse.move(fa.x, fa.y + fa.h * t); for (let i = 0; i <= 12; i++) await page.mouse.move(fa.x + fa.b * i / 12, fa.y + fa.h * t); }
 s = await z(); ok(s.scheiben.find(q => q.wort === fa.wort).anteil > .9 && !s.scheiben.some(q => q.wahl), "ganz frei, Finger noch auf der Scheibe: noch nicht gewertet"); await page.mouse.up(); await sleep(300); s = await z(); ok(s.fehler === 1 && !s.geloest, "falsche Scheibe ganz frei: Fehler, weiter mit den anderen"); await rubble(ri); await sleep(900); s = await z(); ok(s.geloest && s.sterne === 0, "richtige Scheibe: gelöst, kein ★ nach Fehlversuch"); await foto("reise600_richtig");
 const stufen = ["leicht"]; for (let r = 1; r < 3; r++) { await warteAuf(async () => { const q = await z(); return q.nr === r && !q.geloest; }, 6000); await sleep(500); s = await z(); stufen.push(s.stufe); await rubble(s.scheiben.find(q => q.ok)); await sleep(200); }
-ok(stufen.join() === "leicht,mittel,schwer", `Abfolge ${stufen}`); ok(!!(await warteAuf(async () => (await z()).knopf, 8000)) && (await z()).sterne === 2, "Ende, zwei ★"); await sleep(500); s = await z(); await page.mouse.click(195, s.knopf); await zurueckInReise("„Weiter“: zurück in der Reise");
+ok(stufen.join() === "leicht,mittel,schwer", `Abfolge ${stufen}`); ok(!!(await warteAuf(async () => (await z()).knopf, 8000)) && (await z()).sterne === 2, "Ende, zwei ★"); await sleep(500); s = await z(); await page.mouse.click(195, await warteAuf(async () => (await z()).knopf, 6000)); await zurueckInReise("„Weiter“: zurück in der Reise");
 { // 606: die Vokabeln zählen wie eine leichte Frage – gestiegen wird höchstens bis eine Stufe vor „gelernt“
   const vor = JSON.parse(vorher), nach = JSON.parse(await stand()), hoch = nach.filter((x, i) => (x?.score ?? 0) > (vor[i]?.score ?? 0)).length, gelernt = nach.filter((x, i) => (x?.score ?? 0) >= 3 && (vor[i]?.score ?? 0) < 3).length;
   ok(hoch >= 5 && gelernt === 0, `die Spiele zählen im Lernstand (${hoch} Vokabeln gestiegen, keine dadurch gelernt)`); }

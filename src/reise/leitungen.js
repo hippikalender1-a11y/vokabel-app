@@ -2,7 +2,9 @@
 // Übersetzung. Kabel kreuzen sich nicht: Wer über ein fertiges Kabel zieht, trennt es. Gelöst, wenn alle Paare verbunden sind (freie Felder sind erlaubt).
 // Ein falsches Paar gibt einen Kurzschluss (Wertung: paarspiel.js). Das Rätsel wird samt einer Lösung gebaut, geht also immer auf.
 import { FELLE, kopfMalen } from "./weltraumkatze.js";
-import { clamp, endeBild, hoereZeiger, hsl, mische, schild, starteLeinwand, textFeld } from "./spielbau.js";
+import { clamp, hoereZeiger, hsl, mische, schild, starteLeinwand, textFeld } from "./spielbau.js";
+import { leiste, tippOrt } from "./paarbuehne.js";
+import { schlussBild } from "./schlussbild.js";
 import { machWertung, waehlePaare } from "./paarspiel.js";
 
 export const L_SPALTEN = 7, L_PAARE = 5;
@@ -39,7 +41,7 @@ export function bauePlatine(n, R, C = L_SPALTEN, zuf = Math.random) {
 export function starteLeitungen(cv, inhalt, cb = {}) {
   const g = cv.getContext("2d"), alle = waehlePaare(inhalt.paare, L_PAARE); let W = 390, H = 800, UHR = 0, R = 10, B = null, n = 0, paare = [], wertung = null, zug = null, kurz = null, tipp = null, fertigT = 0, ende = null, beendet = false, stolz = -9;
   const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: wertung?.sauber() || 0, fehler: 0, ergebnis: wertung?.ergebnis() || [] }); };
-  const M = () => { const oben = 158, unten = H - 66, q = Math.min((W - 24) / L_SPALTEN, (unten - oben) / R, 74); return { q, oben, x0: (W - q * L_SPALTEN) / 2, y0: oben + Math.max(0, (unten - oben - q * R) / 2), tipp: [W / 2, H - 34] }; };
+  const M = () => { const oben = 158, unten = H - 66, q = Math.min((W - 24) / L_SPALTEN, (unten - oben) / R, 74); return { q, oben, x0: (W - q * L_SPALTEN) / 2, y0: oben + Math.max(0, (unten - oben - q * R) / 2), tipp: tippOrt(W, H) }; };
   function baue() {
     R = clamp(Math.floor((H - 224) / Math.min((W - 24) / L_SPALTEN, 74)), 6, 11); n = alle.length; let b = null;
     while (n > 1 && !(b = bauePlatine(n, R))) n--;
@@ -69,7 +71,7 @@ export function starteLeitungen(cv, inhalt, cb = {}) {
   const ab = hoereZeiger(cv, {
     ab(x, y) {
       if (ende) { if (ende.knopf && Math.abs(y - ende.knopf) < 32) beenden(); return; } if (fertigT || !B) return;
-      const t = M().tipp; if (Math.abs(x - t[0]) < 50 && Math.abs(y - t[1]) < 21) { const p = paare.findIndex(q => !q.weg); if (p >= 0) { tipp = { p, t: UHR }; wertung.tipp(paare[p].key); } return; }
+      const t = M().tipp; if (Math.abs(x - t[0]) < 50 && Math.abs(y - t[1]) < 26) { const p = paare.findIndex(q => !q.weg); if (p >= 0) { tipp = { p, t: UHR }; wertung.tipp(paare[p].key); } return; }
       const f = feld(x, y); if (!f) return; const b = buchseBei(...f); if (b) { if (paare[b.p].weg) { paare[b.p].weg = null; paare[b.p].ab = UHR; } zug = { von: b, weg: [], x, y }; }
     },
     bew(x, y) { if (!zug) return; zug.x = x; zug.y = y; const f = feld(x, y); if (f) ziehe(f); },
@@ -102,7 +104,7 @@ export function starteLeitungen(cv, inhalt, cb = {}) {
   }
   function monitor() {
     const b = Math.min(W - 28, 360), x = (W - b) / 2, y = 60, h = 82, froh = UHR - stolz < 1.6 || fertigT, uff = kurz && UHR - kurz.t < 1.2; schild(g, x, y, b, h, 20, "#0c1540", fertigT ? "#00e5d4" : "#51619f", 2.4);
-    g.save(); g.beginPath(); g.roundRect(x + 10, y + 9, 84, h - 18, 12); g.clip(); g.fillStyle = "#1b2766"; g.fillRect(x, y, 110, h); g.translate(x + 52, y + 50 + Math.sin(UHR * 1.7) * 1.5); kopfMalen(g, 32, FELLE[0], { t: UHR, freut: froh, sorge: uff ? .5 : 0, blinzelt: UHR % 3.6 < .12, blick: zug ? [0, .9] : [.4, .3] }); g.restore(); g.fillStyle = "rgba(255,255,255,.05)"; for (let i = 0; i < 8; i++) g.fillRect(x + 10, y + 12 + i * 8, 84, 2);
+    g.save(); g.beginPath(); g.roundRect(x + 10, y + 9, 84, h - 18, 12); g.clip(); g.fillStyle = "#1b2766"; g.fillRect(x, y, 110, h); g.translate(x + 52, y + 50 + Math.sin(UHR * 1.7) * 1.5); if (!ende) kopfMalen(g, 32, FELLE[0], { t: UHR, freut: froh, sorge: uff ? .5 : 0, blinzelt: UHR % 3.6 < .12, blick: zug ? [0, .9] : [.4, .3] }); g.restore(); g.fillStyle = "rgba(255,255,255,.05)"; for (let i = 0; i < 8; i++) g.fillRect(x + 10, y + 12 + i * 8, 84, 2);
     const l = b - 112; paare.forEach((p, i) => { const px = x + 104 + l * (i + .5) / n, py = y + h / 2; g.fillStyle = p.weg ? hsl(p.h, 95, 64) : "#232d66"; if (p.weg) { g.shadowColor = hsl(p.h, 95, 60); g.shadowBlur = 16; } g.beginPath(); g.arc(px, py, Math.min(13, l / n * .32), 0, 7); g.fill(); g.shadowBlur = 0; g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1.5; g.stroke(); });
   }
   const lw = starteLeinwand(cv, { groesse(w, h) { const neu = !B || (h !== H && !zug && !paare.some(p => p.weg)); W = w; H = h; if (neu) baue(); }, zeichne(dt) {
@@ -111,8 +113,8 @@ export function starteLeitungen(cv, inhalt, cb = {}) {
     if (kurz && UHR - kurz.t < .6) { g.save(); g.globalAlpha = 1 - (UHR - kurz.t) / .6; kabel(m, 0, kurz.a, kurz.weg, kurz.b, { kurz: true }); g.restore(); }
     if (zug) kabel(m, 220, zug.von, zug.weg, null, { frei: zug.weg.length ? null : [clamp(zug.x, m.x0, m.x0 + m.q * L_SPALTEN), clamp(zug.y, m.y0, m.y0 + m.q * R)] });
     B.buchsen.forEach(b => buchse(m, b)); monitor();
-    if (!fertigT) { const [x, y] = m.tipp; schild(g, x - 44, y - 17, 88, 34, 17, "rgba(30,36,96,.9)", "rgba(255,215,106,.7)", 1.5); textFeld(g, "Tipp", x, y + 1, 80, 30, 15, "#ffe39a", 700); }
-    if (ende) ende.knopf = endeBild(g, W, H, clamp((UHR - ende.t) / .5), "★".repeat(wertung.sauber()) + "☆".repeat(n - wertung.sauber()));
+    leiste(g, W, H, UHR, { katze: false, tipp: !fertigT, punkte: paare.map(p => p.weg ? wertung.rein(p.key) : "offen"), ende: !!ende });
+    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Der Strom fließt wieder!", k: wertung.sauber(), n, von: [(W - Math.min(W - 28, 360)) / 2 + 52, 110, 32], dunkel: .42 });
   } }); lw.los();
   return { stop() { lw.stop(); ab(); }, weiter: beenden,
     zustand: () => { const m = M(); return { spiel: "leitungen", n, R, C: L_SPALTEN, verbunden: paare.map(p => !!p.weg), ergebnis: wertung?.ergebnis() || [], sterne: wertung?.sauber() || 0, ende: !!ende, knopf: ende?.knopf, tipp: m.tipp, buchsen: B?.buchsen.map(b => ({ ...b, text: text(b), ort: mitte(m, b) })), wege: B?.loesung.map(w => w.map(p => punkt(m, p))) }; } };

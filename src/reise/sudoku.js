@@ -5,7 +5,9 @@
 // Mit jedem Feld richtet sich das Radioteleskop auf, am Ende geht das Wort als Funkspruch hinaus. Stets nur ein Wort, bevorzugt eines mit
 // negativem Stand. ★ = ohne Tipp gelöst. Zählt im Lernstand wie eine leichte Frage.
 import { FELLE, kopfMalen } from "./weltraumkatze.js";
-import { KOPF_H, KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, schild, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
+import { KOPF_H, KOPF_Y, SCHRIFT, clamp, frageSchild, hoereZeiger, lerp, machSterne, schild, starteLeinwand, sterneMalen } from "./spielbau.js";
+import { leiste, tippOrt } from "./paarbuehne.js";
+import { schlussBild } from "./schlussbild.js";
 
 export const BLOCK = { 4: [2, 2], 6: [2, 3] };   // Größe: [Zeilen, Spalten] je Block
 /** Zeichen fürs Sudoku: { z: [Zeichen], art: 1, wenn der Artikel als erstes Zeichen zählt } oder null – alle müssen verschieden sein */
@@ -51,7 +53,7 @@ export function baueSudoku(N, zuf = Math.random) {
  */
 export function starteSudoku(cv, inhalt, cb = {}) {
   const g = cv.getContext("2d"), HSTERNE = machSterne(140), w = inhalt.woerter.find(sudokuZeichen), fell = FELLE[0];
-  let W = 390, H = 800, UHR = 0, hoch = 0, geloest = null, ende = null, beendet = false, hilfe = false, tippT = -9;
+  let W = 390, H = 800, UHR = 0, hoch = 0, geloest = null, ende = null, beendet = false, hilfe = false;
   const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: geloest && !hilfe ? 1 : 0, fehler: 0, ergebnis: geloest ? [{ key: w.key, ok: hilfe ? null : true }] : [] }); };
   if (!w) { setTimeout(beenden, 0); return { stop() {}, weiter: beenden, zustand: () => ({ spiel: "sudoku", ende: true }) }; }
   const { z, art } = sudokuZeichen(w), N = z.length, [BR, BC] = BLOCK[N], S = baueSudoku(N), folge = tastenFolge(z), feld = fuelleWortreihe(S.vor, S.loesung, S.reihe, N), seit = feld.map(() => -9), nb = nachbarn(N), leer = S.vor.filter(v => v == null).length;
@@ -65,14 +67,14 @@ export function starteSudoku(cv, inhalt, cb = {}) {
     if (feld.every((x, i) => x != null && !doppelt(i))) { geloest = UHR + .6; wahl = null; letztes = null; }
   }
   function tipp() {   // füllt ein Feld: das gewählte, sonst das nächste sichere; Falsches wird zuerst berichtigt
-    if (geloest) return; hilfe = true; tippT = UHR; const falsch = feld.findIndex((v, i) => v != null && v !== S.loesung[i]);
+    if (geloest) return; hilfe = true; const falsch = feld.findIndex((v, i) => v != null && v !== S.loesung[i]);
     const i = falsch >= 0 ? falsch : wahl != null && feld[wahl] == null && !gesperrt(wahl) ? wahl : naechsterSchritt(feld, N, S.reihe)?.i ?? feld.findIndex((v, i) => v == null && !gesperrt(i)); if (i < 0) return; wahl = i; if (feld[i] !== S.loesung[i]) { feld[i] = null; setze(S.loesung[i]); }
   }
   const ZEIT = { leuchten: .9, flug: 1.3, funk: 1.7 };
 
   function masse() {
     const kg = Math.min((W - 30) / N, W > 600 ? 84 : N === 4 ? 74 : 62, H * .41 / N), b = kg * N, tg = Math.min(50, (W - 20) / (N + 1) - 6), ty = H - 62 - tg / 2 - 12, y0 = ty - tg / 2 - 20 - b;
-    return { kg, b, x0: (W - b) / 2, y0, tg, ty, boden: y0 - 22, oben: KOPF_Y + KOPF_H + 14, tipp: [W / 2, H - 32] };
+    return { kg, b, x0: (W - b) / 2, y0, tg, ty, boden: y0 - 22, oben: KOPF_Y + KOPF_H + 14, tipp: tippOrt(W, H) };
   }
   const tafel = m => Array.from({ length: N + 1 }, (_, i) => ({ v: i < N ? folge[i] : null, x: W / 2 + (i - N / 2) * (m.tg + 6), y: m.ty }));
   const mitte = (i, m) => [m.x0 + (i % N + .5) * m.kg, m.y0 + (Math.floor(i / N) + .5) * m.kg];
@@ -92,7 +94,7 @@ export function starteSudoku(cv, inhalt, cb = {}) {
     const v = g.createLinearGradient(x - u * .5, 0, x + u * .5, 0); v.addColorStop(0, "#8793c4"); v.addColorStop(.4, "#dfe5fa"); v.addColorStop(1, "#6a76aa"); g.fillStyle = v; g.beginPath(); g.moveTo(x - u * .14, y); g.lineTo(x + u * .14, y); g.lineTo(x + u * .42, m.boden); g.lineTo(x - u * .42, m.boden); g.closePath(); g.fill();
     g.strokeStyle = "rgba(30,42,92,.3)"; g.lineWidth = 1.4; for (const q of [.3, .92]) { const b = u * lerp(.14, .42, q); g.beginPath(); g.moveTo(x - b, y + u * q); g.lineTo(x + b, y + u * q); g.stroke(); }
     const fr = u * .2, fy = y + u * .62; g.fillStyle = "#4f5c98"; g.beginPath(); g.arc(x, fy, fr * 1.2, 0, 7); g.fill(); const li = g.createRadialGradient(x, fy, 0, x, fy, fr); li.addColorStop(0, "#ffe7ad"); li.addColorStop(1, "#e9a24c"); g.fillStyle = li; g.beginPath(); g.arc(x, fy, fr, 0, 7); g.fill();
-    g.save(); g.beginPath(); g.arc(x, fy, fr, 0, 7); g.clip(); g.translate(x, fy + fr * .26); kopfMalen(g, fr * .84, fell, { freut: !!geloest, blinzelt: UHR % 3.8 < .12, blick: wahl != null ? [0, .9] : [.6, -.8] }); g.restore();
+    g.save(); g.beginPath(); g.arc(x, fy, fr, 0, 7); g.clip(); g.translate(x, fy + fr * .26); s.kabine = [x, fy, fr * .84]; if (!ende) kopfMalen(g, fr * .84, fell, { freut: !!geloest, blinzelt: UHR % 3.8 < .12, blick: wahl != null ? [0, .9] : [.6, -.8] }); g.restore();
     // Schüssel
     g.save(); g.translate(x, y); g.fillStyle = "#59659e"; g.beginPath(); g.arc(0, 0, u * .15, 0, 7); g.fill(); g.rotate(a); g.translate(0, -R * .55);
     const sch = g.createLinearGradient(-R, 0, R, 0); sch.addColorStop(0, "#a3aedb"); sch.addColorStop(.45, "#f4f6ff"); sch.addColorStop(1, "#7985ba"); g.fillStyle = sch; g.beginPath(); g.moveTo(-R, 0); g.quadraticCurveTo(-R * .62, R * .56, 0, R * .6); g.quadraticCurveTo(R * .62, R * .56, R, 0); g.closePath(); g.fill();
@@ -126,27 +128,25 @@ export function starteSudoku(cv, inhalt, cb = {}) {
     const t = geloest ? UHR - geloest - ZEIT.leuchten : -1; if (t < 0) return;
     for (let c = 0; c < N; c++) { const u = clamp((t - c * .1) / (ZEIT.flug * .7)); if (u <= 0 || u >= 1) continue; const e = u * u * (3 - 2 * u), [x0, y0] = mitte(S.reihe * N + c, m); g.save(); g.translate(lerp(x0, s.fx, e) + Math.sin(u * Math.PI) * 30 * (c < N / 2 ? -1 : 1), lerp(y0, s.fy, e)); g.scale(1 - e * .75, 1 - e * .75); g.shadowColor = "#ffe08a"; g.shadowBlur = 12; zeichen(z[c], groesse(z[c], m.kg), "#fff1c0"); g.shadowBlur = 0; g.restore(); }
   }
-  function leiste(m) {
+  function tasten(m) {
     if (geloest) return; tafel(m).forEach(p => { const fertig = p.v != null && feld.filter(x => x === p.v).length >= N, an = wahl != null && !gesperrt(wahl), blau = art && p.v === 0; g.globalAlpha = fertig ? .32 : an ? 1 : .55;
       g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.roundRect(p.x - m.tg / 2, p.y - m.tg / 2 + 3, m.tg, m.tg, 11); g.fill(); const v = g.createLinearGradient(0, p.y - m.tg / 2, 0, p.y + m.tg / 2); v.addColorStop(0, p.v == null ? "#56618f" : blau ? "#4a86d8" : "#6f63e0"); v.addColorStop(1, p.v == null ? "#353f6c" : blau ? "#2f5fae" : "#4b40b0");
       schild(g, p.x - m.tg / 2, p.y - m.tg / 2, m.tg, m.tg, 11, v, p.v === letztes && p.v != null ? "#7dfbd0" : p.v == null ? "#9aa6d6" : blau ? "#a9cbff" : "#b6acff", 1.5); g.save(); g.translate(p.x, p.y);
       if (p.v == null) { const q = m.tg * .2; g.strokeStyle = "#fff"; g.lineWidth = 2.2; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(-q * 1.5, 0); g.lineTo(-q * .6, -q); g.lineTo(q * 1.4, -q); g.lineTo(q * 1.4, q); g.lineTo(-q * .6, q); g.closePath(); g.moveTo(-q * .1, -q * .4); g.lineTo(q * .7, q * .4); g.moveTo(q * .7, -q * .4); g.lineTo(-q * .1, q * .4); g.stroke(); } else zeichen(z[p.v], groesse(z[p.v], m.tg), "#fff"); g.restore(); g.globalAlpha = 1; });
-    const [x, y] = m.tipp; schild(g, x - 44, y - 17, 88, 34, 17, "rgba(30,36,96,.9)", UHR - tippT < .4 ? "#ffe39a" : "rgba(255,215,106,.7)", 1.5); textFeld(g, "Tipp", x, y + 1, 80, 30, 15, "#ffe39a", 700);
   }
-  function kopf() {
-    const b = Math.min(W - 60, 320), gel = geloest && UHR > geloest; schild(g, W / 2 - b / 2, KOPF_Y, b, KOPF_H, 25, "rgba(14,22,62,.96)", gel ? "#00e5d4" : "#a99bff"); textFeld(g, gel ? `${w.frage} – ${antwort}` : w.frage, W / 2, KOPF_Y + KOPF_H / 2 + 1, b - 30, KOPF_H - 8, 23, "#fff", 900);
-  }
+  function kopf() { const gel = geloest && UHR > geloest; frageSchild(g, W, gel ? `${w.frage} – ${antwort}` : w.frage, { f: ["#4a72bc", "#294582"], zustand: gel ? "gut" : "" }); }
 
   const ab = hoereZeiger(cv, { ab(x, y) {
     if (ende) { if (ende.knopf && Math.abs(y - ende.knopf) < 32) beenden(); return; } if (geloest) return; const m = masse();
-    if (Math.abs(x - m.tipp[0]) < 50 && Math.abs(y - m.tipp[1]) < 19) return tipp();
+    if (Math.abs(x - m.tipp[0]) < 50 && Math.abs(y - m.tipp[1]) < 26) return tipp();
     const p = tafel(m).find(p => Math.abs(x - p.x) < m.tg / 2 + 3 && Math.abs(y - p.y) < m.tg / 2 + 5); if (p) { if (p.v == null) { if (wahl != null && feld[wahl] != null) setze(feld[wahl]); } else if (wahl != null && !gesperrt(wahl)) setze(p.v); else letztes = p.v; return; }
     const c = Math.floor((x - m.x0) / m.kg), r = Math.floor((y - m.y0) / m.kg); if (r < 0 || c < 0 || r >= N || c >= N) { wahl = letztes = null; return; } wahl = r * N + c; letztes = feld[wahl]; if (r === S.reihe) wahl = null;   // goldene Reihe: nur ansehen
   } });
   const lw = starteLeinwand(cv, { groesse(b, h) { W = b; H = h; }, zeichne(dt) {
     UHR += dt; const p = geloest ? 1 : feld.filter((v, i) => S.vor[i] == null && v != null && !doppelt(i)).length / leer; hoch += (p - hoch) * clamp(dt * 3);
     if (geloest && !ende && UHR - geloest > ZEIT.leuchten + ZEIT.flug + ZEIT.funk) ende = { t: UHR };
-    const m = masse(); hintergrund(m); const s = teleskop(m); funk(s); brett(m); leiste(m); funkspruch(m, s); kopf(); if (ende) ende.knopf = endeBild(g, W, H, clamp((UHR - ende.t) / .5), hilfe ? "☆" : "★");
+    const m = masse(); hintergrund(m); const s = teleskop(m); funk(s); brett(m); tasten(m); funkspruch(m, s); if (!ende) kopf();
+    leiste(g, W, H, UHR, { katze: false, tipp: !geloest, punkte: [geloest ? !hilfe : "jetzt"], ende: !!ende }); if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Der Funkspruch ist angekommen!", k: hilfe ? 0 : 1, n: 1, von: s.kabine, dunkel: .42 });
   } });
   lw.los();
   return {

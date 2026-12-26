@@ -3,7 +3,9 @@
 // fertige Zeile füllt ein Drittel des Tanks, dann hebt die Rakete ab. Neue Wörter sind nur innerhalb ihrer Zeile gemischt, bekanntere über alle Zeilen.
 // Der Artikel ist eine eigene blaue Kachel. ★ = Zeile ohne Tipp. Ein falscher Tausch zählt nie als Fehler.
 import { FELLE, kopfMalen } from "./weltraumkatze.js";
-import { KOPF_Y, SCHRIFT, clamp, endeBild, hoereZeiger, lerp, machSterne, schild, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
+import { KOPF_Y, SCHRIFT, clamp, hoereZeiger, lerp, machSterne, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
+import { leiste, tippOrt } from "./paarbuehne.js";
+import { schlussBild } from "./schlussbild.js";
 
 export const T_WOERTER = 3, T_MAX = 11;
 const fest = z => !/^\p{L}+['’]?$/u.test(z);   // Leerzeichen, Bindestrich: liegen von Anfang an richtig
@@ -48,7 +50,7 @@ export function starteTausch(cv, inhalt, cb = {}) {
   // ---------- Maße ----------
   function masse() {
     const lang = Math.max(...ziel.map(z => z.length)), kg = Math.min((W - 24) / lang, W > 600 ? 74 : 50, (H * .45) / RUNDEN - 28), zh = kg + 31 + clamp((H - 700) / 26, 0, 8), y0 = H - 66 - zh * RUNDEN;
-    return { kg, zh, y0, oben: KOPF_Y, boden: y0 - 26, tipp: [W / 2, H - 34] };
+    return { kg, zh, y0, oben: KOPF_Y, boden: y0 - 26, tipp: tippOrt(W, H) };
   }
   const ort = (m, r, c) => [W / 2 + (c - (ziel[r].length - 1) / 2) * m.kg, m.y0 + r * m.zh + (m.zh - 31 - m.kg) / 2 + 25 + m.kg / 2];
 
@@ -101,7 +103,7 @@ export function starteTausch(cv, inhalt, cb = {}) {
   const ab = hoereZeiger(cv, {
     ab(x, y) {
       if (ende) { if (ende.knopf && Math.abs(y - ende.knopf) < 32) beenden(); return; } if (start) return;
-      const t = masse().tipp; if (Math.abs(x - t[0]) < 50 && Math.abs(y - t[1]) < 21) { tipp(); return; }
+      const t = masse().tipp; if (Math.abs(x - t[0]) < 50 && Math.abs(y - t[1]) < 26) { tipp(); return; }
       const k = bei(x, y); if (!frei(k)) { wahl = null; return; } if (wahl && wahl !== k) { tausche(wahl, k); wahl = null; return; } griff = { k, x, y, x0: x, y0: y, zieht: false, war: wahl === k }; wahl = k;
     },
     bew(x, y) { if (!griff) return; griff.x = x; griff.y = y; if (Math.hypot(x - griff.x0, y - griff.y0) > 14) griff.zieht = true; },
@@ -110,8 +112,8 @@ export function starteTausch(cv, inhalt, cb = {}) {
   if (!RUNDEN) setTimeout(beenden, 0);
   const lw = starteLeinwand(cv, { groesse(w, h) { W = w; H = h; }, zeichne(dt) {
     if (!RUNDEN) return; UHR += dt; schritt(dt); const m = masse(); hintergrund(m); rakete(m); bretter(m);
-    if (!start) { const [x, y] = m.tipp; schild(g, x - 44, y - 17, 88, 34, 17, "rgba(30,36,96,.9)", "rgba(255,215,106,.7)", 1.5); textFeld(g, "Tipp", x, y + 1, 80, 30, 15, "#ffe39a", 700); }
-    if (ende) ende.knopf = endeBild(g, W, H, clamp((UHR - ende.t) / .5), "★".repeat(sterne()) + "☆".repeat(RUNDEN - sterne()));
+    leiste(g, W, H, UHR, { katze: false, tipp: !start, punkte: Z.map(q => q.fertig != null && UHR > q.fertig ? !q.hilfe : "offen"), ende: !!ende });
+    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Vollgetankt und auf und davon!", k: sterne(), n: RUNDEN, von: [W / 2, -60, 20], dunkel: .3 });
   } }); lw.los();
   return { stop() { lw.stop(); ab(); }, weiter: beenden,
     zustand: () => { const m = masse(); return { spiel: "tausch", runden: RUNDEN, zuege, sterne: sterne(), fertig: Z.map(q => q.fertig != null), start: !!start, ende: !!ende, knopf: ende?.knopf, tipp: m.tipp, ziel, feld: K.map(z => z.map(k => k.z)), mitte: K.map((z, r) => z.map((_, c) => ort(m, r, c))) }; } };

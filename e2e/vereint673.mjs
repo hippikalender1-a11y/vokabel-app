@@ -1,0 +1,39 @@
+import puppeteer from "puppeteer-core";
+import { menueShim } from "./hilfen.mjs";
+
+// 673: die zehn Spielstationen haben denselben Rahmen wie die Entwürfe (Spielhalle, nur Testversion): Tipp unten rechts wirkt und kostet den Stern, der erste Fehler ist frei,
+// jedes lässt sich zu Ende spielen, Schlussbild mit „Weiter“ und ohne „Noch einmal“.
+// URL=http://localhost:4388/vokabel-app-test/ node --import ./e2e/stumm.mjs e2e/vereint673.mjs [spiel] · GR=360x620 andere Größe · SHOT=Ordner
+const URL = process.env.URL || "http://localhost:4199/vokabel-app/", SHOT = process.env.SHOT, NUR = process.argv[2], [B, HH] = (process.env.GR || "390x780").split("x").map(Number);
+const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] }), page = await browser.newPage();
+await page.setViewport({ width: B, height: HH, hasTouch: true, isMobile: true }); await page.evaluateOnNewDocument(menueShim); const seite = []; page.on("pageerror", e => { seite.push(e.message); console.log("PAGEERROR", e.message); });
+let fehler = 0; const ok = (c, m) => { if (!c) fehler++; console.log(c ? "OK  " : "FAIL", m); }, sleep = ms => new Promise(r => setTimeout(r, ms)), warteAuf = async (f, ms = 9000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await f(); if (v) return v; await sleep(60); } return null; }, klick = s => page.evaluate(s => { const e = document.querySelector(s); e?.click(); return !!e; }, s), foto = n => SHOT && page.screenshot({ path: `${SHOT}/v673_${B}_${n}.png` });
+const z = () => page.evaluate(() => window.__reiseSpiel?.zustand() || null), tap = q => page.mouse.click(...q), tipp = async () => { await tap([B - 50, HH - 26]); await sleep(120); };
+const ziehe = async P => { await page.mouse.move(...P[0]); await page.mouse.down(); for (const q of P.slice(1)) { await page.mouse.move(...q, { steps: 3 }); await sleep(15); } await page.mouse.up(); await sleep(80); };
+const rubble = q => ziehe([.3, .28, .6, .92].flatMap((t, n) => Array.from({ length: n ? 11 : 1 }, (_, i) => [q.x + q.b * (n === 2 ? 1 - i / 10 : i / 10), q.y + q.h * t])));
+// je Spiel ein Schritt: s = Zustand, m = Merkzettel des Spiels (erst ein Tipp bzw. ein Fehler, dann richtig)
+const SPIELE = {
+  labyrinth: async (s, m) => { if (!m.f) { m.f = 1; await page.evaluate(i => window.__reiseSpiel.gehe(i), (s.richtig + 1) % 3); await warteAuf(async () => (await z()).fehler === 1); await sleep(1500); m.soll = [0, 1]; } else if (!m.t) { m.t = 1; await tipp(); await sleep(1100); await foto("labyrinth_tipp"); } else if (!s.fahrt && s.pos[0] !== -1) { await page.evaluate(i => window.__reiseSpiel.gehe(i), s.richtig); } await sleep(150); },
+  ballons: async (s, m) => { if (!m.t) { m.t = 1; await tipp(); m.soll = [3, 4]; await sleep(1500); await foto("ballons_mitte"); return; } const f = !m.f && s.runde === 1 && s.ballons.find(b => !b.richtig && b.frei); if (f) { m.f = 1; await tap([f.x, f.y]); m.soll = [2, 4]; return; } const q = s.ballons.find(b => b.richtig && b.frei); if (q && !s.fertig) await tap([q.x, q.y]); await sleep(120); },
+  kreuzwort: async (s, m) => { if (s.warten) return; if (s.bonus?.t) { if (!s.bonus.bereit || s.bonus.ok) return; await tipp(); await foto("kreuzwort_bonus"); const p = s.bonus.wahl.find(p => p.t === s.bonus.frage); await tap([p.x, p.y]); return; } if (s.legen) { if (!m.t || m.t === s.aktiv + 1) { m.t = s.aktiv + 1; await tipp(); if (!m.b) { m.b = 1; await sleep(300); await foto("kreuzwort_mitte"); } } else { const i = s.felder.findIndex((f, k) => !f.licht && !s.eingabe[k]), st = s.steine.find(q => !q.weg && q.z === s.felder[i]?.z); if (st) await tap([st.x, st.y]); } } else { const c = s.chips.find(c => c.i === s.aktiv); if (c) await tap([c.x, c.y]); } await sleep(260); m.soll = m.t ? [s.woerter.length - 1, s.woerter.length] : [s.woerter.length, s.woerter.length]; },
+  katze: async (s, m) => { if (s.ausgang) return; if (!m.t) { m.t = 1; await tipp(); m.soll = [3, 4]; await sleep(900); await foto("katze_mitte"); return; } const q = s.tafel.find(t => !t.zustand && t.richtig); if (q) await tap([q.x, q.y]); await sleep(90); },
+  tausch: async (s, m) => { if (s.start) return; if (!m.b) { m.b = 1; await foto("tausch_mitte"); } await tipp(); m.soll = [0, 3]; await sleep(150); },
+  leitungen: async (s, m) => { const i = s.verbunden.findIndex(x => !x); if (i < 0) return; if (!m.t) { m.t = 1; await tipp(); await foto("leitungen_mitte"); m.soll = [4, 5]; } await ziehe([s.buchsen[2 * i].ort, ...s.wege[i], s.buchsen[2 * i + 1].ort]); },
+  fernrohr: async (s, m) => { if (!s.frei) return; if (!m.t) { m.t = 1; await tipp(); m.soll = [s.runden - 1, s.runden]; } for (const w of s.woerter.filter(w => w.p === s.ziel)) await tap([w.x, w.y]); await sleep(200); },
+  sudoku: async (s, m) => { if (s.geloest) return; await tipp(); m.soll = [0, 1]; if (!m.b) { m.b = 1; await foto("sudoku_mitte"); } },
+  flagge: async (s, m) => {
+    if (s.abfrage) { if (s.abfrage.wahl != null || m.nr === s.abfrage.nr) return; await sleep(350); const { ok: r, knoepfe, nr } = s.abfrage; if (!m.f && nr === 1) { m.f = 1; await tap(knoepfe[(r + 1) % 3]); await sleep(200); const q = await z(); ok(q.abfrage.wahl == null && q.abfrage.raus.length === 1, "Flagge: erste falsche Bedeutung fällt nur weg"); await foto("flagge_abfrage"); m.fehl = 1; } await tap(knoepfe[r]); m.nr = nr; m.soll = [1, 3]; return; }
+    if (s.hisst || s.hand.length !== 9 || s.gelegt.length > 2) return; await sleep(500); s = await z(); if (!m.t) { m.t = 1; await tipp(); ok((await z()).tipp === 1, "Flagge: Tipp unten rechts"); await foto("flagge_mitte"); }
+    const w = s.ziel.wort.toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/\p{M}/gu, ""); for (const c of w) { const q = (await z()).hand.find(h => h.z === c && !h.liegt); if (q) await tap([q.x, q.y]); await sleep(180); } await tap(s.knoepfe.hiss); await sleep(200); },
+  rubbeln: async (s, m) => { if (s.geloest || m.nr === s.nr) return; await sleep(500); s = await z(); if (!m.t) { m.t = 1; await tipp(); await sleep(700); s = await z(); ok(s.scheiben.filter(q => q.wahl).length === 1 && !s.fehler, "Vereiste Fenster: Tipp nimmt eine falsche Scheibe weg"); await foto("rubbeln_mitte"); } else if (!m.f) { m.f = 1; await rubble(s.scheiben.find(q => !q.ok)); await sleep(200); } await rubble(s.scheiben.find(q => q.ok)); m.nr = s.nr; m.soll = [1, 3]; },
+};
+await page.goto(URL); await sleep(700);
+if (!(await page.$("[data-testleiste]"))) console.log("normale App: Spielhalle gibt es nicht, nichts zu prüfen");
+else for (const spiel of Object.keys(SPIELE)) {
+  if (NUR && NUR !== spiel) continue; await page.goto("about:blank"); await page.goto(`${URL}#spiel=${spiel}`); let s = await warteAuf(z); ok(!!s, `${spiel} öffnet sich`); if (!s) continue; await sleep(1500); await foto(`${spiel}_start`);
+  const m = {}, t0 = Date.now(); while (Date.now() - t0 < 120000) { s = await z(); if (!s || s.ende) break; await SPIELE[spiel](s, m); await sleep(60); }
+  s = await warteAuf(async () => { const q = await z(); return q?.ende && q.knopf && q; }, 12000); ok(!!s, `lässt sich zu Ende spielen (${Math.round((Date.now() - t0) / 1000)} s)`); if (!s) { console.log(JSON.stringify(await z()).slice(0, 500)); continue; } await sleep(900); await foto(`${spiel}_ende`);
+  const [soll, n] = m.soll; ok(s.sterne === soll, `Sterne nur ohne Fehler und ohne Tipp (${s.sterne} von ${n})`); if (s.ergebnis) ok(s.ergebnis.every(e => e.ok !== false), `ein Fehler je Wort ist frei (${s.ergebnis.map(e => String(e.ok))})`);
+  await tap([B / 2, s.knopf]); ok(!!(await warteAuf(() => page.$("[data-halle]"))), "„Weiter“ führt zurück in die Spielhalle"); await sleep(150);
+}
+ok(!seite.length, `keine Seitenfehler ${seite.join(" | ")}`); console.log(fehler ? `\n${fehler} FEHLER` : "\nalles OK"); await browser.close(); process.exit(fehler ? 1 : 0);

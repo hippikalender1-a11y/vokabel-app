@@ -1,10 +1,10 @@
 // 653 Entwurf „Buchstaben-Werft“ (Fallende Formen, Idee des Nutzers): aus der Kranluke schweben Bauteile herab – Strich, Balken, Schräge, Bogen, Punkte, Akzent.
 // Man zieht sie auf den Rumpf an die Stelle, deren Buchstabe dieses Teil noch braucht; dort rasten sie ein. Was gerade niemand braucht, lässt man vorbeischweben.
 // Ist das Wort fertig, fliegt das Raumschiff mit seinem Namen davon. Drei Schiffe je Spiel, vom kurzen zum langen Wort.
-import { clamp, hsl, lerp, machSterne, mische, sterneMalen } from "./spielbau.js";
+import { clamp, frageSchild, hsl, lerp, machSterne, mische, sterneMalen } from "./spielbau.js";
 import { machWertung } from "./paarspiel.js";
 import { weich } from "./paarbuehne.js";
-import { UNTEN, frageSchild, kugel, licht, spielRahmen } from "./spielrahmen.js";
+import { UNTEN, kugel, licht, spielRahmen } from "./spielrahmen.js";
 
 export const WF_WOERTER = 3, WF_MIN = 3, WF_MAX = 7;
 // Buchstaben im Feld 1 × 1,3 (y nach unten). Teil = [Art, Kurve]; Kurve: Zahlen paarweise, 2 Punkte = Strecke, 4 = Bogen, 7 = zwei Bögen, 3 = Winkel
@@ -40,7 +40,7 @@ export function starteWerft(cv, inhalt, cb = {}) {
     function setze(f, i) {
       const b = B_[i], t = offen(b).find(q => q.k === f.k); wahl = null; if (!t) { falsch = { i, t: R.UHR }; R.uff = R.UHR; fehl++; wertung.falsch(woerter[nr].key); f.prall = R.UHR; const m = M(); f.y = Math.min(f.y, m.boden - 40); return; }
       const m = M(); t.da = R.UHR; t.von = [f.x, f.y]; F = F.filter(q => q !== f); tipp = null; navigator.vibrate?.(10); R.funken.streue(m.platz[i][0], m.platz[i][1], FARBTON[f.k] ?? 50, 8, .6); if (!offen(b).length) { b.fertig = R.UHR; R.funken.streue(m.platz[i][0], m.platz[i][1], 46, 20, 1); }
-      if (!rest()) { fertig = R.UHR; const w = woerter[nr]; wertung.richtig(w.key); stand[nr] = !hilfe && fehl <= 1; R.froh = R.UHR; R.sag(`${w.frage} – ${w.art ? w.art + (/['’]$/.test(w.art) ? "" : " ") : ""}${w.wort}`, 2.8); }
+      if (!rest()) { fertig = R.UHR; const w = woerter[nr]; wertung.richtig(w.key); stand[nr] = !hilfe && !fehl; R.froh = R.UHR; R.sag(`${w.frage} – ${w.art ? w.art + (/['’]$/.test(w.art) ? "" : " ") : ""}${w.wort}`, 2.8); }
     }
     function lauf(dt) {
       if (R.fertig) return; if (fertig) { if (R.UHR - fertig > 3.1) { if (nr + 1 < n) { nr++; lade(); } else R.schluss("Alle Schiffe sind unterwegs!", 1.8); } return; }
@@ -67,7 +67,7 @@ export function starteWerft(cv, inhalt, cb = {}) {
       }); g.restore();
     }
     function teil(m, f) { const an = griff?.f === f || wahl === f, { UHR } = R, al = clamp((UHR - f.t) / .4) * (an ? 1 : clamp((m.boden + 26 - f.y) / 40)), b = m.tb * .72, x = f.x + (an ? 0 : Math.sin(UHR * .9 + f.ph) * 5), h = FARBTON[f.k] ?? 50; f.sx = x; if (al <= 0) return; g.save(); g.globalAlpha = al; const v = g.createRadialGradient(x - m.tb * .3, f.y - m.tb * .4, 2, x, f.y, m.tb * .86); v.addColorStop(0, "rgba(255,255,255,.42)"); v.addColorStop(.6, hsl(h, 80, 60, an ? .5 : .24)); v.addColorStop(1, hsl(h, 80, 50, an ? .42 : .16)); if (an) licht(g, x, f.y, m.tb * 1.6, "90,255,240", .6); g.fillStyle = v; g.beginPath(); g.arc(x, f.y, m.tb * .82, 0, 7); g.fill(); const [k, p] = FLUG[f.k], dy = k === "¨" ? .26 : .65; g.strokeStyle = "rgba(8,8,50,.4)"; kurve(g, { k, p }, x - b / 2, f.y - (k === "¨" ? -dy : dy) * b + 2.5, b, b * .23); g.strokeStyle = hsl(h, 92, 80); kurve(g, { k, p }, x - b / 2, f.y - (k === "¨" ? -dy : dy) * b, b, b * .23); g.restore(); }
-    function zeichne(dt) { lauf(dt); const m = M(); halle(m); F.filter(f => griff?.f !== f).forEach(f => teil(m, f)); schiff(m); if (griff && F.includes(griff.f)) teil(m, griff.f); if (!R.fertig) frageSchild(g, R.W, woerter[nr].frage, clamp((R.UHR - t0) / .3)); }
+    function zeichne(dt) { lauf(dt); const m = M(); halle(m); F.filter(f => griff?.f !== f).forEach(f => teil(m, f)); schiff(m); if (griff && F.includes(griff.f)) teil(m, griff.f); if (!R.fertig) frageSchild(g, R.W, woerter[nr].frage, { u: clamp((R.UHR - t0) / .3) }); }
     const platzBei = (m, x, y) => { const i = m.platz.findIndex(([a]) => Math.abs(x - a) <= m.sw / 2); return i >= 0 && y > m.y - m.b * .7 - 16 && y < m.y + m.h + 34 ? i : -1; };
     return { spielbar: n >= 1, sterne: () => stand.filter(x => x === true).length, n: () => n, ergebnis: () => wertung.ergebnis(), punkte: () => stand, zeichne,
       ab(x, y) { if (fertig) return; const m = M(), i = platzBei(m, x, y); if (wahl && i >= 0) { setze(wahl, i); return; } const q = F.map(f => ({ f, d: Math.hypot(x - (f.sx ?? f.x), y - f.y) })).filter(z => z.d < m.tb * 1.15).sort((a, b) => a.d - b.d)[0]; wahl = null; if (q) griff = { f: q.f, x0: x, y0: y, x, y, weit: false, ziel: -1 }; },
