@@ -127,7 +127,6 @@ export function RampeAnsicht({ app, ordner }) {
     <div className={`reise rampe${flug ? " flug" : ""}`} data-rampe={ordner.id} data-plan-heute={frei ? "frei" : geschafft ? "geschafft" : "offen"} onPointerDownCapture={e => { if (strom && !e.target.closest(".rampe-tankblase")) bRef.current?.stromAus(); }} onClick={e => { if (e.target === cvRef.current) { if (flug) los(); else setBlase(null); } }}>
       <canvas ref={cvRef} className="reise-buehne"/>
       <div className="reise-kopf rampe-kopf">
-        <button className="rundknopf reise-zurueck" data-rampe-zurueck onClick={() => app.geheZuBereich("quiz")} {...tt("Zu den Quiz, Sammlungen und Listen")}>‹</button>
         <span style={{ flex: 1 }}/>
         <button className="rampe-sym" data-rampe-statistik onClick={() => setStatistik(true)} {...tt("Statistik: was du an welchem Tag gelernt hast")}><NSym name="statistik" groesse="1.75rem"/></button>
         <button className="rampe-sym" data-rampe-einstellungen onClick={() => app.geheZuBereich("einstellungen")} {...tt("Einstellungen")}><NSym name="einstellungen" groesse="1.75rem"/></button>
@@ -160,7 +159,7 @@ export function RampeAnsicht({ app, ordner }) {
         </div>
       </div>}
 
-      <div className={`rampe-plan${__TESTVERSION__ ? " test" : ""}`} style={{ height: feld }}>
+      <div className={"rampe-plan"} style={{ height: feld }}>
         <div className="rampe-zeile" data-rampe-tag={datum}>
           <b>{datum === heute ? "Heute" : datumKurz(datum).replace(/\.$/, "")}{w.jetzt && w.erledigt > 0 && w.gesamt > 0 && <i data-plan-zahl={`${w.erledigt}/${w.gesamt}`}>{w.gesamt > 45 ? `${w.erledigt}/${w.gesamt}` : `${w.erledigt} von ${w.gesamt}`}</i>}</b>
           {w.test && <span className="rampe-test">★ {testArtName(w.test)}</span>}
@@ -177,6 +176,7 @@ export function RampeAnsicht({ app, ordner }) {
             </button>); })}
         </div>
         <div className="rampe-fuss">
+          <button className="rampe-zurueck" data-rampe-zurueck onClick={() => app.geheZuBereich("quiz")} aria-label="Zurück" {...tt("Zu den Quiz, Sammlungen und Listen")}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.500 5L8 12l6.500 7"/></svg></button>
           <span className="rampe-heute-platz"><button data-plan-zu-heute={weg || "da"} className={weg || datum !== heute ? "da" : ""} tabIndex={weg || datum !== heute ? 0 : -1} onClick={() => { setWahl(null); zuHeute(true); }} {...tt("Zurück zu heute")}>{weg === "links" ? "‹ " : ""}Heute{weg === "rechts" ? " ›" : ""}</button></span>
           <span style={{ flex: 1 }}/>
           {/* Frei/Lerntag: erst wenn ein Tag angetippt ist (631), auch bei heute, solange noch nichts abgefragt ist */}
@@ -188,7 +188,7 @@ export function RampeAnsicht({ app, ordner }) {
       {blatt && (<>
         <div className="rampe-schleier" data-wisch-aus onClick={() => setBlatt(false)}/>
         <div className="rampe-blatt" data-rampe-ordner data-wisch-aus>
-          <h2>Wohin fliegen wir?</h2>
+          <h2>Was üben wir heute?</h2>
           <div className="rampe-welten">
             {ordnerListe.map((o, i) => <button key={o.id} data-rampe-welt={o.id} className={o.id === ordner.id ? "an" : ""} onClick={() => wechsle(o.id)}><Planet i={i}/><b>{o.name}</b></button>)}
             <button data-rampe-neu onClick={() => { setBlatt(false); app.setSchulNeu(""); app.setSlotOrdner(null); app.setSlotSektionAufgeklappt(true); }}><span className="rampe-leerplanet">＋</span><b>Neuer Ordner</b></button>

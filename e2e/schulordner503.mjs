@@ -149,6 +149,12 @@ for (const neb of [false, true]) {
   const kopf = await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.textContent || "");
   const nr = await page.$("[data-multi-nr]");
   ok(kopf === vorher && !kopf.includes(name(heute)) && !nr && !!(await page.$("[data-schul-ansicht]")), `${wo}: Aufgabe antippen lädt nicht, Kopf bleibt (${kopf.trim()})`);
+
+  // ── 676: der Balken im Kopf misst die Wörter des Schulordners, nicht das zuletzt geladene Quiz ──
+  const balken = async n => { await page.evaluate(n => { const l = JSON.parse(localStorage.getItem("vokabel_liste_l_en")); l.vokabeln.forEach((v, i) => { delete v.fortschritt; if (i < n) v.fortschritt = { score: 6, letzteAbfrage: new Date().toISOString() }; }); localStorage.setItem("vokabel_liste_l_en", JSON.stringify(l)); }, n);
+    await page.reload(); await sleep(900); await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Quiz"))?.click()); await sleep(300); await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(300);
+    for (let i = 0; i < 6 && !(await page.$("[data-schul-ansicht]")); i++) { await page.evaluate(() => (document.querySelector('[data-schul-ordner="o1"]') || document.querySelector('[data-auswahl-stufe="schule"]'))?.click()); await sleep(400); } return page.evaluate(() => [document.querySelector("[data-schul-ansicht]") ? "da" : "weg", document.querySelector("[data-kopf-balken]")?.dataset.kopfBalken]); };
+  const b0 = await balken(0), b6 = await balken(6); ok(b0[1] === "0" && +b6[1] > 50, `${wo}: 676 – Balken im Kopf folgt dem Lernstand des Schulordners (${b0} → ${b6})`);
 }
 
 await browser.close();

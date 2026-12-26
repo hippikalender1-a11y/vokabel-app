@@ -38,7 +38,8 @@ export function ReiseAnsicht({ reise, onPlanet, onZiel, onZurueck, onFertig, onB
     : <Flug reise={reise} onPlanet={onPlanet} onZiel={onZiel} onZurueck={onZurueck} onFertig={onFertig} onMini={onMini} onEinst={onEinst} bildName={bildName} onName={onName} tt={tt}/>;
 }
 
-function Kopf({ reise, onZurueck, tt, rechts, zurueckTipp = "Zurück zum Schulordner – die Reise bleibt stehen und geht mit „Weiter ▶“ weiter" }) {
+/** Zeile oben; Zurück steht nur in den Spielen hier (unten links ist dort die Katze), sonst unten links (678) */
+function Kopf({ reise, onZurueck, tt, rechts, zurueckTipp }) {
   return (
     <div className="reise-kopf">
       {onZurueck && <button className="rundknopf reise-zurueck" data-reise-zurueck onClick={onZurueck} {...tt(zurueckTipp)}>‹</button>}
@@ -109,9 +110,10 @@ function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, b
   return (
     <div className="reise" data-reise data-reise-idx={reise.idx} data-reise-abschnitte={gesamtN} data-reise-phase={phase || ""}>
       <canvas ref={ref} className="reise-buehne" data-reise-buehne/>
-      <Kopf reise={reise} onZurueck={onZurueck} tt={tt} rechts={imMini
+      <Kopf reise={reise} tt={tt} rechts={imMini
         ? <button className="reise-ueberspringen" data-reise-ueberspringen onClick={() => bRef.current?.ueberspringen()} {...tt("Minispiel überspringen – die übrigen Wiederholungen bleiben fällig")}>überspringen ›</button>
         : gesamtN > 0 && !reise.ziel && <span className="reise-stand" data-reise-stand={`${fertigN}/${gesamtN}`}>{fertigN} / {gesamtN}</span>}/>
+      {onZurueck && <button className="reise-zurueck-unten" data-reise-zurueck onClick={onZurueck} aria-label="Zurück" {...tt("Zurück zum Schulordner – die Reise bleibt stehen und geht mit „Weiter ▶“ weiter")}><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.500 5L8 12l6.500 7"/></svg></button>}
       {spiel && !reise.ziel && <Anleitung key={spiel} spiel={spiel} name={SPIELE[spiel]?.name || ""} hor={bRef.current?.ort()?.hor} geht={phase === "zoom"}/>}
       {imMini && (
         <div className="reise-frag-knoepfe">

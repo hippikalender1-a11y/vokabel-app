@@ -464,6 +464,8 @@ export const CSS_BASIS = `
   .reise-datum{color:var(--text2);font-size:15px;}
   .reise-stand{color:var(--text2);font-size:14px;}
   .reise-zurueck{font-size:22px;color:var(--text-stark);background:transparent;}
+  .reise-zurueck-unten{position:absolute;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;width:56px;height:56px;padding:0;border:none;border-radius:50%;display:grid;place-items:center;color:var(--text-stark);background:color-mix(in srgb,var(--text-stark) 16%,transparent);}   /* 678 */
+  body:has([data-reise-idx]) [data-testleiste]{left:auto !important;right:116px;top:calc(12px + env(safe-area-inset-top));bottom:auto !important;}
   /* 663: Spielbühnen sind immer dunkel – in der klassischen Oberfläche braucht der Kopf dort helle Schrift */
   body:not(.ober-nebula) .reise[data-reise-spiel] .reise-kopf{color:#f0f2ff;} body:not(.ober-nebula) .reise[data-reise-spiel] :is(.reise-datum,.reise-ueberspringen){color:#c3caf5;} body:not(.ober-nebula) .reise[data-reise-spiel] .reise-zurueck{color:#f0f2ff;background:rgba(130,140,235,.28);border:none;border-radius:50%;width:36px;height:36px;padding:0;line-height:1;}
   .reise-ziel{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--text-stark);animation:reiseZielAuf .6s ease-out both;}
@@ -608,9 +610,9 @@ export const CSS_BASIS = `
   .rampe-linie{position:absolute;left:0;border-top:1px solid color-mix(in srgb,var(--text) 34%,transparent);pointer-events:none;}
   .rampe-fuss{flex:none;height:48px;display:flex;align-items:center;gap:8px;padding:0 12px 6px;box-sizing:border-box;}
   .rampe-heute-platz{flex:none;width:88px;}
-  .rampe-plan.test .rampe-heute-platz{width:auto;margin-left:108px;}   /* Testversion: links steht das Schild mit dem Datum */
-  .rampe-plan.test .rampe-heute-platz button:not(.da){display:none;}
   .rampe-fuss button{height:36px;border-radius:18px;border:1.5px solid var(--rahmen);background:var(--karte);color:var(--text-stark);font:700 13.5px system-ui,sans-serif;padding:0 13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+  .rampe-fuss .rampe-zurueck{flex:none;width:42px;height:42px;padding:0;justify-content:center;border:none;border-radius:50%;background:color-mix(in srgb,var(--text-stark) 15%,transparent);}   /* 678: Zurück unten links */
+  body:has([data-rampe]) [data-testleiste]{top:calc(12px + env(safe-area-inset-top));bottom:auto !important;}
   .rampe-heute-platz button{visibility:hidden;border-color:var(--haupt);}
   .rampe-heute-platz button.da{visibility:visible;}
   .rampe-chip svg{color:var(--haupt);}

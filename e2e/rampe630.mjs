@@ -68,7 +68,8 @@ await lade({ himmel: true }); await imOrdner(); await sleep(500); await foto("a_
 ok(!!(await page.$("[data-rampe='o1']")) && !(await page.$(".plan-karte")), "Schulordner zeigt die Startrampe statt der Karte");
 ok(/16 Wörter an Bord/.test(await text("[data-rampe-rede]")), "die Katze nennt die Wörter von heute");
 for (const s of ["[data-plan-himmel]", "[data-rampe-planet]", "[data-plan-weiter]", "[data-rampe-tank]", "[data-rampe-buch]", "[data-rampe-katze]", "[data-rampe-statistik]", "[data-rampe-einstellungen]", "[data-rampe-zurueck]"]) ok(await frei(s), `frei antippbar: ${s}`);
-ok(await page.evaluate(() => { const test = !!document.querySelector(".rampe-plan.test"), f = document.querySelector(".rampe-heute-platz").getBoundingClientRect(), t = document.querySelector("[data-plan-tage]").getBoundingClientRect(); return (test ? f.left >= 100 && f.left < 130 : f.left < 20 && f.width >= 80) && f.top >= t.bottom - 1 && f.bottom <= innerHeight; }), "unten links unter den Balken ist Platz für „Heute“ (Testversion: rechts neben dem Schild)");
+{ const r = await page.evaluate(s => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? [Math.round(r.left), Math.round(innerHeight - r.bottom), Math.round(r.width)] : null; }, "[data-rampe-zurueck]"); ok(r && r[0] < 30 && r[1] < 30 && r[2] >= 40, `678: Zurück unten links (${r})`); }
+ok(await page.evaluate(() => { const f = document.querySelector(".rampe-heute-platz").getBoundingClientRect(), t = document.querySelector("[data-plan-tage]").getBoundingClientRect(); return f.left >= document.querySelector("[data-rampe-zurueck]").getBoundingClientRect().right && f.left < 80 && f.width >= 80 && f.top >= t.bottom - 1 && f.bottom <= innerHeight; }), "unten links unter den Balken ist neben Zurück Platz für „Heute“");
 ok(!/Sternbilder|Vokabeln|Englisch/.test(await page.evaluate(() => document.querySelector("[data-rampe]").innerText)), "keine Beschriftungen an Sternbild, Planet und Buch");
 
 // ── Tank: Wörter pro Tag ──
@@ -95,7 +96,7 @@ ok(/Heute ist Pause/.test(await text("[data-rampe-rede]")), "heute frei: die Kat
 // ── Himmel, Buch, Planet ──
 await page.tap("[data-plan-himmel]"); ok(!!(await warteAuf(() => page.$("[data-himmel]"))), "Sternbild öffnet den Himmel"); await klick("[data-himmel-zurueck]"); await sleep(400); ok(!!(await page.$("[data-rampe]")), "zurück: wieder die Rampe");
 await page.tap("[data-rampe-buch]"); await sleep(500); ok(!!(await page.$("[data-schul-neu='aufgabe']")), "Buch öffnet die Aufgabenliste"); await foto("c_liste"); await klick("[data-schul-rampe]"); await sleep(400); ok(!!(await page.$("[data-rampe]")), "‹ führt zur Rampe zurück");
-await page.tap("[data-rampe-planet]"); await sleep(500); await foto("d_planeten"); await wische(-200, 640); ok(!!(await page.$("[data-rampe-ordner]")), "Wischen im Blatt wechselt nicht den Bereich");
+await page.tap("[data-rampe-planet]"); await sleep(500); await foto("d_planeten"); ok((await text("[data-rampe-ordner] h2")) === "Was üben wir heute?", "678: Ordnerwahl fragt „Was üben wir heute?“"); await wische(-200, 640); ok(!!(await page.$("[data-rampe-ordner]")), "Wischen im Blatt wechselt nicht den Bereich");
 await klick("[data-rampe-welt='o2']"); await sleep(500); ok(!!(await page.$("[data-rampe='o2']")) && /Noch keine Wörter/.test(await text("[data-rampe-rede]")), "Planet wechselt den Schulordner, leerer Ordner: Hinweis der Katze"); await foto("e_leer"); await page.tap("[data-rampe-katze]"); await sleep(400); ok(!!(await page.$("[data-schul-neu='aufgabe']")), "leerer Ordner: die Katze führt zum Buch"); await klick("[data-schul-rampe]"); await sleep(400);
 await page.tap("[data-rampe-planet]"); await sleep(400); await klick("[data-rampe-welt='o1']"); await sleep(400);
 
@@ -109,7 +110,7 @@ await page.evaluate(() => { document.querySelector(".rampe").classList.add("flug
 await page.reload(); await sleep(1000); if (!(await page.$("[data-rampe]"))) await imOrdner(); await sleep(400);
 const wie = []; await page.tap("[data-plan-weiter]"); await sleep(3700); ok(await page.evaluate(() => window.__rampe?.fliegt()), "die Rakete fliegt los"); await foto("f_flug"); wie.push(await page.evaluate(() => window.__rampe?.einstieg()));
 ok(!!(await warteAuf(() => page.$("[data-reise-malen]"), 12000)), "nach dem Flug beginnt die Reise");
-await klick("[data-reise-zurueck]"); await sleep(600); ok(!!(await page.$("[data-rampe]")), "zurück aus der Reise: die Rampe");
+{ const r = await page.evaluate(s => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? [Math.round(r.left), Math.round(innerHeight - r.bottom), Math.round(r.width)] : null; }, "[data-reise-zurueck]"); ok(r && r[0] < 30 && r[1] < 30 && await frei("[data-reise-zurueck]"), `678: Zurück im Flug unten links (${r})`); await foto("flug_zurueck"); } await klick("[data-reise-zurueck]"); await sleep(600); ok(!!(await page.$("[data-rampe]")), "zurück aus der Reise: die Rampe");
 { const t0 = Date.now(); await page.tap("[data-plan-weiter]"); await sleep(300); wie.push(await page.evaluate(() => window.__rampe?.einstieg())); await page.tap("[data-plan-weiter]"); await warteAuf(() => page.$("[data-reise-malen]")); ok(Date.now() - t0 < 3000, `nochmal antippen überspringt den Start (${Date.now() - t0} ms)`); ok(wie[0] && wie[1] && wie[0] !== wie[1], `zweimal verschieden eingestiegen (${wie.join(", ")})`); }
 
 // ── Tagebuch und Statistik ──

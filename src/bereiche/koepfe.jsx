@@ -210,10 +210,13 @@ export function renderSlotKopf(app, statistik) {
       if (k.bereichTyp === "bereich" && k.vokabelAuswahl?.length) { const a = new Set(k.vokabelAuswahl); v = v.filter(x => a.has(x._key)); }
       return v; };
     const lwTb = lwahl && listenWahl.length ? (ids => tafelBereich && [...tafelBereich.ids].sort().join() === [...ids].sort().join() ? tafelBereich.auswahl : null)(wahlListenIds(listenWahl)) : null;
-    const balkenVoks = lwahl && listenWahl.length ? kopfVoks({ konfiguration: { listenIds: wahlListenIds(listenWahl), ...(lwTb ? { bereichTyp: "bereich", vokabelAuswahl: [...lwTb] } : {}) } })   // 328: Listen-Wahl live
+    // 676: zeigt der Kopf den Schulordner, gilt der Balken für alle seine Wörter (wie „N V gesamt“ und die Kacheln darunter), nicht für das zuletzt geladene Quiz
+    const schulVoks = schulFrei && !statistik ? (keys => { const je = new Map(); for (const k of keys) { const [lid, vid] = k.split("__"); if (!je.has(lid)) je.set(lid, new Set()); je.get(lid).add(vid); }
+      return [...je].flatMap(([lid, ids]) => (lsLesen(SK.liste(lid))?.vokabeln || []).filter(v => ids.has(String(v.id))).map(v => ({ ...v, _key: `${lid}__${v.id}`, _listeId: lid }))); })(schulwissen(app.getSlotsData().gespeichert, schulInfo.so.id)) : null;
+    const balkenVoks = schulVoks || (lwahl && listenWahl.length ? kopfVoks({ konfiguration: { listenIds: wahlListenIds(listenWahl), ...(lwTb ? { bereichTyp: "bereich", vokabelAuswahl: [...lwTb] } : {}) } })   // 328: Listen-Wahl live
       : wahl && multiAuswahl.length ? [...new Map(wahlQuizIds(multiAuswahl).flatMap(id => kopfVoks(getSlotEintrag("gespeichert", id))).map(v => [v._key, v])).values()]
-      : vorschauE ? kopfVoks(vorschauE) : voks;
-    const balkenPct = balkenVoks.length ? Math.round(lernstandJeArt(balkenVoks)[statistik ? statistikArt : quizArt]?.pct || 0) : null;
+      : vorschauE ? kopfVoks(vorschauE) : voks);
+    const balkenPct = balkenVoks.length ? Math.round(lernstandJeArt(balkenVoks)[schulVoks ? "uebersetzung" : statistik ? statistikArt : quizArt]?.pct || 0) : null;
     // 288: Listen-Auswahl wie die Quiz-Auswahl – die Schalter der Tafel gelten fürs geladene Quiz, Zeile eingeklappt
     const kopfKlick = lwahl && statistik ? () => zeigeListenStatistik(listenWahl)
       : lwahl ? () => { const st = schalterStand(); uebernimmListenWahl(listenWahl);
