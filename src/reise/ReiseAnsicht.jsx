@@ -8,7 +8,8 @@ import { bildAus, sternZustaende, wortZustand } from "./sterne.js";
 import { waehleMotiv } from "./motive.js";
 import { SK, lsGet } from "../speicher.js";
 import { Anleitung } from "./Anleitung.jsx";
-import { NAME_MAX, NameFeld } from "./NameFeld.jsx";
+import { NameFeld } from "./NameFeld.jsx";
+import { MalFuss, SymLoeschen, SymRueckgaengig } from "./MalFuss.jsx";
 import { lernRegeln } from "../logik/lernstand.ts";
 import { spielInhalt } from "../logik/spielstation.js";
 import { starteBallons } from "./ballons.js";
@@ -39,7 +40,7 @@ export function ReiseAnsicht({ reise, onPlanet, onZiel, onZurueck, onFertig, onB
 function Kopf({ reise, onZurueck, tt, rechts, zurueckTipp = "Zurück zum Schulordner – die Reise bleibt stehen und geht mit „Weiter ▶“ weiter" }) {
   return (
     <div className="reise-kopf">
-      <button className="rundknopf reise-zurueck" data-reise-zurueck onClick={onZurueck} {...tt(zurueckTipp)}>‹</button>
+      {onZurueck && <button className="rundknopf reise-zurueck" data-reise-zurueck onClick={onZurueck} {...tt(zurueckTipp)}>‹</button>}
       <b>Schule</b><span className="reise-datum">· {datumKurz(reise.datum)}</span>
       <span style={{ flex: 1 }}/>
       {rechts}
@@ -48,31 +49,27 @@ function Kopf({ reise, onZurueck, tt, rechts, zurueckTipp = "Zurück zum Schulor
 }
 
 function Malen({ reise, onBild, onZurueck, tt }) {
-  const ref = useRef(null), mRef = useRef(null);
+  const ref = useRef(null), mRef = useRef(null), fussRef = useRef(null);
   const [st, setSt] = useState({ n: 0, teile: 0, zoom: 1 }), [wandelt, setWandelt] = useState(false), [name, setName] = useState("");   // 619: Name des Bildes (freiwillig)
   useEffect(() => {
-    const m = starteMalen(ref.current, { aenderung: setSt });
+    const motiv = waehleMotiv();   // 674: blasses Beispiel auf der leeren Fläche, jeden Tag ein anderes
+    const m = starteMalen(ref.current, { aenderung: setSt, beispiel: motiv, platz: () => ({ oben: 52, unten: (fussRef.current?.offsetHeight || 220) + 14 }) });
     mRef.current = m; window.__reiseMalen = m;   // für Tests
     return () => { m.stop(); if (window.__reiseMalen === m) window.__reiseMalen = null; };
   }, []);
   const los = () => { const m = mRef.current; if (!m || !st.teile) return; const titel = name.trim(), bild = { ...bildAus(m.teile()), ...(titel ? { titel } : {}) }; setWandelt(true); m.wandeln(bild, () => onBild(bild)); };
   return (
     <div className="reise" data-reise data-reise-malen>
-      <canvas ref={ref} className="reise-buehne reise-malflaeche" data-reise-buehne/>
-      <Kopf reise={reise} onZurueck={onZurueck} tt={tt} rechts={st.n > 0 && <span className="reise-sternzahl" data-reise-sternzahl={st.n} {...tt("So viele Sterne bekommt dein Bild")}>★ {st.n}</span>}/>
+      <canvas ref={ref} className="reise-buehne reise-malflaeche" data-reise-buehne onPointerDown={() => document.activeElement?.blur?.()}/>
+      <Kopf reise={reise} tt={tt} rechts={st.n > 0 && <span className="reise-sternzahl" data-reise-sternzahl={st.n} {...tt("So viele Sterne bekommt dein Bild")}>★ {st.n}</span>}/>
       {!wandelt && <>
-        <div className="reise-mal-oben">
-          {st.teile > 0 && <input className="himmel-name-feld reise-mal-name" data-reise-mal-name value={name} maxLength={NAME_MAX} placeholder="Name" enterKeyHint="done" onChange={e => setName(e.target.value)}
-            onKeyDown={e => { if (e.key === "Enter") e.target.blur(); }} {...tt("Name für dein Sternbild – leer: „Bild vom …“; später änderbar")}/>}
-          <span style={{ flex: 1 }}/>
-          {st.zoom > 1.01 && <button className="reise-rund" data-reise-eins onClick={() => mRef.current?.einsZuEins()} {...tt("Zoom zurücksetzen")}>1:1</button>}
-          <button className="reise-rund" data-reise-rueckgaengig disabled={!st.schritte && !st.teile} onClick={() => mRef.current?.rueckgaengig()} {...tt("Letzten Schritt zurücknehmen")}>↶</button>
-          <button className="reise-rund" data-reise-leeren disabled={!st.teile} onClick={() => mRef.current?.leeren()} {...tt("Alles löschen")}>🗑</button>
-        </div>
-        <div className="reise-mal-unten">
-          <button className="reise-pille" data-reise-ueberraschung onClick={() => onBild(waehleMotiv((lsGet(SK.himmel(reise.ordnerId), null)?.bilder || []).map(b => b.n)))} {...tt("Ohne Malen: ein Überraschungsbild")}>🎁 Überraschung</button>
-          <button className="reise-pille reise-los" data-reise-los disabled={!st.teile} onClick={los} {...tt("Das Bild wird zum Sternbild des Tages")}>✓ Los</button>
-        </div>
+        {(st.teile > 0 || st.schritte > 0 || st.zoom > 1.01) && <div className="mal-werkzeug">
+          {st.zoom > 1.01 && <button className="mal-rund" data-reise-eins onClick={() => mRef.current?.einsZuEins()} {...tt("Zoom zurücksetzen")}>1:1</button>}
+          <button className="mal-rund" data-reise-rueckgaengig disabled={!st.schritte && !st.teile} onClick={() => mRef.current?.rueckgaengig()} aria-label="Rückgängig" {...tt("Letzten Schritt zurücknehmen")}><SymRueckgaengig/></button>
+          <button className="mal-rund" data-reise-leeren disabled={!st.teile} onClick={() => mRef.current?.leeren()} aria-label="Alles löschen" {...tt("Alles löschen")}><SymLoeschen/></button>
+        </div>}
+        <MalFuss fussRef={fussRef} gemalt={st.teile > 0} name={name} onName={setName} onZurueck={onZurueck} onLos={los} tt={tt}
+          onUeberraschung={() => onBild(waehleMotiv((lsGet(SK.himmel(reise.ordnerId), null)?.bilder || []).map(b => b.n)))}/>
       </>}
     </div>
   );

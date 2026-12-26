@@ -56,7 +56,7 @@ const karten = async falschN => { let n = 0;
 await page.evaluate(() => document.querySelector("[data-plan-weiter]")?.click());
 // ── Bild malen ──
 ok(!!(await warteAuf(() => page.$("[data-reise-malen]"), 12000)), "Weiter ▶ öffnet zuerst die Malfläche");
-ok(await page.evaluate(() => document.querySelector("[data-reise-los]").disabled), "ohne Bild ist „Los“ gesperrt");
+ok(await page.evaluate(() => !document.querySelector("[data-reise-los]") && !!document.querySelector("[data-reise-ueberraschung]")), "ohne Bild gibt es nur die Überraschung, kein „Los“");
 await page.evaluate(() => window.__reiseMalen.setzeTeile([
   { art: "strich", pts: Array.from({ length: 41 }, (_, i) => [100 + i * 5, 400]), k: 1 },
   { art: "strich", pts: Array.from({ length: 41 }, (_, i) => [300 - i * 2.5, 400 - i * 5]), k: 1 },

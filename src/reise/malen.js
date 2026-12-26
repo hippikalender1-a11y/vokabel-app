@@ -3,6 +3,7 @@
 // 592: Stern in einer Linie: 1. Antippen wählt ihn aus (dann auch ziehen), 2. Antippen nimmt ihn heraus (Linie läuft weiter);
 // Linie antippen = dort einen Stern einfügen; freistehender Stern: jedes Antippen eine Stufe größer, nach der 5. ist er weg.
 // Sobald ein Stern bearbeitet wird, wird das Bild zum festen Netz (art "netz"). ↶ nimmt den letzten Schritt zurück (Verlauf).
+// 674: leere Fläche zeigt ganz blass ein Beispielbild (cb.beispiel), es verschwindet mit dem ersten Strich; die Fläche ist weich hinterlegt statt gestrichelt umrandet.
 // Die Vorschau zeigt laufend, welche Sterne aus dem Bild werden. wandeln(): Striche verblassen, die Sterne steigen an ihren Platz am Himmel.
 import { STUFE_K, himmelPos, ohneStern, sternInLinie, vereinfache } from "./sterne.js";
 
@@ -17,10 +18,10 @@ export function starteMalen(cv, cb = {}) {
   const groesse = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1); S = r.width / VW || 1; H = r.height / S || 780;
     cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0); };
   groesse(); addEventListener("resize", groesse);
-  const rahmen = () => ({ x0: 16, y0: 96, x1: W - 16, y1: H - 104 });
+  const rahmen = () => { const p = cb.platz?.() || { oben: 90, unten: 100 }; return { x0: 14 / S, y0: p.oben / S, x1: W - 14 / S, y1: H - p.unten / S }; };
   let s0 = 77; const zuf = () => (s0 = s0 * 16807 % 2147483647) / 2147483647;
   const HIMMEL = Array.from({ length: 70 }, () => [zuf() * VW, 50 + zuf() * 700, zuf()]);
-  let ansicht = { k: 1, x: 0, y: 0 }, teile = [], strich = null, griff = null, vorschau = null, wandel = null, verlauf = [], wahl = -1, tippStern = -1;
+  let ansicht = { k: 1, x: 0, y: 0 }, teile = [], leer = 1, strich = null, griff = null, vorschau = null, wandel = null, verlauf = [], wahl = -1, tippStern = -1;
   const kopie = l => JSON.parse(JSON.stringify(l));
   const grad = i => (vorschau?.lin || []).filter(l => l.includes(i)).length;   // 0 = freistehender Stern
   const merke = (vorher = teile) => { verlauf.push(kopie(vorher)); if (verlauf.length > 80) verlauf.shift(); };
@@ -54,11 +55,17 @@ export function starteMalen(cv, cb = {}) {
     for (const [a, b] of lin) { g.beginPath(); g.moveTo(...pos[a]); g.lineTo(...pos[b]); g.stroke(); }
     g.globalAlpha = 1; pos.forEach(([x, y], i) => { const a = sternA(i); if (a > 0) hellStern(x, y, .85 * gr[i], a); });
   }
+  function beispiel(R, a) {
+    const { S: P, L } = cb.beispiel, X = P.map(p => p[0]), Y = P.map(p => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), k = Math.min((R.x1 - R.x0) * .62 / (x1 - x0 || 1), (R.y1 - R.y0) * .5 / (y1 - y0 || 1), 1.7);
+    const p = P.map(([x, y]) => schirm([(R.x0 + R.x1) / 2 + (x - (x0 + x1) / 2) * k, (R.y0 + R.y1) / 2 + (y - (y0 + y1) / 2) * k])), al = a * (.2 + .05 * Math.sin(UHR * 1.4)); g.strokeStyle = "#aabfff"; g.lineWidth = 2; g.lineCap = "round"; g.globalAlpha = al;
+    for (const [i, j] of L) { g.beginPath(); g.moveTo(...p[i]); g.lineTo(...p[j]); g.stroke(); } g.globalAlpha = 1; p.forEach(([x, y]) => hellStern(x, y, .85, al * 1.3));
+  }
   function bild(dt) {
     UHR += dt; himmel();
     if (!wandel) {
       const R = rahmen(), [ax, ay] = schirm([R.x0, R.y0]), z = ansicht.k;
-      g.strokeStyle = "rgba(154,168,214,.28)"; g.lineWidth = 1.5; g.setLineDash([5, 7]); g.beginPath(); g.roundRect(ax, ay, (R.x1 - R.x0) * z, (R.y1 - R.y0) * z, 22 * z); g.stroke(); g.setLineDash([]);
+      const fl = g.createLinearGradient(0, ay, 0, ay + (R.y1 - R.y0) * z); fl.addColorStop(0, "rgba(140,140,255,.14)"); fl.addColorStop(1, "rgba(140,140,255,.05)"); g.fillStyle = fl; g.beginPath(); g.roundRect(ax, ay, (R.x1 - R.x0) * z, (R.y1 - R.y0) * z, 30 / S * z); g.fill();
+      leer += ((teile.length || strich ? 0 : 1) - leer) * Math.min(1, dt * 7); if (leer > .02 && cb.beispiel) beispiel(R, leer);
       striche(1);
       if (vorschau && !strich) sterne(vorschau.pkt.map(schirm), vorschau.lin, .45, () => 1, vorschau.stufe.map(k => STUFE_K[k - 1]));
       return;

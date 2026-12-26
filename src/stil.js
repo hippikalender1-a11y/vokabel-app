@@ -479,14 +479,31 @@ export const CSS_BASIS = `
   .reise-ueberspringen{pointer-events:auto;background:transparent;border:none;color:var(--text2);font-size:14px;padding:6px 4px;}
   .reise-rund{width:46px;height:46px;padding:0;border-radius:50%;font-weight:800;font-size:18px;background:color-mix(in srgb,var(--karte) 85%,transparent);color:var(--text);border:2px solid var(--rahmen);position:relative;}
   .reise-rund:disabled,.reise-pille:disabled{opacity:.35;}
-  .reise-mal-oben{position:absolute;left:14px;right:14px;top:calc(62px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;pointer-events:none;}
-  .reise-mal-oben>*{pointer-events:auto;}
-  .reise-mal-oben>span{pointer-events:none;}
-  .himmel-name-feld.reise-mal-name{flex:0 1 230px;min-width:0;height:46px;text-align:left;padding:6px 18px;border-radius:23px;border-color:var(--rahmen);background:color-mix(in srgb,var(--karte) 85%,transparent);}
-  .himmel-name-feld.reise-mal-name:focus{border-color:var(--haupt);outline:none;}
-  .reise-mal-unten{position:absolute;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:12px;}
   .reise-pille{font-weight:800;font-size:16px;padding:12px 20px;border-radius:26px;background:color-mix(in srgb,var(--karte) 90%,transparent);color:var(--text);border:2px solid var(--rahmen);}
-  .reise-pille.reise-los{background:var(--haupt);color:var(--auf-haupt);border-color:var(--haupt-hell);}
+  /* 674 Malfläche: immer dunkler Himmel, daher feste Farben wie auf den Bühnen; Flächen ohne Rand */
+  .mal-werkzeug{position:absolute;right:24px;top:calc(62px + env(safe-area-inset-top));display:flex;gap:10px;}
+  .mal-rund{width:46px;height:46px;padding:0;border:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff;background:rgba(150,160,255,.24);}
+  .mal-rund:disabled{opacity:.4;}
+  .mal-fuss{position:absolute;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;padding:0 14px calc(16px + env(safe-area-inset-bottom));transition:transform .18s ease-out;pointer-events:none;}
+  .mal-fuss :is(button,input){pointer-events:auto;}
+  .mal-fuss.tippt{padding-top:12px;border-radius:26px 26px 0 0;background:linear-gradient(rgba(16,18,70,0),rgba(16,18,70,.94) 18%);}
+  .mal-frage{display:flex;align-items:center;gap:6px;}
+  .mal-frage>canvas{flex:none;}
+  .mal-frage>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;}
+  .mal-blase{position:relative;display:block;align-self:stretch;background:#eef1ff;color:#15123f;font-weight:800;font-size:18px;line-height:1.3;padding:10px 20px;border-radius:22px;}
+  .mal-blase::before{content:"";position:absolute;left:-9px;top:17px;border:7px solid transparent;border-left:0;border-right:13px solid #eef1ff;transform:rotate(-14deg);}
+  .mal-fuss .mal-name{padding:0 20px !important;font-size:18px !important;}
+  .mal-name{width:100%;height:48px;box-sizing:border-box;border:none;border-radius:24px;padding:0 20px;font:700 18px/1.2 system-ui,sans-serif;color:#fff;background:rgba(150,160,255,.24);box-shadow:none;}
+  .mal-name::placeholder{color:#b4b9f2;opacity:1;}
+  .mal-name:focus{outline:none;background:rgba(150,160,255,.36);}
+  .mal-knoepfe{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;}
+  .mal-knoepfe .mal-rund{width:56px;height:56px;}
+  .mal-gross{height:58px;border:none;border-radius:29px;padding:0 26px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:18px;color:#fff;animation:malKnopf .22s ease-out;}
+  .mal-los{min-width:150px;color:#04282f;background:linear-gradient(#3fe6d6,#12a9a4);}
+  .mal-ueberraschung{padding:0 22px 0 16px;background:linear-gradient(100deg,#8c5cf0,#d9569f 60%,#f2a14e);}
+  @keyframes malKnopf{from{opacity:0;transform:scale(.92);}to{opacity:1;transform:none;}}
+  body:has([data-reise-malen]) [data-testleiste]{left:auto !important;right:70px;top:calc(10px + env(safe-area-inset-top));bottom:auto !important;}
+  body:not(.ober-nebula) .reise[data-reise-malen] .reise-kopf{color:#f0f2ff;} body:not(.ober-nebula) .reise[data-reise-malen] .reise-datum{color:#c3caf5;}
   .reise-frag-knoepfe{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;}
   .reise-schalter{color:var(--text3);}
   .reise-schalter.an{background:var(--haupt);color:var(--auf-haupt);border-color:var(--haupt-hell);}

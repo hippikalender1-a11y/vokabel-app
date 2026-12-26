@@ -70,13 +70,17 @@ ok(!(await page.$("[data-plan-heute]")), "ohne Himmel wechselt Wischen weiterhin
 
 // ── 619: Name beim Malen ──
 await lade(); await imOrdner(); await klick("[data-plan-weiter]");
-ok(!!(await warteAuf(() => page.$("[data-reise-malen]"), 15000)) && !(await page.$("[data-reise-mal-name]")), "leere Malfläche: kein Namensfeld");
+ok(!!(await warteAuf(() => page.$("[data-reise-malen]"), 15000)) && await page.evaluate(() => !!document.querySelector("[data-reise-mal-name]") && !!document.querySelector("[data-reise-ueberraschung]") && !document.querySelector("[data-reise-los]") && !document.querySelector("[data-reise-leeren]") && /Wohin fliegen wir/.test(document.querySelector("[data-reise-malen]").innerText)), "leere Malfläche (674): die Katze fragt, Namensfeld und Überraschung sind da, noch kein „Los“");
+if (SHOT) await page.screenshot({ path: `${SHOT}/674_leer.png` });
+{ const m = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), z = r("[data-reise-zurueck]"), u = r("[data-reise-ueberraschung]"); return { z: [z.left, innerHeight - z.bottom], u: [innerWidth - u.right, innerHeight - u.bottom] }; }); ok(m.z[0] < 30 && m.z[1] < 40 && m.u[0] < 30 && m.u[1] < 40, `Zurück unten links, Überraschung unten rechts (${JSON.stringify(m)})`); }
+await page.focus("[data-reise-mal-name]"); { const c = await page.evaluate(() => { const r = document.querySelector("[data-reise-malen] canvas").getBoundingClientRect(); return [r.left + 120, r.top + 260]; }); await page.mouse.move(...c); await page.mouse.down(); await page.mouse.move(c[0] + 80, c[1] + 60, { steps: 6 }); await page.mouse.up(); } ok(await page.evaluate(() => document.activeElement !== document.querySelector("[data-reise-mal-name]")) && !!(await warteAuf(() => page.$("[data-reise-los]"), 2000)) && !(await page.$("[data-reise-ueberraschung]")), "Malen schließt die Tastatur, aus der Überraschung wird „Los“");
+await klick("[data-reise-leeren]"); ok(!!(await warteAuf(() => page.$("[data-reise-ueberraschung]"), 2000)) && !!(await page.$("[data-reise-rueckgaengig]:not(:disabled)")), "alles gelöscht: die Überraschung ist wieder da, Rückgängig bleibt möglich");
 await page.evaluate(() => window.__reiseMalen.setzeTeile([{ art: "strich", pts: Array.from({ length: 41 }, (_, i) => [100 + i * 5, 400]), k: 1 }, { art: "strich", pts: Array.from({ length: 41 }, (_, i) => [300 - i * 2.5, 400 - i * 5]), k: 1 }]));
-ok(!!(await warteAuf(() => page.$("[data-reise-mal-name]"), 3000)), "sobald etwas gemalt ist: Namensfeld");
+ok(!!(await warteAuf(() => page.$("[data-reise-los]"), 3000)), "gemalt: „Los“ ist da");
 if (await page.$("[data-reise-mal-name]")) { await setze("[data-reise-mal-name]", "  Mein Drache "); await sleep(200); }
 if (SHOT) await page.screenshot({ path: `${SHOT}/618_malen.png` });
-const lage = await page.evaluate(() => { const r = [...document.querySelectorAll(".reise-mal-oben > input, .reise-mal-oben > button")].map(e => e.getBoundingClientRect()); return r.every((a, i) => a.left >= 0 && a.right <= innerWidth && (!i || a.left >= r[i - 1].right)); });
-ok(lage, "Namensfeld und Knöpfe überlappen nicht und passen in die Breite");
+const lage = await page.evaluate(() => { const r = [...document.querySelectorAll(".mal-werkzeug > button")].map(e => e.getBoundingClientRect()); return r.every((a, i) => a.left >= 0 && a.right <= innerWidth && (!i || a.left >= r[i - 1].right)); });
+ok(lage, "die Knöpfe überlappen nicht und passen in die Breite");
 await klick("[data-reise-los]");
 ok(!!(await warteAuf(async () => (await reiseLs())?.phase === "flug", 15000)) && (await reiseLs()).bild.titel === "Mein Drache", `Los: der Name gehört zum Bild (${(await reiseLs())?.bild?.titel})`);
 

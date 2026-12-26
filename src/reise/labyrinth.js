@@ -12,7 +12,6 @@ import { schlussBild } from "./schlussbild.js";
 
 const D = [[-1, 0, 1, 4], [0, 1, 2, 8], [1, 0, 4, 1], [0, -1, 8, 2]];   // dr, dc, eigenes Bit, Bit beim Nachbarn (N1 O2 S4 W8)
 export const LAB_GROESSEN = [[7, 9], [8, 10], [9, 12], [10, 13], [11, 14]];
-const SCHRIFT = "system-ui,-apple-system,'Segoe UI',sans-serif";
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const gleich = (a, b) => a[0] === b[0] && a[1] === b[1];
 
