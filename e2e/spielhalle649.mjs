@@ -29,5 +29,11 @@ else {
     if (await sagt(soll.toUpperCase()) !== "true") ok(false, `nicht verstanden: ${soll}`); await klick("[data-sprech-weiter]"); await sleep(120); }
   ok(arten.filter(x => x.art === "satz").length === 4 && arten.filter(x => x.art === "wort").every(x => W[x.nr - 1][1].length >= 7) && arten.some(x => x.art === "wort"), `nur Sätze und lange Wörter (${arten.map(x => x.art === "satz" ? "Satz" : W[x.nr - 1][1])})`); await sleep(200); ok(!!(await page.$("[data-halle]")), "„Fertig“ führt zurück");
   ok((await stand()) === vorher, "nichts davon zählt im Lernstand"); await klick("[data-halle-zu]"); await sleep(300); ok(!(await page.$("[data-halle]")) && !!(await page.$("[data-testleiste]")), "‹ schließt die Spielhalle");
+  // 672 Direktlink: beim Öffnen und in der laufenden App; nach dem Verlassen ist der Zusatz weg
+  const spiel = () => page.evaluate(() => window.__reiseSpiel && document.querySelector("[data-reise-spiel]")?.dataset.reiseSpiel);
+  await page.evaluate(() => { location.hash = "#spiel=domino"; }); ok(await warteAuf(async () => await spiel() === "domino"), "Direktlink in der laufenden App startet Domino");
+  await page.goto("about:blank"); await page.goto(URL + "#spiel=mahjong"); ok(await warteAuf(async () => await spiel() === "mahjong"), "Direktlink #spiel=mahjong öffnet gleich Mahjong"); await sleep(1500); await foto("direktlink");
+  await klick("[data-reise-zurueck]"); await sleep(300); ok(!!(await page.$("[data-halle]")) && await page.evaluate(() => location.hash === ""), "‹ führt in die Spielhalle, Link-Zusatz ist weg"); await klick("[data-halle-zu]"); await sleep(200);
+  await page.goto("about:blank"); await page.goto(URL + "#spiel=unsinn"); ok(await warteAuf(() => page.$("[data-halle]")), "unbekannter Name: nur die Spielhalle");
 }
 ok(!seite.length, `keine Seitenfehler ${seite.join(" | ")}`); console.log(fehler ? `\n${fehler} FEHLER` : "\nalles OK"); await browser.close(); process.exit(fehler ? 1 : 0);

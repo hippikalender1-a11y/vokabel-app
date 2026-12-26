@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SK, lsLesen } from "../speicher.js";
 import { istSchulordner, tagIso } from "../logik/schule.js";
 import { listeSprache } from "../sprache.js";
@@ -45,11 +45,14 @@ export function Spielhalle({ onZu }) {
   const starte = (spiel, reihe = null) => { let v = vorrat; if (ENTWUERFE[spiel]) v = baueVorrat(quelle.woerter); else for (let i = 0; i < 25 && !passendeSpiele(v = baueVorrat(quelle.woerter), () => 0).includes(spiel); i++); setVorrat(v); setLauf(l => ({ spiel, reihe, nr: (l?.nr || 0) + 1 })); };
   const alle = () => { const [a, ...r] = mische([...ALLE]); starte(a, r); };
   const weiter = e => { const { spiel, reihe } = lauf; setErg(x => ({ ...x, [spiel]: e ? (e.sterne ?? null) : "übersprungen" })); if (reihe?.length) starte(reihe[0], reihe.slice(1)); else setLauf(null); };
+  // 672 Direktlink: #spiel=<name> startet das Spiel; beim Verlassen verschwindet der Zusatz, damit die App danach wieder normal öffnet
+  useEffect(() => { const f = () => { const s = (location.hash.match(/^#spiel=(\w+)$/) || [])[1]; if (s && Object.hasOwn(WAS, s)) starte(s); }; f(); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const ohneLink = () => { if (location.hash) history.replaceState(history.state, "", location.pathname + location.search); };
   if (lauf?.spiel === "sprechen") return <Sprechprobe woerter={quelle.woerter} onZu={() => setLauf(null)}/>;
-  if (lauf) return <SpielStation key={lauf.nr} reise={{ datum: tagIso(), erst: {}, spiel: { i: 0 }, abschnitte: [{ art: "spiel", keys: [], spiel: lauf.spiel, vorrat, ...(ENTWUERFE[lauf.spiel] && { starte: ENTWUERFE[lauf.spiel].starte, inhalt: { paare: vorrat.map(e => ({ key: e.key, frage: e.f, antwort: e.a })), woerter: vorrat.filter(e => e.wort).map(e => ({ key: e.key, frage: e.f, art: e.art, wort: e.wort, sprache: e.sprache })) } }) }] }} onFertig={weiter} onNochmal={() => setLauf(l => ({ ...l, nr: l.nr + 1 }))} onZurueck={() => setLauf(null)}/>;
+  if (lauf) return <SpielStation key={lauf.nr} reise={{ datum: tagIso(), erst: {}, spiel: { i: 0 }, abschnitte: [{ art: "spiel", keys: [], spiel: lauf.spiel, vorrat, ...(ENTWUERFE[lauf.spiel] && { starte: ENTWUERFE[lauf.spiel].starte, inhalt: { paare: vorrat.map(e => ({ key: e.key, frage: e.f, antwort: e.a })), woerter: vorrat.filter(e => e.wort).map(e => ({ key: e.key, frage: e.f, art: e.art, wort: e.wort, sprache: e.sprache })) } }) }] }} onFertig={e => { ohneLink(); weiter(e); }} onNochmal={() => setLauf(l => ({ ...l, nr: l.nr + 1 }))} onZurueck={() => { ohneLink(); setLauf(null); }}/>;
   return (
     <div className="reise halle" data-halle>
-      <header><button className="rundknopf reise-zurueck" data-halle-zu onClick={onZu} aria-label="Zurück">‹</button><div><h1>Spielhalle</h1><small>{quelle.name} · {quelle.woerter.length} Wörter · zählt nicht im Lernstand</small></div></header>
+      <header><button className="rundknopf reise-zurueck" data-halle-zu onClick={() => { ohneLink(); onZu(); }} aria-label="Zurück">‹</button><div><h1>Spielhalle</h1><small>{quelle.name} · {quelle.woerter.length} Wörter · zählt nicht im Lernstand</small></div></header>
       <button className="halle-alle" data-halle-alle onClick={alle}>Alle nacheinander</button>
       <div className="halle-spiele">
         {ALLE.map(s => <button key={s} data-halle-spiel={s} disabled={!geht.has(s) && !ENTWUERFE[s] && quelle.woerter.length < 12} onClick={() => starte(s)}><i style={{ background: `radial-gradient(circle at 32% 28%, hsl(${WAS[s].h + 14} 85% 80%), hsl(${WAS[s].h} 70% 56%) 42%, hsl(${WAS[s].h - 14} 70% 24%))` }}/><b>{WAS[s].name}</b><small>{erg[s] == null ? (ENTWUERFE[s] ? "neu" : "") : typeof erg[s] === "number" ? `★ ${erg[s]}` : erg[s]}</small></button>)}

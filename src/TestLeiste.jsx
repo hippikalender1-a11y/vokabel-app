@@ -1,13 +1,15 @@
-import { Suspense, lazy, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { zeitVersatz, setzeZeitVersatz, kopiereEchteDaten, loescheTestdaten, TAG_MS, testAntwortArt, setzeTestAntwortArt, zurRakete } from "./testmodus.js";
 
 const Spielhalle = __TESTVERSION__ && lazy(() => import("./reise/Spielhalle.jsx").then(m => ({ default: m.Spielhalle })));   // 649: eigener Baustein, erst beim Öffnen geladen
+const mitLink = () => /^#spiel=/.test(location.hash);   // 672: Direktlink …/vokabel-app-test/#spiel=mahjong öffnet gleich das Spiel (Spielhalle.jsx startet es)
 const ARTEN = [["", "wie eingestellt"], ["tippen", "Tippen"], ["puzzle", "Puzzle"], ["luecke", "Lücken"]];
 
 // 503: nur in der Testversion – kleines Schild mit dem (simulierten) Datum; Antippen öffnet die Zeitreise.
 export default function TestLeiste() {
-  const [offen, setOffen] = useState(false), [halle, setHalle] = useState(false);
+  const [offen, setOffen] = useState(false), [halle, setHalle] = useState(() => mitLink());
   const [laeuft, setLaeuft] = useState(false);
+  useEffect(() => { const f = () => mitLink() && setHalle(true); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   const tage = Math.round(zeitVersatz() / TAG_MS);
   const datum = new Date().toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
   const springe = n => setzeZeitVersatz(n * TAG_MS);
