@@ -10,7 +10,7 @@ const TUERKIS = "#19e6d8", GOLD = "#ffcf5a", PI = Math.PI, ABC = [..."wortschabl
 const glatt = (a, b, v) => { const u = clamp((v - a) / (b - a)); return u * u * (3 - 2 * u); };
 export const EINSTIEGE = ["laufen", "beamen", "buchstaben", "aufzug"];   // so steigt die Katze ein – zufällig, nie zweimal gleich hintereinander
 let zuletzt = null;
-const FENSTER = [0, -61.4, 12.2], STUTZEN = [25.5, -51.5];   // an der Rakete (Fuß 0/0, 100 hoch)
+const FENSTER = [0, -61.4, 12.2], SW = -.3, STUTZEN = [18 + 9.6 * Math.cos(SW), -48.5 + 9.6 * Math.sin(SW)];   // Ende des Stutzens; SW = seine Neigung, der Schlauch kommt genau in dieser Richtung an (684). Maße an der Rakete (Fuß 0/0, 100 hoch)
 
 /** Anordnung in Einheiten (Breite 390): S = Bildpunkte je Einheit; feld = Höhe der Balken unten */
 export function rampeMasse(b, h) {
@@ -86,7 +86,7 @@ export function starteRampe(cv, start, cb = {}) {
   // ── Schlauch vom Buch zum Stutzen über dem Flügel. Die Wörter von heute laufen ohne Lücke hindurch, alle Buchstaben gleich groß und
   // in gleichem Abstand, der erste voran – welche Wörter darin stecken, muss man selbst erkennen. ab = 0..1 abgezogen (Start) ──
   function schlauch(ab, k, dt) {
-    const bk = m.h / 330 * .98, von = [m.bx + 8 * bk, m.fuss + 32 - 23 * bk], rand = Math.max(von[0], m.rx + 39.5 * k), rohr = 3.5 * k, P = [von, [Math.min(W - 6, rand + 9 * k), m.fuss - 20 * k], [Math.min(W + 6, rand + 4 * k), m.fuss - 62 * k], [m.rx + STUTZEN[0] * k, m.fuss + STUTZEN[1] * k]];
+    const bk = m.h / 330 * .98, von = [m.bx + 8 * bk, m.fuss + 32 - 23 * bk], rand = Math.max(von[0], m.rx + 39.5 * k), rohr = 3.5 * k, P = [von, [Math.min(W - 10, rand + 8 * k), m.fuss - 20 * k], [m.rx + (STUTZEN[0] + 18.5 * Math.cos(SW)) * k, m.fuss - 3 + (STUTZEN[1] + 18.5 * Math.sin(SW)) * k], [m.rx + STUTZEN[0] * k, m.fuss - 3 + STUTZEN[1] * k]];
     const L = []; let len = 0; for (let i = 0; i <= 60; i++) { const u = i / 60, v = 1 - u, [x, y] = [0, 1].map(j => v ** 3 * P[0][j] + 3 * v * v * u * P[1][j] + 3 * v * u * u * P[2][j] + u ** 3 * P[3][j]); if (i) len += Math.hypot(x - L[i - 1][0], y - L[i - 1][1]); L.push([x, y, len]); }
     const bis = len * (1 - ab), bei = s => { let i = 1; while (i < 60 && L[i][2] < s) i++; const a = L[i - 1], b = L[i], q = (s - a[2]) / (b[2] - a[2] || 1); return [lerp(a[0], b[0], q), lerp(a[1], b[1], q), Math.atan2(b[1] - a[1], b[0] - a[0])]; };
     const wo = Z.worte || "", takt = 4.5 * k, gr = 4.6 * k, tief = 14 * k; tropfen = []; if (wo) { lauf += dt * lerp(5.4, 74, schwall) * k; if (lauf < len * .9 && !gestartet) lauf = len * .9; gestartet = true; while (lauf - takt > len + tief) { lauf -= takt; erster++; } }
@@ -97,7 +97,8 @@ export function starteRampe(cv, start, cb = {}) {
     g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 1.5; g.beginPath(); for (let s = 3; s < bis - 2; s += 3) { const [x, y, w] = bei(s); g.lineTo(x - Math.cos(w + PI / 2) * rohr * .72, y - Math.sin(w + PI / 2) * rohr * .72); } g.stroke();
     const e = bei(bis); g.translate(e[0], e[1]); g.rotate(e[2]); g.fillStyle = hoch(-rohr * 1.4, rohr * 1.4, "#8f9cd4", "#ffffff", "#6a77b8"); g.beginPath(); g.roundRect(-rohr * .9, -rohr * 1.35, rohr * 1.5, rohr * 2.7, 3); g.fill(); g.fillStyle = TUERKIS; g.fillRect(-rohr * .3, -rohr * 1.35, 2, rohr * 2.7); g.restore(); schein(e[0], e[1], 15 * k * blitz, "255,246,205", .95 * blitz);
   }
-  function stutzen() { g.save(); g.translate(18, STUTZEN[1] - .6); g.rotate(-.18); g.fillStyle = hoch(-4.4, 4.4, "#a9b5e8", "#f4f6ff", "#6a77b8"); g.beginPath(); g.moveTo(-2, -5.6); g.quadraticCurveTo(2, -3.6, 5, -3.6); g.lineTo(5, 3.6); g.quadraticCurveTo(2, 3.6, -2, 6); g.fill(); g.fillStyle = hoch(-4.6, 4.6, "#7a87c6", "#dfe6ff", "#4d5aa2"); g.beginPath(); g.roundRect(4.4, -4.5, 2, 9, .8); g.fill(); g.restore(); }
+  /** Stutzen: wächst als Kegel aus dem Rumpf (der Rumpf wird darüber gemalt, so sitzt er bündig); auf sein Ende steckt der Schlauch */
+  function stutzen() { g.save(); g.translate(18, -48.5); g.rotate(SW); g.fillStyle = hoch(-6.5, 6.5, "#a9b5e8", "#f4f6ff", "#6a77b8"); g.beginPath(); g.moveTo(-5, -6); g.lineTo(2.6, -6); g.quadraticCurveTo(3.6, -3.7, 6, -3.5); g.lineTo(10, -3.5); g.lineTo(10, 3.5); g.lineTo(6, 3.5); g.bezierCurveTo(3, 3.6, 1.2, 4.6, -.6, 7.6); g.lineTo(-5, 7.6); g.fill(); g.fillStyle = hoch(-4.6, 4.6, "#7a87c6", "#dfe6ff", "#4d5aa2"); g.beginPath(); g.roundRect(5.4, -4.3, 1.8, 8.6, .7); g.fill(); g.restore(); }
   function rakete(o) {
     const f = o.feuer;
     if (f > 0) { const l = 58 * f * (1 + .06 * Math.sin(t * 40)); schein(0, 4, 40 * f, "80,220,255", .7 * f); g.fillStyle = hoch(-6, l, `rgba(235,255,255,${f})`, `rgba(70,215,255,${.85 * f})`, "rgba(120,90,255,0)"); g.beginPath(); g.moveTo(-9, -6); g.quadraticCurveTo(-7, l * .5, 0, l); g.quadraticCurveTo(7, l * .5, 9, -6); g.fill(); for (let i = 0; i < 4; i++) { const u = (t * 2.2 + i / 4) % 1; g.strokeStyle = `rgba(150,240,255,${(1 - u) * f * .9})`; g.lineWidth = 1.6; g.beginPath(); g.ellipse(0, u * l * .8, 11 * (1 - u * .55), 3 * (1 - u * .55), 0, 0, 7); g.stroke(); } }
