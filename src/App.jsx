@@ -1506,7 +1506,7 @@ export default function VokabelApp() {
   useEffect(() => {
     if (ansicht === "quiz" && quiz) return;
     let neu = false;
-    for (const o of (slots.ordner || []).filter(istSchulordner)) { const alt = lsGet(SK.tagebuch(o.id), null), b = schreibeTag(alt, planWoerter(slots.gespeichert, o.id), tagIso(), o.plan?.verlauf); if (b !== alt) { lsSet(SK.tagebuch(o.id), b); neu = true; } }
+    for (const o of (slots.ordner || []).filter(istSchulordner)) { const alt = lsGet(SK.tagebuch(o.id), null), b = schreibeTag(alt, planWoerter(slots.gespeichert, o.id), tagIso(), o.plan?.verlauf); if (b !== alt && lsSet(SK.tagebuch(o.id), b)) neu = true; }   // 692: nur nach geglücktem Speichern neu zeichnen – bei vollem Speicher lief das sonst endlos
     if (neu) setTagTick(x => x + 1);
   }, [slots, ansicht, !!quiz, reise?.sichtbar, reise?.spiel, reise?.mini, tagTick]);   // eslint-disable-line react-hooks/exhaustive-deps
   const zeitRef = useRef(null); zeitRef.current = reise && !reise.fertig && (reise.sichtbar || quiz?.reise) ? reise.ordnerId : null;

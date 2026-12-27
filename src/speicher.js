@@ -51,7 +51,7 @@ export function lsLesen(key, fallback = null) {
   catch { return fallback; }
 }
 export function lsSet(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { meldeSpeicherFehler(key); }   // 454: nicht mehr still verschlucken
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { meldeSpeicherFehler(key); return false; }   // 454: nicht mehr still verschlucken; 692: false = nicht gespeichert (Speicher voll)
 }
 // ── 454: Füllstand des Speichers ───────────────────────────────────────────
 // Browser erlauben je Seite etwa 5 MB (gezählt in Zeichen von Schlüssel + Inhalt); genauer lässt es sich nicht abfragen.
