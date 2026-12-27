@@ -76,7 +76,7 @@ await page.evaluate(() => { localStorage.setItem("e2e_vorgabe", "echt"); const e
 await einstUnter(page, "lernen", "lernregeln");
 const vg = await page.evaluate(() => ({ aktiv: [...document.querySelectorAll("[data-lernregel].aktiv")].map(b => `${b.dataset.lernregel}=${b.dataset.lernregelWert}`).join(","),
   tippen: document.querySelector('[data-lernmodus-art="tippen"]')?.dataset.an, zeilen: [...document.querySelectorAll("[data-lernregel]")].map(b => b.dataset.lernregel).filter((x, i, a) => a.indexOf(x) === i).join(",") }));
-ok(vg.aktiv === "an=true,pruefform=nurkarte,leichtMittel=false,tastaturKurz=false,planNeuZufall=false,reise=false" && vg.tippen === "aus", `538: Vorgabe – Lernmodus an, nur Karte, Tastatur aus (${JSON.stringify(vg)})`);
+ok(vg.aktiv === "an=true,pruefform=nurkarte,leichtMittel=false,tastaturKurz=false,planNeuZufall=false,reise=true,reiseRampe=true,reiseMix=false,reiseSpiele=25,reiseBahn=wild,reiseNebel=zart,reiseRing=gemischt" && vg.tippen === "aus", `538: Vorgabe – Lernmodus an, nur Karte, Tastatur aus (${JSON.stringify(vg)})`);
 ok(!/neustart|fastFaellig|planReihenfolge/.test(vg.zeilen), `538: keine Zeilen „Abstand neu starten“, „Fällig ab ⅔“, „Reihenfolge der Runde“ (${vg.zeilen})`);
 await page.evaluate(() => localStorage.removeItem("e2e_vorgabe"));
 

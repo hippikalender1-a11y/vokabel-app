@@ -67,7 +67,7 @@ ok(sternN >= 4 && sternN <= 20, `Dreieck mit Stern: Vorschau zeigt die Sternzahl
 await foto("reise_0_malen");
 // 592: Sterne bearbeiten – echte Klicks auf die Malfläche
 {
-  ok(await page.evaluate(() => window.__reiseMalen.zustand().leer < .05), "687: „Zeichne ein Sternbild“ ist nach dem ersten Strich weg");
+  ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseMalen.zustand().leer < .05), 4000)), "687: „Zeichne ein Sternbild“ ist nach dem ersten Strich weg");
   const M = () => page.evaluate(() => { const m = window.__reiseMalen, r = document.querySelector("[data-reise-malen] canvas").getBoundingClientRect(), v = m.vorschau();
     return { v, z: m.zustand(), schirm: v.pkt.map(p => { const [x, y] = m.aufSchirm(p); return [r.left + x, r.top + y]; }) }; });
   const grad = (v, i) => v.lin.filter(l => l.includes(i)).length;

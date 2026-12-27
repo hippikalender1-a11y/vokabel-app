@@ -50,13 +50,13 @@ export interface LernRegeln {
   fastFaellig?: boolean;
   /** 511 Tagesplan: neue Wörter gemischt statt in Listen-Reihenfolge */
   planNeuZufall: boolean;
-  /** 587 (Test): Tagesplan als Weltraum-Reise – Abschnitte nach Antwortart als Planeten (nur Nebula) */
+  /** 587: Tagesplan als Weltraum-Reise – Abschnitte nach Antwortart als Planeten (nur Nebula) */
   reise?: boolean;
-  /** 589 (Test): Reise – Antwortarten innerhalb eines Planeten gemischt (je Frage wie im Lernmodus) statt je Planet eine Art */
+  /** 589: Reise – Antwortarten innerhalb eines Planeten gemischt (je Frage wie im Lernmodus) statt je Planet eine Art */
   reiseMix?: boolean;
-  /** 594 (Test): Reise – Spielstationen zwischen den Planeten (höchstens eine je so viele Wörter des Tages, die Rakete bleibt am Ende); 602: Anzahl wählbar, true = alte Einstellung (25) */
+  /** 594: Reise – Spielstationen zwischen den Planeten (höchstens eine je so viele Wörter des Tages, die Rakete bleibt am Ende); 602: Anzahl wählbar, true = alte Einstellung (25) */
   reiseSpiele?: boolean | number;
-  /** 617 (Test): Aussehen der Reise – Windung der Bahn, Stärke des Nebels, Ringe der Planeten */
+  /** 617: Aussehen der Reise – Windung der Bahn, Stärke des Nebels, Ringe der Planeten */
   reiseBahn?: "ohne" | "leicht" | "mittel" | "wild";
   reiseNebel?: "zart" | "mittel" | "kraeftig";
   reiseRampe?: boolean;   // 630: Startrampe statt der Plan-Karte
@@ -65,9 +65,8 @@ export interface LernRegeln {
   planReihenfolge?: string;
 }
 // 538: Lernmodus von Anfang an an, Prüffrage nur Karte (Tastatur ist bei den Antwortarten von Anfang an aus – siehe lernArten)
-// 652: in der Testversion ist die Reise samt Spielstationen von Anfang an an – nach „Daten aus echter App kopieren“ fehlte sonst der Weg zur Rakete
-declare const __TESTVERSION__: boolean;
-export const LERN_REGELN_STANDARD: LernRegeln = { an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: __TESTVERSION__, reiseMix: false, reiseSpiele: __TESTVERSION__ ? 25 : false, reiseRampe: true, reiseBahn: "wild", reiseNebel: "zart", reiseRing: "gemischt", tastaturKurz: false };
+// 652/691: Reise samt Spielstationen von Anfang an an, jetzt auch in der echten App (wirkt nur in der Oberfläche Nebula); wer sie ausschaltet, behält „Aus“
+export const LERN_REGELN_STANDARD: LernRegeln = { an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: true, reiseMix: false, reiseSpiele: 25, reiseRampe: true, reiseBahn: "wild", reiseNebel: "zart", reiseRing: "gemischt", tastaturKurz: false };
 export function lernRegeln(einst: Einst = lsGet(SK.einstellungen) as Einst): LernRegeln {
   const r = einst?.lernRegeln;
   const erg: LernRegeln = { ...LERN_REGELN_STANDARD, ...(r && typeof r === "object" ? r : {}) };

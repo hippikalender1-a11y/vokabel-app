@@ -555,7 +555,7 @@ export function EinstellungenTab(app) {
             ])}
             {/* 505: eigene Tastatur (schiebt den Bildschirm nicht hoch) und Puzzle als Tastatur */}
             {einstZeile([
-              { k: "tastatur", label: "Tastatur", text: (TASTATUR_WAHL.find(x => x[0] === (einstellungen.tastatur || (__TESTVERSION__ ? "handy" : "system"))) || TASTATUR_WAHL[0])[1], wahl: true, attrs: { "data-tastatur-knopf": true },
+              { k: "tastatur", label: "Tastatur", text: (TASTATUR_WAHL.find(x => x[0] === (einstellungen.tastatur || "handy")) || TASTATUR_WAHL[0])[1], wahl: true, attrs: { "data-tastatur-knopf": true },
                 hilfe: "Beim Eintippen: die Tastatur des Handys (schiebt die App hoch) oder eine eigene Tastatur der App (bleibt unten, nichts verschiebt sich)" },
               { k: "puzzle", label: "Puzzle", text: einstellungen.puzzleTastatur ? "Tastatur" : "Kacheln", wahl: true, attrs: { "data-puzzle-knopf": true },
                 hilfe: "Puzzle: Buchstaben als gemischte Kacheln oder auf einer Tastatur, auf der nur die Buchstaben des Worts eingefärbt sind" },
@@ -564,7 +564,7 @@ export function EinstellungenTab(app) {
               <div className="karte" data-tastatur-wahl style={{padding:"10px 16px"}}>
                 <div style={{display:"flex", gap:5, flexWrap:"wrap"}} data-wahl-bereich>
                   {TASTATUR_WAHL.map(([k, name, wie]) => (
-                    <button key={k} className={`toggle-opt${(einstellungen.tastatur || (__TESTVERSION__ ? "handy" : "system")) === k ? " aktiv" : ""}`} data-tastatur={k} style={{padding:"6px 10px"}}
+                    <button key={k} className={`toggle-opt${(einstellungen.tastatur || "handy") === k ? " aktiv" : ""}`} data-tastatur={k} style={{padding:"6px 10px"}}
                       onClick={() => einstWahl("tastatur", () => speichereEinst({ ...einstellungen, tastatur: k }))} {...tt(`${name} – ${wie}`)}>{name}</button>
                   ))}
                 </div>

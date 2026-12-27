@@ -16,7 +16,7 @@ afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
 
 describe("538 Vorgabe: Lernmodus an, Prüffrage nur Karte, Tastatur aus", () => {
   it("lernRegeln ohne Einstellung", () => {
-    expect(lernRegeln()).toEqual({ an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: false, reiseMix: false, reiseSpiele: false, reiseRampe: true, reiseBahn: "wild", reiseNebel: "zart", reiseRing: "gemischt", tastaturKurz: false });
+    expect(lernRegeln()).toEqual({ an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: true, reiseMix: false, reiseSpiele: 25, reiseRampe: true, reiseBahn: "wild", reiseNebel: "zart", reiseRing: "gemischt", tastaturKurz: false });
     expect(lernArten()).toEqual(MODI_REIHENFOLGE.filter(m => m !== "tippen"));
   });
   it("602: Wörter je Spielstation – die alte Einstellung „an“ gilt als 25", () => {

@@ -13,13 +13,13 @@ const STUMM = `(() => {
 })();`;
 
 // 538: in der App ist der Lernmodus von Anfang an an (Prüffrage nur Karte, ohne Tastatur). Ältere Tests ohne eigene Lernmodus-Einstellung
-// laufen weiter mit der früheren Vorgabe (Lernmodus aus); ein Test mit localStorage „e2e_vorgabe“ = „echt“ bekommt die echte Vorgabe.
+// laufen weiter mit der früheren Vorgabe (Lernmodus aus; 691: auch ohne Reise, also mit der Tageskarte statt der Startrampe); ein Test mit localStorage „e2e_vorgabe“ = „echt“ bekommt die echte Vorgabe.
 const ALTE_VORGABE = `(() => {
   try {
     if (localStorage.getItem("e2e_vorgabe") === "echt") return;
     const k = "vokabel_einstellungen", e = JSON.parse(localStorage.getItem(k) || "{}") || {};
     if (e.lernRegeln && typeof e.lernRegeln === "object") return;
-    localStorage.setItem(k, JSON.stringify({ ...e, lernRegeln: { an: false, pruefform: "karte" } }));
+    localStorage.setItem(k, JSON.stringify({ ...e, lernRegeln: { an: false, pruefform: "karte", ...(location.pathname.includes("-test/") ? {} : { reise: false }) } }));
   } catch {}
 })();`;
 

@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 import { slotLaden } from "./hilfen.mjs";
 
 // 505: eigene Tastatur – Eingabefeld ohne Handy-Tastatur (inputmode none), Tasten schreiben ins Feld, ⌫, Sonderzeichen der Sprache,
-// „Prüfen ↵“ prüft; Puzzle als Tastatur (nur Buchstaben des Worts antippbar, Zahl bei mehrfachen); Vorgabe „Handy-Tastatur“ ändert nichts.
+// „Prüfen ↵“ prüft; Puzzle als Tastatur (nur Buchstaben des Worts antippbar, Zahl bei mehrfachen); Vorgabe (691) = auf Handy/Tablet die eigene; „Handy-Tastatur“ gewählt = Tastatur des Geräts.
 const URL = process.env.URL || "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -68,13 +68,14 @@ ok(await page.evaluate(() => document.querySelector('[data-tast="é"]')?.dataset
 await taste("t"); await sleep(150); await taste("é"); await sleep(900);
 ok(await score() === 1, `Puzzle über die Tastatur gelöst (Score ${await score()})`);
 
-// ── Puzzle mit Kacheln (Vorgabe) und Handy-Tastatur (Vorgabe) ──
+// ── Puzzle mit Kacheln (Vorgabe), eigene Tastatur (Vorgabe) und Handy-Tastatur (gewählt) ──
 await lade({}, "puzzle");
 st = await page.evaluate(() => ({ t: !!document.querySelector("[data-tastatur]"), kacheln: document.querySelectorAll("[data-puzzle-kachel]").length }));
 ok(!st.t && st.kacheln === 3, `Vorgabe: Puzzle mit Kacheln (${st.kacheln})`);
-await lade({}, "tippen");
+await lade({}, "tippen"); ok(await page.evaluate(() => !!document.querySelector("[data-tastatur]") === matchMedia("(pointer: coarse)").matches), "691 Vorgabe: auf Touch-Geräten die eigene Tastatur, am PC keine");
+await lade({ tastatur: "system" }, "tippen");
 st = await page.evaluate(() => ({ t: !!document.querySelector("[data-tastatur]"), im: document.querySelector("input.inp")?.getAttribute("inputmode") }));
-ok(!st.t && st.im == null, `Vorgabe: Handy-Tastatur wie bisher (keine eigene, kein inputmode)`);
+ok(!st.t && st.im == null, `Handy-Tastatur gewählt (keine eigene, kein inputmode)`);
 
 // ── Einstellung ──
 await page.goto(URL); await sleep(400);

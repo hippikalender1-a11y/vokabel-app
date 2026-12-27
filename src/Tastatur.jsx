@@ -8,11 +8,11 @@ import { useLayoutEffect, useRef, useState } from "react";
 const REIHEN = ["qwertzuiopü", "asdfghjklöä", "yxcvbnmß"];
 const BASIS = new Set(REIHEN.join(""));
 export const SONDER = { fr: "éèêàâçîïôûùëœ", es: "áéíóúñ¿¡", it: "àèéìòù", pt: "áàâãéêíóôõúç", nl: "éëï", tr: "çğışİ", pl: "ąćęłńśźż" };
-export const TASTATUR_WAHL = [["system", "Handy-Tastatur", "wie bisher"], ["handy", "Eigene auf Handy/Tablet", "nur auf Touch-Geräten"], ["immer", "Eigene immer", "auch am PC"]];
+export const TASTATUR_WAHL = [["system", "Handy-Tastatur", "die des Geräts"], ["handy", "Eigene auf Handy/Tablet", "nur auf Touch-Geräten, Vorgabe"], ["immer", "Eigene immer", "auch am PC"]];
 
-/** eigene Tastatur an? Vorgabe: wie bisher (Handy-Tastatur); in der Testversion: auf Handy/Tablet */
+/** eigene Tastatur an? Vorgabe (691): auf Handy und Tablet die eigene, am PC keine */
 export function tastaturAn(einst) {
-  const t = einst?.tastatur || (__TESTVERSION__ ? "handy" : "system");
+  const t = einst?.tastatur || "handy";
   if (t === "immer") return true;
   if (t !== "handy") return false;
   try { return window.matchMedia("(pointer: coarse)").matches; } catch { return false; }

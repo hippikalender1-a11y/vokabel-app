@@ -20,7 +20,7 @@ const schule = async () => { await page.evaluate(() => { const e = [...document.
 const lage = () => page.evaluate(() => document.querySelector("[data-rampe]") ? "Startrampe" : document.querySelector(".plan-karte") ? "Karte" : "anders");
 const ECHT = { sprache: "alle", gelerntSchwelle: 3, oberflaeche: "nebula", lernRegeln: { an: true, arten: null, pruefform: "karte" } };
 await page.evaluate(() => localStorage.clear()); await echte(ECHT); 
-if (!TEST) { await page.reload(); await sleep(900); await schule(); ok((await lage()) === "Karte", "normale App: Reise bleibt aus, die Karte erscheint"); }
+if (!TEST) { await page.reload(); await sleep(900); await schule(); ok((await lage()) === "Startrampe", "691 normale App: die Reise ist von Anfang an an"); }
 else {
   await klick("[data-testleiste]"); await sleep(200); await klick("[data-testdaten=\"kopieren\"]"); await sleep(1800); ok(await page.evaluate(() => (JSON.parse(localStorage.getItem("vokabel_slots"))?.ordner || []).length === 1), "Daten der echten App kopiert"); await schule(); await foto("652_kopiert"); ok((await lage()) === "Startrampe", `nach dem Kopieren: ${await lage()}`);
   // eigene Reise-Einstellungen überstehen das Kopieren

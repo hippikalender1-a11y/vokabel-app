@@ -188,7 +188,7 @@ ok(frageWoerter.join() === "Wort1" && sc1 === 3, `513: Wort1 noch einmal abgefra
 
 // ── 511: Einstellung „Tagesplan: neue Wörter – Gemischt“ (Vorgabe: Listen-Reihenfolge) ──
 await lade(false);
-await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("vokabel_einstellungen")); e.lernRegeln = { planNeuZufall: true }; localStorage.setItem("vokabel_einstellungen", JSON.stringify(e)); });
+await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("vokabel_einstellungen")); e.lernRegeln = { planNeuZufall: true, reise: false }; localStorage.setItem("vokabel_einstellungen", JSON.stringify(e)); });
 await page.reload(); await sleep(700);
 await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(300);
 if (!(await page.$("[data-plan-weiter]"))) { await page.evaluate(() => document.querySelector('[data-auswahl-stufe="schule"]')?.click()); await sleep(400); await page.evaluate(() => document.querySelector('[data-schul-ordner="o1"]')?.click()); await sleep(500); }
