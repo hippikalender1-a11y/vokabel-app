@@ -5598,3 +5598,7 @@ ENTSCHIEDEN Nutzer (26.12.): alle SECHS Vorschlaege zur Vereinheitlichung passen
     BEHOBEN: lsSet meldet true/false, App.jsx zeichnet nur nach geglueckter Speicherung neu; Absturz.jsx zeigt bei Zeichenfehlern eine Meldung mit "Neu laden" statt Weiss (Update-Hinweis liegt ausserhalb). Test e2e/speichervoll692.mjs. Testversion auf 692.
     Weisser Bildschirm selbst NICHT nachgestellt. Lehre: Uebernahmeproben immer auch mit vollem Speicher und grossem Bestand.
     692 LIVE in der echten App (27.12., nach Ja des Nutzers): Quellcode 0cfd39e, gh-pages 7ff30cf; alle Dateien bytegleich, speichervoll692 live OK. Rueckmeldung des Nutzers steht aus.
+
+693 WEISSER BILDSCHIRM GEFUNDEN (27.12.2026, Bildschirmfoto des Nutzers: Cannot read properties of null, reading length): Lueckensatz mit mehrteiliger Loesung (*give up*). satzFuer verband die Teile mit einem geschuetzten Leerzeichen, split(/\s+/) trennte genau daran wieder -> kern null -> Absturz. 19312 von 80050 Saetzen betroffen, Fehler auch schon in b39e646. Jetzt Platzhalter ue000.
+    Dazu: setQuiz ignoriert Aenderungen an einem schon geschlossenen Quiz (verspaeteter Zeitgeber nach falscher MC-Wahl am Rundenende); updateSlotSF bei vollem Speicher; Absturz.jsx zeigt die Stelle im Programm.
+    Tests: src/satzFuer.test.js, e2e/lueckensatz693.mjs; volle Testreihe 200 OK (statistik490, reisespiel594, reisebahn617, punkte618 erst im zweiten Lauf). Lehre: Tests brauchen echte Beispielsaetze. Ja des Nutzers zur Veroeffentlichung liegt vor.
