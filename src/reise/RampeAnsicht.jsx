@@ -37,7 +37,7 @@ export function RampeAnsicht({ app, ordner }) {
   // ── Bühne ──
   const ordnerListe = (app.slots.ordner || []).filter(istSchulordner), nrO = Math.max(0, ordnerListe.findIndex(o => o.id === ordner.id)), bilder = app.himmelBilder(ordner.id), reise = app.reise;
   const stern = useMemo(() => {
-    if (reise?.ordnerId === ordner.id && reise.datum === heute && reise.bild && !reise.fertig) return { S: reise.bild.S, L: reise.bild.L, an: sternZustaende(reise).map(Boolean) };   // das Bild von heute entsteht gerade
+    if (reise?.ordnerId === ordner.id && reise.datum === heute && reise.bild && !reise.fertig) return { S: reise.bild.S, L: reise.bild.L, an: sternZustaende(reise).map(z => !!z && z !== "offen") };   // das Bild von heute entsteht gerade
     const b = bilder[bilder.length - 1]; if (b?.S) return { S: b.S, L: b.L, an: b.d === heute ? [...(b.z || "")].map(z => z === "h") : [], ruhig: true };
     const m = MOTIVE.find(x => x.name === "Der Stern") || MOTIVE[0]; return { S: m.S, L: m.L, an: [] };
   }, [reise, bilder, ordner.id, heute]);

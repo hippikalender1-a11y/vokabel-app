@@ -11,6 +11,13 @@ export const ANLEITUNGEN = {
   sudoku: ["legen", "Jeder Buchstabe nur einmal je Reihe, Spalte und Block. Die goldene Reihe füllt sich von selbst."],
   flagge: ["legen", "Leg drei Wörter aus den Buchstaben. Je länger sie sind, desto höher steigt die Flagge."],
   rubbeln: ["rubbeln", "Erkenne das richtige Wort an den Kratzern und rubble es in einem Zug frei."],
+  sprung: ["tippen", "Tippe die Scholle mit der richtigen Übersetzung an, bevor die unter der Katze zerbröckelt."],
+  klingel: ["tippen", "Liegen Wort und Übersetzung offen? Schnell klingeln, dann beide Karten antippen."],
+  domino: ["legen", "Leg den Stein an, dessen Wort zur Übersetzung am Ende der Reihe passt."],
+  planeten: ["tippen", "Lass jedes Wort auf seine Übersetzung fallen. Dann verschmelzen die beiden Kugeln."],
+  schnuppen: ["tippen", "Oben steht ein Wort. Tippe seine Übersetzung an, bevor sie vorbeigeflogen ist."],
+  wende: ["tippen", "Tippe Kacheln an. Sie drehen sich um, bis das richtige Wort dasteht."],
+  mahjong: ["tippen", "Tippe ein Wort und seine Übersetzung an. Nur freie Steine lassen sich nehmen."],
 };
 
 // kleine Schleifen (72 × 72), bewegt über CSS (.geste-…)

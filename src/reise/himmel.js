@@ -3,7 +3,7 @@
 //   id Kennung der Reise (604: mehrere Bilder an einem Tag, z. B. nach „Morgen vorziehen“; ältere Einträge haben keine – dort gilt das Datum)
 //   d  Datum (ISO)            n  Name (619: beim Malen vergeben, sonst "Bild vom TT.MM."; Überraschung = Motivname; antippen = umbenennen)
 //   S  Sterne [[x, y]…]        L  Linien [[a, b]…]        G  Größen je Stern (nur wenn nicht alle 1)
-//   z  Zustand je Stern als Text: h = hell (auf Anhieb), s = schwach (nachgeholt), o = offen (Lücke)
+//   z  Zustand je Stern als Text: h = hell (auf Anhieb), s = schwach (Spielstation; bis 688 auch nachgeholt), o = offen (Lücke: beim ersten Mal falsch)
 //   o  Lücken: { Sternnummer: [{ k, f, a, w }] } – Wort-Schlüssel, Frage, richtige Antwort, Auswahl (3 Antworten)
 //   c  Zahlen des Tages { w: Wörter, a: auf Anhieb, n: nachgeholt, r: morgen wieder }
 // Lücken schließen zählt nicht im Lernstand – nur fürs Bild; ein geschlossener Stern wird voll hell.
@@ -50,23 +50,22 @@ export function merkeImHimmel(bilder, e) {
   return [...l, { ...e, n }].sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);   // gleicher Tag: in der Reihenfolge des Fertigwerdens
 }
 
-/** Wort einer Lücke richtig: aus der Lücke nehmen; sind alle Wörter des Sterns geschafft, wird er hell. */
-export function schliesseLuecke(e, stern, key) {
-  const rest = (e.o?.[stern] || []).filter(x => x.k !== key), o = { ...(e.o || {}) };
-  if (rest.length) o[stern] = rest; else delete o[stern];
-  const z = rest.length ? e.z : e.z.slice(0, stern) + "h" + e.z.slice(stern + 1);
-  return { ...e, o, z };
+/** Wort richtig: aus allen Lücken dieses Bildes nehmen (689: bei mehr Sternen als Wörtern gehört es zu mehreren); sind alle Wörter eines Sterns geschafft, wird er hell */
+export function schliesseLuecke(e, key) {
+  const o = {}, z = [...e.z];
+  for (const [i, liste] of Object.entries(e.o || {})) { const rest = liste.filter(x => x.k !== key); if (rest.length) o[i] = rest; else z[+i] = "h"; }
+  return { ...e, o, z: z.join("") };
 }
 
 export const lueckenZahl = e => (e?.z.match(/o/g) || []).length;
 export const zaehleSterne = e => ({ h: (e?.z.match(/h/g) || []).length, s: (e?.z.match(/s/g) || []).length, o: lueckenZahl(e) });
 
-/** Fragen zum Schließen der Lücken eines Bildes; fehlt einer Frage die Auswahl, kommen andere Antworten aus dem Himmel dazu. */
+/** Fragen zum Schließen der Lücken eines Bildes, jedes Wort einmal; fehlt einer Frage die Auswahl, kommen andere Antworten aus dem Himmel dazu. */
 export function himmelFragen(e, alleBilder = [], zuf = Math.random) {
   const pool = [...new Set(alleBilder.flatMap(b => Object.values(b.o || {}).flat().map(x => x.a)).filter(Boolean))];
-  const out = [];
+  const out = [], schon = new Set();
   for (const [stern, liste] of Object.entries(e?.o || {})) for (const x of liste) {
-    if (!x.f || !x.a) continue;
+    if (!x.f || !x.a || schon.has(x.k)) continue; schon.add(x.k);
     let w = Array.isArray(x.w) && x.w.length >= 2 && x.w.includes(x.a) ? [...x.w] : null;
     if (!w) { const andere = pool.filter(a => a !== x.a).map(a => [zuf(), a]).sort((p, q) => p[0] - q[0]).slice(0, 2).map(p => p[1]); w = [x.a, ...andere].map(a => [zuf(), a]).sort((p, q) => p[0] - q[0]).map(p => p[1]); }
     out.push({ stern: +stern, k: x.k, f: x.f, a: x.a, fl: x.fl, w });

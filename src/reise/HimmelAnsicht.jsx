@@ -39,10 +39,10 @@ export function HimmelAnsicht({ bilder: gespeichert, neu = false, titel = "", ei
     const f = quiz.fragen[quiz.k], ok = w === f.a;
     setQuiz({ ...quiz, wahl: w, ok });
     if (ok) {
-      const alt = bilder[quiz.i], neuB = schliesseLuecke(alt, f.stern, f.k);
+      const alt = bilder[quiz.i], neuB = schliesseLuecke(alt, f.k);
       setBilder(bs => bs.map((x, j) => j === quiz.i ? neuB : x));
-      onLuecke?.(bildKennung(alt), f.stern, f.k);
-      if (neuB.z[f.stern] === "h") bRef.current?.zuenden(quiz.i, f.stern, !neuB.z.includes("o"));
+      onLuecke?.(bildKennung(alt), f.k);
+      [...neuB.z].forEach((c, j) => { if (c === "h" && alt.z[j] === "o") bRef.current?.zuenden(quiz.i, j, !neuB.z.includes("o")); });
     }
     const letzte = quiz.k + 1 >= quiz.fragen.length;
     setTimeout(() => { if (letzte) quizEnde(); else setQuiz(q => q && { ...q, k: q.k + 1, wahl: null }); }, ok ? 900 : 1500);

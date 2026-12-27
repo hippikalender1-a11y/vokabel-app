@@ -29,9 +29,9 @@ describe("587 Sternbild", () => {
   });
   it("Stand der Sterne: hell, schwach, offen, unentschieden", () => {
     const reise = { erst: { a: "richtig", b: "nachgeholt", c: "falsch" }, ruht: ["d"], mini: { e: true, f: false }, sterne: [["a"], ["a", "b"], ["c"], ["d"], ["e"], ["f"], []] };
-    expect(wortZustand(reise, "c")).toBe(null);
-    expect(sternZustaende(reise)).toEqual(["hell", "schwach", null, "offen", "hell", "offen", null]);
-    expect(sternZustaende(reise, true)).toEqual(["hell", "schwach", "offen", "offen", "hell", "offen", "hell"]);
+    expect(wortZustand(reise, "c")).toBe("offen"); expect(wortZustand(reise, "b")).toBe("offen"); expect(wortZustand(reise, "x")).toBe(null);   // 689: einmal falsch bleibt eine Lücke, auch nachgeholt
+    expect(sternZustaende(reise)).toEqual(["hell", "offen", "offen", "offen", "hell", "offen", null]);
+    expect(sternZustaende(reise, true)).toEqual(["hell", "offen", "offen", "offen", "hell", "offen", "hell"]);
   });
   it("Linienaufbau beginnt in der Mitte", () => {
     const { mitte, tiefe } = linienTiefe(KATZE.S, KATZE.L);

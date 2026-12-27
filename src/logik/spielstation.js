@@ -5,6 +5,7 @@ import { alternativen, artikelInfo, ohneHinweis } from "../quiz.jsx";
 import { waehlePaare } from "../reise/paarspiel.js";
 import { T_MAX, zeile } from "../reise/tausch.js";
 import { sudokuZeichen } from "../reise/sudoku.js";
+import { wendeWort } from "../reise/wende.js";
 import { SPIEL_ARTEN, SPIEL_RUNDEN } from "./strecke.js";
 
 export const BALLON_WOERTER = 4, KREUZ_WOERTER = 5, KREUZ_MIN = 3, KREUZ_C = 8, KREUZ_R = 9;
@@ -27,7 +28,8 @@ export function zerlegeWort(wert, sprache) {
 }
 const ballonWort = e => !!e.wort && [...e.wort].length >= 2 && [...e.wort].length <= 11;
 const tauschWort = e => !!e.wort && [...e.wort].length >= 3 && zeile(e).length <= T_MAX;
-export const LEITUNG_MIN = 4, FERNROHR_MIN = 7;   // so viele verschiedene Paare braucht das Spiel
+export const LEITUNG_MIN = 4, FERNROHR_MIN = 7, WENDE_MIN = 3;   // so viele verschiedene Paare (Wörter) braucht das Spiel
+export const PAAR_MIN = { sprung: 8, klingel: 6, domino: 7, planeten: 8, schnuppen: 8, mahjong: 6 };   // 686: ab hier lohnt sich das Spiel; nach oben nimmt es, was da ist
 const paare = l => l.filter(e => e.f && e.a && e.f.length <= 24 && e.a.length <= 24).map(e => ({ key: e.key, frage: e.f, antwort: e.a }));   // Paarspiele: auch kurze Wendungen
 const kurz = /^[\p{L}][\p{L} '’-]{1,15}$/u, rubbelWort = e => e.w?.length === 3 && e.w.every(w => kurz.test(w)) && new Set(e.w.map(w => w.toLowerCase())).size === 3;   // passt groß auf eine Scheibe
 const sudokuWort = e => !!e.wort && (e.stand ?? 0) < 0 && !!sudokuZeichen(e);   // nur Wörter mit negativem Stand: man hat sie lange vor Augen
@@ -85,17 +87,21 @@ export function baueGitter(woerter, { anzahl = KREUZ_WOERTER, zuf = Math.random,
 
 /** Welche Spiele gehen mit diesem Vorrat? Labyrinth immer (auch Sätze), die anderen brauchen einzelne Wörter */
 export function passendeSpiele(vorrat, zuf = Math.random) {
-  const da = { labyrinth: vorrat.some(e => e.w?.length === 3), ballons: vorrat.filter(ballonWort).length >= 2, kreuzwort: false, katze: vorrat.filter(ballonWort).length >= 2, tausch: vorrat.filter(tauschWort).length >= 3, leitungen: waehlePaare(paare(vorrat), LEITUNG_MIN).length >= LEITUNG_MIN, fernrohr: waehlePaare(paare(vorrat), FERNROHR_MIN).length >= FERNROHR_MIN, sudoku: false, flagge: vorrat.filter(e => ballonWort(e) && e.wort.length >= 3 && e.wort.length <= 9).length >= 3, rubbeln: vorrat.filter(rubbelWort).length >= 3 };
+  const da = { labyrinth: vorrat.some(e => e.w?.length === 3), ballons: vorrat.filter(ballonWort).length >= 2, kreuzwort: false, katze: vorrat.filter(ballonWort).length >= 2, tausch: vorrat.filter(tauschWort).length >= 3, leitungen: waehlePaare(paare(vorrat), LEITUNG_MIN).length >= LEITUNG_MIN, fernrohr: waehlePaare(paare(vorrat), FERNROHR_MIN).length >= FERNROHR_MIN, sudoku: false, flagge: vorrat.filter(e => ballonWort(e) && e.wort.length >= 3 && e.wort.length <= 9).length >= 3, rubbeln: vorrat.filter(rubbelWort).length >= 3, wende: vorrat.filter(wendeWort).length >= WENDE_MIN };
+  const paarZahl = waehlePaare(paare(vorrat), 8).length; for (const s in PAAR_MIN) da[s] = paarZahl >= PAAR_MIN[s];
   const su = vorrat.filter(sudokuWort); da.sudoku = su.some(e => sudokuGroesse(e) === 4) || (su.length > 0 && zuf() < SECHS_ALLEIN);
   const k = vorrat.filter(kreuzWort);
   if (k.length >= KREUZ_MIN) { const z = gitterZeichen(k); da.kreuzwort = (baueGitter(k.map(e => ({ z: z(e) })), { zuf, versuche: 40 })?.liste.length || 0) >= KREUZ_MIN; }
   return SPIEL_ARTEN.filter(a => da[a]);
 }
-/** Zufällig unter den passenden, nicht zweimal hintereinander dasselbe (solange es eine Wahl gibt) */
+/** Zufällig unter den passenden. zuletzt = die letzten Spiele, das jüngste hinten (früher nur eines): erst kommen alle anderen dran (686), so wechselt es bei wenigen Stationen am Tag */
 export function waehleSpiel(passend, zuletzt, zuf = Math.random) {
-  const l = passend.length > 1 ? passend.filter(s => s !== zuletzt) : passend;
+  const alt = [].concat(zuletzt || []), frisch = passend.filter(s => !alt.includes(s)), l = frisch.length ? frisch : [...passend].sort((a, b) => alt.lastIndexOf(a) - alt.lastIndexOf(b)).slice(0, Math.max(1, passend.length >> 1));   // alle waren schon dran: eines von denen, die am längsten her sind
   return l[Math.floor(zuf() * l.length)] || null;
 }
+
+/** gemerkte Liste nach einem neuen Spiel: die letzten zwölf von siebzehn, damit die Reihenfolge trotzdem nicht vorhersehbar wird */
+export const merkeSpiel = (zuletzt, spiel) => [...[].concat(zuletzt || []).filter(s => s !== spiel), spiel].slice(-12);
 
 /**
  * Inhalt beim Öffnen der Station: Wörter mit Bedarf (auf den Planeten falsch oder erst nachgeholt) zuerst, sonst zufällig.
@@ -106,7 +112,8 @@ export function spielInhalt(spiel, vorrat, erst = {}, zuf = Math.random) {
   const l = mische(vorrat, zuf).sort((a, b) => bedarf(b) - bedarf(a));
   if (spiel === "ballons" || spiel === "katze") return { woerter: mische(l.filter(ballonWort).slice(0, BALLON_WOERTER), zuf).map(e => ({ key: e.key, frage: e.f, art: e.art, wort: e.wort, sprache: e.sprache })) };
   if (spiel === "tausch" && l.some(tauschWort)) { const t = l.filter(tauschWort).slice(0, 3); return { woerter: t.map(e => ({ key: e.key, frage: e.f, art: e.art, wort: e.wort })), ueberall: t.filter(e => e.neu).length * 2 <= t.length }; }   // meist neue Wörter: nur innerhalb der Zeile gemischt
-  if (spiel === "leitungen" || spiel === "fernrohr") return { paare: paare(l) };   // wie viele, entscheidet das Spiel
+  if (spiel === "leitungen" || spiel === "fernrohr" || PAAR_MIN[spiel]) return { paare: paare(l) };   // wie viele, entscheidet das Spiel
+  if (spiel === "wende" && l.some(wendeWort)) return { woerter: l.filter(wendeWort).map(e => ({ key: e.key, frage: e.f, art: e.art, wort: e.wort, sprache: e.sprache })) };
   if (spiel === "rubbeln") { const r = l.filter(rubbelWort).slice(0, 3).sort((a, b) => (a.stand ?? 0) - (b.stand ?? 0)); if (r.length) return { fragen: r.map(e => ({ key: e.key, frage: e.f, w: e.w, ok: e.ok })), rubbeln: true }; }   // leicht → schwer: das am wenigsten gekonnte zuerst
   if (spiel === "sudoku" && l.some(sudokuWort)) {
     const su = l.filter(sudokuWort), n = zuf() < SECHS_NEBEN_VIER ? 6 : 4, passt = su.filter(e => sudokuGroesse(e) === n);

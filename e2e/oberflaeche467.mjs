@@ -64,7 +64,7 @@ await zuFarben();
 await waehle("klassisch");
 s = await stand();
 ok(!s.nebula && s.hg === "#f2f8f9" && s.knopf === "Klassisch", "zurück zu Klassisch: wieder Ozean, keine Nebula-Klasse");
-const css = await page.evaluate(() => [...document.querySelectorAll("style")].some(x => x.textContent.includes("ober-nebula")));
+const css = await page.evaluate(() => [...document.querySelectorAll("style")].some(x => x.textContent.replaceAll(":not(.ober-nebula)", "").includes("ober-nebula")));
 ok(!css, "Klassisch: keine Nebula-Regeln im Stil");
 
 // Symbole: Nebula-Satz vorhanden (Komponente wird ab Schritt 3 auf den Bildschirmen eingesetzt)

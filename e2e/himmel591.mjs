@@ -115,14 +115,14 @@ ok(n2 === A[1] + 2 && r?.ziel, `alle beantwortet: Finale zum Sternbild, Auswertu
 ok(r && r.zahlen.join("|") === `${TAG}Wörter|${TAG - 2}auf Anhieb|2nachgeholt`, `Auswertung: ${TAG} Wörter, ${TAG - 2} auf Anhieb, 2 nachgeholt (${r?.zahlen.join("|")})`);
 const zeilen = await page.evaluate(() => ({ mini: document.querySelector("[data-reise-minispiel]")?.dataset.reiseMinispiel, sterne: document.querySelector("[data-reise-sterne]")?.dataset.reiseSterne }));
 const [hell, schwach, offen] = (zeilen.sterne || "").split("/").map(Number);
-ok(zeilen.mini === `${wdhN - 1}/${wdhN}` && hell + schwach + offen === sternN && offen >= 1 && schwach >= 1, `Auswertung: Minispiel ${zeilen.mini}, Sterne hell/schwach/offen ${zeilen.sterne}`);
+ok(zeilen.mini === `${wdhN - 1}/${wdhN}` && hell + schwach + offen === sternN && offen >= 2 && schwach === 0, `Auswertung (689: auch nachgeholte Wörter bleiben Lücken): Minispiel ${zeilen.mini}, Sterne hell/schwach/offen ${zeilen.sterne}`);
 await sleep(1500); await foto("reise_5_ziel");
 const himmelArchiv = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_himmel591_o1") || "null"));
 let h = await himmelArchiv();
 const e0 = h?.bilder?.[0];
 ok(h?.bilder?.length === 1 && e0.d === HEUTE && e0.n === `Bild vom ${HEUTE.slice(8)}.${HEUTE.slice(5, 7)}.`, `Tagesziel: Sternbild im Himmel des Schulordners (${h?.bilder?.length}, ${e0?.n})`);
 ok(e0 && e0.S.length === sternN && e0.z.length === sternN && (e0.z.match(/o/g) || []).length === offen && (e0.z.match(/s/g) || []).length === schwach, `Zustand je Stern wie in der Auswertung (${e0?.z})`);
-const luecken = Object.values(e0?.o || {}).flat();
+const luecken = Object.values(e0?.o || {}).flat(), offeneWoerter = new Set(luecken.map(x => x.k)).size;
 ok(luecken.length >= 1 && luecken.every(x => x.f && x.a && x.w?.length === 3 && x.w.includes(x.a)), `Lücken mit Frage, Antwort und Auswahl (${JSON.stringify(luecken.map(x => x.f + ">" + x.a))})`);
 ok(e0?.c?.w === TAG && e0.c.a === TAG - 2 && e0.c.n === 2, `Zahlen des Tages gespeichert (${JSON.stringify(e0?.c)})`);
 const scoreVor = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_liste_l_en")).vokabeln.map(v => JSON.stringify(v.fortschritt || null)).join("|"));
@@ -144,16 +144,16 @@ let fragen = 0;
 for (let i = 0; i < 30; i++) {
   const q = await page.evaluate(() => { const el = document.querySelector("[data-himmel-quiz]"); return el ? { stand: el.dataset.himmelQuiz, f: el.querySelector("[data-himmel-frage]").textContent, w: [...el.querySelectorAll("[data-himmel-wahl]")].map(b => b.dataset.himmelWahl) } : null; });
   if (!q) break;
-  const richtig = q.f.replace("Wort", "word"), wahl = fragen === 0 && luecken.length > 1 ? q.w.find(w => w !== richtig) : richtig;
+  const richtig = q.f.replace("Wort", "word"), wahl = fragen === 0 && offeneWoerter > 1 ? q.w.find(w => w !== richtig) : richtig;
   await page.evaluate(w => document.querySelector(`[data-himmel-wahl="${w}"]`).click(), wahl); fragen++;
   await sleep(fragen === 1 ? 1700 : 1100);
   if (fragen === 2) await foto("himmel_4_zuenden");
 }
-ok(fragen === luecken.length, `je offenes Wort eine Frage (${fragen} von ${luecken.length})`);
+ok(fragen === offeneWoerter, `je offenes Wort eine Frage (${fragen} von ${offeneWoerter})`);
 await sleep(1200);
 h = await himmelArchiv();
-const e1 = h?.bilder?.[0], offenNach = (e1?.z.match(/o/g) || []).length, restWoerter = Object.values(e1?.o || {}).flat().length;
-ok(luecken.length > 1 ? restWoerter === 1 && offenNach === 1 : restWoerter === 0 && offenNach === 0, `richtig = Lücke geschlossen, falsch bleibt offen (Wörter übrig ${restWoerter}, offene Sterne ${offenNach} von ${offen})`);
+const e1 = h?.bilder?.[0], offenNach = (e1?.z.match(/o/g) || []).length, restWoerter = new Set(Object.values(e1?.o || {}).flat().map(x => x.k)).size;
+ok(offeneWoerter > 1 ? restWoerter === 1 && offenNach >= 1 && offenNach < offen : restWoerter === 0 && offenNach === 0, `richtig = Lücke geschlossen, falsch bleibt offen (Wörter übrig ${restWoerter}, offene Sterne ${offenNach} von ${offen})`);
 ok((e1?.z.match(/h/g) || []).length === hell + offen - offenNach && (e1?.z.match(/s/g) || []).length === schwach, `geschlossene Sterne sind voll hell (${e1?.z})`);
 const scoreNach = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_liste_l_en")).vokabeln.map(v => JSON.stringify(v.fortschritt || null)).join("|"));
 ok(scoreNach === scoreVor, "Lücken schließen ändert den Lernstand nicht");

@@ -16,8 +16,8 @@ describe("591 Sternenhimmel", () => {
     const e = himmelEintrag(reise(), k => ({ f: "F-" + k, a: "A-" + k, w: ["A-" + k, "x", "y"] }));
     expect(e.d).toBe("2026-12-22");
     expect(e.n).toBe("Bild vom 22.12.");
-    expect(e.z).toBe("hsoo");
-    expect(Object.keys(e.o)).toEqual(["2", "3"]);
+    expect(e.z).toBe("hooo");
+    expect(Object.keys(e.o)).toEqual(["1", "2", "3"]);
     expect(e.o[2].map(x => x.k)).toEqual(["d"]);   // c war auf Anhieb – nur d ist offen
     expect(e.o[3][0]).toEqual({ k: "e", f: "F-e", a: "A-e", w: ["A-e", "x", "y"] });
     expect(e.c).toEqual({ w: 4, a: 2, n: 1, r: 1 });
@@ -52,13 +52,17 @@ describe("591 Sternenhimmel", () => {
     const r = reise(); r.erst = { ...r.erst, c: "falsch" }; r.ruht = ["c", "d"];
     let e = himmelEintrag(r);
     expect(e.o[2].map(x => x.k)).toEqual(["c", "d"]);
-    expect(lueckenZahl(e)).toBe(2);
-    e = schliesseLuecke(e, 2, "c");
+    expect(lueckenZahl(e)).toBe(3);
+    e = schliesseLuecke(e, "c");
     expect(e.z[2]).toBe("o");
-    e = schliesseLuecke(e, 2, "d");
+    e = schliesseLuecke(e, "d");
     expect(e.z[2]).toBe("h");
     expect(e.o[2]).toBeUndefined();
-    expect(zaehleSterne(e)).toEqual({ h: 2, s: 1, o: 1 });
+    expect(zaehleSterne(e)).toEqual({ h: 2, s: 0, o: 2 });
+  });
+  it("689: ein Wort an mehreren Sternen wird einmal gefragt und schließt alle seine Lücken", () => {
+    const r = reise(); r.sterne = [["a"], ["b"], ["b", "d"], ["b"]]; const e = himmelEintrag(r, k => ({ f: "F" + k, a: "A" + k })); expect(e.z).toBe("hooo"); expect(himmelFragen(e).map(f => f.k)).toEqual(["b", "d"]);
+    const n = schliesseLuecke(e, "b"); expect(n.z).toBe("hhoh"); expect(schliesseLuecke(n, "d").z).toBe("hhhh");
   });
   it("619: beim Malen vergebener Name statt Datum", () => {
     const r = reise(); expect(himmelEintrag(r).n).toMatch(/^Bild vom /);
@@ -68,7 +72,7 @@ describe("591 Sternenhimmel", () => {
     const e = himmelEintrag(reise(), k => ({ f: "F-" + k, a: "A-" + k }));
     const anderes = { o: { 0: [{ k: "x", f: "Fx", a: "Ax" }, { k: "y", f: "Fy", a: "Ay" }] } };
     const fr = himmelFragen(e, [e, anderes]);
-    expect(fr.map(f => f.k)).toEqual(["d", "e"]);
+    expect(fr.map(f => f.k)).toEqual(["b", "d", "e"]);
     for (const f of fr) { expect(f.w).toContain(f.a); expect(f.w.length).toBe(3); }
   });
 });

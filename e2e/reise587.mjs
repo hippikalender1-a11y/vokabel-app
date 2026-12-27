@@ -67,6 +67,7 @@ ok(sternN >= 4 && sternN <= 20, `Dreieck mit Stern: Vorschau zeigt die Sternzahl
 await foto("reise_0_malen");
 // 592: Sterne bearbeiten – echte Klicks auf die Malfläche
 {
+  ok(await page.evaluate(() => window.__reiseMalen.zustand().leer < .05), "687: „Zeichne ein Sternbild“ ist nach dem ersten Strich weg");
   const M = () => page.evaluate(() => { const m = window.__reiseMalen, r = document.querySelector("[data-reise-malen] canvas").getBoundingClientRect(), v = m.vorschau();
     return { v, z: m.zustand(), schirm: v.pkt.map(p => { const [x, y] = m.aufSchirm(p); return [r.left + x, r.top + y]; }) }; });
   const grad = (v, i) => v.lin.filter(l => l.includes(i)).length;
@@ -87,13 +88,13 @@ await foto("reise_0_malen");
   const frei = m.v.pkt.findIndex((_, i) => !grad(m.v, i)), st0 = m.v.stufe[frei], [fx, fy] = m.schirm[frei];
   await page.mouse.click(fx, fy); await sleep(120); m = await M();
   ok(frei >= 0 && m.v.stufe[frei] === st0 + 1, `freistehender Stern antippen: eine Stufe größer (${st0} → ${m.v.stufe[frei]})`);
-  for (let i = m.v.stufe[frei]; i < 5; i++) { await page.mouse.click(fx, fy); await sleep(120); }
-  m = await M(); ok(m.v.stufe[frei] === 5, `bis Stufe 5 (${m.v.stufe[frei]})`);
+  for (let i = m.v.stufe[frei]; i < 3; i++) { await page.mouse.click(fx, fy); await sleep(120); }
+  m = await M(); ok(m.v.stufe[frei] === 3, `688: bis Stufe 3 (${m.v.stufe[frei]})`);
   await foto("reise_0b_bearbeitet");
   await page.mouse.click(fx, fy); await sleep(150); m = await M();
-  ok(m.v.pkt.length === n0 - 1, `nach der 5. Stufe ist er weg (${m.v.pkt.length})`);
+  ok(m.v.pkt.length === n0 - 1, `nach der 3. Stufe ist er weg (${m.v.pkt.length})`);
   await page.evaluate(() => document.querySelector("[data-reise-rueckgaengig]").click()); await sleep(150); m = await M();
-  ok(m.v.pkt.length === n0 && m.v.stufe[frei] === 5, `↶ holt ihn zurück (${m.v.pkt.length}, Stufe ${m.v.stufe[frei]})`);
+  ok(m.v.pkt.length === n0 && m.v.stufe[frei] === 3, `↶ holt ihn zurück (${m.v.pkt.length}, Stufe ${m.v.stufe[frei]})`);
   await page.evaluate(() => window.__reiseMalen.setzeTeile([
     { art: "strich", pts: Array.from({ length: 41 }, (_, i) => [100 + i * 5, 400]), k: 1 },
     { art: "strich", pts: Array.from({ length: 41 }, (_, i) => [300 - i * 2.5, 400 - i * 5]), k: 1 },
@@ -149,7 +150,7 @@ ok(n2 === A[1] + 2 && r?.ziel, `alle beantwortet: Finale zum Sternbild, Auswertu
 ok(r && r.zahlen.join("|") === `${TAG}Wörter|${TAG - 2}auf Anhieb|2nachgeholt`, `Auswertung: ${TAG} Wörter, ${TAG - 2} auf Anhieb, 2 nachgeholt (${r?.zahlen.join("|")})`);
 const zeilen = await page.evaluate(() => ({ mini: document.querySelector("[data-reise-minispiel]")?.dataset.reiseMinispiel, sterne: document.querySelector("[data-reise-sterne]")?.dataset.reiseSterne }));
 const [hell, schwach, offen] = (zeilen.sterne || "").split("/").map(Number);
-ok(zeilen.mini === `${wdhN - 1}/${wdhN}` && hell + schwach + offen === sternN && offen >= 1 && schwach >= 1, `Auswertung: Minispiel ${zeilen.mini}, Sterne hell/schwach/offen ${zeilen.sterne}`);
+ok(zeilen.mini === `${wdhN - 1}/${wdhN}` && hell + schwach + offen === sternN && offen >= 2 && schwach === 0, `Auswertung (689: auch nachgeholte Wörter bleiben Lücken): Minispiel ${zeilen.mini}, Sterne hell/schwach/offen ${zeilen.sterne}`);
 await sleep(1500); await foto("reise_5_ziel");
 await page.evaluate(() => document.querySelector("[data-reise-fertig]").click()); await sleep(800);
 ok(!(await reise()) && !!(await page.$("[data-himmel]")), "Fertig: der Sternenhimmel geht auf (591)");

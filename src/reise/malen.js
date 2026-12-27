@@ -1,11 +1,11 @@
 // 587 Reise: Bild zu Tagesbeginn malen (Canvas). Strich ziehen = Linie, kurz antippen = Stern, Stern nochmal antippen = größer
-// (592: 5 Stufen, dann wieder klein), Stern ziehen = verschieben; zwei Finger bzw. Mausrad = Zoom (1–5-fach).
+// (688: 3 Stufen), Stern ziehen = verschieben; zwei Finger bzw. Mausrad = Zoom (1–5-fach).
 // 592: Stern in einer Linie: 1. Antippen wählt ihn aus (dann auch ziehen), 2. Antippen nimmt ihn heraus (Linie läuft weiter);
-// Linie antippen = dort einen Stern einfügen; freistehender Stern: jedes Antippen eine Stufe größer, nach der 5. ist er weg.
+// Linie antippen = dort einen Stern einfügen; freistehender Stern: jedes Antippen eine Stufe größer, nach der 3. ist er weg.
 // Sobald ein Stern bearbeitet wird, wird das Bild zum festen Netz (art "netz"). ↶ nimmt den letzten Schritt zurück (Verlauf).
-// 674: leere Fläche zeigt ganz blass ein Beispielbild (cb.beispiel), es verschwindet mit dem ersten Strich; die Fläche ist weich hinterlegt statt gestrichelt umrandet.
+// 687: auf der leeren Fläche steht „Zeichne ein Sternbild“, bis der erste Strich beginnt; die Fläche (674) ist weich hinterlegt statt gestrichelt umrandet.
 // Die Vorschau zeigt laufend, welche Sterne aus dem Bild werden. wandeln(): Striche verblassen, die Sterne steigen an ihren Platz am Himmel.
-import { STUFE_K, himmelPos, ohneStern, sternInLinie, vereinfache } from "./sterne.js";
+import { MAL_STUFEN, STUFE_K, himmelPos, ohneStern, sternInLinie, vereinfache } from "./sterne.js";
 
 const VW = 390, ZOOM_MAX = 5;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -55,17 +55,17 @@ export function starteMalen(cv, cb = {}) {
     for (const [a, b] of lin) { g.beginPath(); g.moveTo(...pos[a]); g.lineTo(...pos[b]); g.stroke(); }
     g.globalAlpha = 1; pos.forEach(([x, y], i) => { const a = sternA(i); if (a > 0) hellStern(x, y, .85 * gr[i], a); });
   }
-  function beispiel(R, a) {
-    const { S: P, L } = cb.beispiel, X = P.map(p => p[0]), Y = P.map(p => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), k = Math.min((R.x1 - R.x0) * .62 / (x1 - x0 || 1), (R.y1 - R.y0) * .5 / (y1 - y0 || 1), 1.7);
-    const p = P.map(([x, y]) => schirm([(R.x0 + R.x1) / 2 + (x - (x0 + x1) / 2) * k, (R.y0 + R.y1) / 2 + (y - (y0 + y1) / 2) * k])), al = a * (.2 + .05 * Math.sin(UHR * 1.4)); g.strokeStyle = "#aabfff"; g.lineWidth = 2; g.lineCap = "round"; g.globalAlpha = al;
-    for (const [i, j] of L) { g.beginPath(); g.moveTo(...p[i]); g.lineTo(...p[j]); g.stroke(); } g.globalAlpha = 1; p.forEach(([x, y]) => hellStern(x, y, .85, al * 1.3));
+  /** 687 Aufforderung auf der leeren Fläche (statt eines Beispielbilds, das die Überraschung verriet); zwei kleine Sterne funkeln daneben */
+  function aufforderung(R, a) {
+    const [x, y] = schirm([(R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2]), z = ansicht.k, t = "Zeichne ein Sternbild"; g.save(); g.translate(x, y); g.scale(z, z); g.font = "800 27px system-ui,-apple-system,'Segoe UI',sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.globalAlpha = a * (.72 + .12 * Math.sin(UHR * 1.6)); g.fillStyle = "#cdd6ff"; g.fillText(t, 0, 0);
+    const b = g.measureText(t).width / 2; g.globalAlpha = 1; hellStern(-b - 4, -25, 1, a * (.55 + .4 * Math.sin(UHR * 2.1))); hellStern(b - 6, 27, .8, a * (.55 + .4 * Math.sin(UHR * 2.7 + 2))); g.restore();
   }
   function bild(dt) {
     UHR += dt; himmel();
     if (!wandel) {
       const R = rahmen(), [ax, ay] = schirm([R.x0, R.y0]), z = ansicht.k;
       const fl = g.createLinearGradient(0, ay, 0, ay + (R.y1 - R.y0) * z); fl.addColorStop(0, "rgba(140,140,255,.14)"); fl.addColorStop(1, "rgba(140,140,255,.05)"); g.fillStyle = fl; g.beginPath(); g.roundRect(ax, ay, (R.x1 - R.x0) * z, (R.y1 - R.y0) * z, 30 / S * z); g.fill();
-      leer += ((teile.length || strich ? 0 : 1) - leer) * Math.min(1, dt * 7); if (leer > .02 && cb.beispiel) beispiel(R, leer);
+      leer += ((teile.length || strich ? 0 : 1) - leer) * Math.min(1, dt * 7); if (leer > .02) aufforderung(R, leer);
       striche(1);
       if (vorschau && !strich) sterne(vorschau.pkt.map(schirm), vorschau.lin, .45, () => 1, vorschau.stufe.map(k => STUFE_K[k - 1]));
       return;
@@ -118,8 +118,8 @@ export function starteMalen(cv, cb = {}) {
     if (griff) {
       const n = teile[0], i = griff.i;
       if (!griff.bewegt) {
-        if (griff.frei && n.stufe[i] < STUFE_K.length) n.stufe[i]++;   // freistehend: eine Stufe größer …
-        else { const r = ohneStern(n, i); teile = r.pkt.length ? [r] : []; wahl = -1; }   // … nach der 5. weg; ausgewählter Linien-Stern: heraus
+        if (griff.frei && n.stufe[i] < MAL_STUFEN) n.stufe[i]++;   // freistehend: eine Stufe größer …
+        else { const r = ohneStern(n, i); teile = r.pkt.length ? [r] : []; wahl = -1; }   // … nach der 3. weg; ausgewählter Linien-Stern: heraus
       }
       merke(griff.vorher); griff = null; neuVorschau(); return;
     }
@@ -145,7 +145,7 @@ export function starteMalen(cv, cb = {}) {
     teile: () => teile.map(t => ({ ...t })),
     setzeTeile(neu) { teile = kopie(neu); verlauf = []; wahl = -1; neuVorschau(); },   // für Tests
     vorschau: () => vorschau && kopie(vorschau),   // für Tests
-    zustand: () => ({ wahl, schritte: verlauf.length }),   // für Tests
+    zustand: () => ({ leer, wahl, schritte: verlauf.length }),   // für Tests
     /** für Tests: Weltpunkt -> Bildschirm (CSS-Pixel relativ zur Malfläche) */
     aufSchirm: p => schirm(p).map(v => v * S),
     /** bild = bildAus(teile): Sterne fliegen an ihren Platz; danach fertig() */

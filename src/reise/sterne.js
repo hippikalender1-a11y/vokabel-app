@@ -1,13 +1,15 @@
 // 587 Reise: Sternbild des Tages. Das Bild (selbst gemalt oder die Überraschungs-Katze) wird zu Sternen und Linien vereinfacht;
 // jeder Stern gehört zu einem oder mehreren Wörtern des Tages. Ein Stern leuchtet hell, wenn seine Wörter auf Anhieb gewusst
-// wurden, schwach, wenn eines erst nachgeholt wurde, und bleibt offen (gestrichelter Kreis), wenn eines nicht geschafft ist.
+// wurden, und bleibt offen (gestrichelter Kreis), wenn eines beim ersten Mal falsch war – auch wenn es später nachgeholt wurde (689, Wunsch des Nutzers: Fehler
+// bleiben sichtbar; schließen lässt sich die Lücke im Sternenhimmel). Schwach leuchten nur noch Sterne einer Spielstation, die nicht gut lief.
 // Rein rechnend (ohne Canvas) – getestet in sterne.test.js.
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const rad = d => d * Math.PI / 180;
 
 export const MAX_STERNE = 80;
-export const STUFE_K = [1, 1.5, 2.1, 2.9, 3.9];   // Größe der Sterne (Stufe 1–5; 592: zwei größere Stufen – wie Planeten)
+export const STUFE_K = [1, 1.5, 2.1, 2.9, 3.9];   // Größe der Sterne (Stufe 1–5; 4 und 5 nur noch in Überraschungsbildern und älteren eigenen Bildern)
+export const MAL_STUFEN = 3;   // 688: so viele Größen gibt es beim Zeichnen
 export const STERN_STANDARD = { sternabst: 30, kruemmung: 35 };   // Abstand auf geraden Linien (% der Bildgröße), Richtungsänderung je Stern (Grad)
 
 // Überraschung: die Katze (Himmelskoordinaten, Bild etwa 216 × 200)
@@ -194,11 +196,12 @@ export function verteileReise(keys, stationen, n, saat = 1) {
   return erg;
 }
 
-/** Stand eines Wortes: "hell" (auf Anhieb / im Minispiel gewusst), "schwach" (nachgeholt), "offen" (ruht bis morgen / im Minispiel falsch), null (noch nicht entschieden) */
+/** Stand eines Wortes: "hell" (auf Anhieb / im Minispiel gewusst), "schwach" (Spielstation lief nicht gut), "offen" (beim ersten Mal falsch, auch wenn nachgeholt / im Minispiel falsch), null (noch nicht entschieden) */
 export function wortZustand(reise, key) {
   const e = reise?.erst?.[key];
   if (e === "richtig") return "hell";
-  if (e === "nachgeholt") return "schwach";
+  if (e === "nachgeholt" && String(key).startsWith("spiel:")) return "schwach";
+  if (e === "nachgeholt" || e === "falsch") return "offen";
   if ((reise?.ruht || []).includes(key)) return "offen";
   const m = reise?.mini?.[key];
   if (m === true) return "hell";

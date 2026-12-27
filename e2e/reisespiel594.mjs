@@ -50,7 +50,7 @@ ok(g.abschnitte.filter(a => a.art === "spiel").length === 1 && S > 0 && S < g.ab
 ok(sp?.spiel === "labyrinth" && sp.keys.length === 0 && sp.vorrat?.length > 3 && sp.vorrat.every(f => f.w.length === 3 && f.ok >= 0 && f.ok < 3 && !f.wort), "Station: Labyrinth (lange Wendungen mit Ziffern passen in kein anderes Spiel), Vorrat je mit 3 Antworten, keine eigenen Wörter");
 const davor = new Set(g.abschnitte.slice(0, S).flatMap(a => a.keys));
 ok(sp.vorrat.every(f => davor.has(f.key)) && sp.vorrat.length === davor.size, "die Wörter stammen von den Planeten davor");
-ok(await page.evaluate(() => localStorage.getItem("vokabel_reise595_spiel")) === '"labyrinth"', "zuletzt gewähltes Spiel gemerkt");
+ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise595_spiel")).at(-1)) === "labyrinth", "zuletzt gewähltes Spiel gemerkt");
 
 // Planeten bis zur Station spielen
 async function planet() {

@@ -205,7 +205,7 @@ export function starteHimmel(cv, daten, cb = {}) {
     }
     g.globalAlpha = 1;
 
-    // Sternbilder: hell = auf Anhieb, schwach = nachgeholt, offen = Lücke (Ring, flackert)
+    // Sternbilder: hell = auf Anhieb, schwach = Spielstation (bis 688 auch nachgeholt), offen = Lücke (Ring, flackert)
     const mitte = naechstesBild(), nah = quiz ? bilder[quiz.i] : mitte.t && mitte.w < 14 * RAD ? mitte.t : null;
     for (const t of bilder) {
       const pc = proj(t.c); if (!pc) continue;

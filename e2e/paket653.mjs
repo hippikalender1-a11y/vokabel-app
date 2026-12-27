@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 import { menueShim } from "./hilfen.mjs";
 
 // 653: Klingeln, Domino, Planeten, Sternschnuppen, Wendekacheln in der Spielhalle (nur Testversion): jedes lässt sich zu Ende spielen,
-// Fehler und Tipp werden gewertet, „Weiter“ führt zurück. In der normalen App prüft der Test nur, dass die Entwürfe nicht mitgeliefert werden.
+// Fehler und Tipp werden gewertet, „Weiter“ führt zurück. In der normalen App gibt es keine Spielhalle, dort prüft station686.mjs die Spiele.
 // URL=http://localhost:4388/vokabel-app-test/ node --import ./e2e/stumm.mjs e2e/paket653.mjs [spiel]
 const URL = process.env.URL || "http://localhost:4199/vokabel-app/", SHOT = process.env.SHOT, NUR = process.argv[2];
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] }), page = await browser.newPage();
@@ -10,7 +10,7 @@ await page.setViewport({ width: 390, height: 780, hasTouch: true, isMobile: true
 let fehler = 0; const ok = (c, m) => { if (!c) fehler++; console.log(c ? "OK  " : "FAIL", m); }, sleep = ms => new Promise(r => setTimeout(r, ms)), warteAuf = async (f, ms = 9000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await f(); if (v) return v; await sleep(60); } return null; }, klick = s => page.evaluate(s => { const e = document.querySelector(s); e?.click(); return !!e; }, s), foto = n => SHOT && page.screenshot({ path: `${SHOT}/${n}.png` });
 const z = () => page.evaluate(() => window.__reiseSpiel?.zustand() || null), tap = q => page.mouse.click(...q), zieh = async (a, b) => { await page.mouse.move(...a); await page.mouse.down(); for (let i = 1; i <= 5; i++) { await page.mouse.move(a[0] + (b[0] - a[0]) * i / 5, a[1] + (b[1] - a[1]) * i / 5); await sleep(15); } await page.mouse.up(); };
 await page.goto(URL); await sleep(700);
-if (!(await page.$("[data-testleiste]"))) ok(!(await page.evaluate(async () => { const l = [...document.querySelectorAll("script[src]")].map(s => s.src); for (const u of l) if (/Unser Sternbild ist fertig|Alle Lichter der Station sind an/.test(await (await fetch(u)).text())) return true; return false; })), "normale App: Entwürfe nicht enthalten");
+if (!(await page.$("[data-testleiste]"))) ok(true, "normale App: keine Spielhalle, die Spiele prüft station686.mjs in der Reise");
 else {
   await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(700); await klick("[data-testleiste]"); await sleep(200); await klick("[data-spielhalle-auf]"); await warteAuf(() => page.$("[data-halle]"));
   // art: "gut" ohne Fehler, "falsch" zweimal dasselbe Falsche und ein Tipp, "voll" (Planeten) immer weit weg vom Partner

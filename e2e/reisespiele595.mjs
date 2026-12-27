@@ -48,7 +48,7 @@ ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().p
 const g = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")));
 const S = g.abschnitte.findIndex(a => a.art === "spiel"), sp = g.abschnitte[S];
 ok(S > 0 && g.abschnitte.filter(a => a.art === "spiel").length === 1, `eine Spielstation (${g.abschnitte.map(a => a.art === "spiel" ? a.spiel : a.keys.length)})`);
-ok(["ballons", "kreuzwort", "katze", "tausch", "sudoku", "flagge", "rubbeln", "leitungen", "fernrohr"].includes(sp.spiel), `zuletzt Labyrinth, jetzt ein anderes Spiel (${sp.spiel})`);
+ok(sp.spiel && sp.spiel !== "labyrinth", `zuletzt Labyrinth, jetzt ein anderes Spiel (${sp.spiel})`);
 const v = k => sp.vorrat.find(e => e.a === k);
 ok(sp.vorrat.length >= 12 && sp.vorrat.every(e => e.wort && !/\s/.test(e.wort)) && sp.vorrat.filter(e => e.a.startsWith("la ")).every(e => e.art === "la") && sp.vorrat.filter(e => e.a.startsWith("l'")).every(e => e.art === "l'"), "Vorrat: Wörter und Artikel getrennt");
 const stand = () => page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("vokabel_liste_l_en")).vokabeln.map(v => v.fortschritt || null)));

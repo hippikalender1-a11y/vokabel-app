@@ -46,7 +46,7 @@ import { aendereListenEintrag as aendereListenEintragTeil, aktiviereSlotFortschr
 import { istSchulordner, schulordnerVon, tagIso } from "./logik/schule.js";
 import { lernArten, lernRegeln, reiseArten, reiseTagesGrenze, setzeReiseArt, setzeReiseBuch, steigendStufe } from "./quiz.jsx";
 import { fuegeSpieleEin, istSpiel, nachholen, planeStrecke, pruefeStrecke, waehleArten } from "./logik/strecke.js";
-import { passendeSpiele, spielWertung, waehleSpiel, zerlegeWort } from "./logik/spielstation.js";
+import { merkeSpiel, passendeSpiele, spielWertung, waehleSpiel, zerlegeWort } from "./logik/spielstation.js";
 import { ReiseAnsicht, SpielStation } from "./reise/ReiseAnsicht.jsx";
 import { HimmelAnsicht } from "./reise/HimmelAnsicht.jsx";
 import { RampeAnsicht } from "./reise/RampeAnsicht.jsx";
@@ -1436,7 +1436,7 @@ export default function VokabelApp() {
     const miniTore = reiseTore(alle, plan.minispiel, t0);
     if (!plan.abschnitte.length && !miniTore.length) return;
     // 594/595: Spielstationen zwischen den Planeten (höchstens eine je so viele Wörter des Tages wie eingestellt); Vorrat = Wörter der Planeten davor,
-    // das Spiel passend dazu, sonst zufällig, nie zweimal dasselbe hintereinander
+    // das Spiel passend dazu, sonst zufällig, erst wieder dasselbe, wenn die anderen dran waren (686)
     let abschnitte = plan.abschnitte;
     if (lernRegeln().reiseSpiele) {
       const e = fuegeSpieleEin(abschnitte, new Set([...abschnitte.flatMap(a => a.keys), ...plan.minispiel.gewertet]).size, lernRegeln().reiseSpiele), byId = new Map(alle.map(v => [v.id, v]));
@@ -1448,7 +1448,7 @@ export default function VokabelApp() {
           const v = byId.get(key), sprache = vokLang(v, t0).slice(0, 2), t = zerlegeWort(w[ok], sprache);
           return { key, f: frage, a: w[ok], w, ok, sprache, listeId: v._listeId || null, origId: v._origId ?? v.id, art: t?.art || "", wort: t?.wort || "", neu: steigendStufe(v.fortschritt) === "leicht", stand: v.fortschritt?.score ?? 0 };
         });
-        const spiel = waehleSpiel(passendeSpiele(vorrat), zuletzt); if (spiel) zuletzt = spiel;
+        const spiel = waehleSpiel(passendeSpiele(vorrat), zuletzt); if (spiel) zuletzt = merkeSpiel(zuletzt, spiel);
         return { ...a, spiel, vorrat };
       }).filter(a => !istSpiel(a) || a.spiel);
       if (e.n) lsSet(SK.reiseSpielZuletzt, zuletzt);
@@ -2938,7 +2938,7 @@ export default function VokabelApp() {
   if (himmel) return <><style>{CSS}</style><HimmelAnsicht key={himmel.nr} bilder={himmelBilder(himmel.ordnerId)} neu={himmel.neu} tt={tt}
     titel={schulordnerVon(slots.ordner, himmel.ordnerId)?.name || ""} einst={lsGet(SK.himmelEinst, null)} onEinst={e => lsSet(SK.himmelEinst, e)}
     onZurueck={() => setHimmel(null)} onUmbenennen={(d, n) => aendereHimmelBild(himmel.ordnerId, d, b => ({ ...b, n }))}
-    onLuecke={(d, stern, k) => aendereHimmelBild(himmel.ordnerId, d, b => schliesseLuecke(b, stern, k))}/></>;   // 591
+    onLuecke={(d, k) => aendereHimmelBild(himmel.ordnerId, d, b => schliesseLuecke(b, k))}/></>;   // 591
   if (reise?.sichtbar && reise.spiel && !(ansicht === "quiz" && quiz)) return <><style>{CSS}</style><SpielStation key={"s" + reise.startNr} reise={reise} tt={tt}
     onFertig={erg => reiseSpielEnde(reise.spiel.i, erg)} onZurueck={() => reiseSpielPause(reise.spiel.i)}/></>;   // 594
   const reiseKarte = () => <><style>{CSS}</style><ReiseAnsicht key={reise.startNr} reise={reise} tt={tt} onPlanet={starteAbschnitt}

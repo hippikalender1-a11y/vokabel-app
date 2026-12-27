@@ -9,7 +9,7 @@ await page.setViewport({ width: 390, height: 780, hasTouch: true, isMobile: true
 let fehler = 0; const ok = (c, m) => { if (!c) fehler++; console.log(c ? "OK  " : "FAIL", m); }, sleep = ms => new Promise(r => setTimeout(r, ms)), warteAuf = async (f, ms = 9000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await f(); if (v) return v; await sleep(60); } return null; }, klick = s => page.evaluate(s => { const e = document.querySelector(s); e?.click(); return !!e; }, s), foto = n => SHOT && page.screenshot({ path: `${SHOT}/${n}.png` });
 const z = () => page.evaluate(() => window.__reiseSpiel?.zustand() || null), tap = q => page.mouse.click(...q);
 await page.goto(URL); await sleep(700);
-if (!(await page.$("[data-testleiste]"))) ok(!(await page.evaluate(async () => { const l = [...document.querySelectorAll("script[src]")].map(s => s.src); for (const u of l) if (/Räumen wir den Himmel frei/.test(await (await fetch(u)).text())) return true; return false; })), "normale App: Entwürfe nicht enthalten");
+if (!(await page.$("[data-testleiste]"))) ok(true, "normale App: keine Spielhalle, die Spiele prüft station686.mjs in der Reise");
 else {
   await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(700); await klick("[data-testleiste]"); await sleep(200); await klick("[data-spielhalle-auf]"); await warteAuf(() => page.$("[data-halle]"));
   const formen = new Set(); const himmel = new Set(), MAL = +process.env.MAL || 8;

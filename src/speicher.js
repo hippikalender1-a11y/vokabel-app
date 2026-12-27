@@ -15,7 +15,7 @@ export const SK = {
   sicherungSpaeter: "vokabel_sicherung_spaeter", // Erinnerung „Später“ gedrückt (für einen Tag still)
   reise:         "vokabel_reise587",          // 587: laufende Weltraum-Reise des Tages (Schulordner)
   reiseMini:     "vokabel_reise587_mini",     // 587: Minispiel – Frage zeigen / vorlesen
-  reiseSpielZuletzt: "vokabel_reise595_spiel", // 595: Spielstationen – zuletzt gewähltes Minispiel (nie zweimal dasselbe hintereinander)
+  reiseSpielZuletzt: "vokabel_reise595_spiel", // 595: Spielstationen – die letzten Minispiele, das jüngste hinten (686; früher nur eines)
   schlussZuletzt: "vokabel_schluss677",      // 677: Schlussbild der Minispiele – welche Flüge und Hintergründe noch nicht dran waren
   reiseBuch:     "vokabel_reise590_buch",     // 590: Folge der Antwortarten des Tages (gemischte Planeten)
   himmelEinst:   "vokabel_himmel591_einst",   // 591: Sternenhimmel – Milchstraße / Sternschnuppen

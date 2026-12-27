@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ANLEITUNGEN } from "../reise/Anleitung.jsx";
 import { SPIEL_ARTEN } from "./strecke.js";
-import { KREUZ_C, KREUZ_R, baueGitter, gitterZeichen, passendeSpiele, spielInhalt, spielWertung, waehleSpiel, zerlegeWort } from "./spielstation.js";
+import { KREUZ_C, KREUZ_R, PAAR_MIN, baueGitter, gitterZeichen, merkeSpiel, passendeSpiele, spielInhalt, spielWertung, waehleSpiel, zerlegeWort } from "./spielstation.js";
 
 const saat = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
 const W = [["das Fenster", "la", "fenêtre"], ["die Katze", "le", "chat"], ["die Schule", "l'", "école"], ["der Strand", "la", "plage"], ["das Buch", "le", "livre"], ["die Sonne", "le", "soleil"], ["der Bruder", "le", "frère"],
@@ -33,7 +33,8 @@ describe("595 Spielstationen", () => {
   });
   it("Spiel passend zu den Wörtern: Sätze nur Labyrinth, einzelne Wörter alle", () => {
     expect(passendeSpiele([satz, { ...satz, key: "s2" }], saat(1))).toEqual(["labyrinth"]);
-    expect(passendeSpiele(vorrat, saat(1))).toEqual(["labyrinth", "ballons", "kreuzwort", "katze", "tausch", "flagge", "leitungen", "fernrohr"]);
+    expect(passendeSpiele(vorrat, saat(1))).toEqual(["labyrinth", "ballons", "kreuzwort", "katze", "tausch", "flagge", "leitungen", "fernrohr", "sprung", "klingel", "domino", "planeten", "schnuppen", "wende", "mahjong"]);
+    expect(passendeSpiele(vorrat.slice(0, 6), saat(1)).filter(s => PAAR_MIN[s])).toEqual(["klingel", "mahjong"]);   // 686: die anderen lohnen sich erst mit mehr Wörtern
     expect(passendeSpiele(vorrat.slice(0, 2), saat(1))).toEqual(["labyrinth", "ballons", "katze"]);
   });
   it("Sudoku nur mit Wörtern mit negativem Stand, das schwierigste zuerst", () => {
@@ -56,6 +57,11 @@ describe("595 Spielstationen", () => {
     expect(gesehen.size).toBe(3);
     expect(waehleSpiel(["labyrinth"], "labyrinth")).toBe("labyrinth"); expect(waehleSpiel([], null)).toBe(null);
   });
+  it("686: ein Spiel kommt erst nach zwölf anderen wieder, alle kommen dran", () => {
+    let l = "labyrinth"; const zuf = saat(8), folge = []; for (let i = 0; i < 51; i++) { const s = waehleSpiel(SPIEL_ARTEN, l, zuf); expect(s).toBeTruthy(); folge.push(s); l = merkeSpiel(l, s); }
+    for (let i = 0; i + 13 <= folge.length; i++) expect(new Set(folge.slice(i, i + 13)).size).toBe(13); expect(new Set(folge).size).toBe(17); expect(waehleSpiel(["ballons", "katze", "flagge"], ["flagge", "katze", "ballons"], zuf)).toBe("flagge");
+  });
+  it("686: die neuen Paarspiele bekommen alle Paare, Wendekacheln nur kurze Wörter", () => { for (const s of Object.keys(PAAR_MIN)) expect(spielInhalt(s, vorrat, { k3: "falsch" }, saat(2)).paare[0].key).toBe("k3"); const w = spielInhalt("wende", [satz, ...vorrat], {}, saat(2)).woerter; expect(w).toHaveLength(vorrat.length); expect(w[0]).toHaveProperty("frage"); });
   it("Inhalt: Wörter mit Fehlern zuerst; neue Wörter einsetzen, bekannte legen", () => {
     const erst = { k3: "falsch", k7: "nachgeholt", k1: "richtig" };
     for (let n = 1; n < 12; n++) {

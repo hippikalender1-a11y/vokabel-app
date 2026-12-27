@@ -24,9 +24,17 @@ import { starteWortlegen } from "./wortlegen.js";
 import { flaggeInhalt } from "../logik/flaggeWoerter.js";
 import { starteRubbeln } from "./rubbeln.js";
 import { starteLabyrinth } from "./labyrinth.js";
+import { starteSprung } from "./sprung.js";
+import { starteKlingel } from "./klingel.js";
+import { starteDomino } from "./domino.js";
+import { startePlaneten } from "./planeten.js";
+import { starteSchnuppen } from "./schnuppen.js";
+import { starteWende } from "./wende.js";
+import { starteMahjong } from "./mahjong.js";
 
 // 594/595: Spielstationen – Name und Farbton des Asteroiden
-export const SPIELE = { labyrinth: { name: "Labyrinth", h: 262, starte: starteLabyrinth }, ballons: { name: "Luftballons", h: 335, starte: starteBallons }, kreuzwort: { name: "Kreuzworträtsel", h: 38, starte: starteKreuzwort }, katze: { name: "Weltraumkatze", h: 178, starte: starteKatze }, tausch: { name: "Tauschen", h: 210, starte: starteTausch }, leitungen: { name: "Leitungen", h: 172, starte: starteLeitungen }, fernrohr: { name: "Fernrohr", h: 228, starte: starteFernrohr }, sudoku: { name: "Sudoku", h: 145, starte: starteSudoku }, flagge: { name: "Flagge hissen", h: 290, starte: starteWortlegen }, rubbeln: { name: "Vereiste Fenster", h: 200, starte: starteRubbeln } };
+export const SPIELE = { labyrinth: { name: "Labyrinth", h: 262, starte: starteLabyrinth }, ballons: { name: "Luftballons", h: 335, starte: starteBallons }, kreuzwort: { name: "Kreuzworträtsel", h: 38, starte: starteKreuzwort }, katze: { name: "Weltraumkatze", h: 178, starte: starteKatze }, tausch: { name: "Tauschen", h: 210, starte: starteTausch }, leitungen: { name: "Leitungen", h: 172, starte: starteLeitungen }, fernrohr: { name: "Fernrohr", h: 228, starte: starteFernrohr }, sudoku: { name: "Sudoku", h: 145, starte: starteSudoku }, flagge: { name: "Flagge hissen", h: 290, starte: starteWortlegen }, rubbeln: { name: "Vereiste Fenster", h: 200, starte: starteRubbeln },
+  sprung: { name: "Katzensprung", h: 276, starte: starteSprung }, klingel: { name: "Klingeln", h: 36, starte: starteKlingel }, domino: { name: "Domino", h: 196, starte: starteDomino }, planeten: { name: "Planeten", h: 330, starte: startePlaneten }, schnuppen: { name: "Sternschnuppen", h: 52, starte: starteSchnuppen }, wende: { name: "Wendekacheln", h: 222, starte: starteWende }, mahjong: { name: "Mahjong", h: 244, starte: starteMahjong } };   // 686
 
 // 587 Reise: Flugansicht über die ganze Seite.
 //  phase "malen": Bild zu Tagesbeginn malen (oder Überraschung) -> onBild(bild)
@@ -54,8 +62,7 @@ function Malen({ reise, onBild, onZurueck, tt }) {
   const ref = useRef(null), mRef = useRef(null), fussRef = useRef(null);
   const [st, setSt] = useState({ n: 0, teile: 0, zoom: 1 }), [wandelt, setWandelt] = useState(false), [name, setName] = useState("");   // 619: Name des Bildes (freiwillig)
   useEffect(() => {
-    const motiv = waehleMotiv();   // 674: blasses Beispiel auf der leeren Fläche, jeden Tag ein anderes
-    const m = starteMalen(ref.current, { aenderung: setSt, beispiel: motiv, platz: () => ({ oben: 52, unten: (fussRef.current?.offsetHeight || 220) + 14 }) });
+    const m = starteMalen(ref.current, { aenderung: setSt, platz: () => ({ oben: 52, unten: (fussRef.current?.offsetHeight || 220) + 14 }) });
     mRef.current = m; window.__reiseMalen = m;   // für Tests
     return () => { m.stop(); if (window.__reiseMalen === m) window.__reiseMalen = null; };
   }, []);
@@ -132,7 +139,7 @@ function Flug({ reise, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, b
             {(reise.ruht || []).length > 0 && <div><b>{reise.ruht.length}</b><span>morgen wieder</span></div>}
           </div>
           {gew.length > 0 && <div className="reise-ziel-zeile" data-reise-minispiel={`${hoch}/${gew.length}`}>Minispiel: {hoch} von {gew.length} Wiederholungen · {hoch} Stufen hoch · {zurueck} zurück</div>}
-          {sz.length > 0 && <div className="reise-ziel-zeile" data-reise-sterne={`${zahl("hell")}/${zahl("schwach")}/${zahl("offen")}`}>★ {zahl("hell")} hell · {zahl("schwach")} schwach · {zahl("offen")} offen</div>}
+          {sz.length > 0 && <div className="reise-ziel-zeile" data-reise-sterne={`${zahl("hell")}/${zahl("schwach")}/${zahl("offen")}`}>★ {zahl("hell")} hell{zahl("schwach") > 0 && ` · ${zahl("schwach")} schwach`} · {zahl("offen")} offen</div>}
           <button className="btn btn-primary" data-reise-fertig onClick={onFertig}>Fertig</button>
         </div>
       )}
@@ -150,8 +157,7 @@ export function SpielStation({ reise, onFertig, onZurueck, tt = () => ({}) }) {
     // Inhalt erst beim Öffnen: Wörter, die auf den Planeten falsch waren, kommen zuerst
     let s = null, weg = false; const cb = { fertig: erg => fertigRef.current?.(erg) };
     const los = (starte, inhalt) => { if (weg) return; s = starte(ref.current, inhalt, cb); window.__reiseSpiel = s; };   // __reiseSpiel: für Tests
-    if (a.starte) los(a.starte, a.inhalt);   // 650: Entwurf aus der Spielhalle, noch keine Station
-    else if (a.spiel === "flagge" && a.vorrat) flaggeInhalt(a.vorrat, reise.erst).then(inhalt => los(starteWortlegen, inhalt));   // lädt die Wortliste nach
+    if (a.spiel === "flagge" && a.vorrat) flaggeInhalt(a.vorrat, reise.erst).then(inhalt => los(starteWortlegen, inhalt));   // lädt die Wortliste nach
     else { const inhalt = a.vorrat ? spielInhalt(a.spiel, a.vorrat, reise.erst) : { fragen: a.fragen || [] }; los(inhalt.fragen && !inhalt.woerter && !inhalt.rubbeln && !inhalt.paare ? starteLabyrinth : SPIELE[a.spiel].starte, inhalt); }
     return () => { weg = true; s?.stop(); if (window.__reiseSpiel === s) window.__reiseSpiel = null; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
