@@ -1,12 +1,13 @@
 // 653 Entwurf „Planeten verschmelzen“ (Idee des Nutzers): kleine Planeten mit Wörtern fallen in ein Glas. Berühren sich Wort und Übersetzung, verschmelzen sie
-// zu einem höherwertigen Planeten (Schein, Ring, Monde), der gleich das nächste Wort trägt (679) – im Glas liegt also nie etwas ohne Wort. Nach vier Stufen oder wenn keine
+// zu einem höherwertigen Planeten, der gleich das nächste Wort trägt (679) – im Glas liegt also nie etwas ohne Wort. Nach vier Stufen oder wenn keine
 // neuen Wörter mehr da sind, steigt er als Sonne auf und macht Platz. Der Partner eines Worts fällt spätestens nach wenigen Würfen (naechsteKugel); Partner, die nah
 // beieinander liegen, ziehen sich an. Wird es zu voll, saugt die Katze ein paar Planeten ab (sie kommen einmal wieder). Danebenwerfen ist kein Fehler.
-// Ist alles gefallen, tippt man den Rest paarweise an. Drei Glasböden wechseln sich ab.
+// Ist alles gefallen, tippt man den Rest paarweise an. Drei Glasböden wechseln sich ab. 683: die Planeten sind Glaskugeln mit kleinen Welten (kugelwelten.js).
 import { clamp, hsl, lerp, machSterne, mische, sterneMalen } from "./spielbau.js";
 import { machWertung, waehlePaare } from "./paarspiel.js";
 import { kurzeZuerst, steinText, weich } from "./paarbuehne.js";
-import { OBEN, UNTEN, kugel, licht, spielRahmen, tonRgb } from "./spielrahmen.js";
+import { OBEN, UNTEN, licht, spielRahmen } from "./spielrahmen.js";
+import { GOLD, SORTEN, WELTEN, WORT_Y, glaskugel, kugelSchein, leereKugeln, waerme } from "./kugelwelten.js";
 
 export const PL_PAARE = 14, PL_VOR = 5, PL_ABSTAND = 4, PL_HALB = 5, BODEN = ["schale", "huegel", "schraeg"], STUFE = [1, 1.06, 1.12, 1.18, 1.3];
 /** Glasboden: Höhe über x (−1 … 1 quer durchs Glas), 0 = ganz unten */
@@ -37,8 +38,8 @@ let letzterBoden = "";
 export function startePlaneten(cv, inhalt, cb = {}) {
   return spielRahmen(cv, cb, R => {
     const g = R.g, paare = waehlePaare(kurzeZuerst(inhalt.paare), PL_PAARE), n = paare.length, art = inhalt.boden || (letzterBoden = mische(BODEN.filter(b => b !== letzterBoden))[0]), wertung = machWertung(paare.map(p => p.key)), stand = Array(n).fill("offen"), unsauber = new Set(), schon = new Set(), HST = machSterne(120), folge = mische(Array.from({ length: n }, (_, i) => i)), alter = {};
-    let K = [], jetzt = null, dann = null, zx = null, hand = -9, ueber = 0, saugN = 0, wahl = null, falsch = null, tipp = null, restlos = 0, stehtT = 0; const raus = [], blitze = [];
-    const mach = (q, x, y, stufe = 0) => ({ ...q, stufe, x, y, vx: 0, vy: 0, r: 4, h: stufe === 4 ? 46 : [208, 334, 28, 168, 262, 8, 132, 300][Math.random() * 8 | 0], w: (Math.random() - .5) * .24, seit: R.UHR, saat: Math.random() * 9 }), text = k => k.s ? paare[k.p].antwort : paare[k.p].frage, offenN = () => stand.filter(x => x === "offen").length;
+    let vor = 0, sorten = [], K = [], jetzt = null, dann = null, zx = null, hand = -9, ueber = 0, saugN = 0, wahl = null, falsch = null, tipp = null, restlos = 0, stehtT = 0; const raus = [], blitze = [];
+    const sorteNeu = () => { if (!sorten.length) sorten = mische(SORTEN); return sorten.pop(); }, mach = (q, x, y, stufe = 0, sorte = q.sorte || sorteNeu()) => ({ ...q, stufe, sorte, x, y, vx: 0, vy: 0, r: 4, h: stufe === 4 ? GOLD : WELTEN[sorte].h, w: (Math.random() - .5) * .24, seit: R.UHR, saat: q.saat ?? Math.random() * 9 }), text = k => k.s ? paare[k.p].antwort : paare[k.p].frage, offenN = () => stand.filter(x => x === "offen").length;
     R.sag("Lass Wort und Übersetzung zusammenstoßen!", 4.4, .4);
     function M() { const { W, H } = R, b = Math.min(W - 16, 520), r = clamp(Math.min(b * .111, H * .062), 32, 56), unten = H - UNTEN - 12, linie = Math.max(OBEN + 2 * r + 24, unten - r * 8.2); return { r, b, l: W / 2 - b / 2, re: W / 2 + b / 2, linie, unten, oben: OBEN + r + 4 }; }
     const glas = m => ({ l: m.l + 7, r: m.re - 7, unten: m.unten - 7, art });
@@ -46,10 +47,11 @@ export function startePlaneten(cv, inhalt, cb = {}) {
     /** welche Hälften liegen im Glas oder sind unterwegs */
     function vorhanden() { const da = {}; for (const k of [...K, jetzt, dann]) if (k && !k.auf) da[k.p] = (da[k.p] || 0) | 1 << k.s; return da; }
     function waehle() { return naechsteKugel(folge.filter(p => stand[p] === "offen"), vorhanden(), alter); }
-    function naechster() { jetzt = null; const q = dann || waehle(); dann = null; jetzt = q ? mach(q, 0, 0) : null; dann = jetzt ? waehle() : null; }
+    function naechster() { jetzt = null; const q = dann || waehle(); dann = null; jetzt = q ? mach(q, 0, 0) : null; dann = jetzt ? vorschau() : null; }
+    function vorschau() { const q = waehle(); return q && { ...q, sorte: sorteNeu(), saat: Math.random() * 9 }; }   // was als Übernächstes kommt, zeigt schon seine Welt
 
     function verschmelze(a, b) {
-      K = K.filter(k => k !== a && k !== b); const neu = folge.find(p => stand[p] === "offen" && p !== a.p && !vorhanden()[p]), st = neu == null ? 4 : Math.min(4, Math.max(a.stufe, b.stufe) + 1), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, k = mach(st === 4 ? { p: -1, s: 0 } : { p: neu, s: Math.random() * 2 | 0 }, x, y, st); if (st < 4) k.h = a.stufe >= b.stufe ? a.h : b.h; k.r = Math.min(a.r, b.r) * .7; K.push(k); blitze.push({ x, y, t: R.UHR, r: M().r * (1.5 + st * .5), h: k.h }); R.funken.streue(x, y, k.h, 18 + st * 10, 1.1 + st * .3); if (wahl === a || wahl === b) wahl = null;
+      K = K.filter(k => k !== a && k !== b); const neu = folge.find(p => stand[p] === "offen" && p !== a.p && !vorhanden()[p]), st = neu == null ? 4 : Math.min(4, Math.max(a.stufe, b.stufe) + 1), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, k = mach(st === 4 ? { p: -1, s: 0 } : { p: neu, s: Math.random() * 2 | 0 }, x, y, st, (a.stufe >= b.stufe ? a : b).sorte); k.r = Math.min(a.r, b.r) * .7; K.push(k); blitze.push({ x, y, t: R.UHR, r: M().r * (1.5 + st * .5), h: k.h }); R.funken.streue(x, y, k.h, 18 + st * 10, 1.1 + st * .3); if (wahl === a || wahl === b) wahl = null;
       wertung.richtig(paare[a.p].key); stand[a.p] = !unsauber.has(a.p); R.froh = R.UHR; if (tipp?.p === a.p) tipp = null; R.sag(`${paare[a.p].frage} – ${paare[a.p].antwort}`, 1.8); if (st === 4) k.auf = R.UHR + .7;
     }
     function wurf() { const m = M(); if (!jetzt || R.UHR - hand < .5) return; const k = jetzt; k.x = clamp(zx ?? R.W / 2, m.l + m.r + 8, m.re - m.r - 8); k.y = m.oben; k.r = m.r; k.vy = 260; k.seit = R.UHR; K.push(k); hand = R.UHR; if (tipp) tipp = null; const da = vorhanden(); for (const p of folge) alter[p] = da[p] === 1 || da[p] === 2 ? (alter[p] || 0) + 1 : 0; naechster(); }
@@ -76,7 +78,7 @@ export function startePlaneten(cv, inhalt, cb = {}) {
       }
       for (const k of K) if (k.auf && R.UHR > k.auf) { k.y -= dt * (120 + (R.UHR - k.auf) * 420); k.x += dt * 30; } K = K.filter(k => k.y > -150);
       const hoch = jetzt && K.some(k => !k.auf && R.UHR - k.seit > 1.3 && k.y - k.r < m.linie); ueber = hoch ? ueber + dt : Math.max(0, ueber - dt * 2); if (ueber > 1.5) { ueber = 0; saugeAb(); }
-      if (!jetzt && offenN() && !K.some(k => k.zu)) naechster(); if (jetzt && !dann) dann = (q => q && { ...q })(waehle());   // nach dem Absaugen oder Antippen fehlt wieder ein Partner
+      if (!jetzt && offenN() && !K.some(k => k.zu)) naechster(); if (jetzt && !dann) dann = vorschau();   // nach dem Absaugen oder Antippen fehlt wieder ein Partner
       if (!jetzt && offenN() && !restlos) { stehtT += dt; if (stehtT > 1.6) { restlos = R.UHR; R.sag("Alles gefallen. Tippe den Rest paarweise an!", 3.4); } } if (jetzt) { stehtT = restlos = 0; }
       if (!offenN() && !R.fertig) { R.froh = R.UHR; R.schluss("Lauter neue Himmelskörper!", 3); }
     }
@@ -88,37 +90,32 @@ export function startePlaneten(cv, inhalt, cb = {}) {
       const v = g.createLinearGradient(F.l, 0, F.r, 0); v.addColorStop(0, "rgba(190,215,255,.15)"); v.addColorStop(.18, "rgba(190,215,255,.03)"); v.addColorStop(1, "rgba(190,215,255,.08)"); g.fillStyle = v; g.fillRect(F.l, m.linie, F.r - F.l, F.unten - m.linie);
       const rot = clamp(ueber / 1.5), li = g.createLinearGradient(0, m.linie - 26, 0, m.linie + 26); if (rot > .05) { li.addColorStop(0, "rgba(255,90,120,0)"); li.addColorStop(.5, `rgba(255,90,120,${.55 * rot})`); li.addColorStop(1, "rgba(255,90,120,0)"); g.fillStyle = li; g.fillRect(F.l, m.linie - 26, F.r - F.l, 52); }
     }
-    /** hinter allen Planeten: verschmolzene tragen einen warmen Schein und einen Ring, je Stufe kräftiger */
-    function schmuck(k) {
-      if (!k.stufe || k.stufe > 3) return; const { x, y, r } = k, q = k.stufe / 3; licht(g, x, y, r * (1.5 + .25 * q), "255,205,120", .5 + .3 * q); g.save(); g.translate(x, y); g.rotate(-.32);
-      for (const [f, b, al] of [[1.4, .14, .95], [1.22, .06, .6]]) { const v = g.createLinearGradient(-r * f, 0, r * f, 0); v.addColorStop(0, `rgba(255,236,190,${al})`); v.addColorStop(.5, `rgba(255,190,110,${al})`); v.addColorStop(1, `rgba(255,150,190,${al})`); g.strokeStyle = v; g.lineWidth = r * b * (.7 + .5 * q); g.beginPath(); g.ellipse(0, 0, r * f, r * f * .3, 0, 0, 7); g.stroke(); } g.restore();
-    }
     function planet(k, x, y, r, o = {}) {
       const an = wahl === k, f = falsch && (falsch.a === k || falsch.b === k) ? (R.UHR - falsch.t) / .6 : 9, hin = tipp && k.p === tipp.p && !k.auf ? .5 + .5 * Math.sin((R.UHR - tipp.t) * 6) : 0; if (f < 1) x += Math.sin(f * 25) * 5 * (1 - f); g.save(); g.globalAlpha = o.al ?? 1;
-      if (an || hin) licht(g, x, y, r * 1.9, an ? "90,255,240" : "255,222,140", an ? .9 : hin); if (k.stufe === 4) licht(g, x, y, r * 2.3, "255,200,90", .9); 
-      if (k.stufe === 4) kugel(g, x, y, r, k.h, 95, 62);
-      else { kugel(g, x, y, r, k.h, k.s ? 62 : 70, f < 1 ? 58 : k.s ? 36 : 76); if (!k.s) licht(g, x - r * .2, y - r * .25, r * .9, "255,255,255", .3); g.translate(x, y); g.rotate(k.w); steinText(g, k, text(k), r * 1.72, r * 1.05, k.s ? "#fff" : "#1d1650", 19); }
-      if (k.stufe > 1 && k.stufe < 4) for (let i = 1; i < k.stufe; i++) { const w = R.UHR * .7 + k.saat + i * 3.14; g.rotate(-k.w); kugel(g, Math.cos(w) * r * 1.12, -Math.abs(Math.sin(w)) * r * 1.06, r * .13, 46, 90, 66); g.rotate(k.w); }   // je Stufe ein kleiner Mond, er zieht über den oberen Rand
+      if (an || hin) { licht(g, x, y, r * 2.1, an ? "90,255,240" : "255,222,140", an ? 1 : hin); g.fillStyle = an ? "rgba(150,255,245,.95)" : `rgba(255,228,150,${.9 * hin})`; g.beginPath(); g.arc(x, y, r + 3.5, 0, 7); g.fill(); }
+      g.translate(x, y); g.rotate(k.w); glaskugel(g, r, { sorte: k.sorte, stufe: k.stufe, nacht: !!k.s, t: R.UHR, saat: k.saat, ziel: o.ziel || M().r * STUFE[k.stufe] });
+      if (f < 1) { g.fillStyle = `rgba(255,60,100,${.5 * (1 - f)})`; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
+      if (k.stufe < 4) { const b = r * 1.7, h = r * .92; g.translate(0, r * WORT_Y + 1.5); steinText(g, k, text(k), b, h, "rgba(6,3,34,.75)", 20); g.translate(0, -1.5); steinText(g, k, text(k), b, h, "#fff", 20); }
       g.restore();
     }
     function zeichne(dt) {
-      if (R.UHR > .5) physik(dt); const m = M(), { UHR, W } = R; himmel(m); if (zx == null) zx = W / 2;
+      if (R.UHR > .5) physik(dt); const m = M(), { UHR, W } = R; himmel(m); if (vor < 12) waerme(vor++, m.r); if (zx == null) zx = W / 2;
       if (jetzt && !R.fertig) {
         const x = clamp(zx, m.l + m.r + 8, m.re - m.r - 8), e = weich(clamp((UHR - hand) / .4)), v = g.createLinearGradient(0, m.oben, 0, m.unten); v.addColorStop(0, "rgba(255,245,200,.24)"); v.addColorStop(1, "rgba(255,245,200,0)"); g.fillStyle = v; g.beginPath(); g.moveTo(x - m.r * .5, m.oben); g.lineTo(x + m.r * .5, m.oben); g.lineTo(x + m.r * .9, m.unten - 40); g.lineTo(x - m.r * .9, m.unten - 40); g.fill();
-        if (dann) { const q = dann; q.nx = lerp(q.nx ?? (x > W / 2 ? m.l + 30 : m.re - 30), x > W / 2 ? m.l + 30 : m.re - 30, 1 - Math.exp(-dt * 8)); q.h ??= [208, 334, 28, 168, 262][Math.random() * 5 | 0]; planet({ ...q, stufe: 0, w: 0 }, q.nx, m.oben - 6, m.r * .58, { al: .62 }); }
+        if (dann) { const q = dann; q.nx = lerp(q.nx ?? (x > W / 2 ? m.l + 30 : m.re - 30), x > W / 2 ? m.l + 30 : m.re - 30, 1 - Math.exp(-dt * 8)); planet({ ...q, stufe: 0, w: 0 }, q.nx, m.oben - 6, m.r * .58, { al: .7, ziel: m.r }); }
         planet(jetzt, x, lerp(m.oben - 30, m.oben, e), m.r * (.6 + .4 * e), { al: e });
       }
-      for (const k of K) schmuck(k); for (const k of K) planet(k, k.x, k.y, k.r); for (let i = raus.length - 1; i >= 0; i--) { const q = raus[i], u = (UHR - q.t) / .9; if (u > 1) { raus.splice(i, 1); continue; } licht(g, q.k.x, q.k.y - u * 200, 70, "160,255,240", .6 * (1 - u)); planet(q.k, q.k.x, q.k.y - weich(u) * 260, q.k.r * (1 - .5 * u), { al: 1 - u }); }
+      for (const k of K) kugelSchein(g, k.x, k.y, k.r, k.sorte, k.stufe); for (const k of K) planet(k, k.x, k.y, k.r); for (let i = raus.length - 1; i >= 0; i--) { const q = raus[i], u = (UHR - q.t) / .9; if (u > 1) { raus.splice(i, 1); continue; } licht(g, q.k.x, q.k.y - u * 200, 70, "160,255,240", .6 * (1 - u)); planet(q.k, q.k.x, q.k.y - weich(u) * 260, q.k.r * (1 - .5 * u), { al: 1 - u }); }
       for (let i = blitze.length - 1; i >= 0; i--) { const b = blitze[i], u = (UHR - b.t) / .5; if (u > 1) { blitze.splice(i, 1); continue; } licht(g, b.x, b.y, b.r * (1 + u), "255,255,255", .9 * (1 - u)); }
       if (R.fertig && Math.random() < dt * 8) R.funken.streue(m.l + Math.random() * m.b, m.linie + Math.random() * 200, Math.random() * 360, 14, 1.2);
     }
     const bei = (x, y) => K.filter(k => !k.auf && !k.zu).map(k => ({ k, d: Math.hypot(k.x - x, k.y - y) - k.r })).filter(q => q.d < 8).sort((a, b) => a.d - b.d)[0]?.k; let zieht = false;
     return { spielbar: n >= 4, sterne: () => stand.filter(x => x === true).length, n: () => n, ergebnis: () => wertung.ergebnis(), punkte: () => stand, zeichne,
-      groesse() { zx = null; }, ab(x, y) { if (jetzt) { zieht = true; zx = x; } else { const k = bei(x, y); if (k) tippeAn(k); else wahl = null; } }, bew(x) { if (zieht) zx = x; }, los(gut, x) { if (!zieht) return; zieht = false; if (gut) { zx = x; wurf(); } },
+      groesse() { zx = null; vor = 0; leereKugeln(); }, raeume: leereKugeln, ab(x, y) { if (jetzt) { zieht = true; zx = x; } else { const k = bei(x, y); if (k) tippeAn(k); else wahl = null; } }, bew(x) { if (zieht) zx = x; }, los(gut, x) { if (!zieht) return; zieht = false; if (gut) { zx = x; wurf(); } },
       tipp() { const k = jetzt ? K.find(q => q.p === jetzt.p) : K.find(q => !q.auf); if (!k) { R.sag("Sein Partner kommt gleich.", 2.2); return; } tipp = { p: k.p, t: R.UHR }; unsauber.add(k.p); wertung.tipp(paare[k.p].key); wahl = null; },
       zustand() {
         const m = M(), partner = jetzt && K.find(q => q.p === jetzt.p), a = !jetzt && K.find(q => !q.auf && !q.zu && !q.s && K.some(z => z !== q && z.p === q.p)), b = a && K.find(q => q !== a && q.p === a.p), c = a && K.find(q => !q.auf && q.s && q.p !== a.p);
-        return { spiel: "planeten", boden: art, rest: offenN(), faellt: (jetzt ? 1 : 0) + (dann ? 1 : 0), jetzt: jetzt && { p: jetzt.p, s: jetzt.s }, gesaugt: saugN, taps: R.fertig ? null : jetzt ? R.UHR - hand > .6 ? [[partner ? partner.x : m.l + 40 + Math.random() * (m.b - 80), m.oben + 20]] : null : a && !K.some(k => k.zu) ? [[a.x, a.y], [b.x, b.y]] : null, falsche: c ? [[a.x, a.y], [c.x, c.y]] : null, kugeln: K.map(k => ({ p: k.p, s: k.s, stufe: k.stufe, x: k.x, y: k.y, r: k.r, text: k.p < 0 ? "" : text(k) })), glas: glas(m) };
+        return { spiel: "planeten", boden: art, rest: offenN(), faellt: (jetzt ? 1 : 0) + (dann ? 1 : 0), jetzt: jetzt && { p: jetzt.p, s: jetzt.s }, gesaugt: saugN, taps: R.fertig ? null : jetzt ? R.UHR - hand > .6 ? [[partner ? partner.x : m.l + 40 + Math.random() * (m.b - 80), m.oben + 20]] : null : a && !K.some(k => k.zu) ? [[a.x, a.y], [b.x, b.y]] : null, falsche: c ? [[a.x, a.y], [c.x, c.y]] : null, kugeln: K.map(k => ({ p: k.p, s: k.s, stufe: k.stufe, sorte: k.sorte, x: k.x, y: k.y, r: k.r, text: k.p < 0 ? "" : text(k) })), glas: glas(m) };
       } };
   });
 }
