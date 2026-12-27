@@ -110,7 +110,7 @@ export function starteRubbeln(cv, { fragen }, cb = {}) {
     if (!S) return; UHR += dt; schritt(dt); const m = masse(); wand(); S.scheiben.forEach(s => scheibe(s, m));
     for (const p of splitter) { const t = UHR - p.t; g.save(); g.globalAlpha = 1 - t / .9; g.translate(p.x + p.vx * t, p.y + p.vy * t + 260 * t * t); g.rotate(p.d + t * 6); g.fillStyle = "#eef7ff"; g.fillRect(-p.g / 2, -p.g / 2, p.g, p.g * .7); g.restore(); } if (!ende) kopf();
     leiste(g, W, H, UHR, { text: UHR > satz.ab && UHR < satz.bis ? satz.t : "", seit: UHR - satz.ab, froh: !!S.geloest, uff: S.scheiben.some(s => s.fehler && UHR - s.wahl < 1.1), tipp: !S.geloest && S.scheiben.some(s => !s.ok && !s.wahl), punkte: stand.map((x, i) => i === nr && x === "offen" ? "jetzt" : x), ende: !!ende });
-    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Endlich klare Sicht!", k: sterne(), n: RUNDEN, von: katzenPlatz(W, H), dunkel: .4 });
+    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Endlich klare Sicht!", k: sterne(), n: RUNDEN, von: katzenPlatz(W, H) });
   } });
   if (RUNDEN) neueRunde(); else setTimeout(beenden, 0); lw.los();
   return {

@@ -1,9 +1,9 @@
-// 673 Gemeinsames Schlussbild aller Minispiele: das fertige Bild bleibt stehen, die Weltraumkatze fliegt herein und sagt einen passenden Satz,
+// 673 Gemeinsames Schlussbild aller Minispiele: das fertige Spiel blendet in einen Sternenhimmel über (694), die Weltraumkatze fliegt herein und sagt einen passenden Satz,
 // darunter Titel, Sterne (gold = Wort ohne Fehler und ohne Tipp) und „Weiter“. Keine Zeit, kein „Noch einmal“ (Wunsch des Nutzers).
 // 677: jedes Mal eine andere Flugbahn (schlussflug.js) und ein anderer Hintergrund (schlusseffekte.js).
 import { FELLE, katzeMalen } from "./weltraumkatze.js";
 import { SK, lsGet, lsSet } from "../speicher.js";
-import { clamp, lerp, licht, mische, textFeld } from "./spielbau.js";
+import { TAKT, clamp, friere, lerp, licht, mische, textFeld } from "./spielbau.js";
 import { BAHNEN, lage } from "./schlussflug.js";
 import { EFFEKTE } from "./schlusseffekte.js";
 import { AUFTRITTE } from "./schlussauftritt.js";
@@ -21,21 +21,36 @@ function stern(g, x, y, r, f) { g.fillStyle = f; g.beginPath(); for (let k = 0; 
 
 /**
  * t = Sekunden seit dem Schluss. o: { satz (sagt die Katze), titel, k Sterne von n (n = 0: keine Zeile), von: [x, y, r] = Platz der Katze im Spiel, von dem sie losfliegt
- * (dort dann nicht mehr malen; ohne Angabe kommt sie von unten links ins Bild), ausMitte: sie ist im Spiel gerade weggeflogen und kommt aus der Mitte nach vorn (679), fell, dunkel = wie stark das Bild zurücktritt }.
+ * (dort dann nicht mehr malen; ohne Angabe kommt sie von unten links ins Bild), ausMitte: sie ist im Spiel gerade weggeflogen und kommt aus der Mitte nach vorn (679), fell; dunkel wird seit 694 nicht mehr gebraucht }.
  * Ergebnis: Höhe des Knopfs „Weiter“, solange er noch nicht da ist undefined
  */
-export function schlussBild(g, W, H, UHR, t, { satz = "", titel = "Geschafft!", k = 0, n = 0, von = null, ausMitte = false, fell = FELLE[0], dunkel = .28 }) {
-  if (!lauf || t < lauf.t) beginne(t, ausMitte); lauf.t = t; if (lauf.W !== W || lauf.H !== H) { lauf.W = W; lauf.H = H; lauf.von = von ? [...von] : [-34, H * .93, 14]; }
+export function schlussBild(g, W, H, UHR, t, { satz = "", titel = "Geschafft!", k = 0, n = 0, von = null, ausMitte = false, fell = FELLE[0] }) {
+  if (!lauf || t < lauf.t) beginne(t, ausMitte); lauf.t = t; const fest = friere(g); if (lauf.W !== W || lauf.H !== H) { lauf.W = W; lauf.H = H; lauf.von = von ? [...von] : [-34, H * .93, 14]; }
   const cx = W / 2, e = Math.min(W, 620), ku = Math.min(1, H / 780), cy = H * .29, r = e * .1 * ku, m = { W, H, e, ku, r, cx, cy }, A = ausMitte ? AUFTRITTE[lauf.auftritt] : null, s = A ? A.ab : BAHNEN[lauf.bahn].s, ab = A ? s : s * .8, da = weich(clamp(t / .7)), karte = weich(clamp((t - ab) / .4)), blase = weich(clamp((t - ab - .25) / .3)), auf = weich(clamp((t - s * (A ? .75 : .62)) / .8)), E = EFFEKTE[lauf.effekt];
-  g.save(); g.globalAlpha = 1; g.textBaseline = "alphabetic"; g.fillStyle = `rgba(6,5,34,${dunkel * da})`; g.fillRect(0, 0, W, H); licht(g, cx, cy, e * .62, "110,90,255", .34 * da); licht(g, cx, H * .56, e * .8, "6,5,34", Math.min(.62, dunkel * 1.5) * da);
-  if (auf > 0) E.hinten(g, m, auf, UHR);
-  const katze = (x, y, q, w) => { g.save(); g.translate(x, y + q); g.rotate(w + Math.sin(UHR * 1.3) * .04 * da); g.translate(0, -q); katzeMalen(g, q, fell, { t: UHR, freut: true, frei: true, blinzelt: false, blick: [0, -.2], schweif: -1 }); g.restore(); };
+  // 694 (Wunsch des Nutzers): das Spiel blendet beim Hereinfliegen in einen ruhigen Sternenhimmel über – er ist einmal vorgemalt, das Spiel malt ab dann nicht mehr mit
+  const fort = weich(clamp(t / .6)), T = g.getTransform(), { width: LB, height: LH } = g.canvas, voll = (bild, a = 1) => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a; g.drawImage(bild, 0, 0); g.restore(); };
+  const blattNeu = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }, stift = (c, T) => { const z = c.getContext("2d"); z.setTransform(1, 0, 0, 1, 0, 0); z.globalAlpha = 1; z.clearRect(0, 0, c.width, c.height); z.setTransform(T); z.textBaseline = "alphabetic"; return z; };
+  const malKatze = (z, q) => katzeMalen(z, q, fell, { t: UHR, freut: true, frei: true, blinzelt: false, blick: [0, -.2], schweif: -1 });
+  if (!lauf.himmel || lauf.himmel.width !== LB || lauf.himmel.height !== LH) {
+    lauf.nr = 0; lauf.himmel = blattNeu(LB, LH); lauf.ebene = blattNeu(LB, LH); lauf.effektDa = false; lauf.figur = null; const z = stift(lauf.himmel, T);
+    z.fillStyle = nach(z, 0, 0, 0, H, [0, "#0b0a34"], [.45, "#1d1558"], [1, "#0a0a2e"]); z.fillRect(0, 0, W, H); licht(z, cx, cy, e * .62, "110,90,255", .34); licht(z, W * .1, H * .8, e * .6, "60,120,220", .16); licht(z, W * .95, H * .62, e * .5, "190,90,220", .13);
+    for (let i = 0; i < 90; i++) { const q = n => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5; return v - Math.floor(v); }; z.fillStyle = `rgba(225,230,255,${.18 + .6 * q(3) ** 3})`; z.beginPath(); z.arc(q(1) * W, q(2) * H, .5 + .8 * q(4), 0, 7); z.fill(); }
+  }
+  g.save(); g.globalAlpha = 1; g.textBaseline = "alphabetic"; lauf.langsam ||= TAKT.mittel >= 21;
+  // kommt das Gerät nicht mit, entstehen Lichteffekt und Katze nur bei jedem dritten Bild neu (abwechselnd); geflogen wird weiter mit jedem Bild
+  if (fort < 1) { if (fest) voll(fest); voll(lauf.himmel, fort); }
+  else if (auf <= 0) voll(lauf.himmel);
+  else if (!lauf.langsam) { voll(lauf.himmel); E.hinten(g, m, auf, UHR); }
+  else { if (!lauf.effektDa || lauf.nr % 3 === 0) { const z = stift(lauf.ebene, new DOMMatrix()); z.drawImage(lauf.himmel, 0, 0); z.setTransform(T); E.hinten(z, m, auf, UHR); lauf.effektDa = true; } voll(lauf.ebene); }
+  if (lauf.langsam && (!lauf.figur || lauf.nr % 3 === 1)) { lauf.figur ||= blattNeu(Math.ceil(r * 5 * T.a), Math.ceil(r * 6.5 * T.a)); malKatze(stift(lauf.figur, new DOMMatrix([T.a, 0, 0, T.a, r * 2.5 * T.a, r * 2 * T.a])), r); }
+  lauf.nr++; const kopie = lauf.langsam ? lauf.figur : null;
+  const katze = (x, y, q, w) => { g.save(); g.translate(x, y + q); g.rotate(w + Math.sin(UHR * 1.3) * .04 * da); g.translate(0, -q); if (kopie) g.drawImage(kopie, -q * 2.5, -q * 2, q * 5, q * 6.5); else malKatze(g, q); g.restore(); };
   if (A) {
     const f = A.groesse(t), an = weich(clamp((t - ab) / .5)); A.hinten(g, m, t); if (f > .02) katze(cx + Math.sin(UHR * 1.1) * 4 * an, cy + Math.sin(UHR * 1.7) * 5 * an + r * .8 * (1 - f), r * f, (1 - Math.min(1, f)) * .5 - .1 * f); A.vorn(g, m, t);
   } else {
     const V = lauf.von, ort = t => lage(lauf.bahn, t, V, m);
     // Lichtspur: aus der Ferne dünn, nah breit
-    g.lineCap = "butt"; for (let i = 26; i > 0; i--) { const t1 = t - i * .017, t0 = t1 - .0175; if (t0 < 0 || t0 > s) continue; const a = ort(t0), b = ort(t1), q = 1 - i / 27; for (const [d, c, al] of [[1.5, "120,130,255", .16], [.55, "190,215,255", .45]]) { g.strokeStyle = `rgba(${c},${al * q * q})`; g.lineWidth = Math.max(.6, b.r * d * q); g.beginPath(); g.moveTo(a.x, a.y + a.r * 1.1); g.lineTo(b.x, b.y + b.r * 1.1); g.stroke(); } }
+    g.lineCap = "butt"; for (let i = 26; i > 0; i -= lauf.langsam ? 2 : 1) { const t1 = t - i * .017, t0 = t1 - (lauf.langsam ? .0345 : .0175); if (t0 < 0 || t0 > s) continue; const a = ort(t0), b = ort(t1), q = 1 - i / 27; for (const [d, c, al] of [[1.5, "120,130,255", .16], [.55, "190,215,255", .45]]) { g.strokeStyle = `rgba(${c},${al * q * q})`; g.lineWidth = Math.max(.6, b.r * d * q); g.beginPath(); g.moveTo(a.x, a.y + a.r * 1.1); g.lineTo(b.x, b.y + b.r * 1.1); g.stroke(); } }
     const L = ort(t), an = weich(clamp((L.u - .72) / .28)), kx = L.x + Math.sin(UHR * 1.1) * 4 * an, ky = L.y + Math.sin(UHR * 1.7) * 5 * an;
     katze(kx, ky, L.r, L.w); if (L.r < 9) licht(g, kx, ky + L.r, 16, "255,240,210", .9);
   }

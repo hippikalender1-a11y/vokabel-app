@@ -197,7 +197,7 @@ export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
     UHR += dt; schritt(dt); const m = masse(); planet(m); const f = mast(m); for (const q of funken) { const t = UHR - q.t; g.globalAlpha = 1 - t; g.fillStyle = q.f; g.beginPath(); g.arc(q.x + q.vx * t, q.y + q.vy * t + 30 * t * t, 2.4, 0, 7); g.fill(); } g.globalAlpha = 1;
     const aus = ende && UHR - ende.t > 1.8; if (!aus) { steine(m, f); unten(m); kopf(); }
     const dran = fragen && !ende ? gelegt.indexOf(fragen[fragNr]?.v) : fragen ? -1 : gelegt.length; leiste(g, W, H, UHR, { katze: false, tipp: !ende && !hisst, punkte: Array.from({ length: RUNDEN }, (_, i) => i === dran ? "jetzt" : gelegt[i] ? !!gelegt[i].rein : "offen"), ende: !!aus });
-    if (aus) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t - 1.8, { satz: zielHoch >= 1 ? "Die Flagge weht ganz oben!" : "Unsere Flagge weht!", k: sterne(), n: RUNDEN, von: f.katze, dunkel: .28 });
+    if (aus) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t - 1.8, { satz: zielHoch >= 1 ? "Die Flagge weht ganz oben!" : "Unsere Flagge weht!", k: sterne(), n: RUNDEN, von: f.katze });
   } });
   lw.los();
   return {

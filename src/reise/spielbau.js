@@ -9,14 +9,32 @@ export const KOPF_Y = 62, KOPF_H = 50;   // Frage-Schild unter der Kopfzeile der
 
 /** Blatt für vorgemalte Bilder: liegt im Hauptspeicher, bleibt also erhalten, wenn der Browser seinen Grafikprozess neu startet, und entlastet ihn (681) */
 export function blatt() { const c = document.createElement("canvas"); c.getContext("2d", { willReadFrequently: true }); return c; }
+// 694: ab dem Schlussbild malt das fertige Spiel nicht mehr mit, es ist als Bild gemerkt und blendet aus (friere)
+const NICHTS = () => {}, MALEN = ["fill", "stroke", "fillRect", "strokeRect", "clearRect", "drawImage", "fillText", "strokeText"];
+export const TAKT = { mittel: 16, friert: null, schaerfe: 2, n: 0 }, LEINWAENDE = new WeakSet();
+/** beim Schlussbild: das fertige Spiel als Bild (es selbst malt ab dem nächsten Bild nicht mehr); null, wenn die Leinwand nicht von starteLeinwand kommt */
+export function friere(g) {
+  const f = TAKT.friert; if (f?.g === g) { auftauen(g); f.dran = true; return f.bild; }
+  if (!LEINWAENDE.has(g)) return null;
+  const c = document.createElement("canvas"); c.width = g.canvas.width; c.height = g.canvas.height; c.getContext("2d").drawImage(g.canvas, 0, 0); TAKT.friert = { g, bild: c, dran: true }; return c;
+}
+/** Zeit seit dem letzten Bild (ms) mitrechnen; true = das Gerät kommt nicht mit, die Leinwand soll gröber werden (2 -> 1,5 -> 1,2, gilt bis zum Neuladen der App) */
+export function miss(luecke) {
+  if (!(luecke > 0 && luecke < 250)) return false; TAKT.mittel += (luecke - TAKT.mittel) * .06; TAKT.n++;
+  if (TAKT.n < 40 || TAKT.mittel < 25 || TAKT.schaerfe <= 1.2) return false; TAKT.schaerfe = TAKT.schaerfe > 1.5 ? 1.5 : 1.2; TAKT.n = 0; TAKT.mittel = 21; return true;
+}
+const auftauen = g => { for (const k of MALEN) delete g[k]; };
 /** Leinwand: zeichne(dt) je Bild, groesse(W, H) bei jeder Größenänderung; stop() beendet */
+export const vorBild = g => { const f = TAKT.friert?.g === g ? TAKT.friert : null; if (!f) return; if (f.dran) { f.dran = false; for (const k of MALEN) g[k] = NICHTS; } else { auftauen(g); TAKT.friert = null; } };   // ohne Schlussbild im letzten Bild: das Spiel läuft wieder
+export const nachBild = g => { if (TAKT.friert?.g === g) auftauen(g); };
 export function starteLeinwand(cv, { groesse, zeichne }) {
-  const g = cv.getContext("2d"); let lauf = true, alt = performance.now();
-  const messen = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = r.width || 390, H = r.height || 780;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); groesse(W, H); };
+  const g = cv.getContext("2d"); let lauf = true, alt = performance.now(), alt0 = alt; LEINWAENDE.add(g);
+  const messen = nurSchaerfe => { if (TAKT.friert?.g === g) { auftauen(g); TAKT.friert = null; } const r = cv.getBoundingClientRect(), dpr = Math.min(TAKT.schaerfe, window.devicePixelRatio || 1), W = r.width || 390, H = r.height || 780;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); if (nurSchaerfe !== true) groesse(W, H); };
   messen(); addEventListener("resize", messen); cv.addEventListener("contextrestored", messen);   // 681: Grafikprozess des Browsers neu gestartet – Größe und Skalierung wiederherstellen
-  const bild = jetzt => { if (!lauf) return; const dt = Math.min(.05, Math.max(0, (jetzt - alt) / 1000)); alt = jetzt; zeichne(dt); requestAnimationFrame(bild); };
-  return { los: () => requestAnimationFrame(bild), stop: () => { lauf = false; removeEventListener("resize", messen); cv.removeEventListener("contextrestored", messen); } };
+  const bild = jetzt => { if (!lauf) return; const dt = Math.min(.05, Math.max(0, (jetzt - alt) / 1000)); const luecke = jetzt - alt0; alt0 = jetzt; if (miss(luecke) && !TAKT.friert) messen(true);
+    alt = jetzt; vorBild(g); zeichne(dt); nachBild(g); requestAnimationFrame(bild); };
+  return { los: () => requestAnimationFrame(bild), stop: () => { lauf = false; if (TAKT.friert?.g === g) TAKT.friert = null; removeEventListener("resize", messen); cv.removeEventListener("contextrestored", messen); } };
 }
 /** Klick-/Zieh-Ereignisse mit Koordinaten auf der Leinwand; Rückgabe meldet wieder ab */
 export function hoereZeiger(cv, { ab, bew, los }) {

@@ -16,6 +16,7 @@
 import { himmelPos, linienTiefe } from "./sterne.js";
 import { nebelStarten } from "./nebel.js";
 import { baueRinge } from "./ringe.js";
+import { TAKT, blatt, miss } from "./spielbau.js";
 
 const VW = 390;   // virtuelle Breite; die Höhe folgt dem Bildschirm
 const SCHRIFT = '"Nunito","Segoe UI",system-ui,sans-serif';
@@ -79,7 +80,8 @@ export function starteBuehne(cv, daten, cb = {}) {
   // ── Strecke ──
   const MINI = daten.mini || [], MZ = N ? stationZ(N - 1) : 0, MIT_MINI = MINI.length > 0;
   let AL = 1, W = VW, H = 780, S = 1, F = 300, CX = 195, HOR = 330, camZ = 0, camX = 0, UHR = 0, lauf = true;
-  const groesse = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1); S = r.width / VW || 1; W = VW; H = r.height / S || 780;
+  const groesse = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(TAKT.schaerfe, window.devicePixelRatio || 1); S = r.width / VW || 1; W = VW;   // 694: 2 statt 3 – mehr als doppelt so schnell, kaum zu sehen
+    H = r.height / S || 780;
     cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0); CX = W / 2; HOR = Math.min(352, H * .45);
     const ys = BILD.S.length ? BILD.S.map(s => himmelPos(s)[1]) : [96, 240], o = Math.min(...ys), u = Math.max(...ys), platz = HOR - 72;
     K0 = 1; DY0 = 0; if (u > platz) { K0 = clamp((platz - (58 / S + 12)) / Math.max(1, u - o), .5, 1); DY0 = platz - 96 - (u - 96) * K0; }   // niedriger Bildschirm: Sternbild kleiner, damit die Bahn darunter Platz hat
@@ -133,8 +135,13 @@ export function starteBuehne(cv, daten, cb = {}) {
     const zug = w.zustand === "offen" ? 0 : glatt(w.z - .55, w.z, zr); return [w.dx * (1 - zug), lerp(w.dh, .06, zug)]; };
   const kipp = z => ROLL - rolle(z);   // Drehung auf dem Bildschirm
 
+  // 694: kleine Punkte und Lichtflecken einmal vormalen und nur noch aufkleben (vorher je Bild einige hundert Kreise und Verläufe)
+  const PUNKTE = new Map(), SCHEINE = new Map();
+  const punktBild = farbe => { let c = PUNKTE.get(farbe); if (!c) { c = blatt(); c.width = c.height = 32; const k = c.getContext("2d"); k.fillStyle = farbe; k.beginPath(); k.arc(16, 16, 15, 0, 7); k.fill(); PUNKTE.set(farbe, c); } return c; };
+  const punkt = (x, y, r, farbe, a) => { r = Math.max(.1, r) * 16 / 15; g.globalAlpha = a * AL; g.drawImage(punktBild(farbe), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
+  const scheinBild = rgb => { let c = SCHEINE.get(rgb); if (!c) { c = blatt(); c.width = c.height = 128; const k = c.getContext("2d"), gr = k.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(1, `rgba(${rgb},0)`); k.fillStyle = gr; k.fillRect(0, 0, 128, 128); SCHEINE.set(rgb, c); } return c; };
   const kreis = (x, y, r, farbe, a = 1) => { g.globalAlpha = a * AL; g.fillStyle = farbe; g.beginPath(); g.arc(x, y, Math.max(.1, r), 0, 7); g.fill(); g.globalAlpha = 1; };
-  const schein = (x, y, r, rgb, a) => { if (r <= 0) return; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${rgb},${a * AL})`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  const schein = (x, y, r, rgb, a) => { if (r <= 0) return; const v = g.globalAlpha; g.globalAlpha = v * clamp(a * AL); g.drawImage(scheinBild(rgb), x - r, y - r, r * 2, r * 2); g.globalAlpha = v; };
   const funkel = (x, y, r, farbe, a = 1) => { g.globalAlpha = a; g.fillStyle = farbe; g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x + r * .18, y - r * .18, x + r, y); g.quadraticCurveTo(x + r * .18, y + r * .18, x, y + r); g.quadraticCurveTo(x - r * .18, y + r * .18, x - r, y); g.quadraticCurveTo(x - r * .18, y - r * .18, x, y - r); g.fill(); g.globalAlpha = 1; };
   const hellStern = (x, y, k = 1, a = 1) => { schein(x, y, 8 * k, "200,215,255", .85 * a); kreis(x, y, 2.6 * k, "#fff", a); };
   const schwachStern = (x, y, a = 1) => { schein(x, y, 5, "201,211,255", .35 * a); kreis(x, y, 1.9, "#c9d3ff", .75 * a); };
@@ -162,14 +169,17 @@ export function starteBuehne(cv, daten, cb = {}) {
     g.fillStyle = gr; g.beginPath(); g.arc(dx, dy, laenge * .28, 0, 7); g.fill(); g.restore();
   }
 
-  const FERN = (() => { const zz = zufall(4711); return Array.from({ length: 300 }, () => { const w = zz() * 6.283, r = 680 * Math.sqrt(zz()); return [Math.cos(w) * r, Math.sin(w) * r, zz(), zz()]; }); })();
-  const RAUM = (() => { const zz = zufall(99); return Array.from({ length: 170 }, () => [(zz() - .5) * 15, zz() * 26, (zz() - .5) * 15]); })();
+  const FERN = (() => { const zz = zufall(4711); return Array.from({ length: 200 }, () => { const w = zz() * 6.283, r = 680 * Math.sqrt(zz()); return [Math.cos(w) * r, Math.sin(w) * r, zz(), zz()]; }); })();
+  const RAUM = (() => { const zz = zufall(99); return Array.from({ length: 120 }, () => [(zz() - .5) * 15, zz() * 26, (zz() - .5) * 15]); })();
   const maleRing = baueRinge(g, schein), ring = (x, y, r, h, satt, i, vorn, alpha) => maleRing(x, y, r, h, satt, i, vorn, alpha, KUL.ring, UHR);
   // Oberfläche des Planeten: Flecken und Krater auf der Kugel, erst beim Landen zu sehen
-  const FLECK = (() => { const zz = zufall(31), o = []; for (let k = 0; k < 330; k++) { const fein = k >= 130, y = fein ? lerp(.8, 1, zz()) : lerp(-.1, 1, Math.pow(zz(), .7)), w = zz() * 6.283, q = Math.sqrt(1 - y * y), n = [Math.cos(w) * q, y, Math.sin(w) * q], a = norm(kreuz(n, [.3, .2, .9])), b = kreuz(n, a), gr = fein ? .006 + .022 * zz() : .025 + .16 * Math.pow(zz(), 3), eck = fein ? 7 : 16, ph = zz() * 6;
-      o.push({ hell: zz() < .4, p: Array.from({ length: eck }, (_, i) => { const v = i / eck * 6.283, s = gr * (1 + .22 * Math.sin(v * 2 + ph) + .12 * Math.sin(v * 3 - ph)); return norm(n.map((x, j) => x + a[j] * Math.cos(v) * s + b[j] * Math.sin(v) * s)); }) }); } return o; })();
+  const FLECK = (() => { const zz = zufall(31), o = []; for (let k = 0; k < 150; k++) { const fein = k >= 70, y = fein ? lerp(.8, 1, zz()) : lerp(-.1, 1, Math.pow(zz(), .7)), w = zz() * 6.283, q = Math.sqrt(1 - y * y), n = [Math.cos(w) * q, y, Math.sin(w) * q], a = norm(kreuz(n, [.3, .2, .9])), b = kreuz(n, a), gr = fein ? .006 + .022 * zz() : .025 + .16 * Math.pow(zz(), 3), eck = fein ? 6 : 10, ph = zz() * 6;
+      o.push({ hell: zz() < .4, p: Array.from({ length: eck }, (_, i) => { const v = i / eck * 6.283, s = gr * (1 + .22 * Math.sin(v * 2 + ph) + .12 * Math.sin(v * 3 - ph)); return norm(n.map((x, j) => x + a[j] * Math.cos(v) * s + b[j] * Math.sin(v) * s)); }), n, gr: gr * 1.4 }); } return o; })();
   function oberflaeche(x, y, r, h) { const a = LK.fl; if (a <= 0 || r < 1) return; const dr = rolle(stationZ(LI)) - ROLL, dc = Math.cos(dr), ds = Math.sin(dr), lage3 = n => [n[0] * dc - n[1] * ds, n[0] * ds + n[1] * dc, n[2]]; g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); const zumAuge = minus(LK.E, LK.PM).map(v => v / LK.d);
-    for (const f0 of FLECK) { const f = { hell: f0.hell, p: LK.start ? f0.p.map(lage3) : f0.p }; if (!f.p.some(n => skal(n, zumAuge) > PR / LK.d)) continue; const k = f.p.map(n => sicht(n.map((v, i) => LK.PM[i] + v * PR))); if (k.some(q => q[2] < .004)) continue;
+    for (const f0 of FLECK) {
+      { const n = LK.start ? lage3(f0.n) : f0.n, m = sicht(n.map((v, i) => LK.PM[i] + v * PR)), gr = f0.gr * PR;   // 694: Mitte und Größe zuerst – was neben dem Bildschirm liegt oder winzig ist, gar nicht erst ausrechnen
+        if (m[2] > gr + .01) { const R = gr * F / (m[2] - gr), X = CX + BX + m[0] * F / m[2], Y = HOR + BY - m[1] * F / m[2]; if (R < .5 || X + R < 0 || X - R > W || Y + R < 0 || Y - R > H) continue; } }
+      const f = { hell: f0.hell, p: LK.start ? f0.p.map(lage3) : f0.p }; if (!f.p.some(n => skal(n, zumAuge) > PR / LK.d)) continue; const k = f.p.map(n => sicht(n.map((v, i) => LK.PM[i] + v * PR))); if (k.some(q => q[2] < .004)) continue;
       const P = k.map(q => [CX + BX + q[0] * F / q[2], HOR + BY - q[1] * F / q[2]]), n = P.length; g.beginPath(); P.forEach((q, i) => { const v = P[(i + 1) % n], mx = (q[0] + v[0]) / 2, my = (q[1] + v[1]) / 2; if (!i) { const l = P[n - 1]; g.moveTo((l[0] + q[0]) / 2, (l[1] + q[1]) / 2); } g.quadraticCurveTo(q[0], q[1], mx, my); }); g.closePath(); g.fillStyle = f.hell ? hsl(h, 75, 74, .13 * a) : hsl(h, 65, 12, .2 * a); g.fill(); }
     g.restore();
     const d = Math.min(46, r * .22), gl = g.createRadialGradient(x, y, Math.max(0, r - 3), x, y, r + d); gl.addColorStop(0, hsl(h, 95, 82, .6 * a)); gl.addColorStop(.25, hsl(h, 90, 66, .3 * a)); gl.addColorStop(1, hsl(h, 90, 60, 0)); g.fillStyle = gl; g.beginPath(); g.arc(x, y, r + d, 0, 2 * Math.PI); g.closePath(); g.moveTo(x + Math.max(0, r - 3), y); g.arc(x, y, Math.max(0, r - 3), 0, 2 * Math.PI, true); g.fill(); }
@@ -181,12 +191,12 @@ export function starteBuehne(cv, daten, cb = {}) {
     if (!da) {   // ohne Grafikbeschleunigung: ruhiger Verlauf mit farbigem Schimmer am Rand
       const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0a0d2a"); bg.addColorStop(1, "#0c1037"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
       const f = hsl(farbVon(LK || u > .5 ? nach : von), 60, 45, .28 * KUL.kraft / .45); for (const [x, y] of [[0, H * .62], [W, H * .2], [W, H * .95]]) { const gr = g.createRadialGradient(x, y, 0, x, y, 230); gr.addColorStop(0, f); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H); } }
-    for (const [x, y, r, w] of FERN) { const [sx, sy] = ferne(x * cR + y * sR, -x * sR + y * cR); if (sx < 0 || sx > W || sy < 0 || sy > H) continue; kreis(sx, sy, w < .1 ? 1.2 : .5 + r * .35, "#fff", .35 + .5 * r * (.6 + .4 * Math.sin(UHR * (.5 + r) + r * 40))); }
+    for (const [x, y, r, w] of FERN) { const [sx, sy] = ferne(x * cR + y * sR, -x * sR + y * cR); if (sx < 0 || sx > W || sy < 0 || sy > H) continue; punkt(sx, sy, w < .1 ? 1.2 : .5 + r * .35, "#fff", .35 + .5 * r * (.6 + .4 * Math.sin(UHR * (.5 + r) + r * 40))); }
     if (einblenden && einblenden.t < .8) {   // nach dem Malen: der Himmel der Malfläche geht in den Nebel über, die Sterne bleiben stehen
       const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0d1033"); bg.addColorStop(.5, "#1b1858"); bg.addColorStop(1, "#0b1a44"); g.globalAlpha = 1 - einblenden.t / .8; g.fillStyle = bg; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
     if (LK) { AL = LK.sa; if (AL > 0) { const ax = lerp(CX, ferne(0, HOR - 170)[0], .22), ay = 170 - H * 1.25 * LK.weg; g.save(); g.translate(ax, ay); g.rotate(LK.bank * .5); g.scale(LK.gross, LK.gross); g.translate(-CX, -170); sternbild(boden); g.restore(); } AL = 1; }
     if (boden <= 0) return;
-    for (const [X, z0, Y] of RAUM) { const z = ((z0 - camZ) % 26 + 26) % 26; if (z < .5 || Math.hypot(X, Y) < 1.5) continue; const [x, y] = projW(X, Y, z, 1); if (y > H || y < 0 || x < 0 || x > W) continue; kreis(x, y, Math.max(.35, 1.8 / z), "#d5dcff", Math.min(.7, 1.1 / Math.sqrt(z)) * boden * clamp((26 - z) / 12) * clamp((z - .5) / .8)); }
+    for (const [X, z0, Y] of RAUM) { const z = ((z0 - camZ) % 26 + 26) % 26; if (z < .5 || Math.hypot(X, Y) < 1.5) continue; const [x, y] = projW(X, Y, z, 1); if (y > H || y < 0 || x < 0 || x > W) continue; punkt(x, y, Math.max(.35, 1.8 / z), "#d5dcff", Math.min(.7, 1.1 / Math.sqrt(z)) * boden * clamp((26 - z) / 12) * clamp((z - .5) / .8)); }
     g.globalAlpha = 1;
   }
   // ── Minispiel: Tore, Bahnen, Tempo ──
@@ -260,14 +270,19 @@ export function starteBuehne(cv, daten, cb = {}) {
   function weg(z, boden) {
     g.globalAlpha = boden;
     const li = [], re = [];
-    for (let q = camZ + (LK && LK.start ? .02 : .45); q <= Math.min(z, WEG_ENDE); q += .02) if (!LK || tief(q) > .07) { const Zr = q - camZ; li.push(proj(pfadX(q) - .03, Zr)); re.push(proj(pfadX(q) + .03, Zr)); }
+    for (let q = camZ + (LK && LK.start ? .02 : .45), bis = Math.min(z, WEG_ENDE); q <= bis; q = q < bis - 1e-9 ? Math.min(bis, q + clamp((q - camZ) * .045, .02, .5)) : bis + 1) if (!LK || tief(q) > .07) { const Zr = q - camZ; li.push(proj(pfadX(q) - .03, Zr)); re.push(proj(pfadX(q) + .03, Zr)); }
     if (li.length > 1) { const gr = g.createLinearGradient(0, Math.min(H, li[0][1]), 0, li[li.length - 1][1]); gr.addColorStop(0, "rgba(0,229,212,0)"); gr.addColorStop(.35, "rgba(0,229,212,.5)"); gr.addColorStop(1, "rgba(0,229,212,.6)");
       g.beginPath(); [...li, ...re.reverse()].forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = gr; g.fill(); }
-    for (let q = Math.ceil(Math.max(z + .16, camZ + .5) / .16) * .16; q <= WEG_ENDE; q += .16) { const Zr = q - camZ, [x, y] = proj(pfadX(q), Zr);
-      g.globalAlpha = boden * Math.min(.9, 2 / Zr) * clamp((WEG_ENDE - q) / 1.5); g.fillStyle = "#9db0ff"; const Zt = LK ? tief(q) : Zr; if (Zt < .12) continue; g.beginPath(); g.ellipse(x, y, 8 / Zt, 3.8 / Zt, kipp(q), 0, 7); g.fill(); }
+    // 694: hinten liegen die Punkte enger als ein Bildpunkt – dort jeden 2., 4., 8. mit entsprechend mehr Deckkraft; kleine werden aufgeklebt statt gezeichnet
+    const nah = punktBild("#9db0ff");
+    for (let n = Math.ceil(Math.max(z + .16, camZ + .5) / .16), st; n * .16 <= WEG_ENDE; n += st) { const q = n * .16, Zr = q - camZ; if (Zr > 40) break;
+      const w = Zr < 6 ? 1 : Zr < 12 ? 2 : Zr < 22 ? 4 : 8; st = n % w ? 1 : w; if (n % w) continue;
+      const Zt = LK ? tief(q) : Zr; if (Zt < .12) continue; const [x, y] = proj(pfadX(q), Zr), rx = 8 / Zt, ry = 3.8 / Zt; if (x + rx < 0 || x - rx > W || y + rx < 0 || y - rx > H) continue;
+      g.globalAlpha = boden * (1 - (1 - Math.min(.9, 2 / Zr)) ** w) * clamp((WEG_ENDE - q) / 1.5);
+      if (rx < 2.6) g.drawImage(nah, x - rx, y - ry, rx * 2, ry * 2); else { g.fillStyle = "#9db0ff"; g.beginPath(); g.ellipse(x, y, rx, ry, kipp(q), 0, 7); g.fill(); } }
     if (MIT_MINI && TORE.length) {   // Bahnen des Minispiels: zarte Linien links und rechts
       const sicht = phase === "mini" ? clamp(miniS / .6 + .3) : phase === "abflug" && ZIEL === "mini" ? glatt(.5, 1, t / FLUG) : phase === "flug" || phase === "abflug" || phase === "rueck" ? 0 : 1;
-      if (sicht > 0) for (const b of [BAHN[0], BAHN[2]]) for (let q = Math.ceil(Math.max(TORE[0].z - 1.8, camZ + .5) / .16) * .16; q <= MINI_ZE; q += .16) { const Zr = q - camZ, [xm, y] = proj(pfadX(q), Zr), x = xm + Math.sign(b) * bahnPx(Zr);
+      if (sicht > 0) for (const b of [BAHN[0], BAHN[2]]) for (let q = Math.ceil(Math.max(TORE[0].z - 1.8, camZ + .5) / .16) * .16; q <= Math.min(MINI_ZE, camZ + 18); q += .16) { const Zr = q - camZ, [xm, y] = proj(pfadX(q), Zr), x = xm + Math.sign(b) * bahnPx(Zr);
         g.globalAlpha = boden * sicht * Math.min(.5, 1 / Zr) * glatt(TORE[0].z - 1.8, TORE[0].z - 1.0, q) * clamp((MINI_ZE - q) / 1); g.fillStyle = "#7c6bff"; g.beginPath(); g.ellipse(x, y, 5 / Zr, 2 / Zr, 0, 0, 7); g.fill(); }
     }
     g.globalAlpha = 1;
@@ -290,6 +305,15 @@ export function starteBuehne(cv, daten, cb = {}) {
     for (let k = 1; k <= LN; k++) { const d = r * .28 * k / LN, q = new Path2D(p); q.addPath(p, new DOMMatrix().translate(-d * .7, d * .7)); g.fill(q, "evenodd"); }
     g.restore();
   }
+  const RAND = new Map(), RAND_M = 192, RAND_R = 186;   // halbe Blattgröße, Kugelradius darauf
+  function randBild(h, satt, klein) {   // klein: für ferne Planeten, schon rund zugeschnitten
+    const key = h + (satt ? "s" : "m") + (klein ? "k" : ""); let c = RAND.get(key); if (c) return c;
+    c = blatt(); if (klein) { c.width = c.height = 104; const k = c.getContext("2d"), q = 52 * RAND_R / RAND_M; k.beginPath(); k.arc(52, 52, q, 0, 7); k.clip(); k.drawImage(randBild(h, satt), 0, 0, 104, 104); RAND.set(key, c); return c; }
+    c.width = c.height = RAND_M * 2; const k = c.getContext("2d"), M = RAND_M, R = RAND_R, LN = satt ? 40 : 10; k.fillStyle = satt ? hsl(h, 95, 90, .032) : hsl(h, 35, 80, .06);
+    // etwas über den Rand hinaus gemalt, die Kante schneidet der Kreis beim Aufkleben
+    for (let n = 1; n <= LN; n++) { const d = R * .28 * n / LN; k.beginPath(); k.rect(0, 0, 2 * M, 2 * M); k.arc(M - d * .7, M + d * .7, R, 0, 7); k.fill("evenodd"); }
+    RAND.set(key, c); return c;
+  }
   function planet(i, art, skal, wackel, boden) {
     const z = stationZ(i), { Zr, x, y0, r, y } = planetGeo(z, skal), nah = LK && i === LI; if (Zr < (nah ? .001 : .15)) return;
     const h = stationen[i].h, satt = !!art;
@@ -307,9 +331,8 @@ export function starteBuehne(cv, daten, cb = {}) {
       const gr = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); farben.forEach((c, k) => gr.addColorStop(k / 2, c));
       g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
       // 594: Randlicht – weiche helle Sichel oben rechts, gegenüber dem Hauptlicht: Kreis minus versetzter Kreis, in Lagen nach innen auslaufend
-      g.fillStyle = satt ? hsl(h, 95, 90, r > 55 ? .032 : .12) : hsl(h, 35, 80, .06); const LN = r > 55 && satt ? 40 : 10; g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip();
-      for (let k = 1; k <= LN; k++) { const d = r * .28 * k / LN; g.beginPath(); g.arc(x, y, r, 0, 7); g.arc(x - d * .7, y + d * .7, r, 0, 7); g.fill("evenodd"); }
-      g.restore();
+      // 694: einmal vorgemalt (vorher lagen beim Heranzoomen 40 bildschirmgroße Schichten übereinander)
+      if (r > 5) { const klein = r < 26, q = r * RAND_M / RAND_R, bild = randBild(h, satt, klein); if (klein) g.drawImage(bild, x - q, y - q, q * 2, q * 2); else { g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); g.drawImage(bild, x - q, y - q, q * 2, q * 2); g.restore(); } }
       g.beginPath(); g.moveTo(x, y); flaeche(); ring(x, y, r, h, satt, i, 1, nah ? LK.ring : 1);
     }
     g.restore();
@@ -318,7 +341,14 @@ export function starteBuehne(cv, daten, cb = {}) {
     g.restore();
     g.globalAlpha = 1;
   }
+  // 694: auf ein kleines Blatt gemalt und weich aufgezogen (vorher sechs bildschirmgroße Verläufe je Bild)
+  const FB = blatt();
   function farbFlaeche(h) {
+    const ziel = g, KL = .16, b = Math.ceil(W * KL), hh = Math.ceil(H * KL); if (FB.width !== b || FB.height !== hh) { FB.width = b; FB.height = hh; }
+    { const g = FB.getContext("2d"); g.setTransform(b / W, 0, 0, hh / H, 0, 0); farbVerlauf(g, h); }
+    ziel.imageSmoothingEnabled = true; ziel.drawImage(FB, 0, 0, W, H);
+  }
+  function farbVerlauf(g, h) {
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, hsl(h, 45, 13)); bg.addColorStop(1, hsl(h, 55, 24)); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     [[.2, .18, -16, 320], [.85, .42, 12, 280], [.35, .82, 5, 340], [.95, .02, 24, 220], [.05, .6, -6, 240]].forEach(([fx, fy, dh, rr], i) => {
       const x = W * fx + 40 * Math.sin(UHR * .35 + i * 2), y = H * fy + 50 * Math.cos(UHR * .28 + i * 1.3), gr = g.createRadialGradient(x, y, 0, x, y, rr);
@@ -526,7 +556,7 @@ export function starteBuehne(cv, daten, cb = {}) {
   camZ = camBei(rz());
   const nebel = nebelStarten(cv);
   let vorher = performance.now(), id = 0, letztePhase = null;
-  const schleife = jetzt => { if (!lauf) return; const dt = Math.min(.05, (jetzt - vorher) / 1000); vorher = jetzt; bild(dt);
+  const schleife = jetzt => { if (!lauf) return; const dt = Math.min(.05, (jetzt - vorher) / 1000); if (miss(jetzt - vorher)) groesse(); vorher = jetzt; bild(dt);
     if (phase !== letztePhase) { letztePhase = phase; cb.phase?.(phase); } id = requestAnimationFrame(schleife); };
   id = requestAnimationFrame(schleife);
 

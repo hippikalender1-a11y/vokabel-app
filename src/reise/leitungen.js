@@ -114,7 +114,7 @@ export function starteLeitungen(cv, inhalt, cb = {}) {
     if (zug) kabel(m, 220, zug.von, zug.weg, null, { frei: zug.weg.length ? null : [clamp(zug.x, m.x0, m.x0 + m.q * L_SPALTEN), clamp(zug.y, m.y0, m.y0 + m.q * R)] });
     B.buchsen.forEach(b => buchse(m, b)); monitor();
     leiste(g, W, H, UHR, { katze: false, tipp: !fertigT, punkte: paare.map(p => p.weg ? wertung.rein(p.key) : "offen"), ende: !!ende });
-    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Der Strom fließt wieder!", k: wertung.sauber(), n, von: [(W - Math.min(W - 28, 360)) / 2 + 52, 110, 32], dunkel: .42 });
+    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Der Strom fließt wieder!", k: wertung.sauber(), n, von: [(W - Math.min(W - 28, 360)) / 2 + 52, 110, 32] });
   } }); lw.los();
   return { stop() { lw.stop(); ab(); }, weiter: beenden,
     zustand: () => { const m = M(); return { spiel: "leitungen", n, R, C: L_SPALTEN, verbunden: paare.map(p => !!p.weg), ergebnis: wertung?.ergebnis() || [], sterne: wertung?.sauber() || 0, ende: !!ende, knopf: ende?.knopf, tipp: m.tipp, buchsen: B?.buchsen.map(b => ({ ...b, text: text(b), ort: mitte(m, b) })), wege: B?.loesung.map(w => w.map(p => punkt(m, p))) }; } };

@@ -5,7 +5,7 @@
 // Erster falscher Ausgang ist frei, der zweite zählt als falsch (673); Tipp zeigt den Weg zum richtigen.
 // Zählt im Lernstand wie eine leichte Frage. Läuft wie die Bühne unabhängig von React.
 
-import { blatt, frageSchild, licht, textFeld } from "./spielbau.js";
+import { LEINWAENDE, TAKT, nachBild, vorBild, blatt, frageSchild, licht, textFeld } from "./spielbau.js";
 import { UNTEN, katzenPlatz, leiste, tippGetroffen } from "./paarbuehne.js";
 import { wertungOk } from "./paarspiel.js";
 import { schlussBild } from "./schlussbild.js";
@@ -273,26 +273,26 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
   }
   function unten() {
     leiste(g, W, H, UHR, { text: UHR > satz.ab && UHR < satz.bis ? satz.t : "", seit: UHR - satz.ab, froh: UHR - froh < 1.4, uff: M.blitz && !M.blitz.ok && UHR - M.blitz.t < 1.3, tipp: !M.fertig, punkte: stand.map((x, i) => i === runde && x === "offen" ? "jetzt" : x), ende: !!ende });
-    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: sterneGes > 1 ? `Raus! Und ${sterneGes} Sterne eingesammelt!` : "Raus aus dem Labyrinth!", k: sterne(), n: RUNDEN, von: katzenPlatz(W, H), dunkel: .4 });
+    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: sterneGes > 1 ? `Raus! Und ${sterneGes} Sterne eingesammelt!` : "Raus aus dem Labyrinth!", k: sterne(), n: RUNDEN, von: katzenPlatz(W, H) });
   }
 
   const groesse = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); W = r.width || 390; H = r.height || 780;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); layout(); };
   groesse(); addEventListener("resize", groesse); cv.addEventListener("contextrestored", groesse);
   if (RUNDEN) neueRunde();
-  let alt = performance.now();
+  let alt = performance.now(); LEINWAENDE.add(g);
   function bild(jetzt) {
     if (!lauf) return;
     const dt = Math.min(.05, (jetzt - alt) / 1000); alt = jetzt; UHR += dt;
-    hintergrund();
+    vorBild(g); hintergrund();
     if (M) { if (!ende) kopf(); ausgaenge(); felsen(); bonus(); nebel(); weglicht(); figur(dt); teilchen(); rahmenBlitz(); unten(); }
-    requestAnimationFrame(bild);
+    nachBild(g); requestAnimationFrame(bild);
   }
   requestAnimationFrame(bild);
   if (!RUNDEN) setTimeout(beenden, 0);
 
   return {
-    stop() { lauf = false; removeEventListener("resize", groesse); cv.removeEventListener("contextrestored", groesse); cv.removeEventListener("pointerdown", ab); cv.removeEventListener("pointermove", bew); cv.removeEventListener("pointerup", los); cv.removeEventListener("pointercancel", los); },
+    stop() { lauf = false; if (TAKT.friert?.g === g) TAKT.friert = null; removeEventListener("resize", groesse); cv.removeEventListener("contextrestored", groesse); cv.removeEventListener("pointerdown", ab); cv.removeEventListener("pointermove", bew); cv.removeEventListener("pointerup", los); cv.removeEventListener("pointercancel", los); },
     // für Tests
     zustand: () => ({ runde, runden: RUNDEN, pos: M?.pos, fahrt: M?.queue.length || 0, zu: M ? [...M.zu] : [], ende: !!ende, knopf: ende?.knopf, sterne: sterne(), gesammelt: sterneGes, ergebnis, fehler: fehlerGes, C: M?.C, R: M?.R, richtig: M?.richtig }),
     grad: p => nachbarn(p).length, offen: () => nachbarn(M.pos).map(q => [q[1] - M.pos[1], q[0] - M.pos[0]]),

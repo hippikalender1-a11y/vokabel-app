@@ -114,7 +114,7 @@ export function starteMahjong(cv, inhalt, cb = {}) {
   }
 
   // ── Schlussbild: der freigeräumte Himmel steht erst kurz allein ──
-  const schluss = t => { const knopf = schlussBild(g, W, H, R.UHR, t, { satz: "Der Himmel ist frei!", k: wertung.sauber(), n, dunkel: Math.min(.3, welt.daemmer ?? .26) }); if (knopf) ende = { knopf }; };
+  const schluss = t => { const knopf = schlussBild(g, W, H, R.UHR, t, { satz: "Der Himmel ist frei!", k: wertung.sauber(), n }); if (knopf) ende = { knopf }; };
 
   if (!spiel) setTimeout(beenden, 0);
   let v = 0; const lw = starteLeinwand(cv, { groesse(w, h) { W = w; H = h; if (!S.length && m) { Object.assign(m, { W, H, bb: Math.min(W, 620), cx: W / 2, unten: H - UNTEN }); return; } if (!S.length) return; const alle = S; masse(); alle.forEach(s => { s.X ??= s.x; s.Y ??= s.y; s.tx = s.ty = s.tf = undefined; s.pic = null; }); felder(); }, zeichne(dt) {

@@ -146,7 +146,7 @@ export function starteSudoku(cv, inhalt, cb = {}) {
     UHR += dt; const p = geloest ? 1 : feld.filter((v, i) => S.vor[i] == null && v != null && !doppelt(i)).length / leer; hoch += (p - hoch) * clamp(dt * 3);
     if (geloest && !ende && UHR - geloest > ZEIT.leuchten + ZEIT.flug + ZEIT.funk) ende = { t: UHR };
     const m = masse(); hintergrund(m); const s = teleskop(m); funk(s); brett(m); tasten(m); funkspruch(m, s); if (!ende) kopf();
-    leiste(g, W, H, UHR, { katze: false, tipp: !geloest, punkte: [geloest ? !hilfe : "jetzt"], ende: !!ende }); if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Der Funkspruch ist angekommen!", k: hilfe ? 0 : 1, n: 1, von: s.kabine, dunkel: .42 });
+    leiste(g, W, H, UHR, { katze: false, tipp: !geloest, punkte: [geloest ? !hilfe : "jetzt"], ende: !!ende }); if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Der Funkspruch ist angekommen!", k: hilfe ? 0 : 1, n: 1, von: s.kabine });
   } });
   lw.los();
   return {
