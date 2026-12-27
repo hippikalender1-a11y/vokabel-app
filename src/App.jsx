@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useLayoutEffect, useRef, useMemo, Fragment } from "react";
+﻿import { useState, useCallback, useEffect, useLayoutEffect, useRef, useMemo, Fragment } from "react";
 import { createPortal } from "react-dom";
 import { GRUPPE, gruppe, zeigeInfo, schliesseInfo, schalteInfoModus, setzeFarbeImMenue } from "./infoEreignisse.js";
 import { F, FARB_BASIS, FARB_ROLLEN, FLAECHEN, STUFE_VON, TEXT_FLAECHEN, flaecheVon, flaechenRegeln, kontrast, kontrastText, FARB_VORLAGEN, TEIL_EIGENSCHAFT, elementCSS, elementName, elementSchluessel, farbVariablen, farbeZuHex, farbenAus, fv, hervorgehoben, istNebula, mische, mitFestenSchriften, schemaVon, setzeSystemLeiste, teilName, zufallsFarben, setzeF, farbenImTon } from "./farben.js";
@@ -306,7 +306,9 @@ export default function VokabelApp() {
   const [quizReihenfolge, setQuizReihenfolge] = useState(STANDARD_REIHENFOLGE);
   const [quizSchlechtesteMaxScore, setQuizSchlechtesteMaxScore] = useState(STANDARD_MAX_SCORE);
   const [quizUnbeantwortetZuerst, setQuizUnbeantwortetZuerst] = useState(STANDARD_UNBEANTWORTET_ZUERST);
-  const [quiz, setQuiz] = useState(null);
+  const [quiz, setQuizRoh] = useState(null);
+  // 693: ein verspäteter Zeitgeber (Aufblinken nach einer falschen Antwort) trifft auf ein schon geschlossenes Quiz – dann nichts tun statt abzustürzen
+  const setQuiz = useCallback(neu => setQuizRoh(typeof neu === "function" ? prev => prev == null ? prev : neu(prev) : neu), []);
   const [lernen, setLernen] = useState(null);
   const quizStufeRef = useRef(null);   // Stufe der laufenden Runde, falls abweichend ("lernen": Quiz nach dem Lernen)   // Lernen-Film: { voks, index, phase 0|1, pausiert, fertig, lauf, zuerst, danach, info, liste }
   const [diktatListeAufgeklappt, setDiktatListeAufgeklappt] = useState(false);

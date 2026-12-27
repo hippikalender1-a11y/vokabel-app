@@ -131,8 +131,8 @@ export function satzFuer(vok, seed, eigen = null) {
   const liste = eigen ? [eigen] : SATZ_CACHE[vok?.id] || [];
   if (!liste.length) return null;
   const x = liste[Math.floor(zufallMitSeed(seed)() * liste.length)];
-  const woerter = x.s.replace(/\*([^*]+)\*/g, (m, w) => `*${w.replace(/\s+/g, "\u00a0")}*`).split(/\s+/).filter(Boolean)
-    .map(w => ({ text: w.replace(/\*/g, "").replace(/\u00a0/g, " "), ziel: w.includes("*"), kern: (w.match(/\*([^*]+)\*/) || [])[1]?.replace(/\u00a0/g, " ") || null }));
+  const woerter = x.s.replace(/\*([^*]+)\*/g, (m, w) => `*${w.replace(/\s+/g, "\ue000")}*`).split(/\s+/).filter(w => /[^*]/.test(w))   // 693: Platzhalter – ein geschütztes Leerzeichen zählt für \s als Leerzeichen und trennte „*give up*“ wieder
+    .map(w => { const kern = (w.match(/\*([^*]+)\*/) || [])[1]?.replace(/\ue000/g, " ").trim() || null; return { text: w.replace(/\*/g, "").replace(/\ue000/g, " ").trim(), ziel: !!kern, kern }; });
   const form = (x.s.match(/\*([^*]+)\*/) || [])[1] || "";
   return { satz: x.s.replace(/\*/g, ""), woerter, form, ueb: x.u };
 }

@@ -325,7 +325,7 @@ export function updateSlotSF(app, typ, id, sf, art) {
   const { aendereListenEintrag, getSlotsData, setSlotsData } = app;
     if (typ === "listen" && !(getSlotsData().listen || []).some(x => x.id === id)) aendereListenEintrag(id, x => x);   // 217
     const data = getSlotsData();
-    const updated = { ...data, [typ]: data[typ].map(s => {
+    const updated = { ...data, [typ]: (data[typ] || []).map(s => {   // 693: bei vollem Speicher fehlt der eben angelegte Eintrag
       if (s.id !== id) return s;
       const alle = { ...slotSFAlle(s) };
       if (sf) alle[art] = sf; else delete alle[art];

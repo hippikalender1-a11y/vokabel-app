@@ -672,7 +672,7 @@ export function AbfrageAnsicht(app) {
                           const pruefe = () => { const t = txt.trim(); if (!t) return; antworte(!!istRichtigeAntwort(t, satz.form, quizRegeln().akzenteTolerant)); };
                           return (
                             <div data-lueckensatz onClick={e => e.stopPropagation()} style={{marginTop:6}}>
-                              <div className="satz-text" data-lueckensatz-text>{satz.woerter.map((w, i) => <span key={i}>{w.ziel ? <>{w.text.split(w.kern)[0]}<span className="satz-luecke">{"_".repeat(Math.max(4, w.kern.length))}</span>{w.text.split(w.kern).slice(1).join(w.kern)}</> : w.text}{" "}</span>)}</div>
+                              <div className="satz-text" data-lueckensatz-text>{satz.woerter.map((w, i) => <span key={i}>{w.ziel ? <>{w.text.split(w.kern)[0]}<span className="satz-luecke">{"_".repeat(Math.max(4, w.kern?.length || 0))}</span>{w.text.split(w.kern).slice(1).join(w.kern)}</> : w.text}{" "}</span>)}</div>
                               {(einstellungen.satzUebLuecke ?? true) && <div className="satz-ueb">{satz.ueb}</div>}
                               <input {...tf} ref={eingabeRef} className="inp" data-lueckensatz-eingabe value={txt} autoCapitalize="none" autoCorrect="off" spellCheck={false}
                                 placeholder="fehlendes Wort eintippen…" onChange={e => setQuiz(prev => ({ ...prev, puzzleKey: key, lueckeText: e.target.value }))}
@@ -683,7 +683,7 @@ export function AbfrageAnsicht(app) {
                           );
                         }
                         // Satz bauen: Wörter gemischt, der Reihe nach antippen
-                        const kacheln = satz.woerter.map((w, i) => ({ ...w, i }));
+                        const kacheln = satz.woerter.flatMap(w => w.text.split(" ")).map((text, i) => ({ text, i }));   // auch mehrteilige Lösungen Wort für Wort
                         const z = zufallMitSeed(key + satz.satz);
                         for (let i = kacheln.length - 1; i > 0; i--) { const j = Math.floor(z() * (i + 1)); [kacheln[i], kacheln[j]] = [kacheln[j], kacheln[i]]; }
                         const tippe = k => {
