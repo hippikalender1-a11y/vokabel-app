@@ -73,10 +73,10 @@ export function machAufstieg(S, nr) {
         const y = lage(m, hoch, q.ort, q.tiefe) + Math.sin(t * .7 + q.i * 2) * 4; if (y < -190 || y > H + 190) continue; const fels = q.art != null, c = bildVon(q, m), x = fels ? W / 2 + (q.x - .5) * Math.max(bb, W * .86) : q.x * W + Math.sin(t * .12 + q.i) * 18;
         g.globalAlpha = fels ? .34 + .4 * q.tiefe : .42 * (1 - .5 * u); g.drawImage(c, x - c.b / 2, y - c.h / 2, c.b, c.h); } g.globalAlpha = 1;
     },
-    /** die Frage oben. o: { u: Einblenden 0..1, zustand: "gut" | "falsch" | "" } */
+    /** die Frage oben. o: { u: Einblenden 0..1, glanz: 0..1 läuft ein Licht über die Tafel, zustand: "gut" | "falsch" | "" } */
     frage(g, m, t, text, o) {
       const b = Math.min(m.W - 40, 350), c = hol(`tafel/${b}`, () => tafelBild(b, 50, S.ton[0], 5)), f = { gut: "60,235,205", falsch: "255,85,115" }[o.zustand]; g.save(); g.globalAlpha = o.u; g.translate(m.W / 2, KOPF_Y + 29 - (1 - o.u) * 12 + Math.sin(t * 1.1) * 1.6); g.rotate(Math.sin(t * .8) * .005);
-      g.save(); g.scale(1, .3); licht(g, 0, 0, b * .72, f || S.schein[0], f ? .95 : .5); g.restore(); g.drawImage(c, -c.mx, -c.my, c.b, c.h); if (f) { g.fillStyle = `rgba(${f},.42)`; weg(g, c.innen); g.fill(); } textFeld(g, text, 0, 3, b - 62, 38, 25, "rgba(3,3,28,.7)", 800); textFeld(g, text, 0, .5, b - 62, 38, 25, "#fff", 800); g.restore();
+      g.save(); g.scale(1, .3); licht(g, 0, 0, b * .72, f || S.schein[0], f ? .95 : .5); g.restore(); g.drawImage(c, -c.mx, -c.my, c.b, c.h); if (f) { g.fillStyle = `rgba(${f},.42)`; weg(g, c.innen); g.fill(); } if (o.glanz > 0 && o.glanz < 1) { const x = lerp(-b * .75, b * .75, o.glanz); g.save(); weg(g, c.innen); g.clip(); g.transform(1, 0, -.5, 1, 0, 0); g.fillStyle = nach(g, x - 46, 0, x + 46, 0, [0, "rgba(255,250,215,0)"], [.5, "rgba(255,250,215,.8)"], [1, "rgba(255,250,215,0)"]); g.fillRect(x - 46, -40, 92, 80); g.restore(); } textFeld(g, text, 0, 3, b - 62, 38, 25, "rgba(3,3,28,.7)", 800); textFeld(g, text, 0, .5, b - 62, 38, 25, "#fff", 800); g.restore();
     },
     /** ganz vorn: Staub und Luftzug. Beim Springen ziehen nur Punkte vorbei; erst der Raketenflug zieht sie in die Länge */
     vorn(g, m, hoch, v, t) {

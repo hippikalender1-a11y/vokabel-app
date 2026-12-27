@@ -5,6 +5,7 @@
 import { FELLE, katzeMalen, kopfMalen } from "./weltraumkatze.js";
 import { KOPF_Y, clamp, hsl, lerp, mische, rnd, textFeld } from "./spielbau.js";
 import { fahrt, machAufstieg, schollenBild } from "./aufstieg.js";
+import { JUBEL, jubelHinten, jubelVorn, staerke } from "./sprungjubel.js";
 import { machWertung, waehlePaare } from "./paarspiel.js";
 import { UNTEN, kurzeZuerst, weich } from "./paarbuehne.js";
 import { kugel, licht, spielRahmen } from "./spielrahmen.js";
@@ -35,7 +36,7 @@ export function starteSprung(cv, inhalt, cb = {}) {
     // Z = was gerade geschieht: wahl, sprung (zu ziel), zurueck, fall, rettung, roll (das Bild rückt nach), rakete
     let S = [], basis = null, p = -1, Z = { art: "start", t: 0 }, uhr = 0, frist = 10, patzer = 0, hilf = 0, schritt = 0, blase = null, seit = 0, nummer = 0; const steine = [];
     // Kamera: hoch = Weg nach oben, kv = Tempo, folge = { s: Scholle, die sie an ihren Platz unten holt, t, y0 }
-    let hoch = 0, kv = 0, folge = null; const folgeAuf = s => { if (folge?.s !== s) folge = { s, t: 0, y0: s.y }; };
+    let jubelArten = [], hoch = 0, kv = 0, folge = null; const folgeAuf = s => { if (folge?.s !== s) folge = { s, t: 0, y0: s.y }; };
     const M = () => { const { W, H } = R, bb = Math.min(W, 560), oben = KOPF_Y + 66, spanne = H - UNTEN - oben, k = clamp(spanne / 560, .72, 1.15); return { W, H, bb, oben, spanne, k, b: Math.min(bb * .435, 215), r: 19 * k, by: oben + spanne * .79, see: Math.min(H + 50, H * .875 + hoch * spanne * .6) }; };
     const neu = (q, x, y, von = 0, warteT = 0) => ({ q, x, y, von, ab: R.UHR + warteT, k: ++nummer, h: ST.ton[nummer % 4], ph: Math.random() * 6.3, zust: "da" });
     /** wo eine Scholle gerade ist: { x, y, w } – hereintreiben, wiegen, versinken */
@@ -74,7 +75,7 @@ export function starteSprung(cv, inhalt, cb = {}) {
       if (Z.art === "start") { if (R.UHR > .7) { sage("Spring auf die richtige Scholle!", 3.6, .5); frage(); } }
       else if (Z.art === "wahl") { if (R.UHR - seit > .7) uhr += dt; const v = uhr / frist; if (Math.random() < dt * (v > .25 ? 1 + v * 9 : 0)) broeckle(m, basis, 1); if (v >= 1) falle(); }
       else if (Z.art === "sprung") {
-        if (t > SPRUNG) { const s = Z.ziel; if (s.q === p) { wertung.richtig(paare[p].key); if (!nochmal.has(p)) stand[p] = !patzer && !hilf; R.froh = R.UHR; const o = ort(m, s); R.funken.streue(o.x, o.y, 46, 22, 1); gelandet(s); } else { s.gedrueckt = R.UHR; wertung.falsch(paare[p].key); patzer++; R.uff = R.UHR; broeckle(m, s, 7); sinke(s, .12); if (patzer > 1) falle(); else { Z = { art: "zurueck", t: R.UHR, ziel: s }; sage(`${paare[s.q].antwort} heißt ${paare[s.q].frage}`, 2.4, .4); } } } }
+        if (t > SPRUNG) { const s = Z.ziel; if (s.q === p) { wertung.richtig(paare[p].key); if (!nochmal.has(p)) stand[p] = !patzer && !hilf; R.froh = R.UHR; if (!jubelArten.length) jubelArten = mische(JUBEL); s.jubel = { art: jubelArten.pop(), t: R.UHR }; const o = ort(m, s); R.funken.streue(o.x, o.y, 46, 30, 1.3); gelandet(s); } else { s.gedrueckt = R.UHR; wertung.falsch(paare[p].key); patzer++; R.uff = R.UHR; broeckle(m, s, 7); sinke(s, .12); if (patzer > 1) falle(); else { Z = { art: "zurueck", t: R.UHR, ziel: s }; sage(`${paare[s.q].antwort} heißt ${paare[s.q].frage}`, 2.4, .4); } } } }
       else if (Z.art === "zurueck") { if (t > .72) { basis.gedrueckt = R.UHR; uhr = Math.min(uhr, frist - 2.5); Z = { art: "wahl", t: R.UHR }; } }
       else if (Z.art === "fall") { if (t > 1.05) { const s = richtige(); Z = { art: "rettung", t: R.UHR, ziel: s, x: Z.x }; R.funken.streue(clamp(Z.x, 50, m.W - 50), m.see, 330, 14, 1); } }
       else if (Z.art === "rettung") { if (t > 1.55) { const o = ort(m, Z.ziel); R.funken.streue(o.x, o.y - m.r * 5.4, 340, 16, .9); gelandet(Z.ziel); } }
@@ -92,9 +93,9 @@ export function starteSprung(cv, inhalt, cb = {}) {
     function scholle(m, s, wort = true) {
       const o = ort(m, s), loesung = s.q === p && (Z.art === "fall" || Z.art === "rettung"), hin = hilf && s.q === p && Z.art === "wahl" ? .55 + .45 * Math.sin((R.UHR - hilf) * 6) : 0, matt = s.zust === "sinkt" ? clamp(1 - (R.UHR - s.ts - .5) / .8) : 1; if (matt <= 0 || o.y > m.H + 40) return;
       const key = `${Math.round(m.b)}/${m.k}`; if (s.key !== key) { s.key = key; s.bild = schollenBild(m.b, m.k, s.h, s.k); s.gr = 0; } g.save(); g.globalAlpha = matt; g.translate(o.x, o.y); g.rotate(o.w);
-      g.save(); g.translate(0, 30 * m.k); g.scale(1, .5); licht(g, 0, 0, m.b * .78, loesung || hin || (s === basis && s.q >= 0) ? "255,214,120" : ST.schein[0], loesung ? .9 : hin || (s === basis && s.q >= 0 ? .4 : .28)); g.restore(); g.drawImage(s.bild, -s.bild.mx, -s.bild.my, s.bild.b, s.bild.h);
+      g.save(); g.translate(0, 30 * m.k); g.scale(1, .5); licht(g, 0, 0, m.b * .78, loesung || hin || (s === basis && s.q >= 0) ? "255,214,120" : ST.schein[0], loesung ? .9 : hin || (s === basis && s.q >= 0 ? .4 : .28)); g.restore(); const jt = s.jubel ? R.UHR - s.jubel.t : -1, hell = staerke(jt); if (hell) jubelHinten(g, m.b, m.k, s.jubel.art, jt); g.drawImage(s.bild, -s.bild.mx, -s.bild.my, s.bild.b, s.bild.h); if (hell) jubelVorn(g, m.b, m.k, s.jubel.art, jt, s.bild, s.h);
       if (s === basis) risse(m, s, Z.art === "wahl" || Z.art === "sprung" || Z.art === "zurueck" ? clamp(uhr / frist) : 0);
-      if (wort && s.q >= 0) { g.translate(0, 26 * m.k); g.fillStyle = s.zust === "sinkt" && s.q !== p ? "rgba(120,20,60,.5)" : "rgba(12,7,46,.42)"; g.beginPath(); g.roundRect(-m.b / 2 + 11, -16 * m.k, m.b - 22, 32 * m.k, 13 * m.k); g.fill(); hellText(g, s, paare[s.q].antwort, m.b - 38, 22 * Math.min(1, m.k + .08)); } g.restore();
+      if (wort && s.q >= 0) { g.translate(0, 26 * m.k); g.fillStyle = s.zust === "sinkt" && s.q !== p ? "rgba(120,20,60,.5)" : "rgba(12,7,46,.42)"; g.beginPath(); g.roundRect(-m.b / 2 + 11, -16 * m.k, m.b - 22, 32 * m.k, 13 * m.k); g.fill(); if (hell) { g.fillStyle = `rgba(255,196,80,${.6 * hell})`; g.fill(); } hellText(g, s, paare[s.q].antwort, m.b - 38, 22 * Math.min(1, m.k + .08)); } g.restore();
     }
     /** Risse, die mit der Zeit wachsen und glühen */
     function risse(m, s, v) {
@@ -127,7 +128,7 @@ export function starteSprung(cv, inhalt, cb = {}) {
       lauf(dt); const m = M(), ziel = Z.art === "rakete"; welt.hinten(g, m, hoch, kv, R.UHR); if (m.see < m.H + 45) meer(m, false); for (const s of S) if (s !== basis) scholle(m, s); if (basis) scholle(m, basis);
       for (const s of steine) { g.save(); g.translate(s.x, s.y); g.rotate(s.w); g.fillStyle = hsl(s.h, 42, 46); weg(g, [[-s.r, -s.r * .4], [s.r * .2, -s.r], [s.r, 0], [s.r * .3, s.r * .9], [-s.r * .8, s.r * .6]]); g.fill(); g.restore(); }
       const taucht = Z.art === "fall" || (Z.art === "rettung" && R.UHR - Z.t < .35); if (ziel) rakete(m); if (taucht) katze(m); if (m.see < m.H + 45) meer(m, true); if (!taucht && !ziel) katze(m); welt.vorn(g, m, hoch, kv, R.UHR);
-      if (p >= 0 && !ziel) welt.frage(g, m, R.UHR, paare[p].frage, { u: Z.art === "roll" && folge?.t > FAHRT[1] - .22 ? 1 - clamp((folge.t - FAHRT[1] + .22) / .2) : clamp((R.UHR - seit) / .25), zustand: Z.art === "roll" && stand[p] !== false ? "gut" : Z.art === "fall" || Z.art === "rettung" ? "falsch" : "" });
+      if (p >= 0 && !ziel) welt.frage(g, m, R.UHR, paare[p].frage, { glanz: basis?.jubel && Z.art === "roll" ? (R.UHR - basis.jubel.t) / .7 : 0, u: Z.art === "roll" && folge?.t > FAHRT[1] - .22 ? 1 - clamp((folge.t - FAHRT[1] + .22) / .2) : clamp((R.UHR - seit) / .25), zustand: Z.art === "roll" && stand[p] !== false ? "gut" : Z.art === "fall" || Z.art === "rettung" ? "falsch" : "" });
     }
     const treffer = (m, x, y) => S.filter(s => s !== basis && s.zust === "da").map(s => ({ s, o: ort(m, s) })).filter(({ o }) => o.da > .55 && Math.abs(x - o.x) < m.b / 2 + 8 && y > o.y - 24 * m.k && y < o.y + 74 * m.k).sort((a, b) => Math.hypot(a.o.x - x, a.o.y + 25 - y) - Math.hypot(b.o.x - x, b.o.y + 25 - y))[0]?.s;
     return { spielbar: n >= 4, katze: false, bild: { ausMitte: true }, sterne: () => stand.filter(x => x === true).length, n: () => n, ergebnis: () => wertung.ergebnis(), punkte: () => stand.map((x, i) => i === p && x === "offen" ? "jetzt" : x), zeichne,
