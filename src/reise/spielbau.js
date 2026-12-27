@@ -7,14 +7,16 @@ export const rnd = n => Math.floor(Math.random() * n);
 export const mische = l => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const KOPF_Y = 62, KOPF_H = 50;   // Frage-Schild unter der Kopfzeile der Reise
 
+/** Blatt für vorgemalte Bilder: liegt im Hauptspeicher, bleibt also erhalten, wenn der Browser seinen Grafikprozess neu startet, und entlastet ihn (681) */
+export function blatt() { const c = document.createElement("canvas"); c.getContext("2d", { willReadFrequently: true }); return c; }
 /** Leinwand: zeichne(dt) je Bild, groesse(W, H) bei jeder Größenänderung; stop() beendet */
 export function starteLeinwand(cv, { groesse, zeichne }) {
   const g = cv.getContext("2d"); let lauf = true, alt = performance.now();
   const messen = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = r.width || 390, H = r.height || 780;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); groesse(W, H); };
-  messen(); addEventListener("resize", messen);
+  messen(); addEventListener("resize", messen); cv.addEventListener("contextrestored", messen);   // 681: Grafikprozess des Browsers neu gestartet – Größe und Skalierung wiederherstellen
   const bild = jetzt => { if (!lauf) return; const dt = Math.min(.05, Math.max(0, (jetzt - alt) / 1000)); alt = jetzt; zeichne(dt); requestAnimationFrame(bild); };
-  return { los: () => requestAnimationFrame(bild), stop: () => { lauf = false; removeEventListener("resize", messen); } };
+  return { los: () => requestAnimationFrame(bild), stop: () => { lauf = false; removeEventListener("resize", messen); cv.removeEventListener("contextrestored", messen); } };
 }
 /** Klick-/Zieh-Ereignisse mit Koordinaten auf der Leinwand; Rückgabe meldet wieder ab */
 export function hoereZeiger(cv, { ab, bew, los }) {

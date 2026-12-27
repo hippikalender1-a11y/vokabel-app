@@ -12,12 +12,13 @@ import { starteKlingel } from "./klingel.js";
 import { starteDomino } from "./domino.js";
 import { startePlaneten } from "./planeten.js";
 import { starteSchnuppen } from "./schnuppen.js";
+import { starteSprung } from "./sprung.js";
 import { starteWende } from "./wende.js";
 
 // 649 Spielhalle: nur in der Testversion (aufgerufen von TestLeiste.jsx). Alle Minispiele direkt antippen oder der Reihe nach spielen, mit den eigenen
 // Wörtern des Schulordners. Nichts davon zählt im Lernstand. In der echten App gibt es diese Seite nicht.
 // 650/653: Entwürfe – nur hier zu spielen, noch keine Stationen der Reise
-const ENTWUERFE = { klingel: { name: "Klingeln", h: 36, starte: starteKlingel }, domino: { name: "Domino", h: 196, starte: starteDomino }, planeten: { name: "Planeten", h: 330, starte: startePlaneten }, schnuppen: { name: "Sternschnuppen", h: 52, starte: starteSchnuppen }, wende: { name: "Wendekacheln", h: 222, starte: starteWende }, mahjong: { name: "Mahjong", h: 244, starte: starteMahjong } }, ALLE = [...Object.keys(ENTWUERFE), ...SPIEL_ARTEN], WAS = { ...SPIELE, ...ENTWUERFE };
+const ENTWUERFE = { sprung: { name: "Katzensprung", h: 276, starte: starteSprung }, klingel: { name: "Klingeln", h: 36, starte: starteKlingel }, domino: { name: "Domino", h: 196, starte: starteDomino }, planeten: { name: "Planeten", h: 330, starte: startePlaneten }, schnuppen: { name: "Sternschnuppen", h: 52, starte: starteSchnuppen }, wende: { name: "Wendekacheln", h: 222, starte: starteWende }, mahjong: { name: "Mahjong", h: 244, starte: starteMahjong } }, ALLE = [...Object.keys(ENTWUERFE), ...SPIEL_ARTEN], WAS = { ...SPIELE, ...ENTWUERFE };
 const mische = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 const NOTVORRAT = "Garten=garden|Küche=kitchen|Fluss=river|Frühstück=breakfast|Traum=dream|Brücke=bridge|Wolke=cloud|Freund=friend|Berg=mountain|Fenster=window|Löffel=spoon|Schlüssel=key|Insel=island|Wald=forest|Decke=blanket|Geschenk=present|Tasche=bag|Spiegel=mirror|Feder=feather|Stern=star".split("|").map((x, i) => { const [f, a] = x.split("="); return { key: "not__" + i, f, a, sprache: "en" }; });
 

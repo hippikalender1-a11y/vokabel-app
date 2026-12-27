@@ -41,14 +41,14 @@ describe("653 Domino", () => {
 describe("653 Planeten", () => {
   it("der Partner fällt nach wenigen Würfen, alle Paare kommen dran, nie sind zu viele Hälften offen", () => {
     const abst = []; for (let v = 0; v < 400; v++) {   // trifft = wie oft der Wurf gleich den Partner erwischt; Verschmolzenes trägt das nächste Wort
-      const trifft = [1, .7, .4][v % 3], n = 14, folge = Array.from({ length: n }, (_, i) => i), fertig = new Set(), alter = {}, seit = {}; let glas = folge.slice(0, 4).map((p, i) => ({ p, s: i % 2 })), jetzt = null, dann = null, wurf = 0;
+      const trifft = [1, .7, .4][v % 3], n = 14, folge = Array.from({ length: n }, (_, i) => i), fertig = new Set(), alter = {}, seit = {}; let glas = folge.slice(0, 5).map((p, i) => ({ p, s: i % 2 })), jetzt = null, dann = null, wurf = 0;
       const da = () => { const d = {}; for (const k of [...glas, jetzt, dann]) if (k) d[k.p] = (d[k.p] || 0) | 1 << k.s; return d; }, waehle = () => naechsteKugel(folge.filter(p => !fertig.has(p)), da(), alter), weiter = () => { jetzt = dann; dann = null; jetzt ||= waehle(); dann = jetzt && waehle(); }; glas.forEach(k => { seit[k.p] = 0; }); weiter();
       while (jetzt && wurf < 200) { const k = jetzt, partner = glas.find(q => q.p === k.p); wurf++; if (partner) { expect(partner.s).not.toBe(k.s); abst.push(wurf - seit[k.p]); } else seit[k.p] = wurf; glas.push(k);
         const paar = glas.filter(q => glas.some(z => z !== q && z.p === q.p)).filter((q, _, l) => q.p === l[0].p); if (paar.length === 2 && Math.random() < trifft) { glas = glas.filter(q => !paar.includes(q)); fertig.add(paar[0].p); const d = da(), neu = folge.find(p => !fertig.has(p) && !d[p]); if (neu != null) { glas.push({ p: neu, s: v % 2 }); seit[neu] = wurf; } }
-        const d = da(); for (const p of folge) alter[p] = d[p] === 1 || d[p] === 2 ? (alter[p] || 0) + 1 : 0; weiter(); expect(Object.values(da()).filter(x => x < 3).length).toBeLessThanOrEqual(7); }
+        const d = da(); for (const p of folge) alter[p] = d[p] === 1 || d[p] === 2 ? (alter[p] || 0) + 1 : 0; weiter(); expect(Object.values(da()).filter(x => x < 3).length).toBeLessThanOrEqual(8); }
       expect(folge.every(p => fertig.has(p) || glas.filter(q => q.p === p).length === 2)).toBe(true);
     }
-    expect(Math.max(...abst)).toBeLessThanOrEqual(6); expect(abst.reduce((x, y) => x + y, 0) / abst.length).toBeLessThan(3.8); if (process.env.ZEIG) console.log("Abstand Mittel", (abst.reduce((x, y) => x + y, 0) / abst.length).toFixed(2), "höchstens", Math.max(...abst), "Verteilung", [1, 2, 3, 4, 5, 6, 7].map(i => (abst.filter(x => x === i).length / abst.length * 100).toFixed(0) + " %").join(" "));
+    expect(Math.max(...abst)).toBeLessThanOrEqual(9); expect(abst.reduce((x, y) => x + y, 0) / abst.length).toBeLessThan(5.6); if (process.env.ZEIG) console.log("Abstand Mittel", (abst.reduce((x, y) => x + y, 0) / abst.length).toFixed(2), "höchstens", Math.max(...abst), "Verteilung", [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => (abst.filter(x => x === i).length / abst.length * 100).toFixed(0) + " %").join(" "));
   });
   it("die Kugeln bleiben im Glas, kommen zur Ruhe und durchdringen sich kaum", () => {
     for (const art of BODEN) {

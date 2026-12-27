@@ -87,7 +87,7 @@ export function starteBuehne(cv, daten, cb = {}) {
   let K0 = 1, DY0 = 0, GR = 282;
   // Platz des Sterns am Himmel (nach dem Malen von der gemalten Größe aus)
   const himmelOrt = (i, k = 1, dy = 0) => { const v = einblenden ? glatt(0, .8, einblenden.t) : 1; return himmelPos(BILD.S[i], lerp(1, K0, v) * k, DY0 * v + dy, CX); };
-  groesse(); addEventListener("resize", groesse);
+  groesse(); addEventListener("resize", groesse); cv.addEventListener("contextrestored", groesse);
 
   // ── Achterbahn: die Strecke schraubt sich um eine Achse; jede Station hat ihre eigene Drehung, die Kamera dreht sich beim Anflug in deren Lage ──
   const dz = zufall(SAAT + 4242), hz = zufall(SAAT + 977); dz(); hz();
@@ -553,7 +553,7 @@ export function starteBuehne(cv, daten, cb = {}) {
   cv.addEventListener("pointerdown", runter); cv.addEventListener("pointermove", bewegt); cv.addEventListener("pointerup", hoch); cv.addEventListener("pointercancel", () => { geste = null; });
   addEventListener("keydown", taste);
   return {
-    stop() { lauf = false; nebel.stop(); cancelAnimationFrame(id); removeEventListener("resize", groesse); removeEventListener("keydown", taste);
+    stop() { lauf = false; nebel.stop(); cancelAnimationFrame(id); removeEventListener("resize", groesse); cv.removeEventListener("contextrestored", groesse); removeEventListener("keydown", taste);
       cv.removeEventListener("pointerdown", runter); cv.removeEventListener("pointermove", bewegt); cv.removeEventListener("pointerup", hoch); },
     setzeBildName(n) { bildName = n; },   // auf der Karte umbenannt
     antippen() { if (phase === "warten") { phase = "zoom"; t = 0; } },

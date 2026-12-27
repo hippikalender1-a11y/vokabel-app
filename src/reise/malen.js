@@ -17,7 +17,7 @@ export function starteMalen(cv, cb = {}) {
   let W = VW, H = 780, S = 1, lauf = true, UHR = 0;
   const groesse = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1); S = r.width / VW || 1; H = r.height / S || 780;
     cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0); };
-  groesse(); addEventListener("resize", groesse);
+  groesse(); addEventListener("resize", groesse); cv.addEventListener("contextrestored", groesse);
   const rahmen = () => { const p = cb.platz?.() || { oben: 90, unten: 100 }; return { x0: 14 / S, y0: p.oben / S, x1: W - 14 / S, y1: H - p.unten / S }; };
   let s0 = 77; const zuf = () => (s0 = s0 * 16807 % 2147483647) / 2147483647;
   const HIMMEL = Array.from({ length: 70 }, () => [zuf() * VW, 50 + zuf() * 700, zuf()]);
@@ -137,7 +137,7 @@ export function starteMalen(cv, cb = {}) {
   cv.addEventListener("wheel", rad, { passive: false });
   melde();
   return {
-    stop() { lauf = false; cancelAnimationFrame(id); removeEventListener("resize", groesse);
+    stop() { lauf = false; cancelAnimationFrame(id); removeEventListener("resize", groesse); cv.removeEventListener("contextrestored", groesse);
       cv.removeEventListener("pointerdown", runter); cv.removeEventListener("pointermove", bewegt); cv.removeEventListener("pointerup", hoch); cv.removeEventListener("pointercancel", hoch); cv.removeEventListener("wheel", rad); },
     rueckgaengig() { if (verlauf.length) teile = verlauf.pop(); else teile.pop(); wahl = -1; neuVorschau(); },
     leeren() { if (teile.length) merke(); teile = []; wahl = -1; neuVorschau(); },

@@ -5,7 +5,7 @@
 // Erster falscher Ausgang ist frei, der zweite zählt als falsch (673); Tipp zeigt den Weg zum richtigen.
 // Zählt im Lernstand wie eine leichte Frage. Läuft wie die Bühne unabhängig von React.
 
-import { frageSchild, licht, textFeld } from "./spielbau.js";
+import { blatt, frageSchild, licht, textFeld } from "./spielbau.js";
 import { UNTEN, katzenPlatz, leiste, tippGetroffen } from "./paarbuehne.js";
 import { wertungOk } from "./paarspiel.js";
 import { schlussBild } from "./schlussbild.js";
@@ -68,7 +68,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
   const RUNDEN = fragen.length, ergebnis = [], stand = fragen.map(() => "offen"), sterne = () => stand.filter(x => x === true).length;
   let satz = { t: "Wische zum richtigen Ausgang!", ab: .5, bis: 5 }, froh = -9; const sag = (t, d = 2.6) => { satz = { t, ab: UHR, bis: UHR + d }; };
   const HSTERNE = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), r: .4 + Math.random() ** 3 * 1.6, a: .25 + Math.random() * .55, ph: Math.random() * 6.3 }));
-  const nebelCv = document.createElement("canvas");
+  const nebelCv = blatt();
   const mische = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   function neueRunde() {
@@ -278,7 +278,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
 
   const groesse = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); W = r.width || 390; H = r.height || 780;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); layout(); };
-  groesse(); addEventListener("resize", groesse);
+  groesse(); addEventListener("resize", groesse); cv.addEventListener("contextrestored", groesse);
   if (RUNDEN) neueRunde();
   let alt = performance.now();
   function bild(jetzt) {
@@ -292,7 +292,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
   if (!RUNDEN) setTimeout(beenden, 0);
 
   return {
-    stop() { lauf = false; removeEventListener("resize", groesse); cv.removeEventListener("pointerdown", ab); cv.removeEventListener("pointermove", bew); cv.removeEventListener("pointerup", los); cv.removeEventListener("pointercancel", los); },
+    stop() { lauf = false; removeEventListener("resize", groesse); cv.removeEventListener("contextrestored", groesse); cv.removeEventListener("pointerdown", ab); cv.removeEventListener("pointermove", bew); cv.removeEventListener("pointerup", los); cv.removeEventListener("pointercancel", los); },
     // für Tests
     zustand: () => ({ runde, runden: RUNDEN, pos: M?.pos, fahrt: M?.queue.length || 0, zu: M ? [...M.zu] : [], ende: !!ende, knopf: ende?.knopf, sterne: sterne(), gesammelt: sterneGes, ergebnis, fehler: fehlerGes, C: M?.C, R: M?.R, richtig: M?.richtig }),
     grad: p => nachbarn(p).length, offen: () => nachbarn(M.pos).map(q => [q[1] - M.pos[1], q[0] - M.pos[0]]),

@@ -8,7 +8,7 @@ import { machWertung, waehlePaare } from "./paarspiel.js";
 import { kurzeZuerst, steinText, weich } from "./paarbuehne.js";
 import { OBEN, UNTEN, kugel, licht, spielRahmen, tonRgb } from "./spielrahmen.js";
 
-export const PL_PAARE = 14, PL_VOR = 4, PL_ABSTAND = 3, PL_HALB = 4, BODEN = ["schale", "huegel", "schraeg"], STUFE = [1, 1.06, 1.12, 1.18, 1.3];
+export const PL_PAARE = 14, PL_VOR = 5, PL_ABSTAND = 4, PL_HALB = 5, BODEN = ["schale", "huegel", "schraeg"], STUFE = [1, 1.06, 1.12, 1.18, 1.3];
 /** Glasboden: Höhe über x (−1 … 1 quer durchs Glas), 0 = ganz unten */
 export const bodenHoehe = (art, q) => art === "schale" ? q * q * 78 : art === "huegel" ? (1 - q * q) * 58 : (q + 1) * 34;
 /**
@@ -18,7 +18,7 @@ export const bodenHoehe = (art, q) => art === "schale" ? q * q * 78 : art === "h
 export function naechsteKugel(offen, da, alter) {
   const partner = p => ({ p, s: da[p] === 1 ? 1 : 0 }), halb = offen.filter(p => da[p] === 1 || da[p] === 2).sort((a, b) => (alter[b] || 0) - (alter[a] || 0)), frei = offen.filter(p => !da[p]);
   if (halb.length && (alter[halb[0]] || 0) >= PL_ABSTAND - 1) return partner(halb[0]);
-  if (frei.length && (halb.length < 3 || (halb.length < PL_HALB && Math.random() < .25))) return { p: frei[0], s: Math.random() * 2 | 0 };
+  if (frei.length && (halb.length < 4 || (halb.length < PL_HALB && Math.random() < .3))) return { p: frei[0], s: Math.random() * 2 | 0 };
   return halb.length ? partner(halb[Math.floor(Math.random() ** 1.5 * halb.length)]) : null;
 }
 /** ein fester Zeitschritt: Kugeln { x, y, vx, vy, r } im Glas { l, r, unten, art }; Ergebnis: Berührungen [[a, b], …] */

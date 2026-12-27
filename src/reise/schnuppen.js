@@ -57,7 +57,8 @@ export function starteSchnuppen(cv, inhalt, cb = {}) {
     }
     function lauf(dt) {
       if (R.fertig) { phase += dt / (dauer * zeit) * tempo; return; }
-      const m = M(); dauer = lerp(dauer, flugdauer(funde.length, patzer), .02); tempo = lerp(tempo, halt ? 0 : [EILE, 1.7, 1.25][sichtbar(m)] || 1, halt ? .16 : .12); phase += dt / (dauer * zeit) * tempo;
+      const m = M(); dauer = lerp(dauer, flugdauer(funde.length, patzer), .02); tempo = lerp(tempo, halt ? 0 : [EILE, 1.35][sichtbar(m)] || 1, 1 - Math.exp(-dt * (halt ? 10 : 3.2)));   // 681: sanft schneller und langsamer, kein Rucken
+      phase += dt / (dauer * zeit) * tempo;
       if (halt) { if (R.UHR - halt.t > DAUER) { halt = null; S = []; naechste = phase + .02; letzte = []; frage(); } return; }
       S = S.filter(s => !s.weg && !ort(m, s).raus); if (p < 0) frage(); if (R.fertig) return;
       while (phase >= naechste) {
@@ -74,13 +75,12 @@ export function starteSchnuppen(cv, inhalt, cb = {}) {
       g.save(); g.globalAlpha = ende(); g.save(); g.translate(x, halt.y - 14); g.scale(1, .6); licht(g, 0, 0, 230, "255,225,160", .3 + auf * .6); g.restore(); g.save(); g.translate(x, halt.y); welt.platte(m, w.antwort, m.b, halt.s); g.restore(); schild(m, w.frage, W / 2, y, 1); g.restore();
       if (!halt.an && t > .65) { halt.an = 1; for (const q of [-1, -.4, .4, 1]) R.funken.streue(x + q * m.b * .45, halt.y - 28, 44, 9, .9); }
     }
-    // Milchglas über dem Kopfbereich: das Bild darunter wird stark verkleinert und wieder groß gezogen, danach getönt – Wörter dahinter sind nur noch Farbe
-    const glasA = document.createElement("canvas"), glasB = document.createElement("canvas"), GLAS = KOPF_Y + 27 + 27 + 13;
-    function milchglas(m) {
-      const { W } = m, k = cv.width / W, h = GLAS, a = glasA.getContext("2d"), b = glasB.getContext("2d"), aw = Math.ceil(W / 7), ah = Math.ceil(h / 7), bw = Math.ceil(W / 34), bh = Math.ceil(h / 34); if (glasA.width !== aw) { glasA.width = aw; glasA.height = ah; glasB.width = bw; glasB.height = bh; }
-      a.imageSmoothingQuality = b.imageSmoothingQuality = "high"; a.drawImage(cv, 0, 0, W * k, h * k, 0, 0, aw, ah); b.drawImage(glasA, 0, 0, bw, bh); a.drawImage(glasB, 0, 0, aw, ah);
-      const form = () => { g.beginPath(); g.roundRect(-2, -40, W + 4, h + 40, 26); }; g.save(); const s = g.createLinearGradient(0, h - 8, 0, h + 16); s.addColorStop(0, "rgba(3,3,24,.5)"); s.addColorStop(1, "rgba(3,3,24,0)"); g.fillStyle = s; g.fillRect(0, h - 26, W, 42);
-      form(); g.clip(); g.imageSmoothingQuality = "high"; g.drawImage(glasA, 0, 0, W, h); const t = g.createLinearGradient(0, 0, W * .5, h); t.addColorStop(0, `rgba(${welt.glas || "34,32,96"},.8)`); t.addColorStop(1, `rgba(${welt.glas || "34,32,96"},.58)`); g.fillStyle = t; g.fillRect(0, 0, W, h);
+    // Milchglas über dem Kopfbereich: Wörter dahinter sind nur noch weiche Farbflecke. 681: ohne den Bildschirm zu kopieren – das kostete die halbe Rechenzeit und ruckelte auf dem Handy
+    const GLAS = KOPF_Y + 27 + 27 + 13;
+    function milchglas(m, matt) {
+      const { W } = m, h = GLAS, f = (welt.glas || "34,32,96").split(",").map(Number), ton = (l, al = 1) => `rgba(${f.map(x => Math.min(255, Math.round(x * l + 6 * l))).join()},${al})`; g.save(); const s = g.createLinearGradient(0, h - 8, 0, h + 16); s.addColorStop(0, "rgba(3,3,24,.5)"); s.addColorStop(1, "rgba(3,3,24,0)"); g.fillStyle = s; g.fillRect(0, h - 26, W, 42);
+      g.beginPath(); g.roundRect(-2, -40, W + 4, h + 40, 26); g.clip(); const t = g.createLinearGradient(0, 0, W * .5, h); t.addColorStop(0, ton(.86)); t.addColorStop(1, ton(1.12)); g.fillStyle = t; g.fillRect(0, 0, W, h);
+      for (const q of S) { if (q.weg) continue; const o = ort(m, q); if (o.y > h + 40 || o.y < -60) continue; g.save(); g.translate(o.x, o.y); g.scale(1, .5); licht(g, 0, 0, m.b * .62, tonRgb(welt.ton(q)), .4 * matt); g.restore(); }
       const r = g.createLinearGradient(0, h - 16, 0, h); r.addColorStop(0, "rgba(200,215,255,0)"); r.addColorStop(1, "rgba(200,215,255,.26)"); g.fillStyle = r; g.fillRect(0, h - 16, W, 16); const q = g.createLinearGradient(W * .1, 0, W * .55, h); q.addColorStop(0, "rgba(255,255,255,0)"); q.addColorStop(.5, "rgba(255,255,255,.07)"); q.addColorStop(.52, "rgba(255,255,255,0)"); g.fillStyle = q; g.fillRect(0, 0, W, h); g.restore();
     }
     function zeichne(dt) {
@@ -90,7 +90,7 @@ export function starteSchnuppen(cv, inhalt, cb = {}) {
         g.save(); g.globalAlpha = a; g.translate(o.x, o.y); if (tipp && s.p === p) licht(g, 0, 0, m.b, "255,255,255", .5 + .5 * Math.sin((UHR - tipp) * 6));
         welt.male(m, s, o, paare[s.p].antwort); g.restore();
       }
-      milchglas(m); if (p >= 0) schild(m, paare[p].frage, W / 2, KOPF_Y + 27, clamp((UHR - seit) / .3)); if (halt) treffen(m);
+      milchglas(m, matt); if (p >= 0) schild(m, paare[p].frage, W / 2, KOPF_Y + 27, clamp((UHR - seit) / .3)); if (halt) treffen(m);
       for (let i = flug.length - 1; i >= 0; i--) {
         const f = flug[i], u = (UHR - f.t) / .85, [zx, zy] = welt.platz(m, f.i); if (u >= 1) { flug.splice(i, 1); R.funken.streue(zx, zy, f.h, 14, .6); continue; }
         const e = weich(clamp(u)), x = lerp(f.x, zx, e), y = lerp(f.y, zy, e) - Math.sin(e * Math.PI) * 50; licht(g, x, y, 34, tonRgb(f.h), .95); licht(g, x, y, 13, "255,255,255", 1); if (Math.random() < .8) R.funken.streue(x, y, f.h, 2, .3);
@@ -102,7 +102,7 @@ export function starteSchnuppen(cv, inhalt, cb = {}) {
         const q = S.filter(s => !s.weg).map(s => ({ s, o: ort(m, s) })).filter(({ o }) => o.y > GLAS + 6 && Math.abs(x - o.x) < m.b / 2 + 8 && Math.abs(y - o.y) < m.h / 2 + 14).sort((a, b) => Math.hypot(a.o.x - x, a.o.y - y) - Math.hypot(b.o.x - x, b.o.y - y))[0]; if (q) fange(q.s, q.o);
       },
       tipp() { if (p < 0 || tipp) return; tipp = R.UHR; wertung.tipp(paare[p].key); },
-      raeume() { glasA.width = glasB.width = 0; welt.raeume?.(); },
+      raeume() { welt.raeume?.(); },
       zustand() {
         const m = M(), f = s => { if (!s) return null; const o = ort(m, s); return !o.aus && o.y > GLAS + 12 && o.x > 20 && o.x < R.W - 20 ? [[o.x, o.y]] : null; }, sucht = !halt && p >= 0;
         return { spiel: "schnuppen", welt: name, rest: warte.length + (p >= 0 || halt ? 1 : 0), frage: paare[p]?.frage, dauer, funde: funde.length, halt: !!halt, fliegen: S.length, sichtbar: sichtbar(m), taps: sucht ? f(S.find(s => s.p === p)) : null, falsche: sucht ? S.filter(s => s.p !== p).map(f).find(Boolean) || null : null };

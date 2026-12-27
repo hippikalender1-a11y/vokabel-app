@@ -75,7 +75,7 @@ export function starteHimmel(cv, daten, cb = {}) {
   let W = 390, H = 780, lauf = true;
   const groesse = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); W = r.width || 390; H = r.height || 780;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); };
-  groesse(); addEventListener("resize", groesse);
+  groesse(); addEventListener("resize", groesse); cv.addEventListener("contextrestored", groesse);
 
   const bilder = (daten.bilder || []).map((b, i) => ({ i, S: b.S || [], L: b.L || [], G: b.G || null, z: (b.z || "").split(""), zuend: {}, voll: null }));
   const { plaetze, groesse: GROESSE } = himmelPlaetze(bilder.length), BILD = GROESSE * ANTEIL;   // GROESSE = Platz, BILD = gezeichnet
@@ -301,7 +301,7 @@ export function starteHimmel(cv, daten, cb = {}) {
   requestAnimationFrame(bild);
 
   return {
-    stop() { lauf = false; clearTimeout(langTimer); removeEventListener("resize", groesse);
+    stop() { lauf = false; clearTimeout(langTimer); removeEventListener("resize", groesse); cv.removeEventListener("contextrestored", groesse);
       cv.removeEventListener("pointerdown", ab); cv.removeEventListener("pointermove", bew); cv.removeEventListener("pointerup", los); cv.removeEventListener("pointercancel", los); cv.removeEventListener("wheel", rad); },
     geheZu,
     /** Nachholen: Bild über die Mitte holen und heranzoomen (i) bzw. zurück (null) */

@@ -6,7 +6,7 @@
 // unten und schmaler. Immer zeigt ein steiler Kratzer eine Stelle, an der sich die richtige Antwort von jeder falschen unterscheidet.
 // ★ = gleich an der richtigen Scheibe gerubbelt. Eine falsche Scheibe ist frei, die zweite zählt als falsch (673); Tipp nimmt eine falsche weg. Zählt im Lernstand wie eine leichte Frage.
 import { FELLE, kopfMalen } from "./weltraumkatze.js";
-import { KOPF_H, KOPF_Y, SCHRIFT, clamp, frageSchild, hoereZeiger, lerp, mische, rnd, starteLeinwand } from "./spielbau.js";
+import { blatt, KOPF_H, KOPF_Y, SCHRIFT, clamp, frageSchild, hoereZeiger, lerp, mische, rnd, starteLeinwand } from "./spielbau.js";
 import { UNTEN, katzenPlatz, leiste, tippGetroffen } from "./paarbuehne.js";
 import { wertungOk } from "./paarspiel.js";
 import { schlussBild } from "./schlussbild.js";
@@ -42,7 +42,7 @@ export function starteRubbeln(cv, { fragen }, cb = {}) {
   /** Schriftgröße und Buchstabengrenzen eines Worts auf der Scheibe */
   function schrift(wort, m) { let fs = Math.min(m.h * .36, 54); g.font = `800 ${fs}px ${SCHRIFT}`; const br = g.measureText(wort).width; if (br > m.b * .82) fs *= m.b * .82 / br; g.font = `800 ${fs}px ${SCHRIFT}`; const zs = [...wort], x = [0]; zs.forEach((_, i) => x.push(g.measureText(zs.slice(0, i + 1).join("")).width / fs)); return { fs, x, breite: x.at(-1) * fs }; }
   function vereise(s, m) {
-    const t = schrift(s.wort, m), d = dpr(), c = document.createElement("canvas"), k = c.getContext("2d"); c.width = Math.round(m.b * d); c.height = Math.round(m.h * d); k.setTransform(d, 0, 0, d, 0, 0); Object.assign(s, { eis: c, b: m.b, h: m.h, ...t });
+    const t = schrift(s.wort, m), d = dpr(), c = blatt(), k = c.getContext("2d"); c.width = Math.round(m.b * d); c.height = Math.round(m.h * d); k.setTransform(d, 0, 0, d, 0, 0); Object.assign(s, { eis: c, b: m.b, h: m.h, ...t });
     // Eis: deckend, Eisblumen aus den Ecken, Körnung
     const v = k.createLinearGradient(0, 0, m.b, m.h); v.addColorStop(0, "#eef7ff"); v.addColorStop(.5, "#bcd9f2"); v.addColorStop(1, "#dcecfb"); k.fillStyle = v; k.fillRect(0, 0, m.b, m.h);
     for (let i = 0; i < 16; i++) { const x = Math.random() * m.b, y = Math.random() * m.h, r = 30 + Math.random() * 60, w = k.createRadialGradient(x, y, 0, x, y, r); w.addColorStop(0, i % 2 ? "rgba(255,255,255,.5)" : "rgba(130,175,218,.3)"); w.addColorStop(1, "rgba(255,255,255,0)"); k.fillStyle = w; k.fillRect(0, 0, m.b, m.h); }
@@ -53,7 +53,7 @@ export function starteRubbeln(cv, { fragen }, cb = {}) {
     const andere = S.f.w.filter((_, i) => i !== s.i), x0 = (m.b - s.breite) / 2, y0 = m.h / 2 + s.fs * .33; s.kratzer = kratzerFuer(s.x, unterschiede(s.wort, andere), S.f.stufe); k.globalCompositeOperation = "destination-out"; k.strokeStyle = "#000";
     for (const q of s.kratzer) { const a = [x0 + q.x0 * s.fs, y0 + q.y0 * s.fs], e = [x0 + q.x1 * s.fs, y0 + q.y1 * s.fs], L = Math.hypot(e[0] - a[0], e[1] - a[1]) || 1, nx = -(e[1] - a[1]) / L, ny = (e[0] - a[0]) / L, br = q.b * s.fs; for (const [o, w, p] of [[0, .62, 0], [.36, .34, .1], [-.38, .3, .16]]) { k.lineWidth = br * w; k.beginPath(); for (let i = 0; i <= 8; i++) { const u = lerp(p, 1 - p, i / 8), r = (Math.random() - .5) * br * .14; const px = lerp(a[0], e[0], u) + nx * (o * br + r), py = lerp(a[1], e[1], u) + ny * (o * br + r); i ? k.lineTo(px, py) : k.moveTo(px, py); } k.stroke(); } }
     // Raster über dem Wort: wie viel ist schon frei? (Kratzer zählen nicht)
-    s.box = { x: x0 - 6, y: y0 - s.fs * .82, b: s.breite + 12, h: s.fs * 1.08 }; s.zelle = 8; s.sp = Math.ceil(s.box.b / 8); s.ze = Math.ceil(s.box.h / 8); s.raster = new Uint8Array(s.sp * s.ze); s.vorlage = document.createElement("canvas"); s.vorlage.width = c.width; s.vorlage.height = c.height; s.vorlage.getContext("2d").drawImage(c, 0, 0); s.friert = null;
+    s.box = { x: x0 - 6, y: y0 - s.fs * .82, b: s.breite + 12, h: s.fs * 1.08 }; s.zelle = 8; s.sp = Math.ceil(s.box.b / 8); s.ze = Math.ceil(s.box.h / 8); s.raster = new Uint8Array(s.sp * s.ze); s.vorlage = blatt(); s.vorlage.width = c.width; s.vorlage.height = c.height; s.vorlage.getContext("2d").drawImage(c, 0, 0); s.friert = null;
   }
   const anteil = s => s.raster.reduce((a, b) => a + b, 0) / s.raster.length;
   function rubble(s, x, y, x1, y1) {   // Strich auf der Scheibe, Koordinaten der Scheibe

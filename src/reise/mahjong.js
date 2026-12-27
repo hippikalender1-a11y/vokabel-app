@@ -1,6 +1,6 @@
 // 671 Spielstation „Mahjong“ (Solitär, Idee des Nutzers), neue Fassung: dicke Steine schweben perspektivisch vor einem Weltraumbild. Regeln wie bisher: immer Wort und Übersetzung zusammen, nehmen kann man
 // nur freie Steine. Jedes Wort bleibt lesbar: es rückt auf den freien Streifen seines Steins; Antippen eines gesperrten Steins zeigt es zusätzlich groß.
-import { SCHRIFT, clamp, hoereZeiger, hsl, lerp, mische, starteLeinwand } from "./spielbau.js";
+import { blatt, SCHRIFT, clamp, hoereZeiger, hsl, lerp, mische, starteLeinwand } from "./spielbau.js";
 import { machWertung, waehlePaare } from "./paarspiel.js";
 import { UNTEN, kurzeZuerst, leiste, machFunken, tippGetroffen, weich } from "./paarbuehne.js";
 import { licht } from "./spielrahmen.js";
@@ -86,7 +86,7 @@ export function starteMahjong(cv, inhalt, cb = {}) {
   /** liegt ein Stein ruhig, wird er einmal gemalt und danach nur noch als Bild gesetzt */
   function setzeStein(s, e) {
     if (e < 1 || !ruht(s)) { s.pic = null; stein(s, { al: e, hub: (1 - e) * 7 }); return; }
-    if (!s.pic) { const d = Math.min(2, window.devicePixelRatio || 1), p = bild(s.X + 1, s.Y + 1, s.z + .5), b = Math.ceil(m.u * 2.8), h = Math.ceil(m.v * 2.9), c = document.createElement("canvas"); c.width = b * d; c.height = h * d; const q = c.getContext("2d"), x = Math.round((p[0] - b / 2) * d) / d, y = Math.round((p[1] - h / 2) * d) / d; q.scale(d, d); q.translate(-x, -y); stein(s, { still: true }, q); s.pic = { c, x, y, b, h }; }
+    if (!s.pic) { const d = Math.min(2, window.devicePixelRatio || 1), p = bild(s.X + 1, s.Y + 1, s.z + .5), b = Math.ceil(m.u * 2.8), h = Math.ceil(m.v * 2.9), c = blatt(); c.width = b * d; c.height = h * d; const q = c.getContext("2d"), x = Math.round((p[0] - b / 2) * d) / d, y = Math.round((p[1] - h / 2) * d) / d; q.scale(d, d); q.translate(-x, -y); stein(s, { still: true }, q); s.pic = { c, x, y, b, h }; }
     const { c, x, y, b, h } = s.pic; haupt.drawImage(c, x, y + Math.sin(R.UHR * 1.1 + s.ph) * 1.1, b, h);
   }
   /** reicht die Schrift bis an den Pfotenabdruck in der Ecke unten rechts? */

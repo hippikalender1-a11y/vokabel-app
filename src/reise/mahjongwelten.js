@@ -1,11 +1,11 @@
 // 671 Himmel hinter dem Mahjong-Stapel (die vier Katzenhimmel stehen in mahjongkatzen.js). Jeder wird mit jedem Paar heller oder bunter (v = 0 … 1); toene = [Farbton der Steine, Farbton von Licht und Funken]; ziel = wohin das Licht eines Paares fliegt
-import { clamp, hsl, lerp, machSterne, sterneMalen } from "./spielbau.js";
+import { blatt, clamp, hsl, lerp, machSterne, sterneMalen } from "./spielbau.js";
 import { kugel, licht, tonRgb } from "./spielrahmen.js";
 import { funkel, himmel, nach, weg, zufall as z } from "./strombild.js";
 import { drehe, felsKoerper, maleFels, maleKristall, wende } from "./felsen.js";
 
 /** einmal gezeichnete Bilder, je Größe */
-export function lager() { const m = new Map(); return { hol(k, b, h, mal) { const key = `${k}|${b | 0}|${h | 0}`; let c = m.get(key); if (!c) { for (const [q, x] of m) if (q.startsWith(k + "|")) { x.width = 0; m.delete(q); } c = document.createElement("canvas"); c.width = Math.max(1, b * 1.5); c.height = Math.max(1, h * 1.5); const g = c.getContext("2d"); g.scale(1.5, 1.5); mal(g, b, h); m.set(key, c); } return c; }, leer() { for (const c of m.values()) c.width = 0; m.clear(); } }; }
+export function lager() { const m = new Map(); return { hol(k, b, h, mal) { const key = `${k}|${b | 0}|${h | 0}`; let c = m.get(key); if (!c) { for (const [q, x] of m) if (q.startsWith(k + "|")) { x.width = 0; m.delete(q); } c = blatt(); c.width = Math.max(1, b * 1.5); c.height = Math.max(1, h * 1.5); const g = c.getContext("2d"); g.scale(1.5, 1.5); mal(g, b, h); m.set(key, c); } return c; }, leer() { for (const c of m.values()) c.width = 0; m.clear(); } }; }
 const mitte = m => (m.oben + m.unten) / 2;
 const blinker = (g, m, L, t) => { for (const [x, y, r, c] of L) funkel(g, x * m.W, y * m.H, r * (.75 + .25 * Math.sin(t * 1.7 + x * 9)), .55 + .4 * Math.sin(t * 1.3 + y * 20), c); };
 const schnuppe = (g, m, t, alle = 7) => { const k = Math.floor(t / alle), u = (t % alle) / 1.1; if (u > 1) return; const x = m.W * (.25 + .6 * z(k + 2)) + u * 130, y = m.H * (.06 + .12 * z(k)) + u * 42, a = Math.sin(u * Math.PI); g.strokeStyle = nach(g, x - 74, y - 24, x, y, [0, "rgba(120,200,255,0)"], [1, `rgba(220,245,255,${a})`]); g.lineWidth = 2; g.lineCap = "round"; g.beginPath(); g.moveTo(x - 74, y - 24); g.lineTo(x, y); g.stroke(); licht(g, x, y, 9, "210,240,255", a); };
@@ -67,7 +67,7 @@ function finsternis(R, g) {
 function kristalle(R, g) {
   // je Fels: Platz (x, y), Halbmesser, Form, Tempo in Breiten je Sekunde (Nachbarn gleich schnell, damit keiner über den anderen treibt), Drehung je Sekunde
   const ST = machSterne(160), F = [[.12, .13, .15, 5, .007, .16], [.86, .2, .12, 9, .007, -.21], [.5, .355, .17, 3, -.005, -.13], [.06, .53, .12, 14, .006, .2], [.92, .58, .17, 12, .006, .12], [.46, .715, .14, 7, -.007, -.18], [.1, .84, .17, 2, -.007, .14], [.84, .87, .13, 6, -.007, .19]], TON = [188, 292, 210, 322, 176, 270, 200, 300], SCHIEF = Math.hypot(.32, .24, .92);
-  const felsen = F.map(([x, y, r, k, v, w], i) => { const a = [.32 * (i % 2 ? 1 : -1) / SCHIEF, .24 / SCHIEF, .92 / SCHIEF], q = [a[2], 0, -a[0]], l = Math.hypot(...q); return { x, y, r, v, w, a, K: felsKoerper(k), kd: q.map(e => e / l), ph: i * 1.3, c: document.createElement("canvas"), M: null }; }); let bild = 0;
+  const felsen = F.map(([x, y, r, k, v, w], i) => { const a = [.32 * (i % 2 ? 1 : -1) / SCHIEF, .24 / SCHIEF, .92 / SCHIEF], q = [a[2], 0, -a[0]], l = Math.hypot(...q); return { x, y, r, v, w, a, K: felsKoerper(k), kd: q.map(e => e / l), ph: i * 1.3, c: blatt(), M: null }; }); let bild = 0;
   return { toene: [194, 296], raeume: () => felsen.forEach(f => { f.c.width = 0; }), ziel: m => [m.W * .5, m.H * .34],
     hinter(m, v) {
       const { W, H, bb } = m, t = R.UHR, d = Math.min(2, window.devicePixelRatio || 1); bild++; himmel(g, m, [0, "#0a0c3a"], [.42, "#251662"], [.75, "#4b2180"], [1, "#160d40"]); licht(g, W * .8, H * .1, bb * .9, "120,120,255", .3); licht(g, W * .2, H * .7, bb * .8, "240,90,200", .2 + .12 * v); sterneMalen(g, W, H, ST, t); schnuppe(g, m, t, 8);
