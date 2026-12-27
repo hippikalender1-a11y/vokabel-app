@@ -5593,3 +5593,7 @@ ENTSCHIEDEN Nutzer (26.12.): alle SECHS Vorschlaege zur Vereinheitlichung passen
     Vorgaben: Reise an (nur Nebula), eigene Tastatur an. Geprueft: 198 Tests (punkte618 selten wackelig: Wischen direkt nach dem Schliessen des Himmels, Ursache offen), Umstieg alt-neu-alt in beiden Oberflaechen, alle Dateien live bytegleich. Nicht auf echtem Handy geprueft.
     Rueckkehrpunkte: Tags backup-vor-691 (Quellcode b39e646) und backup-vor-691-pages (325437c). Testversion ebenfalls auf 691.
     Offen: alte Kopie der Testdaten (vtest:) teilt sich den Speicher mit der echten App; Loeschen nur ueber das TEST-Schild, nie Websitedaten.
+
+692 REPARATUR (27.12.2026): Nutzer meldet nach der Uebernahme "Performance ganz ganz schlecht" und einen weissen Bildschirm. Langsamkeit nachgestellt: Speicher voll (echte App + Testkopie vtest: teilen sich ca. 5 MB) -> Schreiben des Tagebuchs schlug fehl -> setTagTick -> Effekt lief endlos (99 % Rechenlast statt 4 %). Ob der Speicher beim Nutzer voll war, ist noch zu bestaetigen.
+    BEHOBEN: lsSet meldet true/false, App.jsx zeichnet nur nach geglueckter Speicherung neu; Absturz.jsx zeigt bei Zeichenfehlern eine Meldung mit "Neu laden" statt Weiss (Update-Hinweis liegt ausserhalb). Test e2e/speichervoll692.mjs. Testversion auf 692.
+    Weisser Bildschirm selbst NICHT nachgestellt. Lehre: Uebernahmeproben immer auch mit vollem Speicher und grossem Bestand.
