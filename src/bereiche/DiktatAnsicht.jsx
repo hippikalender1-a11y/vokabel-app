@@ -124,7 +124,7 @@ export function DiktatAnsicht(app) {
         <style>{CSS}</style>{farbModusUI}{farbRadUI}{renderVokabelEditor()}
         <div className="app">
           <div className="topbar">
-            <button {...tt("Diktat pausieren – bisherige Ergebnisse sind gespeichert und werden ausgewertet")} className="topbar-back" data-quiz-pause onClick={() => { beendeQuiz("pause"); }}>Pausieren</button>
+            <button {...tt("Diktat pausieren – bisherige Ergebnisse sind gespeichert und werden ausgewertet")} className="topbar-back" data-quiz-pause onClick={() => { beendeQuiz("pause"); }}>{neb && <NSym name="pausieren"/>}Pausieren</button>
             <span className="topbar-title"><span data-kopf-zaehler style={{whiteSpace:"nowrap"}}>{quiz.index + 1} / {quiz.vokabeln.length}</span>{renderKopfFortschritt(quiz)}</span>
             {/* 465: kein „Score:“ mehr oben */}
           </div>

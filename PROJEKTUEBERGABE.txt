@@ -5731,3 +5731,5 @@ ENTSCHIEDEN Nutzer (26.12.): alle SECHS Vorschlaege zur Vereinheitlichung passen
     B1 GEWAEHLT (Nutzer): Memory = 2 Kajuetenfenster und 3 Mondnacht im Wechsel (je Runde eines). Glaskugeln passen nicht -> weglassen.
   ALLE ENTSCHEIDUNGEN DER RUNDE 696 GETROFFEN. Zuordnung zurueckgestellt. Umsetzen erst nach dem Startzeichen des Nutzers, zuerst Testversion.
   STARTZEICHEN (Nutzer, 28.12.): alles umsetzen und DIREKT in die echte App (nach bestandenen Tests), nicht erst Testversion.
+696 UMGESETZT (28.12.2026 abends, Commit 9941218): alle Punkte A bis I. Neue Dateien: src/reise/knopf.js (Knoepfe und Sprechblase auf Zeichenflaechen), Knoepfe.jsx (Rund, Symbole), tipp.js (Hilfe in zwei Stufen), src/bereiche/Memory.jsx, Funkspruch.jsx, src/logik/satzGruppen.js; plan.js mitGeuebtem/spaeter, tagebuch.js andereHeute (Feld x), strecke.js ausgleich/teileFluege/fuegeFluegeEin (Station art spiel, spiel flug, etappe; Tore mit etappe).
+    Tests: e2e/neu696.mjs, src/logik/geuebt696.test.js, ausgleich.test.js, satzGruppen.test.js, src/reise/tipp.test.js. Rueckkehrpunkt: Marke backup-vor-696. Volle Testreihe laeuft, danach DIREKT in die echte App.
