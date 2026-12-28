@@ -82,7 +82,7 @@ for (const id of [...new Set(mk.map(k => k.id))]) {
   const [x, y] = mk.filter(k => k.id === id);
   await page.click(`[data-memory-karte="${x.i}"]`); await sleep(80); await page.click(`[data-memory-karte="${y.i}"]`); await sleep(150);
 }
-await sleep(400);
+await sleep(2000);   // 696: das letzte Paar bleibt kurz stehen
 const zeilen = await page.evaluate(() => [...document.querySelectorAll("[data-zuo-score] .score-symbole")].map(s => s.dataset.scoreSymbole));
 ok(zeilen.length >= 1 && zeilen.every(x => x === "1"), `258: Memory – Ergebnis-Zeilen zeigen den Score je Vokabel (${zeilen.join(",")})`);
 

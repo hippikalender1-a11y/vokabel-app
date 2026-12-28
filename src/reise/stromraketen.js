@@ -11,7 +11,7 @@ const lack = (g, y0, y1, h) => nach(g, 0, y0, 0, y1, [0, hsl(h, 88, 62)], [.22, 
 
 export function raketen(R, g) {
   const ST = machSterne(190), ton = s => FA[s.i % 6], zahl = m => clamp(Math.floor((m.boden - 112 - 184) / 78) + 1, 3, 5);
-  const ring = m => ({ x: m.W / 2, y: m.boden + 4, rx: Math.min(m.W * .36, 190), ry: Math.min(m.W * .066, 32) }), platz = (m, i) => { const q = ring(m), a = lerp(2.62, .52, (i + .5) / Math.max(10, m.n)); return [q.x + Math.cos(a) * q.rx, q.y + Math.sin(a) * q.ry + 8]; };
+  const ring = m => ({ x: m.W / 2, y: m.boden + 4, rx: Math.min(m.W * .36, 190), ry: Math.min(m.W * .066, 32) }), platz = (m, i) => { const q = ring(m), s = 1 / Math.max(10, m.n), a = lerp(2.62, .52, .5 + (i - (m.n - 1) / 2) * s); return [q.x + Math.cos(a) * q.rx, q.y + Math.sin(a) * q.ry + 8]; };
   /** Abgasstrahl nach links, Ursprung bei x/y */
   function strahl(x, y, r, L, t, k) {
     const z = L * (1 + .07 * Math.sin(t * 27 + k)); g.save(); g.translate(x, y); for (const [b, l, f] of [[1.5, 1.7, ["rgba(80,130,255,.42)", "rgba(90,110,255,.16)", "rgba(90,90,255,0)"]], [1, 1, ["rgba(130,225,255,.95)", "rgba(80,160,255,.5)", "rgba(80,110,255,0)"]], [.5, .55, ["#ffffff", "rgba(210,248,255,.9)", "rgba(130,220,255,0)"]]]) { g.fillStyle = nach(g, 0, 0, -z * l, 0, [0, f[0]], [.4, f[1]], [1, f[2]]); g.beginPath(); g.moveTo(3, -r * b * .8); g.bezierCurveTo(-z * l * .25, -r * b * 1.25, -z * l * .6, -r * b * .5, -z * l, 0); g.bezierCurveTo(-z * l * .6, r * b * .5, -z * l * .25, r * b * 1.25, 3, r * b * .8); g.fill(); } licht(g, -3, 0, r * 3.2, "150,225,255", .75); g.restore();

@@ -1,9 +1,10 @@
 // 650 Gemeinsames Bild der Paarspiele mit Steinen (Mahjong): Text auf einem Stein, Funken und unten der Streifen mit Katze,
 // Sprechblase, Fortschritt und Tipp. Alles auf der einen Zeichenfläche des Spiels.
 import { FELLE, katzeMalen } from "./weltraumkatze.js";
-import { SCHRIFT, clamp, textFeld } from "./spielbau.js";
+import { SCHRIFT, clamp } from "./spielbau.js";
+import { HOCH, hilfeKnopf, sprechblase } from "./knopf.js";
 
-export const UNTEN = 92, tippOrt = (W, H) => [W - 50, H - 26], weich = u => u * u * (3 - 2 * u);
+export const UNTEN = 92, tippOrt = (W, H, ohneKatze) => [Math.min(W - 12, 60 + 310 + 8 + HOCH) - HOCH / 2, ohneKatze ? H - 39 : H - UNTEN + 6 + HOCH / 2], weich = u => u * u * (3 - 2 * u);
 /** Text mittig in ein Feld b × h; Umbruch und Größe werden je Feldgröße nur einmal gesucht (o.satz) */
 export function steinText(g, o, t, b, h, farbe, max = 18) {
   if (o.satz?.b !== b || o.satz.h !== h) {
@@ -29,15 +30,19 @@ const boden = (x, W, H) => H - 24 - 9 * Math.sin((x / W + .12) * Math.PI) - 2.5 
 /** wo die Katze im Streifen steht: [x, y, r] – von hier fliegt sie ins Schlussbild */
 export const katzenPlatz = (W, H) => [30, boden(30, W, H) + 4 - 14 * 2.9, 14];
 /**
- * Streifen unten, in allen Spielen gleich (673): Katze mit Sprechblase, Fortschritt, Tipp unten rechts.
+ * Streifen unten, in allen Spielen gleich (673): Katze mit Sprechblase, Fortschritt; rechts daneben, oben bündig, der weiße Kreis „?“ (696).
  * o: { text, seit (Sekunden, seit der Text da ist), froh, uff, tipp: Knopf zeigen, punkte: [true gold | false mit Fehler oder Tipp | "jetzt" | "offen"], blick,
- *      katze: false = sie spielt schon groß mit, dann nur Punkte und Tipp ohne Boden; ende: Schlussbild steht, nur noch der Boden }
+ *      katze: false = sie spielt schon groß mit, dann nur Punkte und Tipp ohne Boden – sagt sie etwas, taucht sie unten kurz auf (696); tippOrt: eigener Platz;
+ *      ende: Schlussbild steht, nur noch der Boden }
  */
 export function leiste(g, W, H, UHR, o) {
   const kr = 14, [kx, ky] = katzenPlatz(W, H), bo = x => boden(x, W, H); if (o.katze !== false) { const v = g.createLinearGradient(0, H - 40, 0, H); v.addColorStop(0, "#39337c"); v.addColorStop(1, "#15133f"); g.fillStyle = v; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 6; x += 6) g.lineTo(x, bo(x)); g.lineTo(W, H); g.fill(); } if (o.ende) return;
   if (o.katze !== false) { g.save(); g.translate(kx, ky + (o.froh ? -Math.abs(Math.sin(UHR * 6)) * 4 : 0)); katzeMalen(g, kr, FELLE[0], { t: UHR, freut: o.froh, winkt: o.froh, sorge: o.uff ? .45 : 0, blinzelt: UHR % 3.7 < .12, blick: o.blick || [.6, -.8], schweif: -1 }); g.restore(); }
-  if (o.text) { const u = weich(clamp(o.seit / .25)), x = kx + 30, b = Math.min(W - x - 12, 310), y = H - UNTEN + 6; g.save(); g.globalAlpha = u; g.fillStyle = "#eef1ff"; g.beginPath(); g.roundRect(x, y, b, 34, 17); g.fill(); g.beginPath(); g.moveTo(x + 6, y + 16); g.quadraticCurveTo(x + 4, y + 30, x - 8, y + 37); g.quadraticCurveTo(x + 12, y + 38, x + 26, y + 30); g.fill(); textFeld(g, o.text, x + b / 2, y + 18, b - 24, 30, 17, "#15123f", 800); g.restore(); }
-  if (o.tipp) { const [a, b] = tippOrt(W, H); g.fillStyle = "#232a66"; g.beginPath(); g.roundRect(a - 36, b - 16, 72, 32, 16); g.fill(); textFeld(g, "Tipp", a, b + 1, 62, 28, 15, "#ffe39a", 700); }
+  const ohne = o.katze === false, u = o.text ? weich(clamp(o.seit / .25)) : 0;
+  if (ohne && o.text) { g.save(); g.translate(kx + 2, H - 47 + (1 - u) * 60); katzeMalen(g, kr, FELLE[0], { t: UHR, blinzelt: UHR % 3.7 < .12, blick: [.6, -.8], schweif: -1 }); g.restore(); }
+  if (o.text) { const x = kx + 30, b = Math.min(W - x - 12 - HOCH - 8, 310); sprechblase(g, o.text, x, ohne ? H - 62 : H - UNTEN + 6, b, HOCH, u, x - 10, ohne ? H - 40 : H - UNTEN + 38); }
+  if (o.tipp) hilfeKnopf(g, ...(o.tippOrt || tippOrt(W, H, ohne)));
+  if (ohne && o.text) return;   // die Sprechblase steht dort, wo sonst der Fortschritt ist
   const n = o.punkte.length, d = Math.min(15, (W - 190) / n); o.punkte.forEach((p, i) => { g.fillStyle = p === true ? "#ffd76a" : p === "jetzt" ? "#ffffff" : p === "offen" ? "rgba(160,170,240,.35)" : "#8fa0dc"; g.beginPath(); g.arc(W / 2 - 4 + (i - (n - 1) / 2) * d, H - 12, p === "offen" ? 2.8 : p === "jetzt" ? 3.2 : 3.8, 0, 7); g.fill(); });
 }
-export const tippGetroffen = (W, H, x, y) => { const [a, b] = tippOrt(W, H); return Math.abs(x - a) < 50 && Math.abs(y - b) < 26; };
+export const tippGetroffen = (W, H, x, y, ohneKatze) => { const [a, b] = tippOrt(W, H, ohneKatze); return Math.hypot(x - a, y - b) < HOCH / 2 + 7; };

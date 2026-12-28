@@ -3,8 +3,10 @@
 // Nach dem Fund zieht in einem Feld (abwechselnd) das Weltall weiter und der nächste Planet fährt herein. Unten die Katze mit ihrem Teleskop.
 // Allein, ohne Zeitdruck; ein falsches Paar wackelt nur, erst der zweite Fehler beim selben Wort zählt (paarspiel.js). Nur eine Zeichenfläche.
 import { FELLE, katzeMalen } from "./weltraumkatze.js";
-import { SCHRIFT, clamp, hoereZeiger, hsl, lerp, starteLeinwand, textFeld } from "./spielbau.js";
-import { katzenPlatz } from "./paarbuehne.js";
+import { SCHRIFT, clamp, hoereZeiger, hsl, lerp, starteLeinwand } from "./spielbau.js";
+import { katzenPlatz, tippGetroffen, tippOrt } from "./paarbuehne.js";
+import { HOCH, hilfeKnopf, sprechblase } from "./knopf.js";
+import { anfang, tippStufen } from "./tipp.js";
 import { schlussBild } from "./schlussbild.js";
 import { zufall } from "./sterne.js";
 import { baueKarten, machWertung, waehlePaare } from "./paarspiel.js";
@@ -16,7 +18,7 @@ const STERNE = [0, 1].map(o => { const z = zufall(o * 91 + 17); return Array.fro
 
 export function starteFernrohr(cv, inhalt, cb = {}) {
   const g = cv.getContext("2d"), paare = waehlePaare(inhalt.paare, D_WOERTER), je = clamp(Math.floor((paare.length + 1) / 2), 0, 6), RUNDEN = Math.min(D_RUNDEN, Math.max(3, paare.length)), spiel = je >= 3 ? baueKarten(paare.length, je, RUNDEN) : null;
-  let W = 390, H = 800, UHR = 0, runde = 0, wahl = null, treffer = null, falsch = null, tipp = null, schwenk = null, ende = null, beendet = false, sauber = true; const stand = [], wertung = machWertung(spiel ? [...new Set(spiel.ziele)].map(i => paare[i].key) : []);
+  let W = 390, H = 800, UHR = 0, runde = 0, wahl = null, treffer = null, falsch = null, tipp = null, schwenk = null, ende = null, beendet = false, sauber = true, hinweis = null; const druecke = tippStufen(), stand = [], wertung = machWertung(spiel ? [...new Set(spiel.ziele)].map(i => paare[i].key) : []);
   const sterne = () => stand.filter(Boolean).length, beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: sterne(), fehler: 0, ergebnis: wertung.ergebnis() }); };
   // Karte nr gehört zum Blickfeld nr % 2; wo = Platz im Weltall dieses Blickfelds (in Blickfeld-Radien)
   const karten = (spiel?.karten || []).map((k, i) => { const z = zufall(i * 77 + 13), z2 = zufall(i * 31 + 7); return { nr: i, o: i % 2, h: FARBEN[i % 2][(i >> 1) % 4], sx: z() < .5 ? -1 : 1, wo: [0, 0], flecken: Array.from({ length: i % 2 ? 7 : 12 }, () => [z2(), z2(), z2(), z2()]),
@@ -24,14 +26,14 @@ export function starteFernrohr(cv, inhalt, cb = {}) {
   for (const o of [0, 1]) { let x = 0, y = 0; const z = zufall(o * 7 + 3); karten.filter(k => k.o === o).forEach((k, i) => { if (i) { x += ((i + o) % 2 ? 1 : -1) * 3.4; y += (z() - .5) * 1.5; } k.wo = [x, y]; }); }
   const text = (k, w) => (k.o ? paare[w.p].antwort : paare[w.p].frage), ZIEL = () => spiel.ziele[runde], imBild = o => karten[runde + ((runde + o) % 2)];
   // Maße: zwei gleich hohe Felder; der Kreis ist breiter als das Feld hoch, also oben und unten angeschnitten
-  function M() { const h = Math.min((H - OBEN - UNTEN - LINIE) / 2, 520), r = Math.max(h * .54, Math.min(W / 2 - 3, h * .7)), y0 = OBEN + Math.max(0, (H - OBEN - UNTEN - LINIE - 2 * h) / 2); return { h, r, pr: Math.min(h / 2 - 9, r * .87), f: [y0, y0 + h + LINIE], c: [[W / 2, y0 + h / 2], [W / 2, y0 + h + LINIE + h / 2]], tipp: [W - 50, H - 26] }; }
+  function M() { const h = Math.min((H - OBEN - UNTEN - LINIE) / 2, 520), r = Math.max(h * .54, Math.min(W / 2 - 3, h * .7)), y0 = OBEN + Math.max(0, (H - OBEN - UNTEN - LINIE - 2 * h) / 2); return { h, r, pr: Math.min(h / 2 - 9, r * .87), f: [y0, y0 + h + LINIE], c: [[W / 2, y0 + h / 2], [W / 2, y0 + h + LINIE + h / 2]], tipp: tippOrt(W, H) }; }
   const ort = (k, w, m, x = 0, y = 0) => { const [a, b, c] = LAGE[je][w.j], [cx, cy] = m.c[k.o]; return { x: cx + x + a * k.sx * m.pr, y: cy + y + b * m.pr, b: c * m.pr * .98, h: clamp(m.pr * .25, 30, 52) }; };
   function tippeAn(k, w) {
     if (treffer || schwenk) return; const a = { k: k.nr, p: w.p }; if (!wahl || wahl.k === a.k) { wahl = wahl && wahl.p === a.p ? null : a; return; }
     if (wahl.p === a.p) { wertung.richtig(paare[a.p].key); stand[runde] = sauber; treffer = { p: a.p, t: UHR }; tipp = null; } else { sauber = false; wertung.falsch(paare[wahl.p].key); wertung.falsch(paare[a.p].key); falsch = { a: wahl, b: a, t: UHR }; } wahl = null;
   }
   const ab = hoereZeiger(cv, { ab(x, y) {
-    if (ende) { if (ende.knopf && Math.abs(y - ende.knopf) < 32) beenden(); return; } if (!spiel || treffer || schwenk) return; const m = M(); if (Math.abs(x - m.tipp[0]) < 50 && Math.abs(y - m.tipp[1]) < 26) { tipp = { t: UHR }; sauber = false; wertung.tipp(paare[ZIEL()].key); return; }
+    if (ende) { if (ende.knopf && Math.abs(y - ende.knopf) < 32) beenden(); return; } if (!spiel || treffer || schwenk) return; const m = M(); if (tippGetroffen(W, H, x, y)) { const q = paare[ZIEL()]; sauber = false; wertung.tipp(q.key); druecke(runde, `Oben beginnt es mit „${anfang(q.frage)}“.`, (t, d) => { hinweis = { t, bis: UHR + d, ab: UHR }; }, () => { tipp = { t: UHR }; }); return; }
     let nah = null; for (const o of [0, 1]) { const k = imBild(o); for (const w of k.w) { const q = ort(k, w, m), d = Math.hypot(Math.max(0, Math.abs(x - q.x) - q.b / 2), Math.max(0, Math.abs(y - q.y) - q.h / 2)); if (d < 12 && (!nah || d < nah.d)) nah = { d, k, w }; } } if (nah) tippeAn(nah.k, nah.w); else wahl = null;
   } });
 
@@ -65,14 +67,14 @@ export function starteFernrohr(cv, inhalt, cb = {}) {
     if (ende) return;
     g.save(); g.translate(kx, bo(kx) + 4 - kr * 2.9 + (froh ? -Math.abs(Math.sin(UHR * 6)) * 4 : 0)); katzeMalen(g, kr, FELLE[0], { t: UHR, freut: froh, winkt: froh, sorge: uff ? .45 : 0, blinzelt: UHR % 3.7 < .12, blick: [.8, -.7], schweif: -1 }); g.restore();
     // Sprechblase: erst die Frage, bei einem Fund das Paar
-    const aus = treffer?.aus ?? 0, frage = !treffer && !schwenk && !ende && (runde === 0 || falsch && UHR - falsch.t < 2.4), bx = tx + 26, bb = Math.min(W - bx - 12, 300), by = y0 + 8, txt = treffer && aus > 0 ? `${paare[treffer.p].frage} – ${paare[treffer.p].antwort}` : frage ? "Was haben sie gemeinsam?" : "", u = treffer ? weich(clamp((UHR - treffer.t - .08) / .22)) * aus : frage ? clamp((UHR - (runde ? falsch.t : .5)) / .3) : 0;
-    if (txt && u > 0) { g.save(); g.globalAlpha = u; g.fillStyle = "#eef1ff"; g.beginPath(); g.roundRect(bx, by, bb, 34, 17); g.fill(); g.beginPath(); g.moveTo(bx + 6, by + 16); g.quadraticCurveTo(bx + 4, by + 30, bx - 9, by + 37); g.quadraticCurveTo(bx + 12, by + 38, bx + 26, by + 30); g.fill(); textFeld(g, txt, bx + bb / 2, by + 18, bb - 26, 30, treffer ? 19 : 16.5, "#15123f", 800); g.restore(); }
-    if (!treffer && !ende) { const [a, b] = m.tipp; g.fillStyle = "#232a66"; g.beginPath(); g.roundRect(a - 36, b - 16, 72, 32, 16); g.fill(); textFeld(g, "Tipp", a, b + 1, 62, 28, 15, "#ffe39a", 700); }
+    const aus = treffer?.aus ?? 0, frage = !treffer && !schwenk && !ende && (runde === 0 || falsch && UHR - falsch.t < 2.4), bx = tx + 26, bb = Math.min(W - bx - 12 - HOCH - 8, 300), by = y0 + 6, wink = !treffer && !schwenk && hinweis && UHR < hinweis.bis ? hinweis : null, txt = treffer && aus > 0 ? `${paare[treffer.p].frage} – ${paare[treffer.p].antwort}` : wink ? wink.t : frage ? "Was haben sie gemeinsam?" : "", u = treffer ? weich(clamp((UHR - treffer.t - .08) / .22)) * aus : wink ? clamp((UHR - wink.ab) / .25) : frage ? clamp((UHR - (runde ? falsch.t : .5)) / .3) : 0;
+    if (txt && u > 0) sprechblase(g, txt, bx, by, bb, HOCH, u, bx - 10, by + 32, treffer ? 19 : 16.5);
+    if (!treffer && !ende) hilfeKnopf(g, ...m.tipp);
     for (let i = 0; i < RUNDEN; i++) { const X = W / 2 + 14 + (i - (RUNDEN - 1) / 2) * 15, da = i < runde || (i === runde && treffer); g.fillStyle = da ? (stand[i] ? "#ffd76a" : "#8fa0dc") : i === runde ? "#ffffff" : "rgba(160,170,240,.35)"; g.beginPath(); g.arc(X, H - 11, da ? 4 : 3, 0, 7); g.fill(); }
   }
   if (!spiel) setTimeout(beenden, 0);
   const lw = starteLeinwand(cv, { groesse(w, h) { W = w; H = h; }, zeichne(dt) {
-    if (!spiel) return; UHR += dt; const m = M(); if (treffer) treffer.aus = schwenk ? 1 - clamp((UHR - schwenk.t) / .35) : 1; if (treffer && !schwenk && !ende && UHR - treffer.t > ZEIGT) { if (runde + 1 < RUNDEN) schwenk = { t: UHR, o: runde % 2 }; else ende = { t: UHR }; } if (schwenk && UHR - schwenk.t >= SCHWENK) { schwenk = null; treffer = null; runde++; sauber = true; tipp = null; }
+    if (!spiel) return; UHR += dt; const m = M(); if (treffer) treffer.aus = schwenk ? 1 - clamp((UHR - schwenk.t) / .35) : 1; if (treffer && !schwenk && !ende && UHR - treffer.t > ZEIGT) { if (runde + 1 < RUNDEN) schwenk = { t: UHR, o: runde % 2 }; else ende = { t: UHR }; } if (schwenk && UHR - schwenk.t >= SCHWENK) { schwenk = null; treffer = null; runde++; sauber = true; tipp = null; hinweis = null; }
     g.fillStyle = "#000"; g.fillRect(0, 0, W, H); feld(0, m); feld(1, m); unten(m); if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Was für eine Aussicht!", k: sterne(), n: RUNDEN, von: katzenPlatz(W, H) });
   } }); lw.los();
   return { stop() { lw.stop(); ab(); }, weiter: beenden, zustand: () => { const m = M(); return { spiel: "fernrohr", runde, runden: RUNDEN, ergebnis: wertung.ergebnis(), je, sterne: sterne(), frei: !!spiel && !treffer && !schwenk && !ende && UHR > .8, schwenk: schwenk ? (UHR - schwenk.t) / SCHWENK : 0, ende: !!ende, knopf: ende?.knopf, tipp: m.tipp, ziel: spiel?.ziele[runde], woerter: spiel && karten[runde + 1] ? [0, 1].flatMap(o => { const k = imBild(o); return k.w.map(w => { const q = ort(k, w, m); return { o, p: w.p, text: text(k, w), x: q.x, y: q.y, b: q.b, h: q.h }; }); }) : [] }; } };

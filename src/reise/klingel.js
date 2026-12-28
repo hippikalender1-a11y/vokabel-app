@@ -5,6 +5,7 @@ import { FELLE, katzeMalen, kopfMalen } from "./weltraumkatze.js";
 import { SCHRIFT, clamp, lerp, mische } from "./spielbau.js";
 import { machWertung, waehlePaare } from "./paarspiel.js";
 import { kurzeZuerst, steinText, weich } from "./paarbuehne.js";
+import { anfang } from "./tipp.js";
 import { UNTEN, licht, spielRahmen } from "./spielrahmen.js";
 import { KLINGEL_WELTEN } from "./klingelwelten.js";
 import { nach, neon, pfotenAbdruck } from "./strombild.js";
@@ -26,7 +27,7 @@ export function starteKlingel(cv, inhalt, cb = {}) {
   if (!vorrat.length) vorrat = mische(Object.keys(KLINGEL_WELTEN)); const name = vorrat.pop();
   return spielRahmen(cv, cb, R => {
     const g = R.g, paare = waehlePaare(kurzeZuerst(inhalt.paare), 14), n = paare.length, RUNDEN = Math.min(KL_RUNDEN, n), wertung = machWertung(paare.map(p => p.key)), stand = Array(RUNDEN).fill("offen"), katze = letzteKatze = mische([1, 2, 3].filter(k => k !== letzteKatze))[0], fertig = new Set(), welt = KLINGEL_WELTEN[name](R, g);
-    const offen = [null, null, null, null], weg = []; let nr = 0, naechst = 1, seit = 0, geplant = 3, paar = null, pause = null, ich = 0, sie = 0, reaktion = 5.4, takt = 2.3, schlag = -9, fehl = -9, wer = 0, strafe = null, v = 0, zaehler = 0, suche = null; const unsauber = new Set(), SUCHZEIT = 9;
+    const offen = [null, null, null, null], weg = []; let nr = 0, naechst = 1, seit = 0, geplant = 3, paar = null, pause = null, ich = 0, sie = 0, reaktion = 5.4, takt = 2.3, schlag = -9, fehl = -9, wer = 0, strafe = null, v = 0, zaehler = 0, suche = null, erst = null; const unsauber = new Set(), SUCHZEIT = 9;
     const text = k => k.s ? paare[k.p].antwort : paare[k.p].frage; R.sag("Passt ein Paar? Klingeln, dann beide antippen!", 5, .4);
     function decke() {
       const zu = paar ? [paar.a, paar.b] : []; let i = offen.findIndex(k => !k); if (i < 0) do { i = REIHE[nr++ % 4]; } while (zu.includes(i));
@@ -34,14 +35,14 @@ export function starteKlingel(cv, inhalt, cb = {}) {
       if (k.mit >= 0) paar = { a: k.mit, b: i, p: k.p, t: R.UHR, tipp: 0 }; naechst = R.UHR + (offen.some(x => !x) ? .75 : takt);
     }
     function geholt(w) {   // w: 0 ich, 1 die Katze
-      const { a, b, p, tipp } = paar, key = paare[p].key; pause = { a, b, p, t: R.UHR, wer: w }; wer = w; suche = null; offen.forEach(k => { if (k) k.wahl = false; }); if (w) { schlag = R.UHR; sie++; wertung.tipp(key); reaktion = Math.min(8, reaktion + .9); takt = Math.min(2.8, takt + .15); R.uff = R.UHR; } else { ich++; R.froh = R.UHR; reaktion = Math.max(2.3, reaktion - .35); takt = Math.max(1.6, takt - .07); const m = M(); for (const i of [a, b]) R.funken.streue(...m.platz[i], 180, 18, 1.3); }
+      const { a, b, p, tipp } = paar, key = paare[p].key; pause = { a, b, p, t: R.UHR, wer: w }; wer = w; suche = erst = null; offen.forEach(k => { if (k) k.wahl = false; }); if (w) { schlag = R.UHR; sie++; wertung.tipp(key); reaktion = Math.min(8, reaktion + .9); takt = Math.min(2.8, takt + .15); R.uff = R.UHR; } else { ich++; R.froh = R.UHR; reaktion = Math.max(2.3, reaktion - .35); takt = Math.max(1.6, takt - .07); const m = M(); for (const i of [a, b]) R.funken.streue(...m.platz[i], 180, 18, 1.3); }
       wertung.richtig(key); stand[fertig.size] = !w && !tipp && !unsauber.has(p); fertig.add(p); paar = null; R.sag(`${paare[p].frage} – ${paare[p].antwort}`, 2);
     }
     const gewaehlt = () => [0, 1, 2, 3].filter(i => offen[i]?.wahl);
     /** eine eigene Karte geht an die Katze */
     function zahle(satz) { fehl = R.UHR; R.uff = R.UHR; if (ich) { ich--; sie++; strafe = { t: R.UHR }; } R.sag(satz, 2.4); }
     function klingle() {
-      if (pause || suche || R.UHR - fehl < .8) return; navigator.vibrate?.(25); schlag = R.UHR; wer = 0;
+      if (pause || suche || R.UHR - fehl < .8) return; navigator.vibrate?.(25); schlag = R.UHR; wer = 0; erst = null;
       if (!paar) { naechst = Math.max(naechst, R.UHR + 1.3); offen.forEach(k => { if (k) k.wahl = false; }); zahle(ich ? "Zu früh! Eine Karte geht an die Katze." : "Noch passt nichts zusammen!"); return; }
       suche = { t: R.UHR }; if (gewaehlt().length === 2) pruefe(); else R.sag("Welche zwei gehören zusammen?", SUCHZEIT);   // die Katze wartet, bis du gewählt hast
     }
@@ -49,7 +50,7 @@ export function starteKlingel(cv, inhalt, cb = {}) {
       const l = gewaehlt(); if (l.length < 2 || !suche) return; if (l.includes(paar.a) && l.includes(paar.b)) { geholt(0); return; }
       for (const i of l) { const k = offen[i]; k.wahl = false; k.falsch = R.UHR; wertung.falsch(paare[k.p].key); unsauber.add(k.p); } suche = null; paar.t = R.UHR; naechst = Math.max(naechst, R.UHR + 1.2); zahle("Die zwei passen nicht zusammen!");
     }
-    function waehle(i) { const k = offen[i]; if (!k || pause) return; if (!k.wahl && gewaehlt().length >= 2) gewaehlt().forEach(j => { offen[j].wahl = false; }); k.wahl = !k.wahl; navigator.vibrate?.(8); if (suche) pruefe(); }
+    function waehle(i) { const k = offen[i]; if (!k || pause) return; if (!k.wahl && gewaehlt().length >= 2) gewaehlt().forEach(j => { offen[j].wahl = false; }); k.wahl = !k.wahl; navigator.vibrate?.(8); if (suche) pruefe(); else if (k.wahl) { erst = { t: R.UHR, i }; R.sag("Drück zuerst die Klingel!", 6); } else if (!gewaehlt().length) erst = null; }
     function M() {
       const { W, H } = R, bb = Math.min(W, 620), unten = H - UNTEN - 6, gl = clamp((unten - 62) * .19, 62, 118), kopf = clamp((H - 600) * .5, 10, welt.kopf || 96), y0 = 62 + kopf, hoch = unten - y0 - gl * 1.86, st = welt.gestapelt, kb = st ? Math.min(bb * .7, 420) : Math.min((bb - 26) / 2, 262), kh = st ? hoch / 4 + 7 : Math.min(hoch / 2 - 8, kb * .94), dy = st ? hoch / 4 : kh + 10, top = st ? 0 : (hoch - 2 * kh - 10) / 2;
       const platz = [0, 1, 2, 3].map(i => st ? [W / 2 + bb * [-.12, .115, -.09, .125][i], y0 + dy * (i + .5)] : [W / 2 + (i % 2 ? 1 : -1) * (kb / 2 + 5), y0 + top + kh / 2 + (i >> 1) * dy + (i % 2 ? 5 : -3) * (welt.versetzt ?? 1)]);
@@ -93,11 +94,15 @@ export function starteKlingel(cv, inhalt, cb = {}) {
       for (let i = weg.length - 1; i >= 0; i--) { const w = weg[i], u = (UHR - w.t) / .55, [x, y] = m.platz[w.i]; if (u >= 1) { weg.splice(i, 1); continue; } if (w.zu === "unter") karte(w.k, x, y, m, { al: 1 - clamp((u - .35) * 2.2), gr: 1 - .06 * u }); else { const [a, b] = w.zu === "katze" ? zl : zr, e = weich(clamp(u)); karte(w.k, lerp(x, a, e), lerp(y, b, e), m, { gr: 1 - .84 * e, gut: 1 - e, wer: w.zu === "katze" }); } }
       offen.forEach((k, i) => { if (!k) return; const [x, y] = m.platz[i], e = weich(clamp((UHR - k.t) / .42)), gut = pause && (pause.a === i || pause.b === i), hin = paar?.tipp && (paar.a === i || paar.b === i) ? .5 + .5 * Math.sin((UHR - paar.tipp) * 6) : 0, fa = k.falsch ? clamp(1 - (UHR - k.falsch) / .7) : 0; k.an = lerp(k.an || 0, gut || k.wahl ? 1 : 0, 1 - Math.exp(-dt * 16)); const hell = k.an < .02 ? 0 : k.an, wb = welt.schwebt ? Math.sin(UHR * 1.1 + k.k * 2.1) * welt.schwebt : 0; karte(k, lerp(x + (i % 2 ? 60 : -60), x, e) + Math.sin(fa * 26) * 6 * fa, lerp(y - 40, y, e) + wb, m, { auf: e, falsch: fa, al: pause && !gut ? .38 : 1, li: hin, gut: hell, wer: pause?.wer, gr: gut ? 1 + .06 * Math.sin(clamp((UHR - pause.t) / .4) * Math.PI) : suche && !k.wahl ? 1 + .012 * Math.sin(UHR * 6 + i) : 1 }); });
       if (strafe) { const u = (UHR - strafe.t) / .8, e = weich(clamp(u)); if (u >= 1) strafe = null; else { const x = lerp(zr[0], zl[0], e), y = zr[1] - Math.sin(e * Math.PI) * 70; licht(g, x, y, 30, "255,110,150", .8); g.save(); g.translate(x, y); g.rotate(e * 5); g.fillStyle = "#c9b8ff"; g.beginPath(); g.roundRect(-11, -14, 22, 28, 5); g.fill(); g.restore(); } }
+      if (erst && !suche && !pause && UHR - erst.t < 6) {   // Lichtfunke von der Karte zur Klingel, dann Lichtringe um sie
+        const u = UHR - erst.t, [x, y] = m.platz[erst.i], [a, b] = m.klingel, e = weich(clamp(u / .55)); if (u < .75) for (let k = 0; k < 8; k++) { const q = weich(clamp((u - k * .025) / .55)); licht(g, lerp(x, a, q), lerp(y, b, q) - Math.sin(q * Math.PI) * 34, 20 - k * 1.8, "255,236,170", (1 - k / 8) * clamp((.75 - u) / .2)); }
+        if (e >= 1) for (const s of [0, .5]) { const q = ((u - .55) * .9 + s) % 1; g.strokeStyle = `rgba(255,236,170,${(1 - q) * .85})`; g.lineWidth = 3.4 * (1 - q) + .6; g.beginPath(); g.ellipse(a, b, m.gl * (.95 + q * .5), m.gl * (.82 + q * .5), 0, 0, 7); g.stroke(); }
+      }
       welt.davor?.(m, v); if (R.fertig && ich > sie && Math.random() < .12) R.funken.streue(Math.random() * R.W, m.y0 + Math.random() * 300, Math.random() * 360, 14, 1.2);
     }
     return { spielbar: n >= KL_MIN, sterne: () => stand.filter(x => x === true).length, n: () => RUNDEN, ergebnis: () => wertung.ergebnis(), punkte: () => stand, zeichne,
       ab(x, y) { const m = M(), [a, b] = m.klingel; if (Math.hypot(x - a, y - b) < m.gl * 1.02) { klingle(); return; } for (const i of [3, 2, 1, 0]) { const [p, q] = m.platz[i]; if (Math.abs(x - p) < m.kb / 2 && Math.abs(y - q) < m.kh / 2) { waehle(i); return; } } },
-      tipp() { if (pause) return; if (!paar) { R.sag("Noch passt nichts zusammen. Warte!", 2); return; } paar.tipp ||= R.UHR; paar.t = R.UHR; wertung.tipp(paare[paar.p].key); },
+      tipp() { if (pause) return null; if (!paar) { R.sag("Noch passt nichts zusammen. Warte!", 2); return null; } unsauber.add(paar.p); paar.t = R.UHR; wertung.tipp(paare[paar.p].key); return { worum: paar.p, satz: `Hier passt ein Paar! Eines beginnt mit „${anfang(paare[paar.p].frage)}“.`, hilf: () => { if (paar) paar.tipp ||= R.UHR; } }; },
       zustand() {
         const m = M(), da = paar && !pause, o = i => m.platz[i], fremd = da ? [0, 1, 2, 3].find(i => offen[i] && i !== paar.a && i !== paar.b) : null, zu = l => { const noch = l.filter(i => !offen[i].wahl).map(o); return suche ? noch : [m.klingel, ...noch]; };
         return { spiel: "klingel", welt: name, rest: RUNDEN - fertig.size, ich, sie, paar: !!paar, suche: !!suche, pause: !!pause, offen: offen.map(k => k && text(k)), gewaehlt: gewaehlt(), karten: m.platz, klingel: m.klingel, taps: da ? zu([paar.a, paar.b]) : null, falsche: !paar && !pause ? [m.klingel] : null, falschwahl: da && !suche && fremd != null && !gewaehlt().length ? [m.klingel, o(paar.a), o(fremd)] : null, reaktion };

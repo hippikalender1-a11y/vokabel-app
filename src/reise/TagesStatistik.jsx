@@ -4,6 +4,7 @@ import { NSym } from "../symbole.jsx";
 import { WOCHENTAG, isoZuDatum, tagIso, tagVerschieben } from "../logik/schule.js";
 import { sternbildBild } from "./rampeBuehne.js";
 import { FELLE, kopfMalen } from "./weltraumkatze.js";
+import { Rund } from "./Knoepfe.jsx";
 
 // 630 Statistik der Startrampe: Woche, Monat oder die ganze Zeit; darunter der gewählte Tag (Aufteilung, neu gelernt, auf Anhieb, Lernzeit,
 // Sternbild, Wörter). Tage vor dem Tagebuch kennen nur ihre Zahl.
@@ -12,13 +13,14 @@ const ART = [["neu", "Neu", "neu"], ["ueb", "Geübt", "ueben"], ["wdh", "Wiederh
 const kurz = iso => { const d = isoZuDatum(iso); return `${d.getDate()}.${d.getMonth() + 1}.`; }, worte = n => n === 1 ? "1 Wort" : `${n} Wörter`;
 const montag = iso => tagVerschieben(iso, -((isoZuDatum(iso).getDay() + 6) % 7));
 
-export function TagesStatistik({ app, ordner, reihe, menge, woerter, onZurueck }) {
+export function TagesStatistik({ app, ordner, reihe: roh, menge, woerter, onZurueck }) {
+  const reihe = roh.map(x => x.mehr ? { ...x, n: x.n + x.mehr, eigen: x.n } : x);   // 696: dazu die anderen Vokabeln derselben Sprache; das Tagesziel zählt nur die eigenen
   const { tt } = app, heute = tagIso(), letzter = (reihe.findLast?.(x => x.n) || reihe[reihe.length - 1]).datum;
   const [zeit, setZeit] = useState("woche"), [wahl, setWahl] = useState(letzter), [liste, setListe] = useState(false);
   const von = new Map(reihe.map(x => [x.datum, x])), x = von.get(wahl) || reihe[reihe.length - 1], erste = reihe[0].datum;
   const geh = iso => setWahl(iso < erste ? erste : iso > heute ? heute : iso), ziel = menge || null, gross = Math.max(10, ziel || 0, ...reihe.map(y => y.n));
   const blaettern = (zurueck, vor, mitte) => (<div className="ts-blaettern"><button disabled={!zurueck} onClick={zurueck || undefined} aria-label="zurück">‹</button><div>{mitte}</div><button disabled={!vor} onClick={vor || undefined} aria-label="weiter">›</button></div>);
-  const legende = nur => <div className="ts-legende">{ART.map(([, n, c]) => <span key={c}><u className={`rt-${c}`}/>{n}</span>)}{nur && <span><u className="rt-nur"/>Aufteilung unbekannt</span>}</div>;
+  const legende = (nur, mehr) => <div className="ts-legende">{ART.map(([, n, c]) => <span key={c}><u className={`rt-${c}`}/>{n}</span>)}{nur && <span><u className="rt-nur"/>Aufteilung unbekannt</span>}{mehr > 0 && <span data-ts-andere={mehr}><u className="rt-nur"/>Andere Wörter</span>}</div>;
   let grafik;
   if (zeit === "woche") {
     const mo = montag(x.datum), tage = Array.from({ length: 7 }, (_, i) => tagVerschieben(mo, i)), sum = tage.reduce((a, d) => a + (von.get(d)?.n || 0), 0), hh = 150;
@@ -31,7 +33,7 @@ export function TagesStatistik({ app, ordner, reihe, menge, woerter, onZurueck }
           </button>); })}
       </div></>);
   } else if (zeit === "monat") {
-    const d0 = isoZuDatum(x.datum), j = d0.getFullYear(), mo = d0.getMonth(), eins = tagIso(new Date(j, mo, 1, 12).getTime()), n = new Date(j, mo + 1, 0).getDate(), im = reihe.filter(y => y.datum.slice(0, 7) === eins.slice(0, 7)), voll = y => y.n > 0 && (!ziel || y.n >= ziel);
+    const d0 = isoZuDatum(x.datum), j = d0.getFullYear(), mo = d0.getMonth(), eins = tagIso(new Date(j, mo, 1, 12).getTime()), n = new Date(j, mo + 1, 0).getDate(), im = reihe.filter(y => y.datum.slice(0, 7) === eins.slice(0, 7)), voll = y => y.n > 0 && (!ziel || (y.eigen ?? y.n) >= ziel);
     grafik = (<>{blaettern(eins > erste && (() => geh(tagVerschieben(eins, -1))), eins.slice(0, 7) < heute.slice(0, 7) && (() => geh(tagVerschieben(eins, n))), <><b>{MONAT[mo]} {j}</b><small>{im.filter(y => y.n).length} Lerntage · {worte(im.reduce((a, y) => a + y.n, 0))}</small></>)}
       <div className="ts-kalender">{["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map(y => <small key={y}>{y}</small>)}{Array.from({ length: (isoZuDatum(eins).getDay() + 6) % 7 }, (_, i) => <i key={"l" + i}/>)}
         {Array.from({ length: n }, (_, i) => { const d = tagVerschieben(eins, i), y = von.get(d), q = y?.n ? 19 + Math.min(1, y.n / gross) * 17 : 7; return (
@@ -49,15 +51,15 @@ export function TagesStatistik({ app, ordner, reihe, menge, woerter, onZurueck }
   const min = x.sek ? Math.max(1, Math.round(x.sek / 60)) : null;
   return (
     <div className="reise ts" data-wisch-aus data-tages-statistik={zeit}>
-      <header><button className="rundknopf reise-zurueck" data-ts-zurueck onClick={onZurueck} {...tt("Zurück zur Startrampe")}>‹</button><h1>Statistik</h1>
-        <button className="rampe-sym" data-ts-woerter onClick={() => app.zeigeSchulStatistik(ordner.id)} {...tt("Lernstand aller Wörter dieses Schulordners")}><NSym name="vokabeln" groesse="1.6rem"/></button><Kopf froh={!!x.n && (!ziel || x.n >= ziel)}/></header>
+      <header><Rund art="zurueck" data-ts-zurueck onClick={onZurueck} aria-label="Zurück" {...tt("Zurück zur Startrampe")}/><h1>Statistik</h1>
+        <button className="rampe-sym" data-ts-woerter onClick={() => app.zeigeSchulStatistik(ordner.id)} {...tt("Lernstand aller Wörter dieses Schulordners")}><NSym name="vokabeln" groesse="1.6rem"/></button><Kopf froh={!!x.n && (!ziel || (x.eigen ?? x.n) >= ziel)}/></header>
       <div className="ts-wahl">{[["woche", "Woche"], ["monat", "Monat"], ["gesamt", "Gesamt"]].map(([k, n]) => <button key={k} data-ts-zeit={k} className={k === zeit ? "an" : ""} onClick={() => setZeit(k)}>{n}</button>)}</div>
       <section>{grafik}</section>
       <section data-ts-karte={x.datum}>
         {blaettern(x.datum > erste && (() => geh(tagVerschieben(x.datum, -1))), x.datum < heute && (() => geh(tagVerschieben(x.datum, 1))), <b>{name}, {d.getDate()}. {MONAT[d.getMonth()]}</b>)}
         {x.n ? (<>
-          <div className="ts-held"><div><strong>{x.n}</strong><span>{x.n === 1 ? "Wort" : "Wörter"}{ziel && x.n >= ziel ? <em>Tagesziel geschafft</em> : null}</span></div>{bild?.S && <Bild bild={bild}/>}</div>
-          {!x.nur && <><div className="ts-teil">{ART.filter(([k]) => x[k]).map(([k, n, c]) => <u key={k} className={`rt-${c}`} style={{ flex: x[k] }} title={`${n}: ${x[k]}`}>{x[k] / x.n > .1 ? x[k] : ""}</u>)}</div>{legende(false)}</>}
+          <div className="ts-held"><div><strong>{x.n}</strong><span>{x.n === 1 ? "Wort" : "Wörter"}{ziel && (x.eigen ?? x.n) >= ziel ? <em>Tagesziel geschafft</em> : null}</span></div>{bild?.S && <Bild bild={bild}/>}</div>
+          {!x.nur && <><div className="ts-teil">{[...ART, ["mehr", "Andere", "nur"]].filter(([k]) => x[k]).map(([k, n, c]) => <u key={k} className={`rt-${c}`} style={{ flex: x[k] }} title={`${n}: ${x[k]}`}>{x[k] / x.n > .1 ? x[k] : ""}</u>)}</div>{legende(false, x.mehr)}</>}
           {(!x.nur || x.anhieb != null) && <div className="ts-kacheln">{!x.nur && <div><b>★ {x.gel}</b><span>neu gelernt</span></div>}{x.anhieb != null && <div><b>{x.anhieb}</b><span>auf Anhieb</span></div>}{min && <div><b>{min} Min.</b><span>Lernzeit</span></div>}</div>}
           {keys.length > 0 && <button className="ts-mehr" data-ts-liste onClick={() => setListe(v => !v)}>Wörter dieses Tages <NSym name="klappe" offen={liste}/></button>}
           {liste && keys.length > 0 && <div className="ts-woerter">{keys.map(([k, a]) => { const v = wort(k); return v && <div key={k}><span><b>{v[0]}</b>{v[1]}</span><em className={a.includes("+") ? "gut" : a.includes("-") ? "schwer" : ""}>{a.includes("+") ? "★ gelernt" : a.includes("-") ? "noch schwierig" : { n: "neu", u: "geübt", w: "wiederholt" }[a[0]]}</em></div>; })}</div>}

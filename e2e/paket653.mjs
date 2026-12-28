@@ -22,7 +22,7 @@ else {
       s = await z(); if (!s || s.ende) break; saug = s.gesaugt || 0; if (s.rest !== rest) { rest = s.rest; letzte = Date.now(); }
       if (falsch && s.falsche && s.bereit) { falsch--; for (const t of s.falsche) await tap(t); await sleep(700); continue; }
       if (art === "falschwahl" && n < 1) { if (s.falschwahl && s.bereit) { for (const q of s.falschwahl) { await tap(q); await sleep(120); } n++; const q = await z(); ok(!q.suche && !q.pause && !q.gewaehlt.length, "falsches Paar gewählt: weiter geht es ohne Karte"); } await sleep(60); continue; }   // Klingeln: das Paar selbst wählen
-      if (tipp && !falsch && s.taps && s.bereit) { tipp--; await tap([340, 754]); await sleep(60); const q = await z(); ok(!!q && !q.ende, "Tipp"); }
+      if (tipp && !falsch && s.taps && s.bereit) { tipp--; const v = [355, spiel === "sprung" ? 741 : 717]; await tap(v); await sleep(250); await tap(v); await sleep(60); const q = await z(); ok(!!q && !q.ende, "Tipp"); }
       if (art === "warten" && n < 2) { if (Date.now() - t0 > 20000) n = 2; await sleep(200); continue; }   // zwei Runden nichts tun: das richtige Wort fliegt hinaus und kommt später wieder
       if (s.taps && s.bereit) {
         if (art === "voll" && s.faellt) { await tap([s.taps[0][0] < 195 ? 340 : 50, s.taps[0][1]]); } else if (art === "zieh" && s.taps.length === 2) await zieh(...s.taps); else for (const t of s.taps) { await tap(t); await sleep(s.taps.length > 1 ? 40 : 190); } n++; letzte = Date.now();

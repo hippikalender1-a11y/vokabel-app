@@ -45,12 +45,12 @@ import { analysiereImport as analysiereImportTeil, autoMappeKolumnen as autoMapp
 import { aendereListenEintrag as aendereListenEintragTeil, aktiviereSlotFortschritt as aktiviereSlotFortschrittTeil, aktuelleKonfiguration as aktuelleKonfigurationTeil, applyKonfiguration as applyKonfigurationTeil, artEinstellungenJetzt as artEinstellungenJetztTeil, benenneOrdnerUm as benenneOrdnerUmTeil, erstelleQuiz as erstelleQuizTeil, erstelleVerlaufEintrag as erstelleVerlaufEintragTeil, faelligeSchluessel as faelligeSchluesselTeil, getSlotEintrag as getSlotEintragTeil, getSlotsData as getSlotsDataTeil, gruppiere as gruppiereTeil, ladeFaellige as ladeFaelligeTeil, ladeSlot as ladeSlotTeil, ladeSlotStatistik as ladeSlotStatistikTeil, listeAlsQuizVorbereiten as listeAlsQuizVorbereitenTeil, loeseOrdnerAuf as loeseOrdnerAufTeil, loescheOrdnerKomplett as loescheOrdnerKomplettTeil, merkeRundeImVerlauf as merkeRundeImVerlaufTeil, rasterEinordnen as rasterEinordnenTeil, schliesseSlotsVerzoegert as schliesseSlotsVerzoegertTeil, setSlotsData as setSlotsDataTeil, setzeSlotPlaetze as setzeSlotPlaetzeTeil, speichereListenKonfig as speichereListenKonfigTeil, toggleInfoSpalte as toggleInfoSpalteTeil, toggleQuizSpalte as toggleQuizSpalteTeil, toggleSpalteRolle as toggleSpalteRolleTeil, toggleVokCheckbox as toggleVokCheckboxTeil, verschiebeInOrdner as verschiebeInOrdnerTeil, wendeArtEinstellungenAn as wendeArtEinstellungenAnTeil, zurUebersetzung as zurUebersetzungTeil } from "./logik/slots.jsx";
 import { istSchulordner, schulordnerVon, tagIso } from "./logik/schule.js";
 import { lernArten, lernRegeln, reiseArten, reiseTagesGrenze, setzeReiseArt, setzeReiseBuch, steigendStufe } from "./quiz.jsx";
-import { fuegeSpieleEin, istSpiel, nachholen, planeStrecke, pruefeStrecke, waehleArten } from "./logik/strecke.js";
+import { ausgleich, fuegeFluegeEin, fuegeSpieleEin, istFlug, istSpiel, teileFluege, nachholen, planeStrecke, pruefeStrecke, waehleArten } from "./logik/strecke.js";
 import { merkeSpiel, passendeSpiele, spielWertung, waehleSpiel, zerlegeWort } from "./logik/spielstation.js";
-import { ReiseAnsicht, SpielStation } from "./reise/ReiseAnsicht.jsx";
+import { FlugStation, ReiseAnsicht, SpielStation } from "./reise/ReiseAnsicht.jsx";
 import { HimmelAnsicht } from "./reise/HimmelAnsicht.jsx";
 import { RampeAnsicht } from "./reise/RampeAnsicht.jsx";
-import { schreibeTag, zaehleZeit } from "./logik/tagebuch.js";
+import { andereHeute, schreibeTag, zaehleZeit } from "./logik/tagebuch.js";
 import { planWoerter } from "./bereiche/SchulPlan.jsx";
 import { bildKennung, himmelEintrag, merkeImHimmel, schliesseLuecke } from "./reise/himmel.js";
 import { reiseFarbe } from "./reise/buehne.js";
@@ -1431,30 +1431,35 @@ export default function VokabelApp() {
     const t0 = quizAntwortTypenGeordnet[0], arten = lernArten(lernRegeln());
     // Beispielsätze erst fertig laden – sonst fallen die Satz-Arten weg, weil der Speicher noch nicht geantwortet hat
     await holeSaetze(keys);
-    const eintraege = voks.map(v => ({ key: v.id, stufe: steigendStufe(v.fortschritt), wdh: istFaellig(v.fortschritt),   // Wiederholungen (gelernt und fällig) -> Minispiel
-      moeglich: t0 ? reiseArten(v, t0, quizFrageTyp, arten) : ["karte"] }));
+    const eintraege = ausgleich(voks.map(v => ({ key: v.id, stufe: steigendStufe(v.fortschritt), wdh: istFaellig(v.fortschritt), sicher: v.fortschritt?.score ?? 0,   // Wiederholungen (gelernt und fällig) -> Minispiel
+      moeglich: t0 ? reiseArten(v, t0, quizFrageTyp, arten) : ["karte"] })));   // 696: bei vielen Wiederholungen kommen die wackligsten auf die Planeten
     // 589: gemischt – Abschnitte nur nach Menge, die Abfrage zieht je Frage eine Art (wie im Lernmodus)
     const plan = planeStrecke(lernRegeln().reiseMix ? eintraege.map(e => ({ ...e, art: "mix" })) : waehleArten(eintraege));
-    const miniTore = reiseTore(alle, plan.minispiel, t0);
+    let miniTore = reiseTore(alle, plan.minispiel, t0);
+    // 696: lange Raketenflüge in Etappen zwischen den Planeten, die letzte am Ende
+    const etappen = plan.abschnitte.length > 1 ? teileFluege(miniTore.map(x => x.key)) : [], mitten = etappen.slice(0, -1), etappeVon = new Map(mitten.flatMap((l, j) => l.map(k => [k, j + 1])));
+    if (mitten.length) miniTore = miniTore.map(x => etappeVon.has(x.key) ? { ...x, etappe: etappeVon.get(x.key) } : x);
     if (!plan.abschnitte.length && !miniTore.length) return;
     // 594/595: Spielstationen zwischen den Planeten (höchstens eine je so viele Wörter des Tages wie eingestellt); Vorrat = Wörter der Planeten davor,
     // das Spiel passend dazu, sonst zufällig, erst wieder dasselbe, wenn die anderen dran waren (686)
     let abschnitte = plan.abschnitte;
     if (lernRegeln().reiseSpiele) {
       const e = fuegeSpieleEin(abschnitte, new Set([...abschnitte.flatMap(a => a.keys), ...plan.minispiel.gewertet]).size, lernRegeln().reiseSpiele), byId = new Map(alle.map(v => [v.id, v]));
-      const tore = new Map((e.n ? reiseTore(alle, { gewertet: [...new Set(abschnitte.flatMap(a => a.keys))], extra: [] }, t0) : []).map(x => [x.key, x]));
+      const tore = new Map((e.n ? reiseTore(alle, { gewertet: [...new Set([...abschnitte.flatMap(a => a.keys), ...plan.minispiel.gewertet])], extra: [] }, t0) : []).map(x => [x.key, x]));
       let zuletzt = lsGet(SK.reiseSpielZuletzt, null);
       abschnitte = e.abschnitte.map((a, i) => {
         if (!istSpiel(a)) return a;
-        const vorrat = [...new Set(e.abschnitte.slice(0, i).flatMap(x => x.keys))].map(k => tore.get(k)).filter(Boolean).map(({ key, frage, w, ok }) => {
+        const zuVorrat = l => [...new Set(l)].map(k => tore.get(k)).filter(Boolean).map(({ key, frage, w, ok }) => {
           const v = byId.get(key), sprache = vokLang(v, t0).slice(0, 2), t = zerlegeWort(w[ok], sprache);
           return { key, f: frage, a: w[ok], w, ok, sprache, listeId: v._listeId || null, origId: v._origId ?? v.id, art: t?.art || "", wort: t?.wort || "", neu: steigendStufe(v.fortschritt) === "leicht", stand: v.fortschritt?.score ?? 0 };
         });
-        const spiel = waehleSpiel(passendeSpiele(vorrat), zuletzt); if (spiel) zuletzt = merkeSpiel(zuletzt, spiel);
-        return { ...a, spiel, vorrat };
+        const da = e.abschnitte.slice(0, i).flatMap(x => x.keys), vorrat = zuVorrat(da), mehr = zuVorrat([...e.abschnitte.slice(i).flatMap(x => x.keys), ...plan.minispiel.gewertet].filter(k => !da.includes(k)).slice(0, 14)).map(x => ({ ...x, fremd: true }));   // 696: fremd = heute noch nicht dran, zählt im Spiel nicht
+        const spiel = waehleSpiel(passendeSpiele(vorrat, undefined, mehr), zuletzt); if (spiel) zuletzt = merkeSpiel(zuletzt, spiel);
+        return { ...a, spiel, vorrat: spiel === "fernrohr" ? [...vorrat, ...mehr] : vorrat };
       }).filter(a => !istSpiel(a) || a.spiel);
       if (e.n) lsSet(SK.reiseSpielZuletzt, zuletzt);
     }
+    abschnitte = fuegeFluegeEin(abschnitte, mitten);
     setReise({ id: Date.now().toString(36), ordnerId, datum: tagIso(), phase: "malen", abschnitte, minispiel: plan.minispiel, miniTore, mini: {}, miniExtra: {},
       versuche: {}, ruht: [], erst: {}, idx: 0, oben: [], unterwegs: [], startNr: 1, sichtbar: true, miniEinst: lsGet(SK.reiseMini, null) || undefined });
     if (bild?.S) reiseBild(bild);
@@ -1508,7 +1513,7 @@ export default function VokabelApp() {
   useEffect(() => {
     if (ansicht === "quiz" && quiz) return;
     let neu = false;
-    for (const o of (slots.ordner || []).filter(istSchulordner)) { const alt = lsGet(SK.tagebuch(o.id), null), b = schreibeTag(alt, planWoerter(slots.gespeichert, o.id), tagIso(), o.plan?.verlauf); if (b !== alt && lsSet(SK.tagebuch(o.id), b)) neu = true; }   // 692: nur nach geglücktem Speichern neu zeichnen – bei vollem Speicher lief das sonst endlos
+    for (const o of (slots.ordner || []).filter(istSchulordner)) { const alt = lsGet(SK.tagebuch(o.id), null), w = planWoerter(slots.gespeichert, o.id), eigene = new Set(w.map(x => x.key)), dabei = new Set(w.map(x => x.key.split("__")[0])), index = lsLesen(SK.listenIndex, []), b = schreibeTag(alt, w, tagIso(), o.plan?.verlauf, w.length ? andereHeute(index, new Set(index.filter(l => dabei.has(l.id)).map(l => l.sprache)), eigene, tagIso(), id => localStorage.getItem(SK.liste(id))) : 0); if (b !== alt && lsSet(SK.tagebuch(o.id), b)) neu = true; }   // 692: nur nach geglücktem Speichern neu zeichnen – bei vollem Speicher lief das sonst endlos
     if (neu) setTagTick(x => x + 1);
   }, [slots, ansicht, !!quiz, reise?.sichtbar, reise?.spiel, reise?.mini, tagTick]);   // eslint-disable-line react-hooks/exhaustive-deps
   const zeitRef = useRef(null); zeitRef.current = reise && !reise.fertig && (reise.sichtbar || quiz?.reise) ? reise.ordnerId : null;
@@ -1532,7 +1537,7 @@ export default function VokabelApp() {
       const keys = [...new Set([...r.abschnitte.flatMap(a => a.keys), ...r.minispiel.gewertet])];
       const saat = [...(r.datum || "")].reduce((s, c) => s * 31 + c.charCodeAt(0), 11) >>> 0;
       const N = r.abschnitte.length;
-      return { ...r, phase: "flug", bild, sterne: verteileReise(keys, r.abschnitte.map((a, i) => istSpiel(a) ? i : -1).filter(i => i >= 0), bild.S.length, saat), oben: [], unterwegs: [], einblenden: true,
+      return { ...r, phase: "flug", bild, sterne: verteileReise(keys, r.abschnitte.map((a, i) => istSpiel(a) && !istFlug(a) ? i : -1).filter(i => i >= 0), bild.S.length, saat), oben: [], unterwegs: [], einblenden: true,
         startNr: (r.startNr || 0) + 1, start: N ? { modus: "anflug", von: -1, nach: 0 } : { modus: "ende", von: -1, nach: 0 } };
     });
   }
@@ -1600,11 +1605,13 @@ export default function VokabelApp() {
   const reiseSpielEnde = (i, erg) => {
     const r = reise, a = r?.abschnitte[i]; if (!a) return;
     const w = spielWertung(erg), von = new Map((a.vorrat || []).map(e => [e.key, e])), jeListe = new Map();
-    for (const { key, ok } of w.worte) { const e = von.get(key); if (e?.listeId) jeListe.set(e.listeId, [...(jeListe.get(e.listeId) || []), { id: e.origId, ok }]); }
+    for (const { key, ok } of w.worte) { const e = von.get(key); if (e?.listeId && !e.fremd) jeListe.set(e.listeId, [...(jeListe.get(e.listeId) || []), { id: e.origId, ok }]); }
     for (const [id, l] of jeListe) { const liste = lsGet(SK.liste(id)), m = new Map(l.map(x => [x.id, x.ok])); if (liste?.vokabeln) lsSet(SK.liste(id), { ...liste, vokabeln: liste.vokabeln.map(v => m.has(v.id) ? { ...v, fortschritt: berechneNeuenScore(v.fortschritt, m.get(v.id) ? "richtig" : "falsch", undefined, true, undefined, true) } : v) }); }
     const neu = { ...r, erst: { ...(r.erst || {}), [spielKey(i)]: w.gut ? "richtig" : "nachgeholt" } }, oben = new Set(r.oben || []), unterwegs = sternZustaende(neu).map((z, j) => z && !oben.has(j) ? j : -1).filter(j => j >= 0);
     setReise({ ...neu, spiel: null, idx: i + 1, startNr: (r.startNr || 0) + 1, oben: [...oben, ...unterwegs], unterwegs, einblenden: false, start: { modus: "rueck", von: i, nach: i + 1 } });
   };
+  // 696: Raketenflug zwischendurch geschafft oder übersprungen – die Wörter hat reiseMini schon gewertet, ihre Sterne sind im Flug aufgestiegen
+  const reiseFlugEnde = i => setReise(r => { if (!r) return r; const oben = new Set(r.oben || []); sternZustaende(r).forEach((z, j) => { if (z) oben.add(j); }); return { ...r, spiel: null, idx: i + 1, startNr: (r.startNr || 0) + 1, oben: [...oben], unterwegs: [], einblenden: false, start: { modus: "rueck", von: i, nach: i + 1 } }; });
   const reiseSpielPause = i => setReise(r => r && { ...r, spiel: null, startNr: (r.startNr || 0) + 1, unterwegs: [], einblenden: false, start: { modus: "warten", von: i - 1, nach: i } });
   const reiseZurueck = () => { setReise(r => r && { ...r, sichtbar: false, ...(r.ziel ? { fertig: true } : {}) }); zuPlanZurueck(); };
   // 591: nach „Fertig“ der ganze Himmel – das neue Bild schwebt an seinen Platz
@@ -2938,9 +2945,11 @@ export default function VokabelApp() {
   }
 
   if (himmel) return <><style>{CSS}</style><HimmelAnsicht key={himmel.nr} bilder={himmelBilder(himmel.ordnerId)} neu={himmel.neu} tt={tt}
-    titel={schulordnerVon(slots.ordner, himmel.ordnerId)?.name || ""} einst={lsGet(SK.himmelEinst, null)} onEinst={e => lsSet(SK.himmelEinst, e)}
+    einst={lsGet(SK.himmelEinst, null)} onEinst={e => lsSet(SK.himmelEinst, e)}
     onZurueck={() => setHimmel(null)} onUmbenennen={(d, n) => aendereHimmelBild(himmel.ordnerId, d, b => ({ ...b, n }))}
     onLuecke={(d, k) => aendereHimmelBild(himmel.ordnerId, d, b => schliesseLuecke(b, k))}/></>;   // 591
+  if (reise?.sichtbar && reise.spiel && istFlug(reise.abschnitte[reise.spiel.i]) && !(ansicht === "quiz" && quiz)) return <><style>{CSS}</style><FlugStation key={"f" + reise.startNr} reise={reise} tt={tt} onMini={reiseMini}
+    onEinst={e => { lsSet(SK.reiseMini, e); setReise(r => r && { ...r, miniEinst: e }); }} onFertig={() => reiseFlugEnde(reise.spiel.i)} onZurueck={() => reiseSpielPause(reise.spiel.i)}/></>;   // 696
   if (reise?.sichtbar && reise.spiel && !(ansicht === "quiz" && quiz)) return <><style>{CSS}</style><SpielStation key={"s" + reise.startNr} reise={reise} tt={tt}
     onFertig={erg => reiseSpielEnde(reise.spiel.i, erg)} onZurueck={() => reiseSpielPause(reise.spiel.i)}/></>;   // 594
   const reiseKarte = () => <><style>{CSS}</style><ReiseAnsicht key={reise.startNr} reise={reise} tt={tt} onPlanet={starteAbschnitt}

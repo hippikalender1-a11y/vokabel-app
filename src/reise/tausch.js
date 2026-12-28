@@ -4,7 +4,9 @@
 // Der Artikel ist eine eigene blaue Kachel. ★ = Zeile ohne Tipp. Ein falscher Tausch zählt nie als Fehler.
 import { FELLE, kopfMalen } from "./weltraumkatze.js";
 import { KOPF_Y, SCHRIFT, clamp, hoereZeiger, lerp, machSterne, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
-import { leiste, tippOrt } from "./paarbuehne.js";
+import { leiste, tippGetroffen, tippOrt } from "./paarbuehne.js";
+import { gueteVon } from "./paarspiel.js";
+import { rede, tippStufen, zahlwort } from "./tipp.js";
 import { schlussBild } from "./schlussbild.js";
 
 export const T_WOERTER = 3, T_MAX = 11;
@@ -30,7 +32,7 @@ export function starteTausch(cv, inhalt, cb = {}) {
   const woerter = inhalt.woerter.filter(w => zeile(w).length >= 2 && zeile(w).length <= T_MAX).slice(0, T_WOERTER), g = cv.getContext("2d"), HSTERNE = machSterne(140), RUNDEN = woerter.length, fell = FELLE[0];
   let W = 390, H = 800, UHR = 0, wahl = null, griff = null, voll = 0, start = null, ende = null, beendet = false, freude = -9, zuege = 0; const { feld, ziel } = mischeZeilen(woerter, inhalt.ueberall !== false);
   const K = feld.map((z, r) => z.map((x, c) => ({ z: x, art: !!woerter[r].art && x === woerter[r].art && zeile(woerter[r])[0] === x, r, c, x: null, y: null, licht: -9, hoch: 0 })));   // Kacheln; r/c = Platz
-  const Z = woerter.map(w => ({ w, fertig: null, hilfe: false })), stimmt = (r, c) => K[r][c].z === ziel[r][c], fertigN = () => Z.filter(q => q.fertig != null && UHR > q.fertig + .5).length;
+  const Z = woerter.map(w => ({ w, fertig: null, hilfe: false, hilfen: 0 })), sprich = rede(() => UHR), druecke = tippStufen(), stimmt = (r, c) => K[r][c].z === ziel[r][c], fertigN = () => Z.filter(q => q.fertig != null && UHR > q.fertig + .5).length;
   const voller = w => w.art ? (/['’]$/.test(w.art) ? w.art : w.art + "\u00a0") + w.wort : w.wort, sterne = () => Z.filter(q => q.fertig != null && !q.hilfe).length;
   const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: sterne(), fehler: 0, ergebnis: Z.filter(q => q.fertig != null).map(q => ({ key: q.w.key, ok: q.hilfe ? null : true })) }); };
   function pruefe() { Z.forEach((q, r) => { if (q.fertig == null && K[r].every((_, c) => stimmt(r, c))) { q.fertig = UHR + .3; freude = UHR; } }); if (Z.every(q => q.fertig != null) && !start) start = { t: Math.max(...Z.map(q => q.fertig)) + 2.1 }; }
@@ -39,7 +41,8 @@ export function starteTausch(cv, inhalt, cb = {}) {
     for (const k of [a, b]) { k.flug = UHR; if (stimmt(k.r, k.c)) k.licht = UHR + .22; } pruefe(); return true;
   }
   function tipp() {   // legt einen Buchstaben richtig (in der ersten offenen Zeile)
-    const r = Z.findIndex(q => q.fertig == null); if (r < 0) return; const c = K[r].findIndex((_, i) => !stimmt(r, i)), her = K.flat().find(k => k.z === ziel[r][c] && !stimmt(k.r, k.c)); if (!her) return; Z[r].hilfe = true; wahl = null; tausche(her, K[r][c]);
+    const r = Z.findIndex(q => q.fertig == null); if (r < 0) return; const c = K[r].findIndex((_, i) => !stimmt(r, i)), her = K.flat().find(k => k.z === ziel[r][c] && !stimmt(k.r, k.c)); if (!her) return; Z[r].hilfe = true; const art = Z[r].w.art ? 1 : 0, wo = RUNDEN > 1 ? `Zeile ${r + 1}: ` : "";
+    druecke(`${r}|${c}`, c < art ? `${wo}Vorn steht „${ziel[r][c]}“.` : c === art ? `${wo}Es beginnt mit „${ziel[r][c]}“.` : `${wo}Der ${zahlwort(c - art).slice(0, -1)} Buchstabe ist „${ziel[r][c]}“.`, sprich.sag, () => { sprich.still(); Z[r].hilfen++; wahl = null; tausche(her, K[r][c]); });
   }
   const FLUG = 3.6;
   function schritt(dt) {
@@ -50,7 +53,7 @@ export function starteTausch(cv, inhalt, cb = {}) {
   // ---------- Maße ----------
   function masse() {
     const lang = Math.max(...ziel.map(z => z.length)), kg = Math.min((W - 24) / lang, W > 600 ? 74 : 50, (H * .45) / RUNDEN - 28), zh = kg + 31 + clamp((H - 700) / 26, 0, 8), y0 = H - 66 - zh * RUNDEN;
-    return { kg, zh, y0, oben: KOPF_Y, boden: y0 - 26, tipp: tippOrt(W, H) };
+    return { kg, zh, y0, oben: KOPF_Y, boden: y0 - 26, tipp: tippOrt(W, H, true) };
   }
   const ort = (m, r, c) => [W / 2 + (c - (ziel[r].length - 1) / 2) * m.kg, m.y0 + r * m.zh + (m.zh - 31 - m.kg) / 2 + 25 + m.kg / 2];
 
@@ -103,7 +106,7 @@ export function starteTausch(cv, inhalt, cb = {}) {
   const ab = hoereZeiger(cv, {
     ab(x, y) {
       if (ende) { if (ende.knopf && Math.abs(y - ende.knopf) < 32) beenden(); return; } if (start) return;
-      const t = masse().tipp; if (Math.abs(x - t[0]) < 50 && Math.abs(y - t[1]) < 26) { tipp(); return; }
+      if (tippGetroffen(W, H, x, y, true)) { tipp(); return; }
       const k = bei(x, y); if (!frei(k)) { wahl = null; return; } if (wahl && wahl !== k) { tausche(wahl, k); wahl = null; return; } griff = { k, x, y, x0: x, y0: y, zieht: false, war: wahl === k }; wahl = k;
     },
     bew(x, y) { if (!griff) return; griff.x = x; griff.y = y; if (Math.hypot(x - griff.x0, y - griff.y0) > 14) griff.zieht = true; },
@@ -112,8 +115,8 @@ export function starteTausch(cv, inhalt, cb = {}) {
   if (!RUNDEN) setTimeout(beenden, 0);
   const lw = starteLeinwand(cv, { groesse(w, h) { W = w; H = h; }, zeichne(dt) {
     if (!RUNDEN) return; UHR += dt; schritt(dt); const m = masse(); hintergrund(m); rakete(m); bretter(m);
-    leiste(g, W, H, UHR, { katze: false, tipp: !start, punkte: Z.map(q => q.fertig != null && UHR > q.fertig ? !q.hilfe : "offen"), ende: !!ende });
-    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Vollgetankt – und schon zurück!", k: sterne(), n: RUNDEN, ausMitte: true });
+    leiste(g, W, H, UHR, { katze: false, text: start ? "" : sprich.text, seit: sprich.seit, tipp: !start, punkte: Z.map(q => q.fertig != null && UHR > q.fertig ? !q.hilfe : "offen"), ende: !!ende });
+    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Vollgetankt – und schon zurück!", k: sterne(), n: RUNDEN, guete: gueteVon(Z.map(q => q.hilfe ? 1 + q.hilfen * .5 : 0)), ausMitte: true });
   } }); lw.los();
   return { stop() { lw.stop(); ab(); }, weiter: beenden,
     zustand: () => { const m = masse(); return { spiel: "tausch", runden: RUNDEN, zuege, sterne: sterne(), fertig: Z.map(q => q.fertig != null), start: !!start, ende: !!ende, knopf: ende?.knopf, tipp: m.tipp, ziel, feld: K.map(z => z.map(k => k.z)), mitte: K.map((z, r) => z.map((_, c) => ort(m, r, c))) }; } };

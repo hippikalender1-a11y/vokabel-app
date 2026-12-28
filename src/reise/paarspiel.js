@@ -3,6 +3,8 @@
 import { mische } from "./spielbau.js";
 
 export const FEHLER_FREI = 1;
+/** 696 Güte 0..1 aus den Fehlern (und Tipps) je Wort: jeder kostet ein Viertel des Worts – damit ein Fehler bei wenigen Wörtern nicht gleich alle Sterne kostet */
+export const gueteVon = fehler => fehler.length ? fehler.reduce((s, f) => s + Math.max(0, 1 - .25 * f), 0) / fehler.length : 1;
 /** 673 gilt für alle Spiele (nur die Weltraumkatze hat ihre Seilstränge): zweiter Fehler = falsch, mit Tipp = zählt nicht */
 export const wertungOk = (fehler, tipp) => fehler > FEHLER_FREI ? false : tipp ? null : true;
 /** Wertung eines Spiels: je Wort Fehler, Tipps und gefunden. ergebnis() passt zu spielWertung: ok = true | false | null (null = mit Tipp, zählt nicht) */
@@ -14,6 +16,7 @@ export function machWertung(keys) {
     richtig(k) { const x = m.get(k); if (x) x.da = true; },
     rein: k => { const x = m.get(k); return !!x && x.da && !x.fehler && !x.tipp; },
     sauber: () => [...m.values()].filter(x => x.da && !x.fehler && !x.tipp).length,   // Sterne: ohne Fehler und ohne Tipp
+    guete: () => gueteVon([...m.values()].map(x => x.fehler + (x.tipp ? 1 : 0) + (x.da ? 0 : 4))),   // 696: für die Sterne bei wenigen Wörtern
     ergebnis: () => [...m].filter(([, x]) => x.da || x.fehler > FEHLER_FREI).map(([key, x]) => ({ key, ok: wertungOk(x.fehler, x.tipp) })),
   };
 }

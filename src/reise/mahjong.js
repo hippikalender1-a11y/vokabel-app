@@ -2,6 +2,7 @@
 // nur freie Steine. Jedes Wort bleibt lesbar: es rückt auf den freien Streifen seines Steins; Antippen eines gesperrten Steins zeigt es zusätzlich groß.
 import { blatt, SCHRIFT, clamp, hoereZeiger, hsl, lerp, mische, starteLeinwand } from "./spielbau.js";
 import { machWertung, waehlePaare } from "./paarspiel.js";
+import { tippStufen } from "./tipp.js";
 import { UNTEN, kurzeZuerst, leiste, machFunken, tippGetroffen, weich } from "./paarbuehne.js";
 import { licht } from "./spielrahmen.js";
 import { schlussBild } from "./schlussbild.js";
@@ -28,7 +29,7 @@ function huelle(P) { const p = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1])
 const vorrat = { welt: [], form: [] }, naechste = (k, alle) => { if (!vorrat[k].length) vorrat[k] = mische(Object.keys(alle)); return vorrat[k].pop(); };
 /** inhalt: { paare: [{ key, frage, antwort }], form?, welt? }; cb.fertig({ sterne, fehler, ergebnis }) */
 export function starteMahjong(cv, inhalt, cb = {}) {
-  const g = cv.getContext("2d"), paare = waehlePaare(kurzeZuerst(inhalt.paare), M_PAARE), n = paare.length, form = inhalt.form || naechste("form", STAPEL), name = inhalt.welt || naechste("welt", MAHJONG_WELTEN), wertung = machWertung(paare.map(p => p.key)), funken = machFunken(), stand = paare.map(() => "offen"), fehl = new Set();
+  const g = cv.getContext("2d"), paare = waehlePaare(kurzeZuerst(inhalt.paare), M_PAARE), n = paare.length, form = inhalt.form || naechste("form", STAPEL), name = inhalt.welt || naechste("welt", MAHJONG_WELTEN), wertung = machWertung(paare.map(p => p.key)), funken = machFunken(), stand = paare.map(() => "offen"), fehl = new Set(), druecke = tippStufen();
   const R = { g, UHR: 0, fertig: 0 }, welt = MAHJONG_WELTEN[name](R, g), weg0 = [], blitze = [];
   let W = 390, H = 780, S = [], wahl = null, falsch = null, tipp = null, froh = -9, ende = null, beendet = false, zeig = null, m = null, sag0 = { t: "Räumen wir den Himmel frei!", ab: .4, bis: 4.2 };
   const spiel = n >= 2, beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: wertung.sauber(), fehler: 0, ergebnis: wertung.ergebnis() }); }, sag = (t, d = 2.2) => { sag0 = { t, ab: R.UHR, bis: R.UHR + d }; }, text = s => s.s ? paare[s.p].antwort : paare[s.p].frage;
@@ -72,7 +73,7 @@ export function starteMahjong(cv, inhalt, cb = {}) {
   const ab = hoereZeiger(cv, { ab(x, y) {
     if (ende) { if (ende.knopf && Math.abs(x - W / 2) < 120) { if (Math.abs(y - ende.knopf) < 32) beenden(); } return; }
     if (!spiel || R.fertig || R.UHR < 1) return;
-    if (tippGetroffen(W, H, x, y)) { const q = paarFrei(); if (q) { tipp = { p: q[0].p, t: R.UHR, war: (tipp?.war || new Set()).add(q[0].p) }; wertung.tipp(paare[q[0].p].key); wahl = null; } return; }
+    if (tippGetroffen(W, H, x, y)) { const q = paarFrei(); if (q) { fehl.add(q[0].p); wertung.tipp(paare[q[0].p].key); druecke(q[0].p, `Such den Partner von „${text(q[0])}“.`, sag, () => { tipp = { p: q[0].p, t: R.UHR, war: (tipp?.war || new Set()).add(q[0].p) }; wahl = null; }); } return; }
     const s = treffer(x, y); if (s) tippeAn(s); else { wahl = null; zeig = null; }
   } });
 

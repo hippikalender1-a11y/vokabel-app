@@ -135,7 +135,9 @@ function planKern({ woerter, heute, plan = {}, tests = [], regeln, bis = null },
   const zust = new Map(woerter.map(w => [w.key, zustandAus(w.f)]));
   const fVon = new Map(woerter.map(w => [w.key, w.f]));
   for (const w of woerter) zust.get(w.key).zuletzt = w.f?.letzteAbfrage ? tagIso(Date.parse(w.f.letzteAbfrage)) : "";   // 529: zuletzt abgefragt
-  const gespeichert = plan?.tag?.datum === heute ? tagNorm(plan.tag) : null;   // heute festgehaltene Tagesaufgabe
+  const roh = plan?.tag?.datum === heute ? tagNorm(plan.tag) : null;   // heute festgehaltene Tagesaufgabe
+  const gespeichert = roh && mitGeuebtem(roh, woerter, heute, mengeAm(heute), test && heute < test.termin ? fokus : undefined);   // 696: im normalen Quiz Geübtes zählt mit
+  const geuebt = new Set(woerter.filter(w => heuteAbgefragt(w.f, heute) && !(roh && (roh.keys.includes(w.key) || roh.vor?.some(v => v.keys.includes(w.key))))).map(w => w.key));
   const fertig = !!gespeichert?.fertig;   // 568: Tag abgeschlossen – Offenes gilt nicht als erledigt, es kommt an den nächsten Tagen
   const heuteNeu = new Set(fertig ? [] : [...(gespeichert?.neu || []), ...(gespeichert?.vor || []).flatMap(v => v.keys)]);
   const neuPool = woerter.filter(w => zust.get(w.key).score == null && !heuteNeu.has(w.key)).map(w => w.key)
@@ -171,8 +173,10 @@ function planKern({ woerter, heute, plan = {}, tests = [], regeln, bis = null },
     // 529: Wunschmenge – jeder Lerntag möglichst bis zur Menge; bis zum Termin zuerst die Wörter der Schulaufgabe, die übrigen
     // nach Anteil gemischt (üben, fällig, neu je etwa so viel, wie ansteht – keine Gruppe hat Vorrang), Rest mit früheren Wiederholungen
     const gruppen = { arbeit: [], faellig: [] }, fokusG = { arbeit: [], faellig: [] };   // übrige bzw. Wörter der Schulaufgabe
+    // 696: heute schon frei Geübtes ist erledigt und nimmt der Wunschmenge Platz weg
+    if (istHeute) for (const k of geuebt) art.set(k, (zust.get(k).score ?? 0) >= SCHWELLE ? "faellig" : "arbeit");
     for (const [k, z] of zust) {
-      if (z.score == null) continue;
+      if (z.score == null || (istHeute && geuebt.has(k))) continue;
       let a = null, ab = "";
       if (z.score >= SCHWELLE) { ab = faelligAb(z); if (ab && ab <= d) a = "faellig"; }
       else a = "arbeit";
@@ -266,13 +270,28 @@ function planKern({ woerter, heute, plan = {}, tests = [], regeln, bis = null },
     }
   }
   const sicht = tage.filter(t => t.datum <= ende);
+  // 696: was erst nach den gerechneten Tagen fällig wird, nach Tagen – damit Vorziehen immer die nächsten Wörter findet, egal wie weit weg
+  const nachEnde = tagVerschieben(tage[tage.length - 1]?.datum || heute, 1), fern = new Map();
+  for (const [k, z] of zust) { if (z.score == null || z.score < SCHWELLE) continue; const ab = faelligAb(z); if (!ab) continue; const d = ab < nachEnde ? nachEnde : ab; if (!fern.has(d)) fern.set(d, []); fern.get(d).push(k); }
+  const spaeter = [...fern].sort((a, b) => a[0].localeCompare(b[0])).map(([datum, keys]) => ({ datum, keys }));
   const braucht = Math.max(0, ...sicht.filter(t => t.ueber && t.lerntag).map(t => t.gesamtOhneVor ?? t.gesamt)) || null;   // 526: so viele bräuchte der Termin am vollsten Tag
-  return { tage: sicht, heute: sicht[0], ziel, phase, probeTag, menge, braucht, neuBis: neuPool.length ? null : neuBis };
+  return { tage: sicht, heute: sicht[0], ziel, phase, probeTag, menge, braucht, neuBis: neuPool.length ? null : neuBis, spaeter, heuteTag: gespeichert };
 }
 
+/**
+ * 696: heute im normalen Quiz geübte Wörter des Schulordners, die nicht auf der Tagesliste stehen, kommen als erledigt dazu. Mit Wunschmenge machen
+ * sie ebenso viele noch offene Wörter frei (30 am Tag, 10 frei geübt → noch 20); die rücken auf die nächsten Tage. schutz = Wörter, die bleiben (Schulaufgabe).
+ */
+export function mitGeuebtem(tag, woerter, heute, menge = null, schutz = new Set()) {
+  const drin = new Set([...tag.keys, ...(tag.vor || []).flatMap(v => v.keys)]), dazu = woerter.filter(w => !drin.has(w.key) && heuteAbgefragt(w.f, heute)).map(w => w.key);
+  if (!dazu.length) return tag;
+  const fVon = new Map(woerter.map(w => [w.key, w.f])), zuviel = menge ? Math.min(dazu.length, Math.max(0, tag.keys.length + dazu.length - menge)) : 0;
+  const weg = new Set(zuviel ? tag.keys.filter(k => fVon.has(k) && !heuteAbgefragt(fVon.get(k), heute) && !schutz.has(k)).slice(-zuviel) : []);
+  return { ...tag, keys: [...tag.keys.filter(k => !weg.has(k)), ...dazu], neu: (tag.neu || []).filter(k => !weg.has(k)) };
+}
 // Tagesaufgabe festhalten (beim ersten Start des Tages): die Wörter von heute; neu = die noch nie abgefragten darunter
 export function tagFesthalten(ergebnis, woerter, heute, alt = null) {
-  if (alt?.datum === heute) return tagNorm(alt);
+  if (alt?.datum === heute) return ergebnis.heuteTag || tagNorm(alt);
   const keys = [...(ergebnis.tage[0]?.keys || [])], nie = new Set(woerter.filter(w => w.f?.score == null).map(w => w.key));
   return { datum: heute, keys, neu: keys.filter(k => nie.has(k)) };
 }
@@ -303,6 +322,10 @@ export function vorziehWahl(ergebnis, woerter, tag, heute = tagIso()) {
     if (schonTage.has(v.datum)) continue;
     const keys = v.keys.filter(k => fVon.has(k) && !weg.has(k));
     if (keys.length) return { datum: v.datum, keys, vorher };
+  }
+  for (const s of ergebnis.spaeter || []) {   // 696: in den nächsten Wochen steht nichts mehr an
+    const keys = schonTage.has(s.datum) ? [] : s.keys.filter(k => fVon.has(k) && !weg.has(k) && !heuteAbgefragt(fVon.get(k), heute));
+    if (keys.length) return { datum: s.datum, keys, vorher };
   }
   return null;
 }

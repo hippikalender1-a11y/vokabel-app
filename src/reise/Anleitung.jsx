@@ -3,7 +3,7 @@
 export const ANLEITUNGEN = {
   labyrinth: ["wischen", "Wische: Die Rakete fliegt geradeaus bis zur nächsten Ecke. Such den Ausgang mit der richtigen Antwort."],
   ballons: ["tippen", "Tippe die Ballons mit den Buchstaben des Worts an, der Reihe nach. Falsche lässt du steigen."],
-  kreuzwort: ["legen", "Oben steht die Bedeutung. Setz das Wort ein oder leg es aus Buchstaben."],
+  kreuzwort: ["legen", "Oben steht die Bedeutung. Leg das Wort aus den Buchstaben."],
   katze: ["tippen", "Errate das Wort. Jeder falsche Buchstabe löst einen Strang vom Seil der Katze."],
   tausch: ["tauschen", "Tippe zwei Buchstaben an, sie tauschen den Platz. Was richtig liegt, leuchtet und bleibt."],
   leitungen: ["verbinden", "Zieh ein Kabel von jedem Wort zu seiner Übersetzung. Kabel dürfen sich nicht kreuzen."],
@@ -12,11 +12,12 @@ export const ANLEITUNGEN = {
   flagge: ["legen", "Leg drei Wörter aus den Buchstaben. Je länger sie sind, desto höher steigt die Flagge."],
   rubbeln: ["rubbeln", "Erkenne das richtige Wort an den Kratzern und rubble es in einem Zug frei."],
   sprung: ["tippen", "Tippe die Scholle mit der richtigen Übersetzung an, bevor die unter der Katze zerbröckelt."],
-  klingel: ["tippen", "Liegen Wort und Übersetzung offen? Schnell klingeln, dann beide Karten antippen."],
+  klingel: ["tippen", "Liegen Wort und Übersetzung offen? Drück zuerst die Klingel, dann tippe beide Karten an."],
   domino: ["legen", "Leg den Stein an, dessen Wort zur Übersetzung am Ende der Reihe passt."],
   planeten: ["tippen", "Lass jedes Wort auf seine Übersetzung fallen. Dann verschmelzen die beiden Kugeln."],
   schnuppen: ["tippen", "Oben steht ein Wort. Tippe seine Übersetzung an, bevor sie vorbeigeflogen ist."],
   wende: ["tippen", "Tippe Kacheln an. Sie drehen sich um, bis das richtige Wort dasteht."],
+  flug: ["wischen", "Zwischen den Planeten geht es schnell: Lenk die Rakete durch die richtige Antwort."],
   mahjong: ["tippen", "Tippe ein Wort und seine Übersetzung an. Nur freie Steine lassen sich nehmen."],
 };
 

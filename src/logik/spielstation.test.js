@@ -62,7 +62,7 @@ describe("595 Spielstationen", () => {
     for (let i = 0; i + 13 <= folge.length; i++) expect(new Set(folge.slice(i, i + 13)).size).toBe(13); expect(new Set(folge).size).toBe(17); expect(waehleSpiel(["ballons", "katze", "flagge"], ["flagge", "katze", "ballons"], zuf)).toBe("flagge");
   });
   it("686: die neuen Paarspiele bekommen alle Paare, Wendekacheln nur kurze Wörter", () => { for (const s of Object.keys(PAAR_MIN)) expect(spielInhalt(s, vorrat, { k3: "falsch" }, saat(2)).paare[0].key).toBe("k3"); const w = spielInhalt("wende", [satz, ...vorrat], {}, saat(2)).woerter; expect(w).toHaveLength(vorrat.length); expect(w[0]).toHaveProperty("frage"); });
-  it("Inhalt: Wörter mit Fehlern zuerst; neue Wörter einsetzen, bekannte legen", () => {
+  it("Inhalt: Wörter mit Fehlern zuerst; neue Wörter gekennzeichnet", () => {
     const erst = { k3: "falsch", k7: "nachgeholt", k1: "richtig" };
     for (let n = 1; n < 12; n++) {
       const b = spielInhalt("ballons", [satz, ...vorrat], erst, saat(n)); expect(b.woerter).toHaveLength(4); expect(spielInhalt("katze", vorrat, erst, saat(n)).woerter.map(w => w.wort)).toEqual(expect.arrayContaining(["plage", "jouer"]));
@@ -71,7 +71,7 @@ describe("595 Spielstationen", () => {
       for (const s of ["leitungen", "fernrohr"]) { const p = spielInhalt(s, vorrat, { k7: "falsch" }, saat(n)).paare; expect(p[0]).toEqual({ key: "k7", frage: "spielen", antwort: "jouer" }); expect(p).toHaveLength(vorrat.length); }
       const l = spielInhalt("labyrinth", [satz, ...vorrat], erst, saat(n)); expect(l.fragen).toHaveLength(1); expect(["k3", "k7"]).toContain(l.fragen[0].key);   // 603: nur eine Vokabel
       const k = spielInhalt("kreuzwort", [satz, ...vorrat], erst, saat(n)); expect(k.woerter.length).toBeGreaterThanOrEqual(4);
-      for (const w of k.woerter) expect(w.einsetzen).toBe(vorrat.find(e => e.wort === w.z.join("")).neu);
+      for (const w of k.woerter) expect(w.neu).toBe(vorrat.find(e => e.wort === w.z.join("")).neu);
       expect(k.weitere.some(w => k.woerter.some(q => q.z.join("") === w.z.join("")))).toBe(false);
     }
   });

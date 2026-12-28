@@ -11,6 +11,8 @@ import { STIMMEN_WAHL, aktiveStimmen, gewaehlteStimme, normLang, sprich, stimmeF
 import Tastatur, { tastaturAn, tastaturFeld } from "../Tastatur.jsx";
 import { testAntwortArt } from "../testmodus.js";
 import { istSynonymSpalte, synonymeAus } from "../saetze.js";
+import { Funkspruch } from "./Funkspruch.jsx";
+import { MemorySeite } from "./Memory.jsx";
 
 // Phase 2 (Aufteilung): Ansicht aus App.jsx – if (ansicht === "quiz" && quiz) { … }
 // app = die Zustände, Setter und Funktionen der Komponente, die diese Ansicht braucht
@@ -171,8 +173,8 @@ export function AbfrageAnsicht(app) {
                   {rek.neu && n > 0 ? (rek.alt ? `Neuer Rekord! (bisher ${rek.alt})` : "Erster Rekord!") : `Rekord: ${rek.alt || 0}`}
                 </div>
               </div>
-              <button className="btn btn-primary" data-spiel-weiter style={{width:"100%", marginTop:14}} onClick={() => setQuiz(prev => ({ ...prev, phase: "fertig" }))}
-                {...tt("Weiter zur Auswertung")}>Weiter →</button>
+              <button className="btn btn-primary app-ende" data-spiel-weiter style={{width:"100%", marginTop:14}} onClick={() => setQuiz(prev => ({ ...prev, phase: "fertig" }))}
+                {...tt("Weiter zur Auswertung")}>Weiter{neb ? "" : " →"}</button>
             </div>
           </div>
         </>
@@ -216,6 +218,10 @@ export function AbfrageAnsicht(app) {
       );
     }
 
+    if (quiz.phase === "zuordnung" && quiz.zuordnung && quiz.zuordnung.art === "memory" && !quiz.zuordnung.anzeige && neb) {   // 696: eigene Seite
+      const z = quiz.zuordnung, da = z.ids.filter(id => id in z.erledigt).length;
+      return <><style>{CSS}</style>{farbModusUI}{farbRadUI}<MemorySeite z={z} stand={`${da} / ${z.ids.length}`} onPause={brecheQuizAb} onKarte={memoryTippe} tt={tt}/></>;
+    }
     if (quiz.phase === "zuordnung" && quiz.zuordnung) {
       const z = quiz.zuordnung;
       const n = z.spalten.length;
@@ -326,8 +332,8 @@ export function AbfrageAnsicht(app) {
                       onClick={() => setQuiz({ ...quiz, zuordnung: { ...z, anzeige: zeilenAnsicht ? "eigene" : "ergebnis" } })}
                       {...tt(zeilenAnsicht ? "Meine Zuordnung: die eigenen Gruppen mit ✓ / ✗" : "Zurück zur Lösung (ein richtiges Paar je Zeile)")}>{zeilenAnsicht ? "Meine Zuordnung" : "Lösung"}</button>
                   )}
-                  <button className="btn btn-primary" data-zuo-weiter style={{flex:1}} onClick={() => setQuiz(z.mix ? zuordnungMixWeiter(quiz) : zuordnungRunde(quiz))}
-                    {...tt(z.mix ? "Weiter mit der nächsten Frage – nicht Beantwortete kommen später wieder" : z.queue.length ? "Nächste Runde – nicht Beantwortete kommen wieder" : "Zur Auswertung")}>Weiter →</button>
+                  <button className="btn btn-primary app-ende" data-zuo-weiter style={{flex:1}} onClick={() => setQuiz(z.mix ? zuordnungMixWeiter(quiz) : zuordnungRunde(quiz))}
+                    {...tt(z.mix ? "Weiter mit der nächsten Frage – nicht Beantwortete kommen später wieder" : z.queue.length ? "Nächste Runde – nicht Beantwortete kommen wieder" : "Zur Auswertung")}>Weiter{neb ? "" : " →"}</button>
                 </div>
               )}
             </div>
@@ -651,21 +657,13 @@ export function AbfrageAnsicht(app) {
                           // 260: alle Teile der Lösung antippen (Reihenfolge egal); ein Wort, das nicht dazugehört = falsch
                           const sw = satzFindenWoerter(satz, quiz.antwortTeile[0]);
                           const zielAnz = sw.filter(w => w.ziel).length;
-                          const tippe = i => {
-                            if (!sw[i].ziel && !sw[i].passt) { antworte(false); return; }
-                            if (wahl.includes(i)) return;
-                            const neu = [...wahl, i];
+                          const tippe = g => {   // 696: g = Gruppe gemeinsam unterstrichener Wörter
+                            const gut = g.filter(i => sw[i].ziel || sw[i].passt); if (!gut.length) { antworte(false); return; }
+                            const neu = [...new Set([...wahl, ...gut])]; if (neu.length === wahl.length) return;
                             if (neu.length >= zielAnz) antworte(true);
                             else setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: neu }));
                           };
-                          return (
-                          <div data-satzfinden onClick={e => e.stopPropagation()} style={{marginTop:6}}>
-                            <div className="satz-band">
-                              {sw.map((w, i) => <button key={i} className={`satz-wort${wahl.includes(i) ? " gewaehlt" : ""}`} data-satz-wort={i} data-satz-ziel={w.ziel ? "" : undefined}
-                                onClick={() => tippe(i)} {...tt("Antippen, wenn das Wort zur gesuchten Lösung gehört – bei mehrteiligen Lösungen alle Teile")}>{w.text}</button>)}
-                            </div>
-                          </div>
-                          );
+                          return <Funkspruch woerter={sw} gesucht={ohneHinweis(umbruch(frageWert) || "")} loesung={satz.form || quiz.antwortTeile[0]} gewaehlt={wahl} schluessel={key} falsch={(quiz.aktuelleFehlversuche || 0) > 0} onWahl={tippe} onHilfe={() => antworte(false)} tt={tt}/>;
                         }
                         if (aktSpaltModus === "lueckensatz") {
                           const txt = quiz.puzzleKey === key ? (quiz.lueckeText || "") : "";
@@ -973,8 +971,8 @@ export function AbfrageAnsicht(app) {
               )}
               {/* Karte (mehrere Spalten, nicht die letzte): Weiter ohne Bewertung */}
               {!quiz.flash && isKarteAufgedeckt && !karteLetzte && (
-                <button className="btn btn-primary" data-karte-weiter style={{width:"100%"}} onClick={karteWeiter}
-                  {...tt("Nächste Spalte aufdecken – bewertet wird am Ende die ganze Vokabel (auch: ins Freie tippen)")}>Weiter →</button>
+                <button className="btn btn-primary app-ende" data-karte-weiter style={{width:"100%"}} onClick={karteWeiter}
+                  {...tt("Nächste Spalte aufdecken – bewertet wird am Ende die ganze Vokabel (auch: ins Freie tippen)")}>Weiter{neb ? "" : " →"}</button>
               )}
               {/* Karte: Gewusst / Nicht gewusst (letzte Spalte bzw. nach der letzten Spalte für die Karten-Spalten) */}
               {!quiz.flash && ((isKarteAufgedeckt && karteLetzte) || karteUrteilOffen) && (
@@ -990,7 +988,7 @@ export function AbfrageAnsicht(app) {
                   {quiz.antwortTypIndex > 0 && !richtigAufgedeckt && (
                     <button className="btn btn-primary" onClick={geheZurueck} {...tt("Zur vorherigen Vokabel zurück")}>← Zurück</button>
                   )}
-                  <button className="btn btn-primary" onClick={e => { e.stopPropagation(); naechsteVokabel(); }} {...tt("Nächste Vokabel")}>Weiter →</button>
+                  <button className="btn btn-primary app-ende" onClick={e => { e.stopPropagation(); naechsteVokabel(); }} {...tt("Nächste Vokabel")}>Weiter{neb ? "" : " →"}</button>
                 </>
               )}
             </div>

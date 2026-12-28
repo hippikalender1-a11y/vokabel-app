@@ -45,9 +45,10 @@ export function memoryTippe(app, i) {
     if (offen.length < 2) { setQuiz({ ...q, zuordnung: { ...z, mOffen: offen } }); return; }
     const [a, b] = offen.map(x => z.mKarten[x]);
     if (a.id === b.id && a.seite !== b.seite) {
-      let neu = zuordnungWerte({ ...q, zuordnung: { ...z, mOffen: [], mZuege: z.mZuege + 1, paarFarbe: { ...(z.paarFarbe || {}), [a.id]: Object.keys(z.paarFarbe || {}).length % ZUORDNUNG_FARBEN.length } } }, a.id, "richtig");
-      if (neu.zuordnung.ids.every(id => id in neu.zuordnung.erledigt)) neu = zuordnungRundeEnde(neu);
+      const neu = zuordnungWerte({ ...q, zuordnung: { ...z, mOffen: [], mZuege: z.mZuege + 1, paarFarbe: { ...(z.paarFarbe || {}), [a.id]: Object.keys(z.paarFarbe || {}).length % ZUORDNUNG_FARBEN.length } } }, a.id, "richtig");
+      const alle = q2 => q2?.zuordnung?.art === "memory" && !q2.zuordnung.anzeige && q2.zuordnung.ids.every(id => id in q2.zuordnung.erledigt);
       setQuiz(neu);
+      if (alle(neu)) setTimeout(() => setQuiz(prev => alle(prev) ? zuordnungRundeEnde(prev) : prev), 1500);   // 696: das letzte Paar ist noch zu sehen
       return;
     }
     setQuiz({ ...q, zuordnung: { ...z, mOffen: offen, mZuege: z.mZuege + 1 } });

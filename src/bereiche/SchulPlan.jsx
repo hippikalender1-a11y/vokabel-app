@@ -199,13 +199,14 @@ export function merkeVerlauf(app, ordnerId, heute, n) {
 }
 
 // Was man mit der Tagesaufgabe tun kann (630: gemeinsam für die Plan-Karte und die Startrampe): abfragen, neue Wörter ansehen, vorziehen, abschließen
+export const WDH_RUNDE = 20;
 export function planHandlungen(app, ordner, { heute, woerter, plan, erg, fVon }) {
   const tag = plan.tag?.datum === heute ? tagNorm(plan.tag) : null;
   const tagJetzt = () => tagFesthalten(erg, woerter, heute, plan.tag);
   // 509: der Knopf nennt den Tag, aus dem die Wörter kommen (Morgen, Übermorgen, sonst Wochentag und Datum); 568: er holt den ganzen Tag
   const ziel = vorziehWahl(erg, woerter, tag || tagJetzt(), heute);
   const vorN = ziel ? ziel.keys.length : 0;
-  const zielName = !ziel ? "" : (n => n === 1 ? "Morgen" : n === 2 ? "Übermorgen" : `${WOCHENTAG[isoZuDatum(ziel.datum).getDay()]} ${isoZuDatum(ziel.datum).getDate()}.`)(tageAb(ziel.datum, heute));
+  const zielName = !ziel ? "" : (n => n === 1 ? "Morgen" : n === 2 ? "Übermorgen" : n > 13 ? datumKurz(ziel.datum) : `${WOCHENTAG[isoZuDatum(ziel.datum).getDay()]} ${isoZuDatum(ziel.datum).getDate()}.`)(tageAb(ziel.datum, heute));
   const starte = tg => {
     if (tg !== plan.tag) speicherePlan(app, ordner.id, { ...plan, tag: tg });
     const keys = offeneKeys(tg, woerter, heute);   // 568: festgehaltene und vorgezogene, noch offene Wörter
@@ -226,7 +227,10 @@ export function planHandlungen(app, ordner, { heute, woerter, plan, erg, fVon })
   const zieheVor = () => speicherePlan(app, ordner.id, { ...plan, tag: vorziehen(erg, woerter, tagJetzt(), heute) });
   // 571: Tag abschließen – Offenes wird auf die kommenden Tage zurückgerechnet; gesperrt wird nichts
   const fertigMachen = () => speicherePlan(app, ordner.id, { ...plan, tag: { ...tagJetzt(), fertig: true } });
-  return { tag, ziel, vorN, zielName, weiter, heuteKeys, lernNeu, lerne, zieheVor, fertigMachen };
+  // 696: trotzdem wiederholen – die unsichersten zuerst, bei gleichem Stand die am längsten nicht geübten, je Runde WDH_RUNDE
+  const wdhKeys = woerter.map(w => [w.f?.score ?? -9, w.f?.letzteAbfrage || "", w.key]).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1])).slice(0, WDH_RUNDE).map(x => x[2]);
+  const wiederhole = () => { const opt = { heute: true }; if (istNebula(app.einstellungen) && lernRegeln(app.einstellungen).reise) app.starteReise(ordner.id, wdhKeys, opt); else app.startePlanRunde(wdhKeys, opt); };
+  return { tag, ziel, vorN, zielName, weiter, heuteKeys, lernNeu, lerne, zieheVor, fertigMachen, wdhKeys, wiederhole };
 }
 
 // Heute-Karte samt Säulen (544): Zeile 1 Tag + Wörter pro Tag, Zeile 2 Phase bzw. Aufteilung + nächste Schulaufgabe,

@@ -138,12 +138,8 @@ const ziele = await page.evaluate(() => [...document.querySelectorAll("[data-sat
 ok(ziele.join(" ") === "the most exciting", `260: Ziel = „the most exciting“ (markiert „most exciting“ + „the“ aus der Lösung) – ${ziele.join(" ")}`);
 const wortNr = w => page.evaluate(w => [...document.querySelectorAll("[data-satz-wort]")].find(b => b.textContent === w)?.dataset.satzWort, w);
 const score = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_liste_l_a")).vokabeln[0].fortschritt?.score ?? null);
-await page.click(`[data-satz-wort="${await wortNr("most")}"]`); await sleep(250);
-const zw = await page.evaluate(() => ({ gew: [...document.querySelectorAll(".satz-wort.gewaehlt")].map(b => b.textContent).join(" "), noch: !!document.querySelector("[data-satzfinden]"), falsch: /Nicht richtig/.test(document.body.innerText) }));
-ok(zw.gew === "most" && zw.noch && !zw.falsch && await score() === null, `260: „most“ angetippt – markiert, noch keine Wertung (${JSON.stringify(zw)})`);
-await page.click(`[data-satz-wort="${await wortNr("exciting")}"]`); await sleep(150);
-await page.click(`[data-satz-wort="${await wortNr("the")}"]`); await sleep(500);
-ok(await score() === 1, `260: alle drei Teile (beliebige Reihenfolge) – richtig, Score 1 (${await score()})`);
+await page.click(`[data-satz-wort="${await wortNr("the most exciting")}"]`); await sleep(500);
+ok(await score() === 1, `260/696: „the most exciting“ ist gemeinsam unterstrichen, einmal antippen genügt – Score 1 (${await score()})`);
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

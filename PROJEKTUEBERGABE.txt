@@ -5730,3 +5730,4 @@ ENTSCHIEDEN Nutzer (26.12.): alle SECHS Vorschlaege zur Vereinheitlichung passen
       GEZEIGT: concept/entwurf696_quelle/memory2.png (memory2.html, Aufnahme e2e/_foto696b.mjs): 1 Glaswelten (Schneekugel mit den Welten aus kugelwelten.js, wechselt je Runde), 2 Kajuetenfenster (Rollo mit Pfote, gefunden = Katze schaut heraus), 3 Mondnacht (Katze vor dem Mond, gefunden = Morgen mit Katze). Empfehlung: alle drei im Wechsel, 2 und 3 sind die staerksten. Wahl offen.
     B1 GEWAEHLT (Nutzer): Memory = 2 Kajuetenfenster und 3 Mondnacht im Wechsel (je Runde eines). Glaskugeln passen nicht -> weglassen.
   ALLE ENTSCHEIDUNGEN DER RUNDE 696 GETROFFEN. Zuordnung zurueckgestellt. Umsetzen erst nach dem Startzeichen des Nutzers, zuerst Testversion.
+  STARTZEICHEN (Nutzer, 28.12.): alles umsetzen und DIREKT in die echte App (nach bestandenen Tests), nicht erst Testversion.

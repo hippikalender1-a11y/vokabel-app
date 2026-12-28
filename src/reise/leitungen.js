@@ -3,7 +3,9 @@
 // Ein falsches Paar gibt einen Kurzschluss (Wertung: paarspiel.js). Das Rätsel wird samt einer Lösung gebaut, geht also immer auf.
 import { FELLE, kopfMalen } from "./weltraumkatze.js";
 import { clamp, hoereZeiger, hsl, mische, schild, starteLeinwand, textFeld } from "./spielbau.js";
-import { leiste, tippOrt } from "./paarbuehne.js";
+import { leiste, tippGetroffen, tippOrt } from "./paarbuehne.js";
+import { sprechblase } from "./knopf.js";
+import { rede, tippStufen } from "./tipp.js";
 import { schlussBild } from "./schlussbild.js";
 import { machWertung, waehlePaare } from "./paarspiel.js";
 
@@ -41,7 +43,7 @@ export function bauePlatine(n, R, C = L_SPALTEN, zuf = Math.random) {
 export function starteLeitungen(cv, inhalt, cb = {}) {
   const g = cv.getContext("2d"), alle = waehlePaare(inhalt.paare, L_PAARE); let W = 390, H = 800, UHR = 0, R = 10, B = null, n = 0, paare = [], wertung = null, zug = null, kurz = null, tipp = null, fertigT = 0, ende = null, beendet = false, stolz = -9;
   const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: wertung?.sauber() || 0, fehler: 0, ergebnis: wertung?.ergebnis() || [] }); };
-  const M = () => { const oben = 158, unten = H - 66, q = Math.min((W - 24) / L_SPALTEN, (unten - oben) / R, 74); return { q, oben, x0: (W - q * L_SPALTEN) / 2, y0: oben + Math.max(0, (unten - oben - q * R) / 2), tipp: tippOrt(W, H) }; };
+  const M = () => { const oben = 158, unten = H - 66, q = Math.min((W - 24) / L_SPALTEN, (unten - oben) / R, 74); return { q, oben, x0: (W - q * L_SPALTEN) / 2, y0: oben + Math.max(0, (unten - oben - q * R) / 2), tipp: tippOrt(W, H, true) }; }, sprich = rede(() => UHR), druecke = tippStufen();
   function baue() {
     R = clamp(Math.floor((H - 224) / Math.min((W - 24) / L_SPALTEN, 74)), 6, 11); n = alle.length; let b = null;
     while (n > 1 && !(b = bauePlatine(n, R))) n--;
@@ -71,7 +73,7 @@ export function starteLeitungen(cv, inhalt, cb = {}) {
   const ab = hoereZeiger(cv, {
     ab(x, y) {
       if (ende) { if (ende.knopf && Math.abs(y - ende.knopf) < 32) beenden(); return; } if (fertigT || !B) return;
-      const t = M().tipp; if (Math.abs(x - t[0]) < 50 && Math.abs(y - t[1]) < 26) { const p = paare.findIndex(q => !q.weg); if (p >= 0) { tipp = { p, t: UHR }; wertung.tipp(paare[p].key); } return; }
+      if (tippGetroffen(W, H, x, y, true)) { const p = paare.findIndex(q => !q.weg); if (p >= 0) { wertung.tipp(paare[p].key); druecke(p, `Such den Partner von „${paare[p].frage}“.`, sprich.sag, () => { sprich.still(); tipp = { p, t: UHR }; }); } return; }
       const f = feld(x, y); if (!f) return; const b = buchseBei(...f); if (b) { if (paare[b.p].weg) { paare[b.p].weg = null; paare[b.p].ab = UHR; } zug = { von: b, weg: [], x, y }; }
     },
     bew(x, y) { if (!zug) return; zug.x = x; zug.y = y; const f = feld(x, y); if (f) ziehe(f); },
@@ -112,7 +114,7 @@ export function starteLeitungen(cv, inhalt, cb = {}) {
     for (const p of paare) { const i = paare.indexOf(p); if (p.weg) kabel(m, p.h, B.buchsen[2 * i], p.weg, B.buchsen[2 * i + 1], { strom: true }); }
     if (kurz && UHR - kurz.t < .6) { g.save(); g.globalAlpha = 1 - (UHR - kurz.t) / .6; kabel(m, 0, kurz.a, kurz.weg, kurz.b, { kurz: true }); g.restore(); }
     if (zug) kabel(m, 220, zug.von, zug.weg, null, { frei: zug.weg.length ? null : [clamp(zug.x, m.x0, m.x0 + m.q * L_SPALTEN), clamp(zug.y, m.y0, m.y0 + m.q * R)] });
-    B.buchsen.forEach(b => buchse(m, b)); monitor();
+    B.buchsen.forEach(b => buchse(m, b)); monitor(); if (sprich.text && !fertigT) { const b = Math.min(W - 28, 360), x = (W - b) / 2; sprechblase(g, sprich.text, x + 104, 72, b - 114, 58, clamp(sprich.seit / .2), x + 92, 110); }
     leiste(g, W, H, UHR, { katze: false, tipp: !fertigT, punkte: paare.map(p => p.weg ? wertung.rein(p.key) : "offen"), ende: !!ende });
     if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Der Strom fließt wieder!", k: wertung.sauber(), n, von: [(W - Math.min(W - 28, 360)) / 2 + 52, 110, 32] });
   } }); lw.los();

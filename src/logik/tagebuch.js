@@ -1,6 +1,7 @@
 // 630: Tagebuch eines Schulordners – was an welchem Tag gelernt wurde (für Startrampe und Tages-Statistik).
 // { tage: { "JJJJ-MM-TT": { n, neu, ueb, wdh, gel, gesamt, sek?, k? } }, morgen: { datum, s: { key: Punkte | null } } }
 //  · morgen = Punktestand aller Wörter, bevor an diesem Tag gelernt wurde; daraus ergibt sich, ob ein Wort neu, geübt oder wiederholt ist
+//  · x = heute geübte Vokabeln derselben Sprache, die nicht zum Schulordner gehören (696) – sie zählen oben mit, verringern aber nicht das Pensum
 //  · n = abgefragte Wörter (jedes einmal), neu / ueb (noch nicht gelernt) / wdh (schon gelernt), gel = an dem Tag gelernt geworden,
 //    gesamt = gelernte Wörter am Ende des Tages, sek = Lernzeit, k = Wörter des Tages { key: "n" | "u" | "w", mit "+" = gelernt, mit "-" = Punkte verloren }
 // Tage vor dem Tagebuch kennen nur n (aus plan.verlauf).
@@ -12,7 +13,7 @@ const abgefragtAm = (f, tag) => !!f?.letzteAbfrage && tagIso(Date.parse(f.letzte
 const punkte = f => f?.score ?? null;
 
 /** woerter: [{ key, f }] (f = Lernstand jetzt); verlauf: { datum: n } der Zeit davor. Gibt dasselbe Objekt zurück, wenn sich nichts geändert hat. */
-export function schreibeTag(buch, woerter, heute, verlauf = {}) {
+export function schreibeTag(buch, woerter, heute, verlauf = {}, andere = 0) {
   const alt = buch || { tage: {} };
   let tage = alt.tage || {}, morgen = alt.morgen;
   if (!buch) for (const [d, n] of Object.entries(verlauf)) if (d < heute && n > 0) tage = { ...tage, [d]: { n } };
@@ -28,7 +29,7 @@ export function schreibeTag(buch, woerter, heute, verlauf = {}) {
     e.n++; e[art]++; if (gel) e.gel++;
     k[w.key] = { neu: "n", ueb: "u", wdh: "w" }[art] + (gel ? "+" : p < (vor ?? 0) ? "-" : "");
   }
-  const bisher = tage[heute], neu = e.n ? { ...e, ...(bisher?.sek ? { sek: bisher.sek } : {}), k } : bisher?.sek ? { ...e, sek: bisher.sek } : null;
+  const bisher = tage[heute], neu = e.n || andere ? { ...e, ...(andere ? { x: andere } : {}), ...(bisher?.sek ? { sek: bisher.sek } : {}), k } : bisher?.sek ? { ...e, sek: bisher.sek } : null;
   const gleich = JSON.stringify(bisher || null) === JSON.stringify(neu);
   if (buch && gleich && morgen === alt.morgen) return buch;
   const grenze = tagVerschieben(heute, -WORTE_TAGE), erg = {};
@@ -44,11 +45,22 @@ export function zaehleZeit(buch, heute, sek) {
 export function tageReihe(buch, heute, verlauf = {}, bilder = []) {
   const T = { ...Object.fromEntries(Object.entries(verlauf || {}).filter(([d, n]) => n > 0 && d <= heute).map(([d, n]) => [d, { n }])), ...(buch?.tage || {}) };
   const jeTag = new Map(); for (const b of bilder) if (b?.d) jeTag.set(b.d, [...(jeTag.get(b.d) || []), b]);
-  const erste = [...Object.keys(T).filter(d => T[d].n), ...jeTag.keys()].filter(d => d <= heute).sort()[0] || heute, erg = [];
+  const erste = [...Object.keys(T).filter(d => T[d].n || T[d].x), ...jeTag.keys()].filter(d => d <= heute).sort()[0] || heute, erg = [];
   let gesamt = null;
   for (let d = erste; d <= heute; d = tagVerschieben(d, 1)) {
     const t = T[d] || { n: 0 }, b = jeTag.get(d) || []; if (t.gesamt != null) gesamt = t.gesamt;
-    erg.push({ datum: d, neu: 0, ueb: 0, wdh: 0, gel: 0, ...t, n: t.n || 0, gesamt: t.gesamt ?? gesamt, nur: t.n > 0 && t.neu == null, bilder: b, anhieb: b.some(x => x.c) ? b.reduce((s, x) => s + (x.c?.a || 0), 0) : null });
+    erg.push({ datum: d, neu: 0, ueb: 0, wdh: 0, gel: 0, ...t, n: t.n || 0, mehr: t.x || 0, gesamt: t.gesamt ?? gesamt, nur: t.n > 0 && t.neu == null, bilder: b, anhieb: b.some(x => x.c) ? b.reduce((s, x) => s + (x.c?.a || 0), 0) : null });
   }
   return erg;
+}
+/** 696: so viele Vokabeln der Sprachen wurden heute geübt, ohne dass ihr Lernstand schon beim Schulordner zählt (andere Listen; Diktat und Akzente).
+ * listen = Listenverzeichnis, lies(id) = gespeicherter Text der Liste (nur Listen mit einer Abfrage von heute werden ausgepackt) */
+export function andereHeute(listen, sprachen, eigene, heute, lies) {
+  const tagTexte = [0, 1].map(i => `Abfrage":"${new Date(Date.parse(`${heute}T00:00:00`) + i * 86399000).toISOString().slice(0, 10)}`); let n = 0;
+  for (const l of listen) {
+    if (!sprachen.has(l.sprache)) continue; const text = lies(l.id); if (!text || !tagTexte.some(t => text.includes(t))) continue;
+    let d; try { d = JSON.parse(text); } catch { continue; }
+    for (const v of d.vokabeln || []) { const key = `${l.id}__${v.id}`, frei = !eigene.has(key) && abgefragtAm(v.fortschritt, heute), neben = (abgefragtAm(v.diktatFortschritt, heute) || abgefragtAm(v.akzentFortschritt, heute)) && !abgefragtAm(v.fortschritt, heute); if (frei || neben) n++; }
+  }
+  return n;
 }

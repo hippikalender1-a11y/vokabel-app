@@ -8,7 +8,8 @@
 import { FELLE, kopfMalen } from "./weltraumkatze.js";
 import { blatt, KOPF_H, KOPF_Y, SCHRIFT, clamp, frageSchild, hoereZeiger, lerp, mische, rnd, starteLeinwand } from "./spielbau.js";
 import { UNTEN, katzenPlatz, leiste, tippGetroffen } from "./paarbuehne.js";
-import { wertungOk } from "./paarspiel.js";
+import { hinweisWort, tippStufen } from "./tipp.js";
+import { gueteVon, wertungOk } from "./paarspiel.js";
 import { schlussBild } from "./schlussbild.js";
 
 export const STUFEN = { leicht: { n: 4, von: -.5, bis: -.36, b: .27 }, mittel: { n: 3, von: -.38, bis: -.18, b: .21 }, schwer: { n: 3, von: -.13, bis: .0, b: .17 } };   // leicht: obere Hälfte der kleinen Buchstaben (n, r, e …), nicht darüber   // n Kratzer; Höhe über der Grundlinie und Breite in Schriftgrößen
@@ -64,7 +65,9 @@ export function starteRubbeln(cv, { fragen }, cb = {}) {
   }
   function waehle(s) { s.wahl = s.frei = UHR; finger = null; if (!s.ok) { fehler++; s.fehler = true; sag("Das war ein anderes Wort."); } }
   /** Tipp: eine falsche Scheibe taut auf und fällt weg (zählt nicht als Fehler) */
-  function tipp() { const f = mische(S.scheiben.filter(s => !s.ok && !s.wahl)); if (S.geloest || !f.length) return; S.tipp = true; sag("Dieses Wort ist es nicht."); if (finger) finger = null; f[0].wahl = f[0].frei = UHR; }
+  function tipp() { const f = mische(S.scheiben.filter(s => !s.ok && !s.wahl)); if (S.geloest || !f.length) return; S.tipp = true;
+    druecke(nr, hinweisWort(S.f.w[S.f.ok], S.scheiben.filter(s => !s.wahl).map(s => s.wort)), sag, () => { sag("Dieses Wort ist es nicht."); if (finger) finger = null; f[0].wahl = f[0].frei = UHR; }); }
+  const druecke = tippStufen(), fehlerJe = [];
   /** zu früh losgelassen: das Eis kommt zurück */
   function zufrieren(s) { s.friert = UHR; s.raster.fill(0); }
   function fertigFrieren(s) { const k = s.eis.getContext("2d"); k.save(); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = "copy"; k.drawImage(s.vorlage, 0, 0); k.restore(); s.friert = null; }
@@ -72,7 +75,7 @@ export function starteRubbeln(cv, { fragen }, cb = {}) {
   function schritt(dt) {
     if (ende || !S) return; const r = S.scheiben.find(s => s.ok); for (const s of S.scheiben) s.auf += clamp((s.frei ? 1 : 0) - s.auf, -dt * 2.4, dt * 2.4);
     for (const s of S.scheiben) if (s.friert && UHR - s.friert > .6) fertigFrieren(s);
-    if (r.frei && !S.geloest) { S.geloest = UHR; stand[nr] = !S.patzer && !S.tipp; ergebnis.push({ key: S.f.key, ok: wertungOk(S.scheiben.filter(s => s.fehler).length, S.tipp) }); sag(`${S.f.frage} – ${r.wort}`, 2.2); }
+    if (r.frei && !S.geloest) { S.geloest = UHR; stand[nr] = !S.patzer && !S.tipp; fehlerJe.push(Math.max(S.patzer, S.scheiben.filter(s => s.fehler).length) + (S.tipp ? 1 : 0)); ergebnis.push({ key: S.f.key, ok: wertungOk(S.scheiben.filter(s => s.fehler).length, S.tipp) }); sag(`${S.f.frage} – ${r.wort}`, 2.2); }
     if (S.geloest && UHR - S.geloest > FERTIG) { nr++; if (nr >= RUNDEN) { nr = RUNDEN - 1; ende = { t: UHR }; } else neueRunde(); }
     splitter = splitter.filter(p => UHR - p.t < .9);
   }
@@ -110,7 +113,7 @@ export function starteRubbeln(cv, { fragen }, cb = {}) {
     if (!S) return; UHR += dt; schritt(dt); const m = masse(); wand(); S.scheiben.forEach(s => scheibe(s, m));
     for (const p of splitter) { const t = UHR - p.t; g.save(); g.globalAlpha = 1 - t / .9; g.translate(p.x + p.vx * t, p.y + p.vy * t + 260 * t * t); g.rotate(p.d + t * 6); g.fillStyle = "#eef7ff"; g.fillRect(-p.g / 2, -p.g / 2, p.g, p.g * .7); g.restore(); } if (!ende) kopf();
     leiste(g, W, H, UHR, { text: UHR > satz.ab && UHR < satz.bis ? satz.t : "", seit: UHR - satz.ab, froh: !!S.geloest, uff: S.scheiben.some(s => s.fehler && UHR - s.wahl < 1.1), tipp: !S.geloest && S.scheiben.some(s => !s.ok && !s.wahl), punkte: stand.map((x, i) => i === nr && x === "offen" ? "jetzt" : x), ende: !!ende });
-    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Endlich klare Sicht!", k: sterne(), n: RUNDEN, von: katzenPlatz(W, H) });
+    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Endlich klare Sicht!", k: sterne(), n: RUNDEN, guete: gueteVon(fehlerJe), von: katzenPlatz(W, H) });
   } });
   if (RUNDEN) neueRunde(); else setTimeout(beenden, 0); lw.los();
   return {

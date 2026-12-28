@@ -1,15 +1,16 @@
 // Spielstation Kreuzworträtsel als Raumstation: Wörter des Tages kreuzen sich. Oben steht die Frage zur gewählten Zeile.
-// Neue Wörter: fertige Wörter antippen oder auf ihre Zeile ziehen. Bekannte Wörter: Buchstabensteine antippen, sie fliegen ins nächste freie Feld;
+// Buchstabensteine antippen, sie fliegen ins nächste freie Feld (696: keine fertigen Wörter mehr, bei neuen steht dafür der erste Buchstabe schon da);
 // die volle Zeile wird geprüft – Falsches fliegt zurück, Richtiges bleibt. Gelöst = in diesem Teil der Station geht das Licht an.
 // Am Ende ergeben die nummerierten Felder ein weiteres Wort; gefragt ist seine Bedeutung. ★ = Wort ohne Fehler.
-// Erster Fehler je Wort ist frei, der zweite zählt als falsch (673); Tipp legt den nächsten Buchstaben bzw. zeigt das richtige Wort. Zählt im Lernstand wie eine leichte Frage.
+// Erster Fehler je Wort ist frei, der zweite zählt als falsch (673); Tipp nennt den nächsten Buchstaben, beim zweiten Drücken legt er ihn; beim Lösungswort fällt erst eine falsche Bedeutung weg. Zählt im Lernstand wie eine leichte Frage.
 import { KOPF_H, KOPF_Y, SCHRIFT, clamp, frageSchild, hoereZeiger, lerp, licht, machSterne, mische, rnd, starteLeinwand, sterneMalen, textFeld, verwechselbar } from "./spielbau.js";
 import { UNTEN, katzenPlatz, leiste, tippGetroffen } from "./paarbuehne.js";
-import { wertungOk } from "./paarspiel.js";
+import { tippStufen, zahlwort } from "./tipp.js";
+import { gueteVon, wertungOk } from "./paarspiel.js";
 import { schlussBild } from "./schlussbild.js";
 
 /**
- * inhalt (spielstation.js): { R, C, woerter: [{ frage, antwort, sprache, z: [Zeichen], r, c, s: 0 → | 1 ↓, einsetzen }], weitere: [{ frage, antwort, z }], fragen: [alle Fragen] }
+ * inhalt (spielstation.js): { R, C, woerter: [{ frage, antwort, sprache, z: [Zeichen], r, c, s: 0 → | 1 ↓, neu }], weitere: [{ frage, antwort, z }], fragen: [alle Fragen] }
  * cb: { fertig({ sterne, fehler }) }
  */
 export function starteKreuzwort(cv, inhalt, cb = {}) {
@@ -22,7 +23,7 @@ const felderVon = q => q.z.map((_, i) => (q.r + (q.s ? i : 0)) + "," + (q.c + (q
 function aufbau() {
   const zellen = new Map(), { R, C } = inhalt;
   inhalt.woerter.forEach((q, i) => felderVon(q).forEach((k, j) => { const e = zellen.get(k) || { z: q.z[j], ww: [], licht: null, nr: null }; e.ww.push(i); zellen.set(k, e); }));
-  K = { R, C, zellen, woerter: inhalt.woerter.map(q => ({ ...q, geloest: null, fehler: 0, tipp: false })), aktiv: 0, eingabe: [], steine: [], fluege: [], funken: [], ruck: null, pruef: null, bonus: null, ende: null, zieh: null, weiter: null };
+  K = { R, C, zellen, woerter: inhalt.woerter.map(q => ({ ...q, geloest: null, fehler: 0, tipp: false })), aktiv: 0, eingabe: [], steine: [], fluege: [], funken: [], ruck: null, pruef: null, bonus: null, ende: null, weiter: null };
   // Lösungswort: ein weiteres Wort, dessen Buchstaben alle im Gitter vorkommen
   const andere = mische(inhalt.weitere);
   for (const q of andere) {
@@ -30,12 +31,9 @@ function aufbau() {
     const frei = mische([...zellen.keys()]), wahl = []; for (const b of q.z) { const i = frei.findIndex(k => zellen.get(k).z === b); if (i < 0) break; wahl.push(frei.splice(i, 1)[0]); }
     if (wahl.length === q.z.length) { wahl.forEach((k, i) => { zellen.get(k).nr = i + 1; }); K.bonus = { ...q, felder: wahl, t: null, wahl: mische([q.frage, ...mische(inhalt.fragen.filter(x => x !== q.frage)).slice(0, 2)]), falsch: new Set(), ok: null }; break; }
   }
-  // Wörter zum Einsetzen, dazu zwei fremde – sonst bliebe am Ende nur eines übrig
-  const ein = K.woerter.map((w, i) => ({ i, z: w.z })).filter(x => K.woerter[x.i].einsetzen);
-  K.chips = mische([...ein, ...(ein.length ? andere.filter(q => q.frage !== K.bonus?.frage).slice(0, 2).map(q => ({ i: -1, z: q.z })) : [])]);
+  K.woerter.forEach(w => { if (w.neu && w.z.length > 3) { const e = zellen.get(felderVon(w)[0]); e.licht ??= -1; } });   // neues Wort: der erste Buchstabe leuchtet schon
   waehle([...K.woerter.keys()].sort((a, b) => K.woerter[a].r + K.woerter[a].c - K.woerter[b].r - K.woerter[b].c)[0]);
 }
-const legen = () => !K.woerter[K.aktiv].einsetzen;
 function waehle(i) {
   K.aktiv = i; K.pruef = null; const w = K.woerter[i], fs = felderVon(w);
   K.eingabe = fs.map(() => null);
@@ -54,14 +52,6 @@ const mitte = (k, m = masse()) => { const [r, c] = k.split(",").map(Number); ret
 function steinPlaetze(m = masse()) {
   const n = K.steine.length, g0 = 46, l = 8, je = Math.min(Math.floor((W - 20) / (g0 + l)), n > 6 ? Math.ceil(n / 2) : 6), zeilen = Math.ceil(n / je);
   return K.steine.map((_, i) => { const z = Math.floor(i / je), inZ = Math.min(je, n - z * je); return { x: W / 2 + (i % je - (inZ - 1) / 2) * (g0 + l), y: m.ablageY + m.ablageH / 2 + (z - (zeilen - 1) / 2) * (g0 + l), g: g0 }; });
-}
-function wortPlaetze(m = masse()) {
-  const offen = K.chips.filter(x => x.i < 0 || !K.woerter[x.i].geloest), l = 8, h = 44; g.font = `800 18px ${SCHRIFT}`;
-  const br = offen.map(x => g.measureText(x.z.join("")).width + 26), reihen = [[]]; let b = 0;
-  offen.forEach((_, k) => { if (b + br[k] > W - 16 && reihen[reihen.length - 1].length) { reihen.push([]); b = 0; } reihen[reihen.length - 1].push(k); b += br[k] + l; });
-  const hz = Math.min(h, (m.ablageH - 4) / reihen.length - 5), p = [];
-  reihen.forEach((re, z) => { let x = W / 2 - (re.reduce((s, k) => s + br[k], 0) + l * (re.length - 1)) / 2; for (const k of re) { p.push({ chip: offen[k], x: x + br[k] / 2, y: m.ablageY + m.ablageH / 2 + (z - (reihen.length - 1) / 2) * (hz + 6), b: br[k], h: hz }); x += br[k] + l; } });
-  return p;
 }
 function wahlPlaetze(m = masse()) { const b = Math.min((W - 32) / 3, 170); return K.bonus.wahl.map((t, i) => ({ t, x: W / 2 + (i - 1) * (b + 8), y: m.ablageY + 92, b, h: 42 })); }
 
@@ -83,19 +73,18 @@ function pruefe() {
   if (!falsch.length) return loese(K.aktiv);
   w.fehler++; K.ruck = { t: UHR, felder: falsch.map(j => fs[j]) }; for (const j of falsch) zurueck(j, true);
 }
-/** Tipp: Falsches fliegt zurück, der nächste richtige Buchstabe wird gelegt; beim Einsetzen und beim Lösungswort leuchtet das Richtige */
+/** Tipp: erst nennt die Katze den nächsten Buchstaben; dann fliegt Falsches zurück und er wird gelegt. Beim Lösungswort leuchtet das Richtige */
 function tipp() {
-  if (K.ende || K.weiter || K.pruef) return; if (K.bonus?.t) { K.bonus.hin = UHR; return; }
-  const w = K.woerter[K.aktiv]; w.tipp = true; if (!legen()) { K.hin = { i: K.aktiv, t: UHR }; return; }
+  if (K.ende || K.weiter || K.pruef) return; if (K.bonus?.t) { const b = K.bonus, weg = b.wahl.find(t => t !== b.frage && !b.falsch.has(t)); if (UHR - b.t < bonusDauer()) return; druecke("bonus", weg && b.falsch.size < 1 ? `„${weg}“ ist es nicht.` : "", sag, () => { b.hin = UHR; }); return; }
+  const w = K.woerter[K.aktiv]; w.tipp = true; const vor = felderVon(w).findIndex((k, n) => !K.zellen.get(k).licht && (!K.eingabe[n] || K.steine[K.eingabe[n].stein].z !== w.z[n])); if (vor < 0) return;
+  druecke(`${K.aktiv}|${vor}`, vor ? `Der ${zahlwort(vor).slice(0, -1)} Buchstabe ist „${w.z[vor]}“.` : `Es beginnt mit „${w.z[0]}“.`, sag, () => hilf(w));
+}
+const druecke = tippStufen();
+function hilf(w) {
   K.eingabe.forEach((e, j) => { if (e && K.steine[e.stein].z !== w.z[j]) { K.steine[e.stein].weg = false; zurueck(j); } });
   const fs = felderVon(w), j = fs.findIndex((k, n) => !K.zellen.get(k).licht && !K.eingabe[n]), i = K.steine.findIndex(s => !s.weg && s.z === w.z[j]); if (j >= 0 && i >= 0) lege(i);
 }
 const leuchten = t => t == null ? 0 : clamp((3.5 - (UHR - t)) / .4) * (.6 + .35 * Math.sin((UHR - t) * 6));
-function setzeWort(chip, ziel) {
-  if (K.weiter || K.woerter[ziel].geloest || !K.woerter[ziel].einsetzen) return; if (ziel !== K.aktiv) waehle(ziel);
-  if (chip.i === ziel) return loese(ziel);
-  K.woerter[ziel].fehler++; K.ruck = { t: UHR, felder: felderVon(K.woerter[ziel]), chip };
-}
 function loese(i) {
   const w = K.woerter[i], fs = felderVon(w); w.geloest = UHR; K.eingabe = [];
   fs.forEach((k, j) => { const e = K.zellen.get(k); if (!e.licht) e.licht = UHR + j * .07; const [x, y] = mitte(k); for (let n = 0; n < 4; n++) { const a = Math.random() * 6.28, v = 20 + Math.random() * 60; K.funken.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: UHR + j * .07 }); } });
@@ -119,23 +108,18 @@ function schritt() {
 // ---------- Eingabe ----------
 const trifft = (p, x, y) => Math.abs(x - p.x) < (p.b || p.g) / 2 + 4 && Math.abs(y - p.y) < (p.h || p.g) / 2 + 4;
 function zelleBei(x, y) { const m = masse(), k = Math.floor((y - m.y0) / m.cell) + "," + Math.floor((x - m.x0) / m.cell); return K.zellen.has(k) ? k : null; }
-function zeileUnter(z) { const k = zelleBei(z.x, z.y - 26) || zelleBei(z.x, z.y); if (!k) return null; const o = K.zellen.get(k).ww.filter(i => !K.woerter[i].geloest && K.woerter[i].einsetzen); return o.length ? (o.includes(K.aktiv) ? K.aktiv : o[0]) : null; }
 const ab = hoereZeiger(cv, {
-  ab(x, y, e) {
+  ab(x, y) {
     if (K.ende) { if (K.ende.knopf && Math.abs(y - K.ende.knopf) < 32) beenden(); return; }
     if (tippGetroffen(W, H, x, y)) { tipp(); return; }
     if (K.bonus?.t) { if (K.bonus.ok || UHR - K.bonus.t < bonusDauer()) return; const p = wahlPlaetze().find(p => trifft(p, x, y)); if (p) { if (p.t === K.bonus.frage) K.bonus.ok = UHR; else K.bonus.falsch.add(p.t); } return; }
     if (K.weiter) return;
-    if (legen()) { const i = steinPlaetze().findIndex(p => trifft(p, x, y)); if (i >= 0) return lege(i); }
-    else { const p = wortPlaetze().find(p => trifft(p, x, y)); if (p) { K.zieh = { chip: p.chip, x0: x, y0: y, x, y, zieht: false }; try { cv.setPointerCapture(e.pointerId); } catch { /* egal */ } return; } }
+    { const i = steinPlaetze().findIndex(p => trifft(p, x, y)); if (i >= 0) return lege(i); }
     const k = zelleBei(x, y); if (!k) return;
     const j = felderVon(K.woerter[K.aktiv]).indexOf(k); if (j >= 0 && K.eingabe[j] && !K.pruef) return zurueck(j);
     const offen = K.zellen.get(k).ww.filter(i => !K.woerter[i].geloest); if (!offen.length) return;
     const n = offen.includes(K.aktiv) && offen.length > 1 ? offen.find(i => i !== K.aktiv) : offen[0]; if (n !== K.aktiv) waehle(n);
   },
-  bew(x, y) { const z = K.zieh; if (!z) return; z.x = x; z.y = y; if (Math.hypot(x - z.x0, y - z.y0) > 10) z.zieht = true;
-    const i = z.zieht ? zeileUnter(z) : null; if (i != null && i !== K.aktiv) waehle(i); },   // Kopf zeigt die Bedeutung der Zeile unter dem Wort
-  los(ok) { const z = K.zieh; K.zieh = null; if (!z || !ok) return; if (!z.zieht) return setzeWort(z.chip, K.aktiv); const i = zeileUnter(z); if (i != null) setzeWort(z.chip, i); },
 });
 
 // ---------- Zeichnen ----------
@@ -166,7 +150,7 @@ function aufbauten(m) {   // Sonnensegel und Antennen an den freien Enden der W�
 function station(m) {
   const s = m.cell; aufbauten(m);
   for (const [d, f] of [[6, "#59648f"], [4.4, "#2f3866"]]) { g.fillStyle = f; for (const k of K.zellen.keys()) { const [x, y] = mitte(k, m); rrect(x - s / 2 - d + (d > 5 ? 0 : 0), y - s / 2 - d + (d > 5 ? -.8 : 0), s + 2 * d, s + 2 * d, 11); g.fill(); } }
-  const akt = K.bonus?.t ? [] : felderVon(K.woerter[K.aktiv]), naechst = legen() && !K.weiter ? akt.find((k, j) => !K.zellen.get(k).licht && !K.eingabe[j]) : null;
+  const akt = K.bonus?.t ? [] : felderVon(K.woerter[K.aktiv]), naechst = !K.weiter ? akt.find((k, j) => !K.zellen.get(k).licht && !K.eingabe[j]) : null;
   const rot = K.ruck && UHR - K.ruck.t < .45 ? K.ruck : null, fertig = !!K.bonus?.t || !!K.ende;
   for (const [k, e] of K.zellen) {
     const [x, y] = mitte(k, m), an = e.licht != null ? clamp((UHR - e.licht) / .3) : 0, istAkt = !K.weiter && akt.includes(k), i = s / 2 - 1.8, r = 7, wk = rot?.felder.includes(k) ? Math.sin((UHR - rot.t) * 48) * 3 * (1 - (UHR - rot.t) / .45) : 0;
@@ -185,10 +169,7 @@ const stein = (z, x, y, b, h, art) => { g.fillStyle = "rgba(0,0,0,.35)"; rrect(x
 function ablage(m) {
   if (K.bonus?.t || K.ende) return;
   const blass = K.weiter ? .35 : 1;
-  if (legen()) steinPlaetze(m).forEach((p, i) => { const s = K.steine[i]; g.globalAlpha = blass; if (s.weg) { g.strokeStyle = "rgba(182,172,255,.3)"; g.lineWidth = 1.2; rrect(p.x - p.g / 2, p.y - p.g / 2, p.g, p.g, 11); g.stroke(); } else { stein(s.z, p.x, p.y, p.g, p.g); text(s.z, p.x, p.y + 1, 24, "#fff"); } g.globalAlpha = 1; });
-  else for (const p of wortPlaetze(m)) { if (K.zieh?.zieht && K.zieh.chip === p.chip) { g.strokeStyle = "rgba(182,172,255,.3)"; g.lineWidth = 1.2; rrect(p.x - p.b / 2, p.y - p.h / 2, p.b, p.h, 11); g.stroke(); continue; }
-    const rot = K.ruck?.chip === p.chip && UHR - K.ruck.t < .45, dx = rot ? Math.sin((UHR - K.ruck.t) * 48) * 4 : 0; g.globalAlpha = blass; if (K.hin && K.hin.i === p.chip.i) licht(g, p.x, p.y, p.b * .9, "255,222,140", leuchten(K.hin.t)); stein("", p.x + dx, p.y, p.b, p.h, rot ? "rot" : ""); text(p.chip.z.join(""), p.x + dx, p.y + 1, 18, "#fff"); g.globalAlpha = 1; }
-  if (K.zieh?.zieht) { const w = K.zieh.chip.z.join(""); g.font = `800 18px ${SCHRIFT}`; const b = g.measureText(w).width + 26, x = K.zieh.x, y = K.zieh.y - 26; stein("", x, y, b, 44); text(w, x, y + 1, 18, "#fff"); }
+  steinPlaetze(m).forEach((p, i) => { const s = K.steine[i]; g.globalAlpha = blass; if (s.weg) { g.strokeStyle = "rgba(182,172,255,.3)"; g.lineWidth = 1.2; rrect(p.x - p.g / 2, p.y - p.g / 2, p.g, p.g, 11); g.stroke(); } else { stein(s.z, p.x, p.y, p.g, p.g); text(s.z, p.x, p.y + 1, 24, "#fff"); } g.globalAlpha = 1; });
   for (const f of K.fluege) { const u = clamp((UHR - f.t) / f.d), e = u * (2 - u), x = lerp(f.x0, f.x1, e), y = lerp(f.y0, f.y1, e) - Math.sin(u * Math.PI) * 12, q = f.rueck != null ? lerp(m.cell - 4, 46, e) : lerp(46, m.cell - 4, e); stein(f.z, x, y, q, q, f.rot ? "rot" : ""); text(f.z, x, y + 1, q * .54, "#fff"); }
 }
 function kopf() {
@@ -214,15 +195,15 @@ const lw = starteLeinwand(cv, { groesse(w, h) { W = w; H = h; }, zeichne(dt) {
   for (const f of K.funken) { const t = UHR - f.t; if (t < 0) continue; g.globalAlpha = 1 - t / .8; g.fillStyle = "#ffe6a0"; g.beginPath(); g.arc(f.x + f.vx * t, f.y + f.vy * t, 2.2 * (1 - t / .8) + .4, 0, 7); g.fill(); } g.globalAlpha = 1;
   ablage(m); if (!K.ende) { kopf(); bonusBild(m); }
   leiste(g, W, H, UHR, { text: UHR > satz.ab && UHR < satz.bis ? satz.t : "", seit: UHR - satz.ab, froh: !!K.weiter || !!K.bonus?.ok, uff: K.ruck && UHR - K.ruck.t < 1.1, tipp: !K.weiter && !K.bonus?.ok, punkte: K.woerter.map((w, i) => w.geloest ? !w.fehler && !w.tipp : i === K.aktiv ? "jetzt" : "offen"), ende: !!K.ende });
-  if (K.ende) K.ende.knopf = schlussBild(g, W, H, UHR, UHR - K.ende.t, { satz: "In der Station brennt wieder Licht!", k: sterneN(), n: K.woerter.length, von: katzenPlatz(W, H) });
+  if (K.ende) K.ende.knopf = schlussBild(g, W, H, UHR, UHR - K.ende.t, { satz: "In der Station brennt wieder Licht!", k: sterneN(), n: K.woerter.length, guete: gueteVon(K.woerter.map(w => w.fehler + (w.tipp ? 1 : 0))), von: katzenPlatz(W, H) });
 } });
 lw.los();
 return {
   stop() { lw.stop(); ab(); }, weiter: beenden,
   // für Tests
-  zustand: () => ({ spiel: "kreuzwort", aktiv: K.aktiv, legen: legen(), felder: felderVon(K.woerter[K.aktiv]).map(k => ({ z: K.zellen.get(k).z, licht: !!K.zellen.get(k).licht, xy: mitte(k) })), eingabe: K.eingabe.map(e => e && K.steine[e.stein].z),
-    steine: steinPlaetze().map((p, i) => ({ z: K.steine[i].z, weg: K.steine[i].weg, x: p.x, y: p.y })), woerter: K.woerter.map(w => ({ wort: w.z.join(""), geloest: !!w.geloest, fehler: w.fehler, einsetzen: w.einsetzen, felder: felderVon(w).map(k => mitte(k)) })),
-    chips: wortPlaetze().map(p => ({ i: p.chip.i, wort: p.chip.z.join(""), x: p.x, y: p.y })), warten: !!K.weiter || !!K.pruef || !!K.fluege.length,
+  zustand: () => ({ spiel: "kreuzwort", aktiv: K.aktiv, felder: felderVon(K.woerter[K.aktiv]).map(k => ({ z: K.zellen.get(k).z, licht: !!K.zellen.get(k).licht, xy: mitte(k) })), eingabe: K.eingabe.map(e => e && K.steine[e.stein].z),
+    steine: steinPlaetze().map((p, i) => ({ z: K.steine[i].z, weg: K.steine[i].weg, x: p.x, y: p.y })), woerter: K.woerter.map(w => ({ wort: w.z.join(""), geloest: !!w.geloest, fehler: w.fehler, neu: !!w.neu, felder: felderVon(w).map(k => mitte(k)) })),
+    warten: !!K.weiter || !!K.pruef || !!K.fluege.length,
     bonus: K.bonus && { wort: K.bonus.z.join(""), frage: K.bonus.frage, t: !!K.bonus.t, bereit: !!K.bonus.t && UHR - K.bonus.t > bonusDauer(), ok: !!K.bonus.ok, wahl: wahlPlaetze() }, sterne: sterneN(), ergebnis: ergebnis(), ende: !!K.ende, knopf: K.ende?.knopf }),
 };
 }

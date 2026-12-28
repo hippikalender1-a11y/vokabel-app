@@ -461,13 +461,18 @@ export const CSS_BASIS = `
   .reise-nebel{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;}
   .reise-kopf{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;color:var(--text-stark);font-size:17px;pointer-events:none;}
   .reise-kopf button{pointer-events:auto;}
-  .reise-datum{color:var(--text2);font-size:15px;}
+  /* 696 Knöpfe der Reise: was die App steuert, ist rund (Kreis nur mit Symbol, sonst runde Enden), alle gleich hoch; was zum Spiel gehört, hat abgerundete Ecken. Die Bühnen sind immer dunkel, daher feste Farben */
+  .app-rund{flex:none;width:46px;height:46px;padding:0;border:none;border-radius:50%;display:grid;place-items:center;font:800 16px/1 system-ui,sans-serif;color:#fff;background:linear-gradient(rgba(190,198,255,.34),rgba(140,150,240,.16));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(5,4,40,.35);-webkit-tap-highlight-color:transparent;}
+  .app-rund:active,.app-weiter:active{transform:scale(.95);}
+  .app-rund:disabled{opacity:.4;}
+  .app-rund.an{color:#04303a;background:linear-gradient(#7ff5e6,#22bfc4);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 0 18px rgba(60,230,220,.35);}
+  .app-rund.aus{color:rgba(225,230,255,.6);}
+  .app-weiter{height:46px;min-width:150px;padding:0 26px;border:none;border-radius:23px;display:inline-flex;align-items:center;justify-content:center;gap:9px;font:800 18px/1 system-ui,sans-serif;white-space:nowrap;color:#04303a;background:linear-gradient(#7ff5e6,#22bfc4);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 0 24px rgba(60,230,220,.4);animation:malKnopf .22s ease-out;}
+  .app-weiter.bunt{color:#fff;padding:0 18px 0 12px;background:linear-gradient(100deg,#9468f8,#dd62ac 62%,#f3a557);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 22px rgba(220,110,220,.35);}
+  .app-weiter.ruhig{color:#fff;background:linear-gradient(rgba(190,198,255,.34),rgba(140,150,240,.18));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(5,4,40,.35);}
   .reise-stand{color:var(--text2);font-size:14px;}
-  .reise-zurueck{font-size:22px;color:var(--text-stark);background:transparent;}
-  .reise-zurueck-unten{position:absolute;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;width:56px;height:56px;padding:0;border:none;border-radius:50%;display:grid;place-items:center;color:var(--text-stark);background:color-mix(in srgb,var(--text-stark) 16%,transparent);}   /* 678 */
+  .reise-zurueck-unten{position:absolute;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;}   /* 678 */
   body:has([data-reise-idx]) [data-testleiste]{left:auto !important;right:116px;top:calc(12px + env(safe-area-inset-top));bottom:auto !important;}
-  /* 663: Spielbühnen sind immer dunkel – in der klassischen Oberfläche braucht der Kopf dort helle Schrift */
-  body:not(.ober-nebula) .reise[data-reise-spiel] .reise-kopf{color:#f0f2ff;} body:not(.ober-nebula) .reise[data-reise-spiel] :is(.reise-datum,.reise-ueberspringen){color:#c3caf5;} body:not(.ober-nebula) .reise[data-reise-spiel] .reise-zurueck{color:#f0f2ff;background:rgba(130,140,235,.28);border:none;border-radius:50%;width:36px;height:36px;padding:0;line-height:1;}
   .reise-ziel{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--text-stark);animation:reiseZielAuf .6s ease-out both;}
   .reise-ziel-titel{font-size:26px;font-weight:800;}
   .reise-ziel-zahlen{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
@@ -475,41 +480,26 @@ export const CSS_BASIS = `
   .reise-ziel-zahlen b{font-size:24px;}
   .reise-ziel-zahlen b.gut{color:var(--haupt);}
   .reise-ziel-zahlen span{font-size:12px;color:var(--text2);}
-  .reise-ziel .btn{min-width:180px;}
+  .reise-ziel .app-weiter{min-width:180px;}
   .reise-ziel-zeile{font-size:13px;color:var(--text2);text-align:center;}
-  .reise-sternzahl{color:var(--gelb);font-weight:800;font-size:16px;}
-  .reise-ueberspringen{pointer-events:auto;background:transparent;border:none;color:var(--text2);font-size:14px;padding:6px 4px;}
-  .reise-rund{width:46px;height:46px;padding:0;border-radius:50%;font-weight:800;font-size:18px;background:color-mix(in srgb,var(--karte) 85%,transparent);color:var(--text);border:2px solid var(--rahmen);position:relative;}
-  .reise-rund:disabled,.reise-pille:disabled{opacity:.35;}
-  .reise-pille{font-weight:800;font-size:16px;padding:12px 20px;border-radius:26px;background:color-mix(in srgb,var(--karte) 90%,transparent);color:var(--text);border:2px solid var(--rahmen);}
   /* 674 Malfläche: immer dunkler Himmel, daher feste Farben wie auf den Bühnen; Flächen ohne Rand */
-  .mal-werkzeug{position:absolute;right:24px;top:calc(62px + env(safe-area-inset-top));display:flex;gap:10px;}
-  .mal-rund{width:46px;height:46px;padding:0;border:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff;background:rgba(150,160,255,.24);}
-  .mal-rund:disabled{opacity:.4;}
-  .mal-fuss{position:absolute;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;padding:0 14px calc(16px + env(safe-area-inset-bottom));transition:transform .18s ease-out;pointer-events:none;}
-  .mal-fuss :is(button,input){pointer-events:auto;}
-  .mal-fuss.tippt{padding-top:12px;border-radius:26px 26px 0 0;background:linear-gradient(rgba(16,18,70,0),rgba(16,18,70,.94) 18%);}
-  .mal-frage{display:flex;align-items:center;gap:6px;}
-  .mal-frage>canvas{flex:none;}
-  .mal-frage>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;}
-  .mal-blase{position:relative;display:block;align-self:stretch;background:#eef1ff;color:#15123f;font-weight:800;font-size:18px;line-height:1.3;padding:10px 20px;border-radius:22px;}
+  .mal-werkzeug{position:absolute;right:24px;display:flex;gap:10px;}
+  .mal-fuss{position:absolute;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;padding:0 14px calc(16px + env(safe-area-inset-bottom));pointer-events:none;}
+  .mal-fuss button,.mal-kopf input{pointer-events:auto;}
+  .mal-kopf{position:absolute;left:0;right:0;top:0;max-width:640px;margin:0 auto;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top)) 14px 0;display:flex;align-items:center;gap:6px;pointer-events:none;}
+  .mal-kopf>canvas{flex:none;}
+  .mal-kopf>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px;}
+  .mal-blase{position:relative;display:block;align-self:stretch;background:#eef1ff;color:#15123f;font-weight:800;font-size:18px;line-height:1.3;padding:11px 18px;border-radius:12px;}
   .mal-blase::before{content:"";position:absolute;left:-9px;top:17px;border:7px solid transparent;border-left:0;border-right:13px solid #eef1ff;transform:rotate(-14deg);}
-  .mal-fuss .mal-name{padding:0 20px !important;font-size:18px !important;}
-  .mal-name{width:100%;height:48px;box-sizing:border-box;border:none;border-radius:24px;padding:0 20px;font:700 18px/1.2 system-ui,sans-serif;color:#fff;background:rgba(150,160,255,.24);box-shadow:none;}
+  .mal-kopf .mal-name{padding:0 18px !important;font-size:18px !important;border-radius:14px !important;}
+  .mal-name{width:100%;height:46px;box-sizing:border-box;border:none;border-radius:14px;padding:0 18px;font:700 18px/1.2 system-ui,sans-serif;color:#fff;background:rgba(150,160,255,.24);box-shadow:none;}
   .mal-name::placeholder{color:#b4b9f2;opacity:1;}
   .mal-name:focus{outline:none;background:rgba(150,160,255,.36);}
-  .mal-knoepfe{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;}
-  .mal-knoepfe .mal-rund{width:56px;height:56px;}
-  .mal-gross{height:58px;border:none;border-radius:29px;padding:0 26px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:18px;color:#fff;animation:malKnopf .22s ease-out;}
-  .mal-los{min-width:150px;color:#04282f;background:linear-gradient(#3fe6d6,#12a9a4);}
-  .mal-ueberraschung{padding:0 22px 0 16px;background:linear-gradient(100deg,#8c5cf0,#d9569f 60%,#f2a14e);}
+  .mal-knoepfe{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .mal-oder{font:800 min(27px,6.6vw)/1 system-ui,-apple-system,'Segoe UI',sans-serif;color:#cdd6ff;opacity:.8;}
   @keyframes malKnopf{from{opacity:0;transform:scale(.92);}to{opacity:1;transform:none;}}
   body:has([data-reise-malen]) [data-testleiste]{left:auto !important;right:70px;top:calc(10px + env(safe-area-inset-top));bottom:auto !important;}
-  body:not(.ober-nebula) .reise[data-reise-malen] .reise-kopf{color:#f0f2ff;} body:not(.ober-nebula) .reise[data-reise-malen] .reise-datum{color:#c3caf5;}
   .reise-frag-knoepfe{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;}
-  .reise-schalter{color:var(--text3);}
-  .reise-schalter.an{background:var(--haupt);color:var(--auf-haupt);border-color:var(--haupt-hell);}
-  .reise-schalter:not(.an)::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:2px;background:var(--text3);transform:rotate(-40deg);}
   .reise-malflaeche{cursor:crosshair;}
   /* 605/608: Anleitung zur Spielstation – freier Text im Himmel */
   .reise-anleitung{position:absolute;left:0;right:0;top:0;box-sizing:border-box;padding:calc(58px + env(safe-area-inset-top)) 28px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;pointer-events:none;color:var(--text-stark);animation:reiseAnleitungAuf .5s ease-out .1s both;}
@@ -569,7 +559,7 @@ export const CSS_BASIS = `
   .rampe-sym{background:none;border:none;color:var(--haupt);padding:8px;line-height:0;}
   .rampe-ziel{position:absolute;transform:translate(-50%,-50%);background:none;border:none;padding:0;border-radius:40%;-webkit-tap-highlight-color:transparent;}
   .rampe-ziel:focus-visible{outline:2px solid var(--haupt);}
-  .rampe-rede{position:absolute;z-index:4;background:var(--text-stark);color:var(--hintergrund);font-weight:700;font-size:calc(14.5px*var(--gr,1));line-height:1.3;padding:.62em .9em;border-radius:18px;box-shadow:0 8px 26px rgba(4,6,40,.35);cursor:pointer;white-space:nowrap;}
+  .rampe-rede{position:absolute;z-index:4;background:var(--text-stark);color:var(--hintergrund);font-weight:700;font-size:calc(14.5px*var(--gr,1));line-height:1.3;padding:.62em .9em;border-radius:12px;box-shadow:0 8px 26px rgba(4,6,40,.35);cursor:pointer;white-space:nowrap;}
   .rampe-rede>span{display:block;}
   .rampe-rede::after{content:"";position:absolute;left:var(--spitze,40px);bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top:11px solid var(--text-stark);}
   .rampe-rede.breit{padding:11px 14px 12px;text-align:center;}
@@ -578,7 +568,8 @@ export const CSS_BASIS = `
   .rampe-rede div button,.rampe-ja{height:calc(44px*var(--gr,1));border-radius:calc(22px*var(--gr,1));border:none;background:var(--haupt);color:var(--auf-haupt);font:800 1.8em/1 system-ui,sans-serif;}
   .rampe-rede div button{width:calc(44px*var(--gr,1));padding:0;}
   .rampe-rede div button:disabled{opacity:.35;}
-  .rampe-ja{font-size:1.1em;padding:0 22px;margin-top:9px;}
+  .rampe-ja{display:block;font-size:1.1em;padding:0 22px;margin:9px auto 0;min-width:9.6em;}
+  .rampe-ja.ruhig{background:color-mix(in srgb,var(--hintergrund) 14%,transparent);color:var(--hintergrund);}
   .rampe-rede small{font-size:.9em;opacity:.75;}
   .reise-fehler{position:absolute;z-index:9;left:20px;right:20px;top:50%;transform:translateY(-50%);max-width:420px;margin:auto;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center;padding:20px;border-radius:22px;background:var(--karte);border:1.5px solid var(--rahmen);color:var(--text);}
   .reise-fehler b{color:var(--text-stark);font-size:1.15rem;}.reise-fehler code{font-size:.8rem;color:var(--text2);}
@@ -611,7 +602,6 @@ export const CSS_BASIS = `
   .rampe-fuss{flex:none;height:48px;display:flex;align-items:center;gap:8px;padding:0 12px 6px;box-sizing:border-box;}
   .rampe-heute-platz{flex:none;width:88px;}
   .rampe-fuss button{height:36px;border-radius:18px;border:1.5px solid var(--rahmen);background:var(--karte);color:var(--text-stark);font:700 13.5px system-ui,sans-serif;padding:0 13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
-  .rampe-fuss .rampe-zurueck{flex:none;width:42px;height:42px;padding:0;justify-content:center;border:none;border-radius:50%;background:color-mix(in srgb,var(--text-stark) 15%,transparent);}   /* 678: Zurück unten links */
   body:has([data-rampe]) [data-testleiste]{top:calc(12px + env(safe-area-inset-top));bottom:auto !important;}
   .rampe-heute-platz button{visibility:hidden;border-color:var(--haupt);}
   .rampe-heute-platz button.da{visibility:visible;}
@@ -687,10 +677,10 @@ export const CSS_BASIS = `
   .ts-woerter em{flex:none;font-style:normal;font-size:13px;color:var(--text2);}
   .ts-woerter .gut{color:var(--gelb);}.ts-woerter .schwer{color:var(--orange);}
   .ts-frei{text-align:center;color:var(--text2);padding:22px 0;margin:0;}
-  .himmel-schalter{width:40px;height:40px;font-size:17px;opacity:.5;}
-  .himmel-schalter.an{opacity:1;border-color:var(--haupt-hell);}
-  .himmel-weiter{position:absolute;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;padding:0 20px 0 28px;}
-  .himmel-zurueck{position:absolute;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;z-index:2;}
+  .himmel-weiter{position:absolute;left:50%;margin-left:-95px;width:190px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:2;font-size:20px;}
+  .himmel-zurueck{position:absolute;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;}
+  .himmel-titel{display:flex;align-items:center;justify-content:center;gap:2px;}
+  .himmel-haken{flex:none;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;color:#04303a;background:linear-gradient(#7ff5e6,#22bfc4);box-shadow:0 0 16px rgba(60,230,220,.55);animation:malKnopf .4s ease-out;}
   .himmel[data-himmel-neu] .himmel-schild{left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));}
   body:has([data-himmel]) [data-testleiste]{left:auto !important;right:14px;top:calc(60px + env(safe-area-inset-top));bottom:auto !important;}
   .himmel-schild{position:absolute;left:78px;right:78px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--text-stark);text-align:center;animation:reiseZielAuf .35s ease-out both;pointer-events:none;}
@@ -701,7 +691,7 @@ export const CSS_BASIS = `
   .himmel-zahlen{display:flex;gap:12px;font-size:13px;margin-top:4px;}
   .himmel-zahlen .schwach{color:var(--text2);}
   .himmel-zahlen .offen{color:var(--orange);}
-  .himmel-nachholen{margin-top:10px;font-size:15px;padding:9px 18px;border-color:var(--orange);}
+  .himmel-nachholen{margin-top:10px;font-size:15px;height:42px;}
   .himmel-karte{position:absolute;left:0;right:0;top:0;bottom:0;margin:auto;height:fit-content;width:min(320px,88vw);display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px;border-radius:18px;background:color-mix(in srgb,var(--karte) 92%,transparent);border:1.5px solid var(--rahmen);color:var(--text-stark);animation:reiseZielAuf .25s ease-out both;}
   .himmel-karte > b{font-size:18px;}
   .himmel-quiz{position:absolute;left:0;right:0;margin:0 auto;bottom:calc(16px + env(safe-area-inset-bottom));width:min(360px,92vw);box-sizing:border-box;padding:12px 14px 10px;border-radius:20px;background:color-mix(in srgb,var(--karte) 92%,transparent);border:1.5px solid var(--rahmen);color:var(--text-stark);text-align:center;animation:reiseZielAuf .3s ease-out both;}
@@ -976,9 +966,25 @@ export const CSS_BASIS = `
   .antwort-status.richtig{background:var(--richtig);color:#fff;}
   .antwort-status.falsch{background:var(--falsch);color:#fff;}
   .antwort-status.aufgedeckt{background:var(--flaeche);font-size:0.85rem;}
-  .satz-band{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;border-radius:12px;background:var(--flaeche);padding:10px;margin:4px 0 8px;max-width:100%;box-sizing:border-box;}
-  .satz-wort.gewaehlt{background:var(--haupt);border-color:var(--haupt);color:var(--auf-haupt);cursor:default;}
-  .satz-wort{min-width:2.6em;max-width:100%;overflow-wrap:anywhere;border:1.5px solid var(--rahmen);background:var(--karte);border-radius:10px;padding:8px 10px;font-family:inherit;font-size:1.05rem;font-weight:700;color:var(--text-stark);cursor:pointer;}
+  /* 696 Satz finden als Funkspruch: ein Bildschirm mit normalem Text, unterstrichen ist, was zusammen ausgewählt wird; darunter fragt die Katze */
+  .funk{margin-top:8px;}
+  .funk-schirm{position:relative;overflow:hidden;border-radius:18px;padding:20px 16px 38px;background:repeating-linear-gradient(rgba(140,255,240,.035) 0 2px,transparent 2px 5px),radial-gradient(120% 90% at 50% 0,#14586a,#0b3148 55%,#07203a);border:9px solid;border-color:#918ddc #6f6abf #46418f #6f6abf;box-shadow:0 10px 26px rgba(4,3,30,.45),inset 0 0 26px rgba(70,240,220,.16);}
+  .satz-band{margin:0;text-align:center;font:600 1.32rem/2 system-ui,'Segoe UI',sans-serif;color:#d3fff8;text-shadow:0 0 12px rgba(80,240,220,.5);overflow-wrap:anywhere;}
+  .funk-welle{position:absolute;left:14px;right:14px;bottom:7px;width:calc(100% - 28px);height:26px;}
+  .funk-welle path{fill:none;stroke:rgba(90,240,220,.6);stroke-width:2;vector-effect:non-scaling-stroke;transform-origin:50% 50%;animation:funkWelle 2.6s ease-in-out infinite;}
+  @keyframes funkWelle{0%,100%{transform:scaleY(.35);}40%{transform:scaleY(1);}70%{transform:scaleY(.6);}}
+  .funk-katze{display:flex;align-items:flex-start;gap:12px;margin-top:14px;}
+  .katzen-blase{position:relative;flex:1;min-width:0;min-height:46px;box-sizing:border-box;display:grid;place-items:center;text-align:center;padding:8px 14px;border-radius:12px;background:#eef1ff;color:#15123f;font:800 1.05rem/1.25 system-ui,sans-serif;overflow-wrap:anywhere;}
+  .katzen-blase::before{content:"";position:absolute;left:-9px;top:17px;border:7px solid transparent;border-left:0;border-right:11px solid #eef1ff;}
+  .app-hilfe{flex:none;width:46px;height:46px;padding:0;border:none;border-radius:50%;background:#fff;color:#2a2270;font:900 25px/1 system-ui,sans-serif;box-shadow:0 0 16px rgba(200,215,255,.55);}
+  .app-hilfe:disabled{opacity:.5;}
+  @media (prefers-reduced-motion:reduce){.funk-welle path,.memory-seite *{animation:none!important;transition:none!important;}}
+  .satz-wort.gewaehlt u{background:#4beeda;color:#04303a;border-radius:8px;padding:2px 6px;text-shadow:none;box-shadow:0 0 22px rgba(75,238,218,.8);}
+  .satz-wort{display:inline;border:none;background:none;padding:6px 1px;margin:0;font:inherit;color:inherit;text-shadow:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .satz-wort u{text-decoration:none;padding:1px 1px 4px;background:linear-gradient(rgba(110,240,225,.6),rgba(110,240,225,.6)) 0 100%/100% 2px no-repeat;}
+  .satz-wort:active u{background-color:rgba(110,240,225,.25);border-radius:6px;}
+  .satz-wort.leuchtet u{animation:satzLeuchtet 1.1s ease-in-out infinite;border-radius:8px;}
+  @keyframes satzLeuchtet{0%,100%{box-shadow:0 0 0 rgba(255,215,110,0);color:inherit;}50%{box-shadow:0 0 24px 4px rgba(255,215,110,.75);color:#ffe7a6;}}
   .satz-text{font-size:1.1rem;line-height:1.6;text-align:center;color:var(--abfrage-schrift, var(--text-stark));}
   .satz-gebaut{min-height:2.2em;border-bottom:2px solid var(--rahmen);margin-bottom:10px;}
   .satz-luecke{color:var(--haupt);font-weight:800;letter-spacing:1px;}
@@ -1009,6 +1015,34 @@ export const CSS_BASIS = `
   .memory-karte.auf{background:var(--abfrage-karte, var(--karte));color:var(--abfrage-schrift, var(--text-stark));border-color:var(--rahmen);}
   .memory-karte.falsch{border-color:var(--falsch);}
   .memory-rueck{font-size:1.4rem;opacity:0.7;}
+  /* 696 Memory als eigene Seite (Nebula) */
+  .memory-seite{position:fixed;inset:0;z-index:60;overflow:hidden;background:#0d0a3e;color:#fff;user-select:none;-webkit-user-select:none;}
+  .memory-seite>canvas{position:absolute;inset:0;width:100%;height:100%;}
+  .memory-seite>.app-rund{position:absolute;left:14px;top:calc(10px + env(safe-area-inset-top));}
+  .memory-seite>.quiz-fortschritt{position:absolute;right:18px;top:calc(22px + env(safe-area-inset-top));color:#e6e9ff;font-weight:800;}
+  .memory-mitte{position:absolute;left:0;right:0;top:calc(64px + env(safe-area-inset-top));bottom:calc(112px + env(safe-area-inset-bottom));display:grid;place-items:center;}
+  .memory-seite .memory-raster{position:relative;}
+  .memory-wand{position:absolute;border-radius:30px;background:linear-gradient(#d9d4f8,#b5aee6 12%,#8d84ca 85%,#6a60ad);box-shadow:0 18px 40px rgba(3,2,30,.55),inset 0 3px 0 rgba(255,255,255,.4);}
+  .memory-seite .memory-karte{position:relative;min-height:0;padding:0;border:none;border-radius:18px;background:none;background-size:100% 100%;perspective:760px;color:#231a63;-webkit-tap-highlight-color:transparent;}
+  .memory-dreh{position:absolute;inset:0;display:block;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.4,.05,.25,1);}
+  .memory-seite :is(.memory-vorn,.memory-rueck){position:absolute;inset:0;display:grid;place-items:center;background-size:100% 100%;border-radius:inherit;opacity:1;backface-visibility:hidden;-webkit-backface-visibility:hidden;}
+  .memory-vorn b{position:absolute;inset:4% 6%;display:grid;place-items:center;text-align:center;font-weight:800;line-height:1.15;overflow-wrap:anywhere;}
+  .memory-seite.mond .memory-dreh{border-radius:18px;}
+  .memory-seite.mond :is(.memory-vorn,.memory-rueck){box-shadow:0 6px 12px rgba(3,2,26,.45);}
+  .memory-seite.mond .memory-vorn{transform:rotateY(180deg);}
+  .memory-seite.mond .memory-karte.auf .memory-dreh{transform:rotateY(180deg);}
+  .memory-seite.mond .da .memory-vorn b{inset:6% 5% 60%;}
+  .memory-seite.fenster .memory-dreh{inset:7% 9% 10.5%;border-radius:15px;overflow:hidden;}
+  .memory-seite.fenster .memory-rueck{transition:transform .5s cubic-bezier(.5,0,.3,1);}
+  .memory-seite.fenster .auf .memory-rueck{transform:translateY(-101%);}
+  .memory-seite.fenster .da .memory-vorn b{inset:67% 3% 0;color:#2a1c66;}
+  .memory-seite .memory-karte.falsch{animation:memoryNein .4s ease-in-out;}
+  .memory-seite .memory-karte.falsch::after{content:"";position:absolute;inset:0;border-radius:18px;box-shadow:0 0 0 3px rgba(255,110,135,.9),0 0 22px rgba(255,90,120,.7);}
+  .memory-seite .memory-karte.da{animation:memoryDa .5s ease-out .3s;}
+  .memory-haken{position:absolute;right:-5px;top:-5px;z-index:2;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#0fa89f;box-shadow:0 2px 6px rgba(6,4,40,.4);animation:malKnopf .4s ease-out .3s both;}
+  @keyframes memoryNein{25%{transform:translateX(-5px);}50%{transform:translateX(5px);}75%{transform:translateX(-3px);}}
+  @keyframes memoryDa{0%,100%{transform:none;}45%{transform:scale(1.09);}}
+  .memory-katze{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:0 16px 0 12px;display:flex;align-items:flex-start;gap:12px;}
   .zuo-ergebnis{display:flex;flex-direction:column;gap:8px;}
   .zuo-reihe{position:relative;border:2px solid var(--rahmen);border-radius:12px;padding:6px;animation:zuoEin .35s ease-out;}
   .zuo-reihe.richtig{border-color:var(--richtig);}
@@ -1109,6 +1143,10 @@ export const CSS_NEBULA = `
   .ober-nebula .karten-knopf svg.nsym,.ober-nebula .rundknopf svg.nsym{width:22px;height:22px;}
   /* Symbolknopf (abgerundet): Stimme 1/3 */
   .ober-nebula .karten-laut-spalte > .karten-knopf.stimme{width:auto;min-width:40px;height:32px;padding:0 8px;border-radius:var(--ecke);font-size:var(--schrift-klein);font-weight:800;}
+  .ober-nebula .btn.app-ende{min-height:46px;border-radius:23px;padding:0 28px;font-size:1.08rem;font-weight:800;}   /* 696: „Weiter“ steuert die App */
+  .ober-nebula .app:has([data-quiz-pause]) .btn-ghost{border-color:transparent;border-radius:14px;min-height:44px;font-weight:700;}
+  .ober-nebula .topbar-back[data-quiz-pause]:has(svg){width:46px;height:46px;padding:0;font-size:0;border-radius:50%;color:#fff;background:linear-gradient(rgba(190,198,255,.34),rgba(140,150,240,.16));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(5,4,40,.35);}   /* 696: App-Steuerung = Kreis */
+  .ober-nebula .topbar-back[data-quiz-pause] svg.nsym{width:26px;height:26px;margin:0;}
   .ober-nebula .topbar-back svg.nsym{width:18px;height:18px;margin-right:6px;}
   /* Punkte des Lernstands: eigene Rolle */
   .ober-nebula .score-symbole .sym{border-color:var(--punkte);}

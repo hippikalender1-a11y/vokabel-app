@@ -1,14 +1,16 @@
 // Spielstation „Flagge hissen“ (Wörter legen): neun Buchstaben, daraus ein beliebiges Wort der Sprache legen. Je länger das Wort, desto
 // höher zieht die Weltraumkatze die Flagge. Verbrauchte Buchstaben werden so ersetzt, dass wieder ein Wort aus den eigenen Vokabeln möglich ist.
 // Zum Schluss wird die Bedeutung der gelegten Wörter abgefragt: jede gewusste zieht die Flagge weiter, ganz oben ist sie nur, wenn alle stimmen.
-// Tipp = der nächste Buchstabe eines möglichen Worts leuchtet (Wort und Bedeutung bleiben geheim), jeder kostet Höhe.
+// Tipp: die Katze nennt den nächsten Buchstaben eines möglichen Worts, beim zweiten Drücken leuchtet er (die Bedeutung bleibt geheim) – das kostet Höhe.
 // Antippen legt einen Buchstaben bzw. nimmt ihn zurück; ziehen ordnet den Vorrat und die gelegte Reihe von Hand.
 // Buchstaben ohne Akzent (é = e); beim Hissen erscheint das Wort richtig geschrieben (ohne Bedeutung, die wird am Schluss abgefragt). Unbekanntes ist kein Fehler.
 // Drei Wörter, jedes wird ein Streifen der Flagge in eigener Farbe (je Spiel andere); die Buchstaben wehen mit dem Stoff mit. Zählt im Lernstand wie eine leichte Frage.
 import { FELLE, handOrt, katzeMalen } from "./weltraumkatze.js";
 import { KOPF_H, KOPF_Y, SCHRIFT, clamp, frageSchild, hoereZeiger, lerp, machSterne, mische, rnd, schild, starteLeinwand, sterneMalen, textFeld } from "./spielbau.js";
-import { leiste, tippGetroffen } from "./paarbuehne.js";
-import { wertungOk } from "./paarspiel.js";
+import { leiste } from "./paarbuehne.js";
+import { HOCH as KNOPF, knopf, sprechblase } from "./knopf.js";
+import { rede, tippStufen } from "./tipp.js";
+import { gueteVon, wertungOk } from "./paarspiel.js";
 import { schlussBild } from "./schlussbild.js";
 
 export const VORRAT = 9, RUNDEN = 3, HOCH = 18, OHNE_ABFRAGE = .86;   // so hoch geht es höchstens durchs Legen, der Rest durch die Abfrage. Buchstaben auf der Hand, Wörter je Spiel, „Höhe“ bis zur Spitze (je Wort Länge − 1)
@@ -79,11 +81,11 @@ const FARBEN = [["#ff8fb8", "#e0578c"], ["#ffd76a", "#f0a63a"], ["#a99bff", "#6f
  */
 export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
   const g = cv.getContext("2d"), HSTERNE = machSterne(150), buch = baueWoerterbuch(vokabeln, erlaubt), fell = FELLE[0], gelegt = [], schon = new Set(), farben = mische(FARBEN).slice(0, RUNDEN);
-  let W = 390, H = 800, UHR = 0, hand = [], ziel = null, reihe = [], hoch = 0, zielHoch = 0, meldung = null, ruck = -9, hisst = null, ende = null, beendet = false, tipp = 0, tippStein = null, fertigT = -9, fragen = null, zug = null, kopfText = "", fragNr = 0, gewusst = 0, luecke = 0, funken = [];
+  let W = 390, H = 800, UHR = 0, hand = [], ziel = null, reihe = [], hoch = 0, zielHoch = 0, meldung = null, ruck = -9, hisst = null, ende = null, beendet = false, tipp = 0, tippStein = null, fertigT = -9, fragen = null, zug = null, kopfText = "", fragNr = 0, gewusst = 0, luecke = 0, funken = [], wink = false; const sprich = rede(() => UHR), druecke = tippStufen(), tippMitte = () => { const b = knopfB(); return [W / 2 + b + 10, H - 48]; }, knopfB = () => Math.min((W - 24 - KNOPF - 20) / 2, 190);
   const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: sterne(), fehler: 0, hoehe: zielHoch, woerter: gelegt.map(w => w.wort), ergebnis: (fragen || []).filter(f => f.wahl != null).map(f => ({ key: f.v.key, ok: wertungOk(f.fehler || 0, f.tipp) })) }); }, sterne = () => gelegt.filter(w => w.rein).length;
   const voll = w => (w.art ? (/['’]$/.test(w.art) ? w.art : w.art + "\u00a0") : "") + w.wort;
   function auffuellen(rest) { const f = fuelleHand(rest.map(s => s.z), vokabeln, schon), neu = [...f.hand]; const behalten = rest.filter(s => { const i = neu.indexOf(s.z); if (i < 0) return false; neu.splice(i, 1); return true; });
-    ziel = f.ziel; tipp = 0; tippStein = null; const frei = Array.from({ length: VORRAT }, (_, i) => i).filter(i => !behalten.some(s => s.platz === i));   // die eigene Ordnung bleibt, Neues füllt die Lücken
+    ziel = f.ziel; tipp = 0; wink = false; tippStein = null; const frei = Array.from({ length: VORRAT }, (_, i) => i).filter(i => !behalten.some(s => s.platz === i));   // die eigene Ordnung bleibt, Neues füllt die Lücken
     hand = [...behalten, ...mische(neu).map((z, i) => ({ z, neu: UHR + i * .06, platz: frei[i] }))]; zug = null; }
   auffuellen([]);
 
@@ -94,22 +96,23 @@ export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
   }
   const handPlatz = (i, m) => { const oben = i < 5, n = oben ? 5 : VORRAT - 5, j = oben ? i : i - 5; return [W / 2 + (j - (n - 1) / 2) * (m.k + 8), m.hy + (oben ? 0 : m.k + 8) + m.k / 2]; };
   const reihePlatz = (i, n, m) => [W / 2 + (i - (n - 1) / 2) * (m.q + 4), m.ry];
-  const knoepfe = m => { const b = Math.min((W - 118) / 2, 150), x0 = Math.max(12, W / 2 - b - 34); return [...[["misch", "Mischen"], ["hiss", "Hissen"]].map(([n, t], i) => ({ n, t, x: x0 + b / 2 + i * (b + 8), y: m.knopfY, b, h: 40 })), { n: "tipp", x: W - 50, y: H - 26, b: 84, h: 36 }]; };
+  const knoepfe = m => { const [tx, ty] = tippMitte(), l = 10, b = knopfB(), x0 = W / 2 - b - l - KNOPF / 2; return [...[["misch", "Mischen"], ["hiss", "Hissen"]].map(([n, t], i) => ({ n, t, x: x0 + b / 2 + i * (b + l), y: m.knopfY, b, h: KNOPF })), { n: "tipp", x: tx, y: ty, b: KNOPF, h: KNOPF }]; };
 
   // ---------- Spiel ----------
   function legeAb(s) { if (reihe.includes(s)) reihe.splice(reihe.indexOf(s), 1); else reihe.push(s); }
   function hissen() {
     const g0 = reihe.map(s => s.z).join(""); if (g0.length < 2 || hisst) return; const treffer = buch.get(g0);
     if (!treffer || schon.has(g0)) { ruck = UHR; meldung = { t: UHR, text: schon.has(g0) ? "Schon gelegt" : "Das kenne ich nicht" }; return; }
-    const w = treffer.find(x => x.frage) || treffer[0]; schon.add(g0); gelegt.push({ ...w, l: g0.length, t: UHR + .7, rein: !tipp }); zielHoch = clamp(zielHoch + gewinn(g0.length, tipp), 0, OHNE_ABFRAGE); hisst = { t: UHR, w, steine: reihe.map((s, i) => ({ z: s.z, i, n: reihe.length })) }; meldung = null;
+    const w = treffer.find(x => x.frage) || treffer[0]; schon.add(g0); gelegt.push({ ...w, l: g0.length, t: UHR + .7, rein: !tipp && !wink, fehler: tipp ? 1 + tipp * .3 : wink ? 1 : 0 }); zielHoch = clamp(zielHoch + gewinn(g0.length, tipp), 0, OHNE_ABFRAGE); hisst = { t: UHR, w, steine: reihe.map((s, i) => ({ z: s.z, i, n: reihe.length })) }; meldung = null;
     const weg = new Set(reihe); hand = hand.filter(s => !weg.has(s)); reihe = [];
   }
   /** Tipp: der nächste Buchstabe leuchtet – erst der erste, liegt er, der zweite …; das Wort und seine Bedeutung bleiben geheim. Jeder kostet Höhe */
   function hilfe() {
-    if (fragen) { const f = fragen[fragNr], weg = f && f.wahl == null ? [0, 1, 2].filter(i => i !== f.ok && !f.raus?.includes(i)) : []; if (weg.length < 2) return; f.tipp = true; f.v.rein = false; f.raus = [weg[rnd(2)]]; return; }   // Abfrage: eine falsche Bedeutung fällt weg
+    if (fragen) { const f = fragen[fragNr], weg = f && f.wahl == null ? [0, 1, 2].filter(i => i !== f.ok && !f.raus?.includes(i)) : []; if (weg.length < 2) return; f.tipp = true; f.v.rein = false; f.fort ??= weg[rnd(2)]; druecke(`f${fragNr}`, `„${f.w[f.fort]}“ ist es nicht.`, sprich.sag, () => { sprich.still(); f.raus = [f.fort]; }); return; }   // Abfrage: eine falsche Bedeutung fällt weg
     if (!ziel || hisst || (tippStein && !reihe.includes(tippStein))) return; const da = reihe.map(s => s.z).join(""), alle = hand.map(s => s.z);
-    if (buch.has(da) && !schon.has(da)) { fertigT = UHR; return; }   // liegt schon ein gültiges Wort: nur „Hissen“ blinkt
-    const n = naechsterTipp(da, ziel.wort, alle, [...vokabeln, ...erlaubt].filter(v => !schon.has(grund(v.wort)))); ziel = n.ziel || ziel; reihe = reihe.slice(0, n.stelle); tippStein = hand.find(s => s.z === n.z && !reihe.includes(s)) || null; if (tippStein) tipp++;
+    if (buch.has(da) && !schon.has(da)) { fertigT = UHR; sprich.sag("Das ist ein Wort. Hiss es!", 3); return; }   // liegt schon ein gültiges Wort: nur „Hissen“ blinkt
+    const n = naechsterTipp(da, ziel.wort, alle, [...vokabeln, ...erlaubt].filter(v => !schon.has(grund(v.wort)))); ziel = n.ziel || ziel; wink = true;
+    druecke(`${gelegt.length}|${n.stelle}|${n.z}`, n.stelle ? `Als Nächstes passt ein „${n.z}“.` : `Dein Wort könnte mit „${n.z}“ beginnen.`, sprich.sag, () => { sprich.still(); reihe = reihe.slice(0, n.stelle); tippStein = hand.find(s => s.z === n.z && !reihe.includes(s)) || null; if (tippStein) tipp++; });
   }
   function starteFragen() { hand = []; reihe = []; fragen = bedeutungsFragen(gelegt, vokabeln); luecke = 1 - zielHoch; if (fragen.length) fragen[0].ab = UHR; else zielHoch = clamp(zielHoch / OHNE_ABFRAGE); }   // kein Wort mit bekannter Bedeutung: ohne Abfrage bis oben möglich
   /** 673: die erste falsche Bedeutung ist frei (sie fällt weg, der Stern auch), die zweite zählt */
@@ -118,7 +121,7 @@ export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
     if (i === f.ok) { f.wahl = i; f.t = UHR; gewusst++; zielHoch = gewusst === fragen.length ? 1 : clamp(zielHoch + luecke / fragen.length); return; }
     f.v.rein = false; f.fehler = (f.fehler || 0) + 1; f.daneben = UHR; f.raus = [...(f.raus || []), i]; if (f.raus.length > 1) { f.wahl = f.ok; f.t = UHR; f.verraten = true; }   // nur noch die richtige übrig: sie wird gezeigt
   }
-  const antworten = m => { const l = 9, y0 = m.ry - m.q / 2 - 4, unt = H - 50, h = Math.min(58, (unt - y0 - 2 * l) / 3), b = Math.min(W - 40, 440); return [0, 1, 2].map(i => ({ i, x: W / 2, y: y0 + h / 2 + i * (h + l) + Math.max(0, (unt - y0 - 3 * h - 2 * l) / 2), b, h })); };
+  const antworten = m => { const l = 9, y0 = m.ry - m.q / 2 - 4, unt = H - 82, h = Math.min(58, (unt - y0 - 2 * l) / 3), b = Math.min(W - 40, 440); return [0, 1, 2].map(i => ({ i, x: W / 2, y: y0 + h / 2 + i * (h + l) + Math.max(0, (unt - y0 - 3 * h - 2 * l) / 2), b, h })); };
   /** Buchstabe am Finger: über der Reihe einsortieren, sonst auf den nächsten Platz des Vorrats */
   function ziehe(x, y) {
     const m = masse(), s = zug.s; s.x = x - zug.dx; s.y = y - zug.dy; meldung = null;
@@ -178,7 +181,7 @@ export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
   }
   function unten(m) {
     if (fragen) return abfrage(m);
-    for (const k of knoepfe(m)) if (k.t) { const an = !hisst && (k.n !== "hiss" || reihe.length >= 2), h = k.n === "hiss", bl = h && UHR - fertigT < 1.2 ? .5 + .5 * Math.sin((UHR - fertigT) * 16) : 0; if (bl) { g.shadowColor = "#ffd76a"; g.shadowBlur = 24 * bl; } g.globalAlpha = an ? 1 : .4; schild(g, k.x - k.b / 2, k.y - k.h / 2, k.b, k.h, 20, h ? "#00a99d" : "rgba(30,36,96,.92)", h ? "#9ff5ec" : k.n === "tipp" ? "rgba(255,215,106,.75)" : "#8f80ff", 1.6); g.shadowBlur = 0; textFeld(g, k.t, k.x, k.y + 1, k.b - 12, k.h - 6, 16, k.n === "tipp" ? "#ffe39a" : "#fff", 800); g.globalAlpha = 1; }
+    for (const k of knoepfe(m)) if (k.t) { const an = !hisst && (k.n !== "hiss" || reihe.length >= 2), h = k.n === "hiss", bl = h && UHR - fertigT < 1.2 ? .5 + .5 * Math.sin((UHR - fertigT) * 16) : 0; knopf(g, k.t, k.x, k.y, k.b, k.h, { haupt: h, aus: !an, licht: bl }); }
   }
   function kopf() {
     const fr = !ende && fragen?.[fragNr], me = meldung && UHR - meldung.t < 1.6 ? meldung.text : null, t = hisst ? voll(hisst.w) : me || (fr ? voll(fr.v) : ende ? (zielHoch >= 1 ? "Ganz oben!" : "Die Flagge weht") : "Lege ein Wort");
@@ -186,7 +189,7 @@ export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
   }
 
   const ab = hoereZeiger(cv, { ab(x, y, e) {
-    if (ende) { if (ende.knopf && Math.abs(y - ende.knopf) < 32) beenden(); return; } if (hisst) return; const m = masse(); if (fragen) { if (tippGetroffen(W, H, x, y)) { hilfe(); return; } const p = antworten(m).find(p => Math.abs(x - p.x) < p.b / 2 && Math.abs(y - p.y) < p.h / 2 + 4); if (p) antworte(p.i); return; }
+    if (ende) { if (ende.knopf && Math.abs(y - ende.knopf) < 32) beenden(); return; } if (hisst) return; const m = masse(); if (fragen) { if (Math.hypot(x - tippMitte()[0], y - tippMitte()[1]) < 30) { hilfe(); return; } const p = antworten(m).find(p => Math.abs(x - p.x) < p.b / 2 && Math.abs(y - p.y) < p.h / 2 + 4); if (p) antworte(p.i); return; }
     const k = knoepfe(m).find(k => Math.abs(x - k.x) < k.b / 2 + 3 && Math.abs(y - k.y) < k.h / 2 + 4);
     if (k) { if (k.n === "hiss") hissen(); else if (k.n === "tipp") hilfe(); else { const p = mische(hand.map(s => s.platz)); hand.forEach((s, i) => { s.platz = p[i]; }); } return; }
     const s = hand.find(s => Math.abs(x - s.x) < s.g / 2 + 4 && Math.abs(y - s.y) < s.g / 2 + 4); if (s) { zug = { s, x0: x, y0: y, dx: x - s.x, dy: y - s.y, zieht: false }; try { cv.setPointerCapture(e.pointerId); } catch { /* egal */ } }
@@ -196,8 +199,9 @@ export function starteWortlegen(cv, { vokabeln, erlaubt = [] }, cb = {}) {
   const lw = starteLeinwand(cv, { groesse(b, h) { W = b; H = h; }, zeichne(dt) {
     UHR += dt; schritt(dt); const m = masse(); planet(m); const f = mast(m); for (const q of funken) { const t = UHR - q.t; g.globalAlpha = 1 - t; g.fillStyle = q.f; g.beginPath(); g.arc(q.x + q.vx * t, q.y + q.vy * t + 30 * t * t, 2.4, 0, 7); g.fill(); } g.globalAlpha = 1;
     const aus = ende && UHR - ende.t > 1.8; if (!aus) { steine(m, f); unten(m); kopf(); }
-    const dran = fragen && !ende ? gelegt.indexOf(fragen[fragNr]?.v) : fragen ? -1 : gelegt.length; leiste(g, W, H, UHR, { katze: false, tipp: !ende && !hisst, punkte: Array.from({ length: RUNDEN }, (_, i) => i === dran ? "jetzt" : gelegt[i] ? !!gelegt[i].rein : "offen"), ende: !!aus });
-    if (aus) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t - 1.8, { satz: zielHoch >= 1 ? "Die Flagge weht ganz oben!" : "Unsere Flagge weht!", k: sterne(), n: RUNDEN, von: f.katze });
+    const dran = fragen && !ende ? gelegt.indexOf(fragen[fragNr]?.v) : fragen ? -1 : gelegt.length; if (sprich.text && !ende && !hisst) { const [kx, ky, kr] = f.katze, b = Math.min(176, W * .44), x = Math.min(kx - b * .45, W - 12 - b), h = 54; sprechblase(g, sprich.text, x, ky - kr * 1.55 - h - 12, b, h, clamp(sprich.seit / .2), kx, ky, 16); }
+    leiste(g, W, H, UHR, { katze: false, tippOrt: tippMitte(), tipp: !ende && !hisst, punkte: Array.from({ length: RUNDEN }, (_, i) => i === dran ? "jetzt" : gelegt[i] ? !!gelegt[i].rein : "offen"), ende: !!aus });
+    if (aus) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t - 1.8, { satz: zielHoch >= 1 ? "Die Flagge weht ganz oben!" : "Unsere Flagge weht!", k: sterne(), n: RUNDEN, guete: gueteVon(gelegt.map(w => (w.fehler || 0) + (fragen?.find(q => q.v === w)?.fehler || 0) + (fragen?.find(q => q.v === w)?.tipp ? 1 : 0))), von: f.katze });
   } });
   lw.los();
   return {

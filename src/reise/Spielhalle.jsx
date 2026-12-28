@@ -7,6 +7,7 @@ import { SPIEL_ARTEN } from "../logik/strecke.js";
 import { planWoerter } from "../bereiche/SchulPlan.jsx";
 import { SPIELE, SpielStation } from "./ReiseAnsicht.jsx";
 import { Sprechprobe } from "./Sprechprobe.jsx";
+import { Rund } from "./Knoepfe.jsx";
 
 // 649 Spielhalle: nur in der Testversion (aufgerufen von TestLeiste.jsx). Alle Minispiele direkt antippen oder der Reihe nach spielen, mit den eigenen
 // Wörtern des Schulordners. Nichts davon zählt im Lernstand. In der echten App gibt es diese Seite nicht.
@@ -42,7 +43,7 @@ export function Spielhalle({ onZu }) {
   if (lauf) return <SpielStation key={lauf.nr} reise={{ datum: tagIso(), erst: {}, spiel: { i: 0 }, abschnitte: [{ art: "spiel", keys: [], spiel: lauf.spiel, vorrat }] }} onFertig={e => { ohneLink(); weiter(e); }} onZurueck={() => { ohneLink(); setLauf(null); }}/>;
   return (
     <div className="reise halle" data-halle>
-      <header><button className="rundknopf reise-zurueck" data-halle-zu onClick={() => { ohneLink(); onZu(); }} aria-label="Zurück">‹</button><div><h1>Spielhalle</h1><small>{quelle.name} · {quelle.woerter.length} Wörter · zählt nicht im Lernstand</small></div></header>
+      <header><Rund art="zurueck" data-halle-zu onClick={() => { ohneLink(); onZu(); }} aria-label="Zurück"/><div><h1>Spielhalle</h1><small>{quelle.name} · {quelle.woerter.length} Wörter · zählt nicht im Lernstand</small></div></header>
       <button className="halle-alle" data-halle-alle onClick={alle}>Alle nacheinander</button>
       <div className="halle-spiele">
         {ALLE.map(s => <button key={s} data-halle-spiel={s} disabled={!geht.has(s) && quelle.woerter.length < 12} onClick={() => starte(s)}><i style={{ background: `radial-gradient(circle at 32% 28%, hsl(${SPIELE[s].h + 14} 85% 80%), hsl(${SPIELE[s].h} 70% 56%) 42%, hsl(${SPIELE[s].h - 14} 70% 24%))` }}/><b>{SPIELE[s].name}</b><small>{erg[s] == null ? "" : typeof erg[s] === "number" ? `★ ${erg[s]}` : erg[s]}</small></button>)}

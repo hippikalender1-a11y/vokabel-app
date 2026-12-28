@@ -1,30 +1,59 @@
 // 673 Gemeinsames Schlussbild aller Minispiele: das fertige Spiel blendet in einen Sternenhimmel über (694), die Weltraumkatze fliegt herein und sagt einen passenden Satz,
-// darunter Titel, Sterne (gold = Wort ohne Fehler und ohne Tipp) und „Weiter“. Keine Zeit, kein „Noch einmal“ (Wunsch des Nutzers).
+// 696: über ihr fünf Sterne im Bogen (sterneVon), die einzeln ankommen, unter ihr die Sprechblase und „Weiter“. Keine Zeit, kein „Noch einmal“ (Wunsch des Nutzers).
 // 677: jedes Mal eine andere Flugbahn (schlussflug.js) und ein anderer Hintergrund (schlusseffekte.js).
 import { FELLE, katzeMalen } from "./weltraumkatze.js";
 import { SK, lsGet, lsSet } from "../speicher.js";
-import { TAKT, clamp, friere, lerp, licht, mische, textFeld } from "./spielbau.js";
+import { TAKT, clamp, friere, lerp, licht, mische } from "./spielbau.js";
+import { HOCH, knopf, sprechblase } from "./knopf.js";
 import { BAHNEN, lage } from "./schlussflug.js";
 import { EFFEKTE } from "./schlusseffekte.js";
 import { AUFTRITTE } from "./schlussauftritt.js";
-import { nach, neonF, weg } from "./strombild.js";
+import { nach } from "./strombild.js";
+export { gueteVon } from "./paarspiel.js";
 
 const weich = u => u * u * (3 - 2 * u);
 /** alle Möglichkeiten kommen gemischt dran, bevor sich eine wiederholt; nie zweimal hintereinander dieselbe (gemerkt auch über das Schließen der App hinweg) */
 export function naechste(alle, war = {}) { let rest = (war.rest || []).filter(x => alle.includes(x)); if (!rest.length) { rest = mische(alle); if (rest.at(-1) === war.jetzt) rest.unshift(rest.pop()); } const jetzt = rest.pop(); return { jetzt, rest }; }
 let lauf = null;   // das laufende Schlussbild: Bahn oder Auftritt, Hintergrund, Startplatz (bleibt stehen, auch wenn sich die Katze im Spiel noch bewegt)
 function beginne(t, mitte) {
-  const war = lsGet(SK.schlussZuletzt, null) || {}, b = mitte ? war.bahn : naechste(Object.keys(BAHNEN), war.bahn), a = mitte ? naechste(Object.keys(AUFTRITTE), war.auftritt) : war.auftritt, e = naechste(Object.keys(EFFEKTE), war.effekt); lsSet(SK.schlussZuletzt, { ...(b && { bahn: b }), ...(a && { auftritt: a }), effekt: e });
-  lauf = { t, bahn: b?.jetzt, auftritt: a?.jetzt, effekt: e.jetzt, ...window.__schluss }; window.__schlussLauf = lauf;   // __schluss, __schlussLauf: für Tests
+  const war = lsGet(SK.schlussZuletzt, null) || {}, b = mitte ? war.bahn : naechste(Object.keys(BAHNEN), war.bahn), a = mitte ? naechste(Object.keys(AUFTRITTE), war.auftritt) : war.auftritt, e = naechste(Object.keys(EFFEKTE), war.effekt), st = naechste(Object.keys(STERNE), war.stern); lsSet(SK.schlussZuletzt, { ...(b && { bahn: b }), ...(a && { auftritt: a }), effekt: e, stern: st });
+  lauf = { t, bahn: b?.jetzt, auftritt: a?.jetzt, effekt: e.jetzt, stern: st.jetzt, ...window.__schluss }; window.__schlussLauf = lauf;   // __schluss, __schlussLauf: für Tests
 }
 function stern(g, x, y, r, f) { g.fillStyle = f; g.beginPath(); for (let k = 0; k < 10; k++) { const w = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * .5 : r; g.lineTo(x + Math.cos(w) * q, y + Math.sin(w) * q); } g.closePath(); g.lineJoin = "round"; g.lineWidth = r * .22; g.strokeStyle = f; g.stroke(); g.fill(); }
 
+/** 696 fünf Sterne für jedes Spiel: alle fünf nur ganz ohne Fehler und Tipp, sonst nach Anteil (ab 75 % vier, ab 50 % drei, ab 25 % zwei), nie keiner */
+export const sterneVon = (k, n, guete = n ? k / n : 1) => n <= 0 || k >= n ? 5 : clamp(1 + Math.floor(guete * 4 + 1e-9), 1, 4);
+const ruhig = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches, hin = u => 1 - (1 - u) ** 3, feder = u => u >= 1 ? 1 : 1 + 1.9 * (u - 1) ** 3 + .9 * (u - 1) ** 2;
+/** So kommen die Sterne an ihren Platz: u = 0..1 → { x, y, k Größe, w Drehung, spur: heller Schweif }; (x, y) = Platz, m = Maße, i = -2..2 */
+export const STERNE = {
+  schnuppe: (u, x, y, m, i) => { const e = hin(u), s = i < 0 || (!i && m.W % 2) ? -1 : 1; return { x: lerp(x + s * m.e * .75, x, e), y: lerp(y - m.e * .42, y, e) + Math.sin(e * Math.PI) * m.r * .9, k: .45 + .55 * e, w: (1 - e) * 7 * -s, spur: 1 }; },
+  spirale: (u, x, y, m) => { const e = hin(u), dx = x - m.cx, dy = y - m.cy, w = (1 - e) * 3.6, c = Math.cos(w), n = Math.sin(w), q = .12 + .88 * e; return { x: m.cx + (dx * c - dy * n) * q, y: m.cy + (dx * n + dy * c) * q, k: Math.min(1, u * 1.6), w: -w * 1.6, spur: .8 }; },
+  regen: (u, x, y, m) => { const f = u < .55 ? (u / .55) ** 2 : 1 - Math.sin((u - .55) / .45 * Math.PI) * .13 * (1 - (u - .55) / .45); return { x, y: lerp(-m.r, y, f), k: 1, w: (1 - f) * 2.2, spur: u < .55 ? .7 : 0 }; },
+  blitz: (u, x, y) => ({ x, y, k: Math.max(0, feder(u)), w: (1 - hin(u)) * 4.4, ring: 1 }),
+};
+const STERN_D = .62, STERN_ABST = .26, REIHE = [-2, 2, -1, 1, 0];   // von außen nach innen, der große in der Mitte zuletzt
+function sternbogen(g, m, t, UHR, zahl, art) {
+  const { cx, cy, r } = m, R = r * 3.5, still = ruhig(), ort = i => { const w = -Math.PI / 2 + i * .47; return [cx + Math.cos(w) * R, cy + r * .35 + Math.sin(w) * R]; }, gr0 = i => (i ? .4 : .62) * r, voll = zahl === 5, alle = REIHE.length * STERN_ABST + STERN_D;
+  for (const i of REIHE) { const [x, y] = ort(i); stern(g, x, y, gr0(i), `rgba(150,145,225,${.3 * clamp(t / .3 + 1)})`); }   // die Plätze
+  REIHE.forEach((i, nr) => {
+    if (nr >= zahl) return; const [x, y] = ort(i), gr = gr0(i), t0 = nr * STERN_ABST + (i ? 0 : .22), d = i ? STERN_D : STERN_D * 1.25, u = clamp((t - t0) / d); if (u <= 0) return;
+    const nach0 = t - t0 - d, da = nach0 > 0, q = still ? { x, y, k: 1, w: 0 } : art(u, x, y, m, i), a = still ? u : 1, puls = da && !still ? Math.sin(UHR * 1.6 + i * 1.3) : 0, welle = voll && !still ? Math.max(0, 1 - Math.abs(((t - alle) * 5) % 16 - 2 - i)) * +(t > alle) : 0;
+    const X = q.x, Y = q.y + puls * 1.6, k = gr * q.k * (da ? 1 + .16 * Math.exp(-nach0 * 6) * Math.cos(nach0 * 18) + .14 * welle : 1), hell = (i ? .45 : .75) + .35 * welle + (da ? .5 * Math.exp(-nach0 * 4) : 0); g.save(); g.globalAlpha *= a;
+    if (q.spur && u < 1 && !still) for (let j = 9; j > 0; j--) { const v = art(Math.max(0, u - j * .028), x, y, m, i); g.globalAlpha = .3 * q.spur * (1 - j / 10) * (1 - u * .4); g.fillStyle = j < 4 ? "#fff3c4" : "#ffc860"; g.beginPath(); g.arc(v.x, v.y, gr * v.k * (.72 - j * .055), 0, 7); g.fill(); }
+    g.globalAlpha = a; licht(g, X, Y, k * 2.6, "255,205,100", Math.min(1, hell));
+    if (!i) for (let s = 0; s < 12; s++) { g.save(); g.translate(X, Y); g.rotate(s * Math.PI / 6 + (still ? 0 : UHR * .25)); g.fillStyle = `rgba(255,228,155,${.34 * (da ? 1 : u)})`; g.beginPath(); g.moveTo(-k * .09, -k * 1.05); g.lineTo(0, -k * (1.7 + (s % 2) * .32)); g.lineTo(k * .09, -k * 1.05); g.fill(); g.restore(); }
+    g.save(); g.translate(X, Y); g.rotate(q.w + puls * .05); stern(g, 0, 0, k, i ? "#ffd76a" : "#fff0b8"); if (!i) stern(g, 0, 0, k * .62, "#ffc53d"); g.restore();
+    if (da && nach0 < .7 && !still) { const v = nach0 / .7; g.globalAlpha = (1 - v) ** 1.5; g.strokeStyle = "#ffeeb8"; g.lineWidth = 2.4 * (1 - v) + .3; g.beginPath(); g.arc(x, y, gr * (1 + 2 * hin(v)), 0, 7); g.stroke(); g.fillStyle = "#fff3c4"; for (let s = 0; s < 9; s++) { const w = s / 9 * 6.283 + i, z = gr * (1 + 2.6 * hin(v) * (.8 + .4 * (s % 3) / 2)); g.beginPath(); g.arc(x + Math.cos(w) * z, y + Math.sin(w) * z + 14 * v * v, 2 * (1 - v) + .2, 0, 7); g.fill(); } }
+    g.restore();
+  });
+}
+
 /**
- * t = Sekunden seit dem Schluss. o: { satz (sagt die Katze), titel, k Sterne von n (n = 0: keine Zeile), von: [x, y, r] = Platz der Katze im Spiel, von dem sie losfliegt
+ * t = Sekunden seit dem Schluss. o: { satz (sagt die Katze), k von n Wörtern fehlerfrei, guete 0..1 (genauer, für Spiele mit wenigen Wörtern), von: [x, y, r] = Platz der Katze im Spiel, von dem sie losfliegt
  * (dort dann nicht mehr malen; ohne Angabe kommt sie von unten links ins Bild), ausMitte: sie ist im Spiel gerade weggeflogen und kommt aus der Mitte nach vorn (679), fell; dunkel wird seit 694 nicht mehr gebraucht }.
  * Ergebnis: Höhe des Knopfs „Weiter“, solange er noch nicht da ist undefined
  */
-export function schlussBild(g, W, H, UHR, t, { satz = "", titel = "Geschafft!", k = 0, n = 0, von = null, ausMitte = false, fell = FELLE[0] }) {
+export function schlussBild(g, W, H, UHR, t, { satz = "", k = 0, n = 0, guete, von = null, ausMitte = false, fell = FELLE[0] }) {
   if (!lauf || t < lauf.t) beginne(t, ausMitte); lauf.t = t; const fest = friere(g); if (lauf.W !== W || lauf.H !== H) { lauf.W = W; lauf.H = H; lauf.von = von ? [...von] : [-34, H * .93, 14]; }
   const cx = W / 2, e = Math.min(W, 620), ku = Math.min(1, H / 780), cy = H * .29, r = e * .1 * ku, m = { W, H, e, ku, r, cx, cy }, A = ausMitte ? AUFTRITTE[lauf.auftritt] : null, s = A ? A.ab : BAHNEN[lauf.bahn].s, ab = A ? s : s * .8, da = weich(clamp(t / .7)), karte = weich(clamp((t - ab) / .4)), blase = weich(clamp((t - ab - .25) / .3)), auf = weich(clamp((t - s * (A ? .75 : .62)) / .8)), E = EFFEKTE[lauf.effekt];
   // 694 (Wunsch des Nutzers): das Spiel blendet beim Hereinfliegen in einen ruhigen Sternenhimmel über – er ist einmal vorgemalt, das Spiel malt ab dann nicht mehr mit
@@ -56,16 +85,9 @@ export function schlussBild(g, W, H, UHR, t, { satz = "", titel = "Geschafft!", 
   }
   if (auf > 0) E.vorn?.(g, m, auf, UHR);
   if (karte <= 0) { g.restore(); return undefined; }
-  // Sprechblase unter der Katze, der Zipfel zeigt zu ihr
-  if (satz && blase > 0) { const h = 36, y = lerp(cy + r * 3.05, H * .565 - 27, .5) + 1, b = Math.min(W - 40, 330); g.save(); g.globalAlpha = blase; g.translate(cx, y + (1 - blase) * 8); g.fillStyle = "#eef1ff"; g.beginPath(); g.roundRect(-b / 2, -h / 2, b, h, h / 2); g.fill(); g.beginPath(); g.moveTo(-10, -h / 2 + 1); g.quadraticCurveTo(-1, -h / 2 - 5, 3, -h / 2 - 11); g.quadraticCurveTo(6, -h / 2 - 4, 12, -h / 2 + 1); g.fill(); textFeld(g, satz, 0, 1, b - 30, h - 4, 17, "#15123f", 800); g.restore(); }
-  // Titel mit Lorbeer
-  const y = H * .565 + (1 - karte) * 18, b = Math.min(W - 84, 330); g.globalAlpha = karte;
-  for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const w = i / 5, X = cx + d * (b / 2 + 14 + Math.sin(w * 2.6) * 11), Y = y + 26 - w * 60; for (const q of [-1, 1]) { g.save(); g.translate(X, Y); g.rotate(d * (.5 - w * .75) + q * .75); g.fillStyle = q > 0 ? "#ffd98a" : "#f0ae4e"; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-4.4, -7, 0, -14); g.quadraticCurveTo(4.4, -7, 0, 0); g.fill(); g.restore(); } }
-  const P = [[cx - b / 2 + 16, y - 25], [cx + b / 2 - 16, y - 25], [cx + b / 2, y], [cx + b / 2 - 16, y + 25], [cx - b / 2 + 16, y + 25], [cx - b / 2, y]]; weg(g, P); g.fillStyle = nach(g, 0, y - 25, 0, y + 25, [0, "#33248a"], [1, "#191150"]); g.fill(); weg(g, P); neonF(g, al => nach(g, cx - b / 2, 0, cx + b / 2, 0, [0, `rgba(160,120,255,${al})`], [1, `rgba(100,235,255,${al})`]), .8); g.save(); g.translate(cx, y); g.transform(1, 0, -.12, 1, 0, 0); textFeld(g, titel, 0, 1, b - 40, 44, 29, "#fff", 900); g.restore();
-  // Sterne: einer je Wort, die goldenen springen nacheinander auf
-  let yk = y + 62;
-  if (n > 0) { const y2 = y + 58, bb = Math.min(W - 44, 340), d = Math.min(34, (bb - 26) / n), rs = Math.min(12.5, d * .44); g.fillStyle = "rgba(34,26,104,.86)"; g.beginPath(); g.roundRect(cx - bb / 2, y2 - 22, bb, 44, 22); g.fill();
-    for (let i = 0; i < n; i++) { const x = cx + (i - (n - 1) / 2) * d, u = clamp((t - ab - .4 - i * .07) / .3), an = i < k && u > 0; stern(g, x, y2 + 1, rs, "rgba(150,145,225,.34)"); if (an) { if (n < 9) licht(g, x, y2, rs * 2, "255,205,100", .4 * u); stern(g, x, y2 + 1, rs * (u < 1 ? u * (1 + .5 * Math.sin(u * Math.PI)) : 1), "#ffd76a"); } } yk = y2 + 60; }
-  licht(g, cx, yk, 150, "60,200,255", .3 * karte); g.fillStyle = nach(g, 0, yk - 24, 0, yk + 24, [0, "#35c9ec"], [1, "#1573c4"]); g.beginPath(); g.roundRect(cx - 110, yk - 23, 220, 46, 23); g.fill(); g.fillStyle = nach(g, 0, yk - 22, 0, yk, [0, "rgba(255,255,255,.3)"], [1, "rgba(255,255,255,0)"]); g.beginPath(); g.roundRect(cx - 107, yk - 21, 214, 21, 18); g.fill(); textFeld(g, "Weiter", cx, yk + 1, 190, 40, 21, "#fff", 800);
+  sternbogen(g, m, t - ab - .4, UHR, sterneVon(k, n, guete), STERNE[lauf.stern] || STERNE.schnuppe);
+  const y = lerp(cy + r * 3.05, H * .565 - 27, .5) - 4, b = Math.min(W - 40, 330), yk = Math.min(y + HOCH + 62, H - 40) + (1 - karte) * 18;
+  if (satz) sprechblase(g, satz, cx - b / 2, y - HOCH / 2 + 4 + (1 - blase) * 8, b, HOCH, blase, cx + 3, 0);
+  g.globalAlpha = karte; knopf(g, "Weiter", cx, yk, 190, HOCH, { haupt: true, rund: true, fs: 20 });
   g.restore(); return karte > .9 ? yk : undefined;
 }

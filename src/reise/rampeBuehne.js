@@ -10,12 +10,13 @@ const TUERKIS = "#19e6d8", GOLD = "#ffcf5a", PI = Math.PI, ABC = [..."wortschabl
 const glatt = (a, b, v) => { const u = clamp((v - a) / (b - a)); return u * u * (3 - 2 * u); };
 export const EINSTIEGE = ["laufen", "beamen", "buchstaben", "aufzug"];   // so steigt die Katze ein – zufällig, nie zweimal gleich hintereinander
 let zuletzt = null;
+const BUCH = m => m.h / 330 * .92;   // Größe des Buchs
 const FENSTER = [0, -61.4, 12.2], SW = -.3, STUTZEN = [18 + 9.6 * Math.cos(SW), -48.5 + 9.6 * Math.sin(SW)];   // Ende des Stutzens; SW = seine Neigung, der Schlauch kommt genau in dieser Richtung an (684). Maße an der Rakete (Fuß 0/0, 100 hoch)
 
 /** Anordnung in Einheiten (Breite 390): S = Bildpunkte je Einheit; feld = Höhe der Balken unten */
 export function rampeMasse(b, h) {
-  const S = Math.max(.6, Math.min(b / 390, h / 640)), W = b / S, H = h / S, feld = clamp(H * .285, 200, 250), fuss = H - feld - 54, rh = clamp(fuss - 172, 150, 350), rx = W / 2 + Math.min(42, W * .1);
-  return { S, W, H, feld, fuss, h: rh, rx, boden: fuss - 46, kx: Math.max(58, rx - rh * .5 - 12), kr: rh * .112, bx: Math.min(W - 40, rx + rh * .46), stern: [98, 104], planet: [W - 66, 116] };
+  const S = Math.max(.6, Math.min(b / 390, h / 640)), W = b / S, H = h / S, feld = clamp(H * .285, 200, 250), fuss = H - feld - 54, rh = clamp((fuss - 172) * .9, 140, 312), rx = W / 2 + Math.min(20, W * .05);   // 696: Rakete etwas kleiner und weiter links, damit das Buch frei steht
+  return { S, W, H, feld, fuss, h: rh, rx, boden: fuss - 46, kx: Math.max(58, rx - rh * .5 - 12), kr: rh * .112, bx: Math.min(W - 40, rx + rh * .62), by: fuss + 27, stern: [98, 104], planet: [W - 66, 116] };
 }
 
 export function starteRampe(cv, start, cb = {}) {
@@ -73,22 +74,34 @@ export function starteRampe(cv, start, cb = {}) {
     const peg = u0 - (u0 - o0) * clamp(o.pegel), gold = u0 - (u0 - peg) * o.anteil, wel = y => { g.moveTo(-hb - 2, u0 + 4); for (let q = -hb - 2; q <= hb + 2; q += 1) g.lineTo(q, y + Math.sin(q * .5 + t * 2.2) * .5); g.lineTo(hb + 2, u0 + 4); g.closePath(); };
     g.save(); g.beginPath(); wel(peg); g.fillStyle = hoch(peg, u0, "#4ff5ea", "#12c4bb", "#067c84"); g.fill(); g.clip(); schein(0, (peg + u0) / 2, hb * 1.3, "150,255,245", .3 + .08 * Math.sin(t * 1.7));
     if (o.anteil > 0) { g.beginPath(); wel(gold); g.fillStyle = hoch(gold, u0, "#ffe9a6", "#ffc13d", "#d88a17"); g.fill(); }
-    const z = zufall(57), wo = Z.worte || ""; for (let i = 0; wo && i < n; i++) { const tief = i / n, u = (z() + t * (.025 + .035 * tief)) % 1, x0 = (z() * 2 - 1) * hb * .86, ph = z() * 6, y = u0 + 4 - u * (u0 - peg + 8), x = x0 + Math.sin(t * .8 + ph) * 1.4, gr = lerp(3.2, 6.4, tief), au = y > gold, vorn = tief > .45; if (vorn) schein(x, y, gr * .9, au ? "255,240,190" : "190,255,250", .45); buchstabe(x, y, gr, wo[(i * 7 + Math.floor(z() * 9)) % wo.length], vorn ? "#ffffff" : tief > .2 ? (au ? "#8a5208" : "#054c56") : (au ? "#b97a1c" : "#0a868c"), lerp(.4, 1, tief), Math.sin(t * .7 + ph) * .5); }
+    const z = zufall(57), wo = Z.worte || ""; for (let i = 0; wo && i < n; i++) { const tief = i / n, u = (z() + t * (.025 + .035 * tief)) % 1, x0 = (z() * 2 - 1) * hb * .86, ph = z() * 6, y = u0 + 4 - u * (u0 - peg + 8), x = x0 + Math.sin(t * .8 + ph) * 1.4, gr = lerp(3.2, 6.4, tief), au = y > gold, vorn = tief > .45, mitte = o.zahl !== undefined && Math.abs(x) < 16 && Math.abs(y + 27.5) < 11.5 ? .3 : 1; if (vorn) schein(x, y, gr * .9, au ? "255,240,190" : "190,255,250", .45 * mitte); buchstabe(x, y, gr, wo[(i * 7 + Math.floor(z() * 9)) % wo.length], vorn ? "#ffffff" : tief > .2 ? (au ? "#8a5208" : "#054c56") : (au ? "#b97a1c" : "#0a868c"), lerp(.4, 1, tief) * mitte, Math.sin(t * .7 + ph) * .5); }
     g.restore(); if (peg > o0 + .5) { g.fillStyle = "rgba(200,255,250,.75)"; g.beginPath(); g.ellipse(0, peg, hb * 1.02, 1.5, 0, 0, 7); g.fill(); g.fillStyle = "rgba(25,190,185,.8)"; g.beginPath(); g.ellipse(0, peg + .35, hb * .96, 1, 0, 0, 7); g.fill(); }
+  }
+  /** 696 Wörter pro Tag mitten im Tank (null = keine Menge eingestellt: ∞); jedes Zeichen schwebt für sich, unabhängig von den Buchstaben */
+  function angabe(zahl) {
+    const reihe = (text, gr, y, a) => { g.font = `900 100px ${SCHRIFT}`; const b = [...text].map(z => g.measureText(z).width * gr / 100), sum = b.reduce((s, x) => s + x, 0); let x = -sum / 2;
+      return [...text].map((z, i) => { const p = { z, gr, x: x + b[i] / 2 + Math.sin(t * .9 + i * 1.9 + a) * .45, y: y + Math.cos(t * 1.15 + i * 2.4 + a) * .75, w: Math.sin(t * .8 + i * 1.3 + a) * .06 }; x += b[i]; return p; }); };
+    schein(0, -28, 21, "5,14,60", .72); schein(0, -28, 13, "5,14,60", .5);
+    const L = [...(zahl == null ? [{ unendlich: true, x: Math.sin(t * .9) * .5, y: -31 + Math.cos(t * 1.1) * .8, w: Math.sin(t * .7) * .06 }] : reihe(String(zahl), 15.5, -31, 0)), ...reihe("pro Tag", 6.4, -20.4, 2)];
+    for (const p of L) { g.save(); g.translate(p.x, p.y); g.rotate(p.w); g.shadowColor = "rgba(3,8,44,.9)"; g.shadowBlur = 9;
+      if (p.unendlich) { g.strokeStyle = "#fff"; g.lineWidth = 2.9; g.lineCap = g.lineJoin = "round"; g.beginPath(); for (let i = 0; i <= 48; i++) { const q = i / 48 * 2 * PI, n = 1 + Math.sin(q) ** 2; g.lineTo(11.5 * Math.cos(q) / n, 13 * Math.sin(q) * Math.cos(q) / n); } g.closePath(); g.stroke(); }
+      else { g.scale(p.gr / 100, p.gr / 100); g.font = `900 100px ${SCHRIFT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText(p.z, 0, 0); } g.restore(); }
   }
   function tank(o) {
     const o0 = -44.6, u0 = -12.6; g.save(); g.beginPath(); g.rect(-30, o0, 60, u0 - o0); g.clip(); g.fillStyle = quer(-20, 20, "#0a1046", "#24327e", "#2c3c90", "#1a2466", "#070b34"); g.fillRect(-30, o0, 60, u0 - o0); if (!o.leer) fluessig(o, 20.5, o0 + 2.5, u0, 34);
     for (const [c, u] of tropfen) buchstabe(15 - u * 7, o0 + 1 + u * 15 * u, 4.4, c, "#fff6d6", clamp((1 - u) * 2.5), -u);   // aus dem Schlauch in den Tank
     g.fillStyle = quer(-20.6, 20.6, "rgba(6,10,50,.72)", "rgba(6,10,50,.12)", "rgba(6,10,50,0)", "rgba(6,10,50,0)", "rgba(6,10,50,.2)", "rgba(6,10,50,.8)"); g.fillRect(-30, o0, 60, u0 - o0); g.fillStyle = quer(-15, -8, "rgba(255,255,255,0)", "rgba(255,255,255,.5)", "rgba(255,255,255,0)"); g.fillRect(-15, o0, 7, u0 - o0); g.fillStyle = "rgba(255,255,255,.16)"; g.fillRect(13.5, o0, 1.6, u0 - o0); g.fillStyle = hoch(o0, o0 + 6, "rgba(5,8,42,.7)", "rgba(5,8,42,0)"); g.fillRect(-30, o0, 60, 6); g.restore();
+    if (o.zahl !== undefined) angabe(o.zahl);
     for (const y of [o0, u0]) { g.fillStyle = quer(-21, 21, "#8f9cd4", "#ffffff", "#c9d2f6", "#5f6cae"); g.beginPath(); g.moveTo(-24, y - 1.5); g.quadraticCurveTo(0, y + 1.6, 24, y - 1.5); g.lineTo(24, y + 1); g.quadraticCurveTo(0, y + 4.1, -24, y + 1); g.fill(); g.strokeStyle = "rgba(25,230,216,.9)"; g.lineWidth = .6; g.beginPath(); g.moveTo(-24, y + 1.1); g.quadraticCurveTo(0, y + 4.2, 24, y + 1.1); g.stroke(); }
   }
 
-  // ── Schlauch vom Buch zum Stutzen über dem Flügel. Die Wörter von heute laufen ohne Lücke hindurch, alle Buchstaben gleich groß und
+  // ── Schlauch vom Buch in einem S nah an den Flügel heran, dann außen herum zum Stutzen (696: hebt sich so von der Form des Flügels ab). Die Wörter von heute laufen ohne Lücke hindurch, alle Buchstaben gleich groß und
   // in gleichem Abstand, der erste voran – welche Wörter darin stecken, muss man selbst erkennen. ab = 0..1 abgezogen (Start) ──
   function schlauch(ab, k, dt) {
-    const bk = m.h / 330 * .98, von = [m.bx + 8 * bk, m.fuss + 32 - 23 * bk], rand = Math.max(von[0], m.rx + 39.5 * k), rohr = 3.5 * k, P = [von, [Math.min(W - 10, rand + 8 * k), m.fuss - 20 * k], [m.rx + (STUTZEN[0] + 18.5 * Math.cos(SW)) * k, m.fuss - 3 + (STUTZEN[1] + 18.5 * Math.sin(SW)) * k], [m.rx + STUTZEN[0] * k, m.fuss - 3 + STUTZEN[1] * k]];
-    const L = []; let len = 0; for (let i = 0; i <= 60; i++) { const u = i / 60, v = 1 - u, [x, y] = [0, 1].map(j => v ** 3 * P[0][j] + 3 * v * v * u * P[1][j] + 3 * v * u * u * P[2][j] + u ** 3 * P[3][j]); if (i) len += Math.hypot(x - L[i - 1][0], y - L[i - 1][1]); L.push([x, y, len]); }
-    const bis = len * (1 - ab), bei = s => { let i = 1; while (i < 60 && L[i][2] < s) i++; const a = L[i - 1], b = L[i], q = (s - a[2]) / (b[2] - a[2] || 1); return [lerp(a[0], b[0], q), lerp(a[1], b[1], q), Math.atan2(b[1] - a[1], b[0] - a[0])]; };
+    const rohr = 3.4 * k, y0 = m.fuss, ziel = [m.rx + STUTZEN[0] * k, y0 - 3 + STUTZEN[1] * k], von = [m.bx + 2, m.by - 21 * BUCH(m)], knick = [m.rx + 33.5 * k, y0 - 29 * k], bauch = [Math.min(W - 6 - rohr, m.rx + 52 * k), y0 - 43.5 * k];
+    const TEILE = [[von, [von[0] + 7 * k, von[1] - 9 * k], [knick[0], knick[1] + 11 * k], knick], [knick, [knick[0], knick[1] - 8.5 * k], [bauch[0], bauch[1] + 7.5 * k], bauch], [bauch, [bauch[0], bauch[1] - 9.5 * k], [ziel[0] + 13.5 * Math.cos(SW) * k, ziel[1] + 13.5 * Math.sin(SW) * k], ziel]];
+    const L = []; let len = 0; for (const P of TEILE) for (let i = L.length ? 1 : 0; i <= 26; i++) { const u = i / 26, v = 1 - u, [x, y] = [0, 1].map(j => v ** 3 * P[0][j] + 3 * v * v * u * P[1][j] + 3 * v * u * u * P[2][j] + u ** 3 * P[3][j]), l = L.at(-1); if (l) len += Math.hypot(x - l[0], y - l[1]); L.push([x, y, len]); }
+    const bis = len * (1 - ab), bei = s => { let i = 1; while (i < L.length - 1 && L[i][2] < s) i++; const a = L[i - 1], b = L[i], q = (s - a[2]) / (b[2] - a[2] || 1); return [lerp(a[0], b[0], q), lerp(a[1], b[1], q), Math.atan2(b[1] - a[1], b[0] - a[0])]; };
     const wo = Z.worte || "", takt = 4.5 * k, gr = 4.6 * k, tief = 14 * k; tropfen = []; if (wo) { lauf += dt * lerp(5.4, 74, schwall) * k; if (lauf < len * .9 && !gestartet) lauf = len * .9; gestartet = true; while (lauf - takt > len + tief) { lauf -= takt; erster++; } }
     if (bis < 4) return; const zug = () => { g.beginPath(); g.moveTo(L[0][0], L[0][1]); for (const p of L) if (p[2] <= bis) g.lineTo(p[0], p[1]); const e = bei(bis); g.lineTo(e[0], e[1]); };
     g.save(); g.lineCap = "butt"; g.lineJoin = "round"; for (const [f, b] of [["rgba(8,8,40,.35)", rohr * 2 + 5], ["#a9b6ea", rohr * 2 + 2.4], ["#131a5c", rohr * 2], [`rgba(25,230,216,${.24 + .3 * schwall})`, rohr * 1.7]]) { g.strokeStyle = f; g.lineWidth = b; zug(); g.stroke(); }
@@ -114,6 +127,8 @@ export function starteRampe(cv, start, cb = {}) {
     g.fillStyle = quer(x - b, x + b, "#c9d2f6", "#9aa6dc", "#6470b2"); g.beginPath(); g.ellipse(x, y, b, q, 0, 0, 7); g.fill(); g.fillStyle = "#1b2263"; g.beginPath(); g.ellipse(x, y, b * .86, q * .84, 0, 0, 7); g.fill(); for (let i = 0; i < 3; i++) { const u = (t * .35 + i / 3) % 1; g.strokeStyle = `rgba(25,230,216,${Math.sin(u * PI) * (an ? .9 : .3)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, b * .84 * (1 - u * .75), q * .82 * (1 - u * .75), 0, 0, 7); g.stroke(); }
   }
   function buch(x, y, k) {
+    // 696: eigener kleiner Lichtkreis am Boden, das Buch schwebt darüber – so ist es als Knopf zu erkennen
+    g.save(); g.translate(x, y + 9 * k); g.scale(1, .3); g.fillStyle = "rgba(14,8,50,.45)"; g.beginPath(); g.arc(0, 4, 34 * k, 0, 7); g.fill(); for (const [r, a, b] of [[31, .28, 7], [31, .9, 2.4]]) { g.strokeStyle = `rgba(255,218,130,${a * (.75 + .25 * Math.sin(t * 2.3))})`; g.lineWidth = b * k; g.beginPath(); g.arc(0, 0, r * k, 0, 7); g.stroke(); } g.restore(); y += Math.sin(t * 1.5) * 1.6 * k - 3 * k;
     g.save(); g.translate(x, y); g.scale(k, k); schein(0, -20, 46, "255,220,140", .4 + .08 * Math.sin(t * 2.3)); g.lineJoin = "round"; g.fillStyle = "#6a4bd8"; g.beginPath(); g.moveTo(0, 2); g.lineTo(-34, -5); g.lineTo(-31, -25); g.lineTo(0, -15); g.lineTo(31, -25); g.lineTo(34, -5); g.closePath(); g.fill(); g.strokeStyle = "#6a4bd8"; g.lineWidth = 4; g.stroke();
     for (const s of [-1, 1]) { for (let i = 2; i >= 0; i--) { const d = i * 1.6; g.fillStyle = i ? "#dfe0f6" : s < 0 ? "#ffffff" : "#eef0ff"; g.beginPath(); g.moveTo(0, d - 3); g.bezierCurveTo(s * 9, d - 10, s * 21, d - 11, s * 31, d - 8); g.lineTo(s * 28, d - 29); g.bezierCurveTo(s * 19, d - 32, s * 8, d - 30, 0, d - 21); g.closePath(); g.fill(); } g.strokeStyle = "#a9afe0"; g.lineWidth = 1.5; g.lineCap = "round"; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(s * 7, i * 5 - 22.4); g.quadraticCurveTo(s * 15, i * 5 - 24.5, s * (i === 2 ? 18 : 25), i * 5 - 23.6); g.stroke(); } } g.restore();
   }
@@ -173,14 +188,14 @@ export function starteRampe(cv, start, cb = {}) {
     if (v > 1.1) { const z = zufall(5), s = glatt(1.1, 2.3, v); g.lineWidth = 1.4; g.lineCap = "round"; for (let i = 0; i < 38; i++) { const x = z() * W, y = (z() * H * 1.4 + t * (500 + z() * 700)) % (H * 1.4) - H * .2, l = 14 + 74 * s * z(); g.strokeStyle = `rgba(210,225,255,${(.25 + .4 * z()) * s})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + l); g.stroke(); } }
     g.save(); sternbild(kam * .3); planet(m.planet[0], m.planet[1] + kam * .42, 29, Z.planet); g.restore();
     const rauch = (vorn) => { if (feuer <= 0) return; const z = zufall(9); for (let i = 0; i < 26; i++) { const a = z() * 6.28, d = z(), w = clamp((v - .1) / 1.5), r = (14 + 34 * z()) * w * (m.h / 330), x = m.rx + Math.cos(a) * d * 160 * w, y = fuss + 6 + Math.sin(a) * 18 * w - z() * 18 * w; if ((Math.sin(a) > 0) === vorn) schein(x, y, r * 1.6 + 1, "190,225,255", .4 * (1 - glatt(1.3, 2.4, v))); } };
-    if (kam < H) { g.save(); g.translate(0, kam); boden(m.boden); if (feuer > 0) schein(m.rx, fuss, m.h * .9, "120,225,255", .35 * feuer * (1 - glatt(60, 420, auf))); platte(m.rx, fuss + 2, m.h * .3, !fliegt); rauch(false); g.restore(); }
+    if (kam < H) { g.save(); g.translate(0, kam); boden(m.boden); if (feuer > 0) schein(m.rx, fuss, m.h * .9, "120,225,255", .35 * feuer * (1 - glatt(60, 420, auf))); platte(m.rx, fuss + 2, m.h * .285, !fliegt); rauch(false); g.restore(); }
     if (v < 0 && (u < 0 || art !== "buchstaben")) katzeVorn(u, fuss, k);
     const wackel = art === "laufen" && fliegt ? Math.sin((u - 2) * 34) * .012 * glatt(1.97, 2.03, u) * (1 - glatt(2.12, 2.4, u)) : 0, x = m.rx + Math.sin(t * 71) * feuer * (auf < 200 ? 1.4 : .5), y = fuss - 3 - (auf - kam) - raus;
     const blende = art === "beamen" ? ["beamen", glatt(1.15, 1.75, u)] : art === "buchstaben" ? ["buchstaben", glatt(1.35, 2.05, u)] : null, kopfHoch = !fliegt ? 0 : blende ? 1 : glatt(ein - .42, ein - .05, u);
     g.save(); g.translate(x, y); g.rotate(wackel); g.scale(k * (fliegt && u < .12 ? .97 : 1), k); if (!fliegt && !Z.matt) schein(0, -50, 78, "90,220,255", .16 + .07 * Math.sin(t * 3));
-    rakete({ pegel, anteil: clamp(Z.ziel ? Z.n / Z.ziel : 0), leer: !Z.ziel, matt: Z.matt, feuer: feuer * lerp(.34, 1.1, glatt(4, 130, auf)), innen: fliegt, blende, katze: kopfHoch, freut: v > .3 && v < 1.6, blinzelt: v > -.1 && v < .02 }); g.restore();
+    rakete({ zahl: Z.zahl, pegel, anteil: clamp(Z.ziel ? Z.n / Z.ziel : 0), leer: !Z.ziel, matt: Z.matt, feuer: feuer * lerp(.34, 1.1, glatt(4, 130, auf)), innen: fliegt, blende, katze: kopfHoch, freut: v > .3 && v < 1.6, blinzelt: v > -.1 && v < .02 }); g.restore();
     if (v < 0 && u >= 0 && art === "buchstaben") katzeVorn(u, fuss, k);   // die Buchstaben fliegen vor der Rakete ins Fenster
-    if (kam < H) { g.save(); g.translate(0, kam); rauch(true); schlauch(fliegt ? glatt(0, .7, u) : 0, k, dt); buch(m.bx, fuss + 32, m.h / 330 * .98); g.restore(); }
+    if (kam < H) { g.save(); g.translate(0, kam); rauch(true); schlauch(fliegt ? glatt(0, .7, u) : 0, k, dt); buch(m.bx, m.by, BUCH(m)); g.restore(); }
     if (u > ende - .5) { g.fillStyle = `rgba(8,10,44,${clamp((u - ende + .5) / .45)})`; g.fillRect(0, 0, W, H); const s = clamp((u - ende + .5) / .45); for (const [a, b, r] of STERNE) { g.globalAlpha = s * (.3 + .6 * r); kreis(a * W, b * H, .5 + r * r * 1.1, "#fff"); } g.globalAlpha = 1; }
     g.restore();
     if (steht) return;

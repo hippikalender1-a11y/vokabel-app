@@ -7,7 +7,8 @@
 
 import { LEINWAENDE, TAKT, nachBild, vorBild, blatt, frageSchild, licht, textFeld } from "./spielbau.js";
 import { UNTEN, katzenPlatz, leiste, tippGetroffen } from "./paarbuehne.js";
-import { wertungOk } from "./paarspiel.js";
+import { hinweisWort, tippStufen } from "./tipp.js";
+import { gueteVon, wertungOk } from "./paarspiel.js";
 import { schlussBild } from "./schlussbild.js";
 
 const D = [[-1, 0, 1, 4], [0, 1, 2, 8], [1, 0, 4, 1], [0, -1, 8, 2]];   // dr, dc, eigenes Bit, Bit beim Nachbarn (N1 O2 S4 W8)
@@ -75,7 +76,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
     const [C, R] = LAB_GROESSEN[Math.min(runde + (RUNDEN === 1 ? 1 : 0), LAB_GROESSEN.length - 1)], f = fragen[runde];
     M = erzeugeLabyrinth(C, R);
     M.frage = f.frage; M.woerter = f.w; M.richtig = f.ok; M.zu = new Set();
-    M.pos = [...M.start]; M.weg = [[...M.start]]; M.queue = []; M.wunsch = null; M.winkel = 0; M.blitz = null; M.fertig = false; M.besucht = new Set([M.start.join()]); M.stoss = null; M.tipp = null;
+    M.pos = [...M.start]; M.weg = [[...M.start]]; M.queue = []; M.wunsch = null; M.winkel = 0; M.blitz = null; M.fertig = false; M.besucht = new Set([M.start.join()]); M.stoss = null; M.tipp = null; M.geholfen = false;
     const sack = []; for (let r = 1; r < R; r++) for (let c = 0; c < C; c++) { const n = D.filter(([, , b]) => M.offen[r][c] & b).length; if (n === 1 && !gleich([r, c], M.start)) sack.push([r, c]); }
     M.sterne = mische(sack).slice(0, 3).map(([r, c]) => ({ r, c, weg: null }));
     M.teilchen = []; M.saat = Array.from({ length: 400 }, () => Math.random());
@@ -128,7 +129,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
     if (p[0] !== -1) return;
     const i = M.ausg.indexOf(p[1]); M.queue = []; M.wunsch = null;
     if (i === M.richtig) {
-      ergebnis.push({ key: fragen[runde].key, ok: wertungOk(M.zu.size, M.tipp != null) }); stand[runde] = !M.zu.size && M.tipp == null; froh = UHR; sag(`${M.frage} – ${M.woerter[i]}`, 3);
+      ergebnis.push({ key: fragen[runde].key, ok: wertungOk(M.zu.size, M.geholfen) }); stand[runde] = !M.zu.size && !M.geholfen; fehlerJe.push(M.zu.size + (M.geholfen ? 1 : 0)); froh = UHR; sag(`${M.frage} – ${M.woerter[i]}`, 3);
       M.blitz = { ok: true, t: UHR, i, sperre: true }; M.fertig = true; funken(mitte(p), "#00e5d4", 26);
       setTimeout(() => { if (!lauf) return; runde++; if (runde >= RUNDEN) ende = { t: UHR }; else neueRunde(); }, 1300);
     } else {
@@ -142,7 +143,8 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
   }
 
   /** Tipp: der richtige Ausgang leuchtet, und der Weg dorthin ist kurz zu sehen */
-  function tipp() { if (!M || M.fertig || ende) return; M.tipp = UHR; sag("Da entlang!", 3); }
+  const druecke = tippStufen(), fehlerJe = [];
+  function tipp() { if (!M || M.fertig || ende) return; M.geholfen = true; druecke(runde, hinweisWort(M.woerter[M.richtig], M.woerter.filter((_, i) => !M.zu.has(M.ausg[i]))), sag, () => { M.tipp = UHR; sag("Da entlang!", 3); }); }
   function weglicht() {
     const u = M.tipp == null ? 9 : UHR - M.tipp; if (u > 4) return; const w = pfad(M.pos, [-1, M.ausg[M.richtig]]) || [], a = clamp(u / .3) * clamp((4 - u) / .6);
     w.forEach((p, i) => { const [x, y] = mitte(p), n = clamp(u * 14 - i); if (n > 0) licht(g, x, y, M.L.cell * .42, "255,222,140", a * n * (.6 + .3 * Math.sin(UHR * 6 - i * .7))); });
@@ -273,7 +275,7 @@ export function starteLabyrinth(cv, { fragen }, cb = {}) {
   }
   function unten() {
     leiste(g, W, H, UHR, { text: UHR > satz.ab && UHR < satz.bis ? satz.t : "", seit: UHR - satz.ab, froh: UHR - froh < 1.4, uff: M.blitz && !M.blitz.ok && UHR - M.blitz.t < 1.3, tipp: !M.fertig, punkte: stand.map((x, i) => i === runde && x === "offen" ? "jetzt" : x), ende: !!ende });
-    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: sterneGes > 1 ? `Raus! Und ${sterneGes} Sterne eingesammelt!` : "Raus aus dem Labyrinth!", k: sterne(), n: RUNDEN, von: katzenPlatz(W, H) });
+    if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: sterneGes > 1 ? `Raus! Und ${sterneGes} Sterne eingesammelt!` : "Raus aus dem Labyrinth!", k: sterne(), n: RUNDEN, guete: gueteVon(fehlerJe), von: katzenPlatz(W, H) });
   }
 
   const groesse = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); W = r.width || 390; H = r.height || 780;

@@ -3,11 +3,13 @@
 // unter ihr bekommt Risse und bröckelt. Falsche Scholle: sie sinkt, die Katze rettet sich zurück (der erste Fehler ist frei). Zweimal falsch oder zu spät: sie fällt,
 // ein Ballon trägt sie auf die richtige Scholle, und das Wort kommt später noch einmal.
 import { FELLE, katzeMalen, kopfMalen } from "./weltraumkatze.js";
-import { KOPF_Y, clamp, hsl, lerp, mische, rnd, textFeld } from "./spielbau.js";
+import { KOPF_Y, clamp, hsl, lerp, mische, rnd } from "./spielbau.js";
 import { fahrt, machAufstieg, schollenBild } from "./aufstieg.js";
 import { JUBEL, jubelHinten, jubelVorn, staerke } from "./sprungjubel.js";
 import { machWertung, waehlePaare } from "./paarspiel.js";
 import { UNTEN, kurzeZuerst, weich } from "./paarbuehne.js";
+import { sprechblase } from "./knopf.js";
+import { hinweisWort } from "./tipp.js";
 import { kugel, licht, spielRahmen } from "./spielrahmen.js";
 import { hellText, nach, weg, zufall } from "./strombild.js";
 
@@ -34,7 +36,7 @@ export function starteSprung(cv, inhalt, cb = {}) {
   return spielRahmen(cv, cb, R => {
     const g = R.g, paare = waehlePaare(kurzeZuerst(inhalt.paare), 24), n = Math.min(SP_WOERTER, paare.length), wertung = machWertung(paare.map(p => p.key)), stand = Array(n).fill("offen"), warte = Array.from({ length: n }, (_, i) => i), nochmal = new Set(), welt = machAufstieg(ST, nr);
     // Z = was gerade geschieht: wahl, sprung (zu ziel), zurueck, fall, rettung, roll (das Bild rückt nach), rakete
-    let S = [], basis = null, p = -1, Z = { art: "start", t: 0 }, uhr = 0, frist = 10, patzer = 0, hilf = 0, schritt = 0, blase = null, seit = 0, nummer = 0; const steine = [];
+    let S = [], basis = null, p = -1, Z = { art: "start", t: 0 }, uhr = 0, frist = 10, patzer = 0, hilf = 0, wink = false, schritt = 0, blase = null, seit = 0, nummer = 0; const steine = [];
     // Kamera: hoch = Weg nach oben, kv = Tempo, folge = { s: Scholle, die sie an ihren Platz unten holt, t, y0 }
     let jubelArten = [], hoch = 0, kv = 0, folge = null; const folgeAuf = s => { if (folge?.s !== s) folge = { s, t: 0, y0: s.y }; };
     const M = () => { const { W, H } = R, bb = Math.min(W, 560), oben = KOPF_Y + 66, spanne = H - UNTEN - oben, k = clamp(spanne / 560, .72, 1.15); return { W, H, bb, oben, spanne, k, b: Math.min(bb * .435, 215), r: 19 * k, by: oben + spanne * .79, see: Math.min(H + 50, H * .875 + hoch * spanne * .6) }; };
@@ -48,7 +50,7 @@ export function starteSprung(cv, inhalt, cb = {}) {
     function frage() {
       if (!warte.length) { Z = { art: "rakete", t: R.UHR }; R.froh = R.UHR + .5; sage("Spring zur Rakete!", 60, 1); return; }
       p = warte.shift(); const menge = Math.min(schritt < 4 ? 3 : 4, paare.length - 1), O = PLAETZE[Math.max(3, menge)][rnd(2)], A = auswahl(paare.length, p, basis.q, menge), L = mische(O.map((_, i) => i)); A.forEach((q, i) => { const [x, y] = O[L[i]]; S.push(neu(q, x, y, Math.abs(x) < .1 ? (i % 2 ? 1 : -1) : Math.sign(x), .08 * i)); });
-      uhr = 0; frist = haelt(schritt, n) + (schritt ? 0 : 2.5); patzer = hilf = 0; seit = R.UHR; Z = { art: "wahl", t: R.UHR };
+      uhr = 0; frist = haelt(schritt, n) + (schritt ? 0 : 2.5); patzer = hilf = 0; wink = false; seit = R.UHR; Z = { art: "wahl", t: R.UHR };
     }
     const sinke = (s, t = 0) => { if (s.zust === "da") { s.zust = "sinkt"; s.ts = R.UHR + t; } };
     /** die Katze steht auf der richtigen Scholle: alles andere versinkt, das Bild rückt nach */
@@ -75,7 +77,7 @@ export function starteSprung(cv, inhalt, cb = {}) {
       if (Z.art === "start") { if (R.UHR > .7) { sage("Spring auf die richtige Scholle!", 3.6, .5); frage(); } }
       else if (Z.art === "wahl") { if (R.UHR - seit > .7) uhr += dt; const v = uhr / frist; if (Math.random() < dt * (v > .25 ? 1 + v * 9 : 0)) broeckle(m, basis, 1); if (v >= 1) falle(); }
       else if (Z.art === "sprung") {
-        if (t > SPRUNG) { const s = Z.ziel; if (s.q === p) { wertung.richtig(paare[p].key); if (!nochmal.has(p)) stand[p] = !patzer && !hilf; R.froh = R.UHR; if (!jubelArten.length) jubelArten = mische(JUBEL); s.jubel = { art: jubelArten.pop(), t: R.UHR }; const o = ort(m, s); R.funken.streue(o.x, o.y, 46, 30, 1.3); gelandet(s); } else { s.gedrueckt = R.UHR; wertung.falsch(paare[p].key); patzer++; R.uff = R.UHR; broeckle(m, s, 7); sinke(s, .12); if (patzer > 1) falle(); else { Z = { art: "zurueck", t: R.UHR, ziel: s }; sage(`${paare[s.q].antwort} heißt ${paare[s.q].frage}`, 2.4, .4); } } } }
+        if (t > SPRUNG) { const s = Z.ziel; if (s.q === p) { wertung.richtig(paare[p].key); if (!nochmal.has(p)) stand[p] = !patzer && !hilf && !wink; R.froh = R.UHR; if (!jubelArten.length) jubelArten = mische(JUBEL); s.jubel = { art: jubelArten.pop(), t: R.UHR }; const o = ort(m, s); R.funken.streue(o.x, o.y, 46, 30, 1.3); gelandet(s); } else { s.gedrueckt = R.UHR; wertung.falsch(paare[p].key); patzer++; R.uff = R.UHR; broeckle(m, s, 7); sinke(s, .12); if (patzer > 1) falle(); else { Z = { art: "zurueck", t: R.UHR, ziel: s }; sage(`${paare[s.q].antwort} heißt ${paare[s.q].frage}`, 2.4, .4); } } } }
       else if (Z.art === "zurueck") { if (t > .72) { basis.gedrueckt = R.UHR; uhr = Math.min(uhr, frist - 2.5); Z = { art: "wahl", t: R.UHR }; } }
       else if (Z.art === "fall") { if (t > 1.05) { const s = richtige(); Z = { art: "rettung", t: R.UHR, ziel: s, x: Z.x }; R.funken.streue(clamp(Z.x, 50, m.W - 50), m.see, 330, 14, 1); } }
       else if (Z.art === "rettung") { if (t > 1.55) { const o = ort(m, Z.ziel); R.funken.streue(o.x, o.y - m.r * 5.4, 340, 16, .9); gelandet(Z.ziel); } }
@@ -109,7 +111,7 @@ export function starteSprung(cv, inhalt, cb = {}) {
     }
     /** Sprechblase neben der Katze (Füße x/y) */
     function spricht(m, x, y, r) {
-      if (blase && R.UHR > blase.ab && R.UHR < blase.bis) { const u = weich(clamp((R.UHR - blase.ab) / .2)), re = x < m.W / 2 + 4, b = Math.min(210, (re ? m.W - x : x) - r * 1.6 - 12), bx = re ? x + r * 1.6 + b / 2 : x - r * 1.6 - b / 2, h = 46, by = y - r * 2.6; g.save(); g.globalAlpha = u; g.fillStyle = "#eef1ff"; g.beginPath(); g.roundRect(bx - b / 2, by - h / 2, b, h, 18); g.fill(); const d = re ? -1 : 1; g.beginPath(); g.moveTo(bx + d * (b / 2 - 2), by - 6); g.lineTo(bx + d * (b / 2 + 9), by + 3); g.lineTo(bx + d * (b / 2 - 2), by + 10); g.fill(); textFeld(g, blase.t, bx, by + 1, b - 22, h - 8, 16, "#15123f", 800); g.restore(); }
+      if (blase && R.UHR > blase.ab && R.UHR < blase.bis) { const u = weich(clamp((R.UHR - blase.ab) / .2)), re = x < m.W / 2 + 4, b = Math.min(210, (re ? m.W - x : x) - r * 1.6 - 12), bx = re ? x + r * 1.6 + b / 2 : x - r * 1.6 - b / 2, h = 46, by = y - r * 2.6; sprechblase(g, blase.t, bx - b / 2, by - h / 2, b, h, u, x, by + 5, 16); }
     }
     const AB = 1.75, DRIN = 1.2, zielOrt = m => [m.W / 2 + (basis.x > 0 ? -.2 : .2) * m.bb, m.oben + m.spanne * .5 + Math.sin(R.UHR * 1.2) * 2];
     /** Ziel: die Rakete kommt auf ihrer Scholle ins Bild und wartet (684). Antippen: die Katze springt auf die Scholle, dann hinein, und sie hebt ab */
@@ -135,7 +137,7 @@ export function starteSprung(cv, inhalt, cb = {}) {
       ab(x, y) {
         if (Z.art === "rakete") { const m = M(), [a, b] = zielOrt(m); if (!Z.los && R.UHR - Z.t > 1 && Math.abs(x - a) < m.b / 2 + 12 && y > b - 160 * m.k && y < b + 90 * m.k) { Z.los = R.UHR; R.froh = R.UHR; R.schluss("Mit einem Katzensprung am Ziel!", AB + 1.8); } return; }
         if (Z.art !== "wahl") return; const s = treffer(M(), x, y); if (s) { Z = { art: "sprung", t: R.UHR, ziel: s }; if (blase) blase.bis = R.UHR; } },
-      tipp() { if (Z.art !== "wahl" || hilf) return; hilf = R.UHR; wertung.tipp(paare[p].key); },
+      sag: sage, tipp() { if (Z.art !== "wahl" || hilf) return null; wink = true; wertung.tipp(paare[p].key); uhr *= .6; return { worum: `${p}|${schritt}`, satz: hinweisWort(paare[p].antwort, S.filter(s => s.zust === "da" && s.q >= 0 && s !== basis).map(s => paare[s.q].antwort)), hilf: () => { hilf = R.UHR; if (blase) blase.bis = R.UHR; } }; },
       raeume() { welt.raeume(); for (const s of S) if (s.bild) s.bild.width = 0; },
       zustand() {
         const m = M(), punkt = s => { const o = ort(m, s); return [[o.x, o.y + 24 * m.k]]; }, bereit = Z.art === "wahl" && R.UHR - seit > .95, r = bereit && richtige(), f = bereit && S.find(s => s !== basis && s.zust === "da" && s.q !== p);

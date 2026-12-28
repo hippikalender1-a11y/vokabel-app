@@ -62,7 +62,7 @@ await page.evaluate(() => window.__reiseMalen.setzeTeile([
   { art: "strich", pts: Array.from({ length: 41 }, (_, i) => [200 - i * 2.5, 200 + i * 5]), k: 1 },
   { art: "punkt", x: 200, y: 330, stufe: 2, k: 1 }]));
 await sleep(300);
-const sternN = await page.evaluate(() => +document.querySelector("[data-reise-sternzahl]")?.dataset.reiseSternzahl || 0);
+const sternN = await page.evaluate(() => +document.querySelector("[data-reise-malen]")?.dataset.reiseSterneNeu || 0);
 ok(sternN >= 4 && sternN <= 20, `Dreieck mit Stern: Vorschau zeigt die Sternzahl (${sternN})`);
 await foto("reise_0_malen");
 // 592: Sterne bearbeiten – echte Klicks auf die Malfläche

@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 import { menueShim } from "./hilfen.mjs";
 
 // 595/596: Spielstationen Luftballons, Kreuzworträtsel, Weltraumkatze, Tauschen, Leitungen, Fernrohr, Sudoku, Flagge hissen und Vereiste Fenster – Spiel passend zu den Wörtern (nie dasselbe wie zuletzt), Wörter mit Fehlern zuerst;
-// Ballons: Buchstaben der Reihe nach, Markierung rückt erst nach der Landung weiter; Kreuzworträtsel: neue Wörter einsetzen (antippen, ziehen),
+// Ballons: Buchstaben der Reihe nach, Markierung rückt erst nach der Landung weiter; Kreuzworträtsel: Buchstaben legen (696: bei neuen steht der erste schon da),
 // bekannte aus Buchstaben legen, Lösungswort am Ende; alle zählen wie eine leichte Frage (606)
 const URL = process.env.URL || "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
@@ -54,6 +54,7 @@ ok(sp.vorrat.length >= 12 && sp.vorrat.every(e => e.wort && !/\s/.test(e.wort)) 
 const stand = () => page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("vokabel_liste_l_en")).vokabeln.map(v => v.fortschritt || null)));
 const vorher = await stand();
 const z = () => page.evaluate(() => window.__reiseSpiel?.zustand());
+const tippZwei = async p => { await page.mouse.click(...p); await sleep(160); await page.mouse.click(...p); };   // 696: erst der Hinweis in Worten, dann die Hilfe
 // Station mit einem bestimmten Spiel öffnen (Planeten davor als erledigt eintragen); aendern: Vorrat anpassen
 async function oeffne(spiel, erst = {}, aendern = "x => x") {
   await page.evaluate((S, spiel, erst, aendern) => { const r = JSON.parse(localStorage.getItem("vokabel_reise587")), f = (0, eval)(aendern);
@@ -95,25 +96,20 @@ async function kreuz(name) {
   let s = await z(), gelegt = 0, getippt = 0, gezogen = 0, n = 0;
   for (const t0 = Date.now(); Date.now() - t0 < 100000;) {
     s = await z(); if (s.bonus?.t || s.ende) break; if (s.warten) { await sleep(80); continue; }
-    if (s.legen) { const i = s.felder.findIndex((f, k) => !f.licht && !s.eingabe[k]); if (i < 0) { await sleep(80); continue; } const st = s.steine.find(q => !q.weg && q.z === s.felder[i].z); if (!st) { ok(false, `Stein ${s.felder[i].z} fehlt`); break; } await page.mouse.click(st.x, st.y); gelegt++; }
-    else { const c = s.chips.find(c => c.i === s.aktiv);
-      if (gezogen <= getippt) { const w = s.woerter[c.i].felder, frei = w.find(p => s.woerter.filter(q => q.felder.some(o => o[0] === p[0] && o[1] === p[1])).length === 1) || w[0];
-        await page.mouse.move(c.x, c.y); await page.mouse.down(); for (let i = 1; i <= 6; i++) await page.mouse.move(c.x + (frei[0] - c.x) * i / 6, c.y + (frei[1] + 26 - c.y) * i / 6); await page.mouse.up(); gezogen++; }
-      else { await page.mouse.click(c.x, c.y); getippt++; } }
+    { const i = s.felder.findIndex((f, k) => !f.licht && !s.eingabe[k]); if (i < 0) { await sleep(80); continue; } const st = s.steine.find(q => !q.weg && q.z === s.felder[i].z); if (!st) { ok(false, `Stein ${s.felder[i].z} fehlt`); break; } await page.mouse.click(st.x, st.y); gelegt++; }
     await sleep(270); if (++n === 6) await foto(name);
   }
   return { gelegt, getippt, gezogen };
 }
 ok(await oeffne("kreuzwort", {}, "(e, i) => ({ ...e, neu: i % 2 === 0 })"), "Kreuzworträtsel öffnet sich an der Station");
 s = await z(); ok(s.woerter.length >= 4 && s.woerter.length <= 5, `Gitter mit ${s.woerter.length} Wörtern (${s.woerter.map(w => w.wort)})`);
-ok(s.woerter.every(w => w.einsetzen === (sp.vorrat.findIndex(e => e.wort === w.wort) % 2 === 0)), "neue Wörter einsetzen, bekannte aus Buchstaben legen");
+ok(s.woerter.every(w => w.neu === (sp.vorrat.findIndex(e => e.wort === w.wort) % 2 === 0)) && !("chips" in s) && s.woerter.filter(w => w.neu && w.wort.length > 3).length > 0, "696: keine fertigen Wörter mehr, neue sind gekennzeichnet");
 // falsch: Wort bzw. Buchstabe
-if (s.legen) { const i = s.steine.findIndex(q => !s.felder.some(f => f.z === q.z)); await page.mouse.click(s.steine[i].x, s.steine[i].y); await sleep(320);
-  for (let k = 0; k < 60; k++) { const q = await z(); if (q.woerter[s.aktiv].fehler || !q.legen || q.eingabe.every((e, j) => e || q.felder[j].licht)) break; if (q.warten) { await sleep(60); continue; } const st = q.steine.find(x => !x.weg); await page.mouse.click(st.x, st.y); await sleep(120); } }
-else { const c = s.chips.find(c => c.i !== s.aktiv); await page.mouse.click(c.x, c.y); }
+{ const i = s.steine.findIndex(q => !s.felder.some(f => f.z === q.z)); await page.mouse.click(s.steine[i].x, s.steine[i].y); await sleep(320);
+  for (let k = 0; k < 60; k++) { const q = await z(); if (q.woerter[s.aktiv].fehler || q.eingabe.every((e, j) => e || q.felder[j].licht)) break; if (q.warten) { await sleep(60); continue; } const st = q.steine.find(x => !x.weg); await page.mouse.click(st.x, st.y); await sleep(120); } }
 await warteAuf(async () => (await z()).woerter[s.aktiv].fehler, 3000); const f1 = await z(); ok(f1.woerter[s.aktiv].fehler === 1 && !f1.woerter[s.aktiv].geloest, "falsch: Fehler gezählt, Zeile bleibt dunkel");
 await warteAuf(async () => !(await z()).warten, 3000);
-for (let k = 0; k < 10; k++) { const q = await z(); const j = q.eingabe.findIndex(Boolean); if (!q.legen || j < 0) break; await page.mouse.click(...q.felder[j].xy); await sleep(300); }
+for (let k = 0; k < 10; k++) { const q = await z(); const j = q.eingabe.findIndex(Boolean); if (j < 0) break; await page.mouse.click(...q.felder[j].xy); await sleep(300); }
 ok((await z()).eingabe.every(e => !e), "gelegte Buchstaben lassen sich wieder herausnehmen");
 const k1 = await kreuz("reise595_kreuzwort"); s = await z();
 ok(s.woerter.every(w => w.geloest), `alle Wörter gelöst (${JSON.stringify(k1)})`);
@@ -178,8 +174,8 @@ ok(await oeffne("flagge"), "Flagge hissen öffnet sich an der Station"); s = awa
 ok(s?.spiel === "wortlegen" && s.hand.length === 9 && s.buch > 5000, `neun Buchstaben, ${s?.buch} gültige Wörter (${sprache})`);
 const kennt = w => page.evaluate(w => window.__reiseSpiel.kennt(w), w), formen = { fr: ["maisons", "enfants", "fenêtre"], de: ["Häuser", "Kinder", "Fenster"], en: ["houses", "went", "window"] }[sprache];
 ok((await Promise.all(formen.map(kennt))).every(Boolean) && !(await kennt("xqzt")), `Formen und Satzwörter gelten (${formen}), Unsinn nicht`);
-await page.mouse.click(...s.knoepfe.tipp); await sleep(150); { const gr = w => w.toLowerCase().replace(/ß/g, "ss").replace(/œ/g, "oe").normalize("NFD").replace(/\p{M}/gu, ""), lege = async c => { const q = (await z()).hand.find(h => h.z === c && !h.liegt); await page.mouse.click(q.x, q.y); await sleep(250); };
-  s = await z(); const w = gr(s.ziel.wort); ok(s.leuchtet === w[0] && !s.reihe && s.tipp === 1, `Tipp: der erste Buchstabe leuchtet (${s.leuchtet})`); await page.mouse.click(...s.knoepfe.tipp); ok((await z()).tipp === 1, "noch nicht gelegt: kein weiterer Tipp"); await lege(w[0]); ok((await z()).leuchtet === null, "gelegt: Leuchten aus"); await page.mouse.click(...s.knoepfe.tipp); await sleep(100); s = await z(); ok(s.leuchtet === w[1] && s.tipp === 2, `nächster Tipp: der zweite (${s.leuchtet})`);
+await tippZwei(s.knoepfe.tipp); await sleep(150); { const gr = w => w.toLowerCase().replace(/ß/g, "ss").replace(/œ/g, "oe").normalize("NFD").replace(/\p{M}/gu, ""), lege = async c => { const q = (await z()).hand.find(h => h.z === c && !h.liegt); await page.mouse.click(q.x, q.y); await sleep(250); };
+  s = await z(); const w = gr(s.ziel.wort); ok(s.leuchtet === w[0] && !s.reihe && s.tipp === 1, `Tipp: der erste Buchstabe leuchtet (${s.leuchtet})`); await tippZwei(s.knoepfe.tipp); ok((await z()).tipp === 1, "noch nicht gelegt: kein weiterer Tipp"); await lege(w[0]); ok((await z()).leuchtet === null, "gelegt: Leuchten aus"); await tippZwei(s.knoepfe.tipp); await sleep(100); s = await z(); ok(s.leuchtet === w[1] && s.tipp === 2, `nächster Tipp: der zweite (${s.leuchtet})`);
   const q = (await z()).hand.find(h => h.liegt); await page.mouse.click(q.x, q.y); await sleep(300);
   const an = p => z().then(q => q.hand.find(h => h.platz === p)), ziehe = async (a, b) => { await page.mouse.move(a.x, a.y); await page.mouse.down(); for (let i = 1; i <= 8; i++) await page.mouse.move(a.x + (b.x - a.x) * i / 8, a.y + (b.y - a.y) * i / 8); await page.mouse.up(); await sleep(350); };
   const vorO = (await z()).hand.sort((a, b) => a.platz - b.platz).map(h => h.z).join(""); await ziehe(await an(0), await an(3)); const nachO = (await z()).hand.sort((a, b) => a.platz - b.platz).map(h => h.z).join(""); ok(nachO === vorO.slice(1, 4) + vorO[0] + vorO.slice(4) && !(await z()).reihe, `Vorrat von Hand geordnet (${vorO} → ${nachO})`);
@@ -202,6 +198,12 @@ ok(stufen.join() === "leicht,mittel,schwer", `Abfolge ${stufen}`); ok(!!(await w
 { // 606: die Vokabeln zählen wie eine leichte Frage – gestiegen wird höchstens bis eine Stufe vor „gelernt“
   const vor = JSON.parse(vorher), nach = JSON.parse(await stand()), hoch = nach.filter((x, i) => (x?.score ?? 0) > (vor[i]?.score ?? 0)).length, gelernt = nach.filter((x, i) => (x?.score ?? 0) >= 3 && (vor[i]?.score ?? 0) < 3).length;
   ok(hoch >= 5 && gelernt === 0, `die Spiele zählen im Lernstand (${hoch} Vokabeln gestiegen, keine dadurch gelernt)`); }
+
+// 696: zwei Wörter = zwei Fenster; reißt das Seil zweimal, sitzt die Katze im Dunkeln an ihrem Fenster
+ok(await oeffne("katze", {}, "(e, i) => i < 2 ? e : { ...e, wort: '' }"), "Weltraumkatze mit zwei Wörtern"); s = await z(); ok(s.runden === 2 && s.fenster === 2, `so viele Fenster wie Wörter (${s.fenster})`);
+{ const wort1 = s.frage; for (const t0 = Date.now(); Date.now() - t0 < 60000;) { s = await z(); if (s.ende) break; if (s.ausgang) { await sleep(150); continue; } await tippe(s.frage !== wort1); }
+  s = await z(); ok(s.ende && s.sitze.length === 2 && s.sitze.filter(q => q.dunkel).length === 1 && s.gerettet.length === 1, `am Ende sind alle Fenster besetzt, eines dunkel (${JSON.stringify(s.sitze.map(q => !!q.dunkel))})`); await foto("reise696_dunkel"); }
+await sleep(700); await page.mouse.click(195, await warteAuf(async () => (await z()).knopf, 9000)); await zurueckInReise("„Weiter“: zurück in der Reise");
 
 ok(!fehlerSeite.length, `keine Seitenfehler (${fehlerSeite.length})`);
 console.log(fehler ? `\n${fehler} FEHLER` : "\nalles OK");

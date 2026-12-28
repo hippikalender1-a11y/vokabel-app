@@ -6,6 +6,7 @@
 import { clamp, hsl, lerp, machSterne, mische, sterneMalen } from "./spielbau.js";
 import { machWertung, waehlePaare } from "./paarspiel.js";
 import { kurzeZuerst, steinText, weich } from "./paarbuehne.js";
+import { anfang } from "./tipp.js";
 import { OBEN, UNTEN, licht, spielRahmen } from "./spielrahmen.js";
 import { GOLD, SORTEN, WELTEN, WORT_Y, glaskugel, kugelSchein, leereKugeln, waerme } from "./kugelwelten.js";
 
@@ -112,7 +113,7 @@ export function startePlaneten(cv, inhalt, cb = {}) {
     const bei = (x, y) => K.filter(k => !k.auf && !k.zu).map(k => ({ k, d: Math.hypot(k.x - x, k.y - y) - k.r })).filter(q => q.d < 8).sort((a, b) => a.d - b.d)[0]?.k; let zieht = false;
     return { spielbar: n >= 4, sterne: () => stand.filter(x => x === true).length, n: () => n, ergebnis: () => wertung.ergebnis(), punkte: () => stand, zeichne,
       groesse() { zx = null; vor = 0; leereKugeln(); }, raeume: leereKugeln, ab(x, y) { if (jetzt) { zieht = true; zx = x; } else { const k = bei(x, y); if (k) tippeAn(k); else wahl = null; } }, bew(x) { if (zieht) zx = x; }, los(gut, x) { if (!zieht) return; zieht = false; if (gut) { zx = x; wurf(); } },
-      tipp() { const k = jetzt ? K.find(q => q.p === jetzt.p) : K.find(q => !q.auf); if (!k) { R.sag("Sein Partner kommt gleich.", 2.2); return; } tipp = { p: k.p, t: R.UHR }; unsauber.add(k.p); wertung.tipp(paare[k.p].key); wahl = null; },
+      tipp() { const k = jetzt ? K.find(q => q.p === jetzt.p) : K.find(q => !q.auf); if (!k) { R.sag("Sein Partner kommt gleich.", 2.2); return null; } unsauber.add(k.p); wertung.tipp(paare[k.p].key); const t = k.s ? paare[k.p].antwort : paare[k.p].frage, a = k.s ? paare[k.p].frage : paare[k.p].antwort; return { worum: k.p, satz: jetzt ? `Sein Partner beginnt mit „${anfang(t)}“.` : `Zu „${t}“ gehört etwas mit „${anfang(a)}“.`, hilf: () => { tipp = { p: k.p, t: R.UHR }; wahl = null; } }; },
       zustand() {
         const m = M(), partner = jetzt && K.find(q => q.p === jetzt.p), a = !jetzt && K.find(q => !q.auf && !q.zu && !q.s && K.some(z => z !== q && z.p === q.p)), b = a && K.find(q => q !== a && q.p === a.p), c = a && K.find(q => !q.auf && q.s && q.p !== a.p);
         return { spiel: "planeten", boden: art, rest: offenN(), faellt: (jetzt ? 1 : 0) + (dann ? 1 : 0), jetzt: jetzt && { p: jetzt.p, s: jetzt.s }, gesaugt: saugN, taps: R.fertig ? null : jetzt ? R.UHR - hand > .6 ? [[partner ? partner.x : m.l + 40 + Math.random() * (m.b - 80), m.oben + 20]] : null : a && !K.some(k => k.zu) ? [[a.x, a.y], [b.x, b.y]] : null, falsche: c ? [[a.x, a.y], [c.x, c.y]] : null, kugeln: K.map(k => ({ p: k.p, s: k.s, stufe: k.stufe, sorte: k.sorte, x: k.x, y: k.y, r: k.r, text: k.p < 0 ? "" : text(k) })), glas: glas(m) };

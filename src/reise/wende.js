@@ -5,6 +5,7 @@ import { FELLE, kopfMalen } from "./weltraumkatze.js";
 import { ARTIKEL, KOPF_Y, SCHRIFT, clamp, lerp, mische, verwechselbar } from "./spielbau.js";
 import { machWertung } from "./paarspiel.js";
 import { weich } from "./paarbuehne.js";
+import { zahlwort } from "./tipp.js";
 import { licht, spielRahmen } from "./spielrahmen.js";
 import { WENDE_WELTEN } from "./wendewelten.js";
 
@@ -62,7 +63,8 @@ export function starteWende(cv, inhalt, cb = {}) {
     }
     return { spielbar: n >= 2, sterne: () => stand.filter(x => x === true).length, n: () => n, ergebnis: () => wertung.ergebnis(), punkte: () => stand, zeichne,
       ab(x, y) { const m = M(), i = m.platz.findIndex(([a, b]) => Math.abs(x - a) <= b / 2 + 2.5); if (i >= 0 && Math.abs(y - m.y) < m.kh / 2 + 16) drehe(S[i]); },
-      tipp() { const s = !fertig && S.find(q => q.falsch); if (!s) return; geholfen = true; s.falsch = false; s.t = R.UHR; s.fest = R.UHR; pruefe(); },
+      guete: () => wertung.guete(),
+      tipp() { const s = !fertig && S.find(q => q.falsch); if (!s) return null; geholfen = true; const i = S.indexOf(s) - (S[0].art ? 1 : 0); return { worum: `${nr}|${i}`, satz: s.art ? "Schau dir den Artikel an!" : `Schau dir den ${zahlwort(i)} Buchstaben an!`, hilf: () => { s.falsch = false; s.t = R.UHR; s.fest = R.UHR; pruefe(); } }; },
       zustand() { const m = M(), i = S.findIndex(s => s.falsch), j = S.findIndex(s => !s.falsch && s.schlecht); return { spiel: "wende", welt: name, rest: n - an.length, wort: S.map(s => s.falsch ? s.schlecht : s.gut).join(""), ziel: S.map(s => s.gut).join(""), taps: fertig || i < 0 ? null : [[m.platz[i][0], m.y]], falsche: fertig || j < 0 ? null : [[m.platz[j][0], m.y]] }; } };
   });
 }

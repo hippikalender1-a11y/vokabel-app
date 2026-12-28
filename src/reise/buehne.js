@@ -373,7 +373,7 @@ export function starteBuehne(cv, daten, cb = {}) {
         const farbe = e && richtig ? "0,229,212" : e && gewaehlt ? "255,107,129" : null;
         if (farbe) schein(x, y, boxW * .7, farbe, .7 * clamp(1 - vorbei / .6));
         g.globalAlpha = a; g.fillStyle = farbe ? `rgba(${farbe},.35)` : "rgba(19,40,74,.97)"; g.strokeStyle = farbe ? `rgb(${farbe})` : "#7c6bff"; g.lineWidth = Math.max(1, boxW / 60);
-        g.beginPath(); g.roundRect(x - boxW / 2, y - hh / 2, boxW, hh, Math.min(hh / 2, boxW * .22)); g.fill(); g.stroke();
+        g.beginPath(); g.roundRect(x - boxW / 2, y - hh / 2, boxW, hh, hh * .3); g.fill(); g.stroke();
         g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `800 ${fs}px ${SCHRIFT}`;
         zeilen.forEach((z, n) => g.fillText(z, x, y + 1 + (n - (zeilen.length - 1) / 2) * fs * 1.18)); g.textBaseline = "alphabetic"; g.globalAlpha = 1;
       }
@@ -383,7 +383,7 @@ export function starteBuehne(cv, daten, cb = {}) {
       if (!EIN.zeigen) aF = 0;
       if (aF > 0) { const fs = clamp(boxW * .3, 10, 72), unten = reiheY - hhR / 2 - 10, ph = fs * 1.5, y0 = Math.max(unten - ph, HOR - ph - 6);
         g.font = `900 ${Math.round(fs)}px ${SCHRIFT}`; const bwF = Math.min(W - 12, Math.max(g.measureText(tor.frage).width + fs * 1.6, fs * 5.5));
-        g.globalAlpha = aF; g.fillStyle = "rgba(14,22,62,.94)"; g.strokeStyle = "#a99bff"; g.lineWidth = Math.max(2, fs / 14); g.beginPath(); g.roundRect(mx - bwF / 2, y0, bwF, ph, fs * .55); g.fill(); g.stroke();
+        g.globalAlpha = aF; g.fillStyle = "rgba(14,22,62,.94)"; g.strokeStyle = "#a99bff"; g.lineWidth = Math.max(2, fs / 14); g.beginPath(); g.roundRect(mx - bwF / 2, y0, bwF, ph, fs * .42); g.fill(); g.stroke();
         let fs2 = fs; if (g.measureText(tor.frage).width > bwF - fs * .8) { fs2 = fs * (bwF - fs * .8) / g.measureText(tor.frage).width; g.font = `900 ${Math.round(fs2)}px ${SCHRIFT}`; }
         g.textAlign = "center"; g.fillStyle = "#fff"; g.textBaseline = "middle"; g.fillText(tor.frage, mx, y0 + ph / 2 + fs2 * .04); g.textBaseline = "alphabetic"; g.globalAlpha = 1; }
     }
@@ -473,7 +473,8 @@ export function starteBuehne(cv, daten, cb = {}) {
     if (phase === "abflug" && !nachLetztem() && t >= FLUG + .45) { phase = "warten"; t = 0; seit = UHR; }
     if (phase === "abflug" && nachLetztem() && t >= FLUG) { if (ZIEL === "mini") { phase = "mini"; miniS = miniZeitBei(zb); } else phase = "vorFinale"; t = 0; }
     if (phase === "zoom" && t >= ZOOM) { phase = "fertigZoom"; cb.planet?.(nach); }
-    if (phase === "vorFinale" && t >= (von >= 0 && !MIT_MINI && start.modus === "rueck" && !STARTF ? HUEPF : 0)) {
+    if (phase === "vorFinale" && daten.nurFlug) { if (t > .7) { phase = "aus"; cb.ziel?.(); } }   // 696: Flug zwischendurch – kein Finale, die Reise geht weiter
+    else if (phase === "vorFinale" && t >= (von >= 0 && !MIT_MINI && start.modus === "rueck" && !STARTF ? HUEPF : 0)) {
       camZ = camBei(zEnde); LAND = 0; kamera();
       const zr = zEnde + (STARTF || MIT_MINI ? 0 : .3), [x0, y0] = proj(pfadX(zr) + raketeX, zr - camZ, .06);
       fin = { t: 0, x0, y0, camZ, F0: F, rz: zEnde };

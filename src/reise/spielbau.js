@@ -74,7 +74,7 @@ export const tonRgb = h => { const f = n => { const k = (n + h / 30) % 12; retur
 const SCHILD = { gut: ["#1cc9bb", "#0b8a96"], falsch: ["#ea6a82", "#a83653"], wahl: ["#f0b04a", "#b8702c"] };
 /** 673 die Frage oben, in allen Spielen ohne Rand. o: { f: Verlauf passend zum Bild, text: Schriftfarbe, zustand: "gut" | "falsch" | "wahl", u: Einblenden 0..1, b: Breite, dx }. Ergebnis: Breite des Texts */
 export function frageSchild(g, W, t, o = {}) {
-  const u = o.u ?? 1, b = o.b || Math.min(W - 36, 360), f = SCHILD[o.zustand] || o.f || ["#f7f4ff", "#c9c2f2"], hell = !o.zustand && !o.f; g.save(); g.globalAlpha = u; g.translate(W / 2, KOPF_Y + 25 - (1 - u) * 10); tafel(g, b, 48, 24, f, { glanz: hell ? .5 : .16 });
+  const u = o.u ?? 1, b = o.b || Math.min(W - 36, 360), f = SCHILD[o.zustand] || o.f || ["#f7f4ff", "#c9c2f2"], hell = !o.zustand && !o.f; g.save(); g.globalAlpha = u; g.translate(W / 2, KOPF_Y + 25 - (1 - u) * 10); tafel(g, b, 48, 14, f, { glanz: hell ? .5 : .16 });
   const br = textFeld(g, t, o.dx || 0, 1, b - (o.dx ? 62 : 34), 42, 25, o.zustand ? "#fff" : o.text || (hell ? "#1d1650" : "#fff"), 800); g.restore(); return br;
 }
 

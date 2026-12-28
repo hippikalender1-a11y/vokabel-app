@@ -23,7 +23,7 @@ for (const art of ["lueckensatz", "satzbauen", "satzfinden"]) {
     const frage = await page.evaluate(() => document.body.innerText), sol = [["give up", "aufgeben"], ["look after", "sich kümmern um"], ["get up", "aufstehen"], ["find out", "herausfinden"]].find(([, d]) => frage.includes(d))?.[0];
     await page.evaluate(t => { const f = document.querySelector("[data-lueckensatz-eingabe]"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(f, t); f.dispatchEvent(new Event("input", { bubbles: true })); }, sol); await sleep(200); await page.evaluate(() => document.querySelector("[data-lueckensatz-pruefen]")?.click()); await sleep(700);
     const n = await page.evaluate(() => ({ text: document.querySelector("[data-satz-loesung]")?.innerText.replace(/\s+/g, " ").trim(), weg: !!document.querySelector("[data-absturz]"), zaehler: document.querySelector("[data-kopf-zaehler]")?.innerText })); ok(!n.weg && (n.text?.includes(sol) || /^2/.test(n.zaehler || "")), `„${sol}“ eingetippt: richtig (${n.text || n.zaehler})`); }
-  if (art === "satzfinden") ok(s.ziele.length === 2, `Satz finden: beide Teile einzeln antippbar (${s.ziele})`);
+  if (art === "satzfinden") ok(s.ziele.length === 1 && / /.test(s.ziele[0]) && await page.evaluate(() => [...document.querySelectorAll("[data-satz-wort]")].filter(b => /\S \S/.test(b.innerText)).length > 1), `696: Satz finden – beide Teile gemeinsam unterstrichen, und nicht nur sie (${s.ziele})`);
   if (art === "satzbauen") ok(s.kacheln.length === 6, `Satz bauen: jedes Wort eine Kachel (${s.kacheln.join(" | ")})`);
 }
 await browser.close(); console.log(fehler ? `\n${fehler} FEHLER` : "\nalles OK"); process.exit(fehler ? 1 : 0);

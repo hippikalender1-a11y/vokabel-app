@@ -5,7 +5,8 @@
 // Erster Fehlgriff je Wort ist frei, der zweite zählt als falsch (673); Tipp: der nächste Buchstabe leuchtet. Zählt im Lernstand wie eine leichte Frage.
 import { ARTIKEL, KOPF_H, KOPF_Y, SCHRIFT, clamp, frageSchild, hoereZeiger, hsl, lerp, licht, machSterne, mische, rnd, starteLeinwand, sterneMalen, verwechselbar } from "./spielbau.js";
 import { UNTEN, katzenPlatz, leiste, tippGetroffen } from "./paarbuehne.js";
-import { wertungOk } from "./paarspiel.js";
+import { tippStufen } from "./tipp.js";
+import { gueteVon, wertungOk } from "./paarspiel.js";
 import { schlussBild } from "./schlussbild.js";
 
 let letzteGestaltung = null;
@@ -27,10 +28,14 @@ const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ stern
 
 function neuesWort() {
   const { frage, art, wort, sprache } = woerter[runde];
-  S = { frage, sprache, artikel: ((ARTIKEL[sprache] || []).find(l => l.includes(art.toLowerCase())) || []), felder: [...(art ? [art] : []), ...wort].map((z, i) => ({ z, artikel: !!art && !i, reserviert: false, da: null })), ballons: [], fallend: [], teile: [], fehler: 0, naechster: .1, gestartet: 0, fertig: null, ruck: null, beginn: UHR, zuletztFalsch: 0, tipp: null };
+  S = { frage, sprache, artikel: ((ARTIKEL[sprache] || []).find(l => l.includes(art.toLowerCase())) || []), felder: [...(art ? [art] : []), ...wort].map((z, i) => ({ z, artikel: !!art && !i, reserviert: false, da: null })), ballons: [], fallend: [], teile: [], fehler: 0, naechster: .1, gestartet: 0, fertig: null, ruck: null, beginn: UHR, zuletztFalsch: 0, tipp: null, geholfen: false };
 }
 /** Tipp: der nächste Buchstabe steht blass im Feld, sein Ballon leuchtet; ist keiner in der Luft, steigt gleich einer auf */
-function tipp() { if (S.fertig || !offen().length) return; S.tipp = UHR; sag("Der leuchtende ist dran!", 3); if (!S.ballons.some(q => !q.weg && gesucht(q.z))) S.naechster = 0; }
+const druecke = tippStufen(), fehlerJe = [];
+function tipp() {
+  const f = offen()[0]; if (S.fertig || !f) return; S.geholfen = true; const i = S.felder.indexOf(f), erster = S.felder[0].artikel ? 1 : 0;
+  druecke(`${runde}|${i}`, f.artikel ? `Zuerst kommt der Artikel „${f.z}“.` : i === erster ? `Es beginnt mit „${f.z}“.` : `Als Nächstes kommt ein „${f.z}“.`, sag, () => { S.tipp = UHR; sag("Der leuchtende ist dran!", 3); if (!S.ballons.some(q => !q.weg && gesucht(q.z))) S.naechster = 0; });
+}
 const hinweis = () => S.tipp == null ? 0 : clamp((5 - (UHR - S.tipp)) / .5) * (.65 + .35 * Math.sin((UHR - S.tipp) * 6));
 const offen = () => S.felder.filter(f => !f.reserviert);
 const gesucht = z => offen()[0]?.z === z;
@@ -101,7 +106,7 @@ function schritt(dt) {
   for (const f of S.fallend) if (f.i >= 0 && UHR - f.t >= f.d && !S.felder[f.i].da) S.felder[f.i].da = UHR;
   S.fallend = S.fallend.filter(f => f.i >= 0 ? UHR - f.t < f.d : UHR - f.t < (f.aus ? .45 : 2.2));
   S.teile = S.teile.filter(t => UHR - t.t < .7);
-  if (!S.fertig && S.felder.every(f => f.da)) { S.fertig = UHR; stand[runde] = !S.fehler && S.tipp == null; ergebnis.push({ key: woerter[runde].key, ok: wertungOk(S.fehler, S.tipp != null) }); const w = woerter[runde]; sag(`${w.frage} – ${w.art ? w.art + (/['’]$/.test(w.art) ? "" : " ") : ""}${w.wort}`, 1.9); }
+  if (!S.fertig && S.felder.every(f => f.da)) { S.fertig = UHR; stand[runde] = !S.fehler && !S.geholfen; fehlerJe.push(S.fehler + (S.geholfen ? 1 : 0)); ergebnis.push({ key: woerter[runde].key, ok: wertungOk(S.fehler, S.geholfen) }); const w = woerter[runde]; sag(`${w.frage} – ${w.art ? w.art + (/['’]$/.test(w.art) ? "" : " ") : ""}${w.wort}`, 1.9); }
   if (S.fertig && UHR - S.fertig > 1.5) { runde++; if (runde >= RUNDEN) ende = { t: UHR }; else neuesWort(); }
 }
 
@@ -191,7 +196,7 @@ const lw = starteLeinwand(cv, { groesse(w, h) { W = w; H = h; }, zeichne(dt) {
   if (!S) return; UHR += dt; schritt(dt);
   hintergrund(); for (const q of S.ballons) ballon(q); berg(2); teile(); if (!ende) zeile(); fallende(); if (!ende) frageSchild(g, W, S.frage, { f: FRAGE[stil], zustand: S.fertig ? "gut" : "" });
   leiste(g, W, H, UHR, { text: UHR > satz.ab && UHR < satz.bis ? satz.t : "", seit: UHR - satz.ab, froh: !!S.fertig, uff: S.zuletztFalsch && UHR - S.zuletztFalsch < 1.1, tipp: !S.fertig, punkte: stand.map((q, i) => i === runde && q === "offen" ? "jetzt" : q), ende: !!ende });
-  if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: { ballon: "Alle Buchstaben gefangen!", blase: "Alle Blasen geplatzt!", laterne: "So viele schöne Laternen!" }[stil], k: sterne(), n: RUNDEN, von: katzenPlatz(W, H) });
+  if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: { ballon: "Alle Buchstaben gefangen!", blase: "Alle Blasen geplatzt!", laterne: "So viele schöne Laternen!" }[stil], k: sterne(), n: RUNDEN, guete: gueteVon(fehlerJe), von: katzenPlatz(W, H) });
 } });
 lw.los();
 return {

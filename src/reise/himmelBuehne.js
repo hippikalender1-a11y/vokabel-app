@@ -228,6 +228,12 @@ export function starteHimmel(cv, daten, cb = {}) {
         g.beginPath(); g.moveTo(P[a][0], P[a][1]); g.lineTo(P[b][0], P[b][1]); g.stroke();
       }
       g.setLineDash([]);
+      // 696: vollständiges Sternbild – leuchtendes Häkchen unten rechts am Bild, klein auch von weitem zu sehen
+      if (t.z.length && !t.z.includes("o") && !(t.i === 0 && ende && ende.t < 2.4)) {
+        const xs = P.map(p => p[0]), ys = P.map(p => p[1]), hr = clamp(11 * k, 5, 15) * (fokus ? 1.12 : 1), hx = Math.max(...xs) + hr * 1.1, hy2 = Math.max(...ys) + hr * .6, la = t.voll != null ? clamp((zeit - t.voll) / .5) : 1;
+        const gl = g.createRadialGradient(hx, hy2, 0, hx, hy2, hr * 2.8); gl.addColorStop(0, `rgba(90,240,220,${.42 * la})`); gl.addColorStop(1, "rgba(90,240,220,0)"); g.globalAlpha = dimm; g.fillStyle = gl; g.fillRect(hx - hr * 2.8, hy2 - hr * 2.8, hr * 5.6, hr * 5.6);
+        g.globalAlpha = dimm * la * (fokus ? 1 : .82); g.fillStyle = "#35dccb"; g.beginPath(); g.arc(hx, hy2, hr * (.6 + .4 * la), 0, 7); g.fill(); g.strokeStyle = "#04303a"; g.lineWidth = hr * .27; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(hx - hr * .44, hy2 + hr * .04); g.lineTo(hx - hr * .1, hy2 + hr * .38); g.lineTo(hx + hr * .48, hy2 - hr * .34); g.stroke(); g.globalAlpha = dimm;
+      }
       t.S.forEach((_, j) => {
         const [x, y] = P[j], z = t.z[j], gr = t.G?.[j] || 1, fu = .85 + .15 * Math.sin(zeit * 2.3 + j * 1.7 + t.i);
         if (z === "o") { g.strokeStyle = `rgba(255,178,122,${clamp(.5 * flacker(t.i * .37 + j * .21))})`; g.lineWidth = 1; g.beginPath(); g.arc(x, y, Math.max(1, 2.6 * k * gr), 0, 7); g.stroke(); return; }

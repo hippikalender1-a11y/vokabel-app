@@ -6,7 +6,8 @@
 // negativem Stand. ★ = ohne Tipp gelöst. Zählt im Lernstand wie eine leichte Frage.
 import { FELLE, kopfMalen } from "./weltraumkatze.js";
 import { KOPF_H, KOPF_Y, SCHRIFT, clamp, frageSchild, hoereZeiger, lerp, machSterne, schild, starteLeinwand, sterneMalen } from "./spielbau.js";
-import { leiste, tippOrt } from "./paarbuehne.js";
+import { leiste, tippGetroffen, tippOrt } from "./paarbuehne.js";
+import { rede, tippStufen } from "./tipp.js";
 import { schlussBild } from "./schlussbild.js";
 
 export const BLOCK = { 4: [2, 2], 6: [2, 3] };   // Größe: [Zeilen, Spalten] je Block
@@ -53,7 +54,7 @@ export function baueSudoku(N, zuf = Math.random) {
  */
 export function starteSudoku(cv, inhalt, cb = {}) {
   const g = cv.getContext("2d"), HSTERNE = machSterne(140), w = inhalt.woerter.find(sudokuZeichen), fell = FELLE[0];
-  let W = 390, H = 800, UHR = 0, hoch = 0, geloest = null, ende = null, beendet = false, hilfe = false;
+  let W = 390, H = 800, UHR = 0, hoch = 0, geloest = null, ende = null, beendet = false, hilfe = false, hilfen = 0; const sprich = rede(() => UHR), druecke = tippStufen();
   const beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: geloest && !hilfe ? 1 : 0, fehler: 0, ergebnis: geloest ? [{ key: w.key, ok: hilfe ? null : true }] : [] }); };
   if (!w) { setTimeout(beenden, 0); return { stop() {}, weiter: beenden, zustand: () => ({ spiel: "sudoku", ende: true }) }; }
   const { z, art } = sudokuZeichen(w), N = z.length, [BR, BC] = BLOCK[N], S = baueSudoku(N), folge = tastenFolge(z), feld = fuelleWortreihe(S.vor, S.loesung, S.reihe, N), seit = feld.map(() => -9), nb = nachbarn(N), leer = S.vor.filter(v => v == null).length;
@@ -68,13 +69,14 @@ export function starteSudoku(cv, inhalt, cb = {}) {
   }
   function tipp() {   // füllt ein Feld: das gewählte, sonst das nächste sichere; Falsches wird zuerst berichtigt
     if (geloest) return; hilfe = true; const falsch = feld.findIndex((v, i) => v != null && v !== S.loesung[i]);
-    const i = falsch >= 0 ? falsch : wahl != null && feld[wahl] == null && !gesperrt(wahl) ? wahl : naechsterSchritt(feld, N, S.reihe)?.i ?? feld.findIndex((v, i) => v == null && !gesperrt(i)); if (i < 0) return; wahl = i; if (feld[i] !== S.loesung[i]) { feld[i] = null; setze(S.loesung[i]); }
+    const i = falsch >= 0 ? falsch : wahl != null && feld[wahl] == null && !gesperrt(wahl) ? wahl : naechsterSchritt(feld, N, S.reihe)?.i ?? feld.findIndex((v, i) => v == null && !gesperrt(i)); if (i < 0) return;
+    druecke(`${i}|${falsch}`, falsch >= 0 ? `In Zeile ${Math.floor(i / N) + 1} stimmt ein Buchstabe nicht.` : `In Zeile ${Math.floor(i / N) + 1} weißt du, wo „${z[S.loesung[i]]}“ hinkommt.`, sprich.sag, () => { sprich.still(); hilfen++; wahl = i; if (feld[i] !== S.loesung[i]) { feld[i] = null; setze(S.loesung[i]); } });
   }
   const ZEIT = { leuchten: .9, flug: 1.3, funk: 1.7 };
 
   function masse() {
-    const kg = Math.min((W - 30) / N, W > 600 ? 84 : N === 4 ? 74 : 62, H * .41 / N), b = kg * N, tg = Math.min(50, (W - 20) / (N + 1) - 6), ty = H - 62 - tg / 2 - 12, y0 = ty - tg / 2 - 20 - b;
-    return { kg, b, x0: (W - b) / 2, y0, tg, ty, boden: y0 - 22, oben: KOPF_Y + KOPF_H + 14, tipp: tippOrt(W, H) };
+    const kg = Math.min((W - 30) / N, W > 600 ? 84 : N === 4 ? 74 : 62, H * .41 / N), b = kg * N, tg = Math.min(50, (W - 20) / (N + 1) - 6), ty = H - 66 - tg / 2 - 8, y0 = ty - tg / 2 - 20 - b;
+    return { kg, b, x0: (W - b) / 2, y0, tg, ty, boden: y0 - 22, oben: KOPF_Y + KOPF_H + 14, tipp: tippOrt(W, H, true) };
   }
   const tafel = m => Array.from({ length: N + 1 }, (_, i) => ({ v: i < N ? folge[i] : null, x: W / 2 + (i - N / 2) * (m.tg + 6), y: m.ty }));
   const mitte = (i, m) => [m.x0 + (i % N + .5) * m.kg, m.y0 + (Math.floor(i / N) + .5) * m.kg];
@@ -138,7 +140,7 @@ export function starteSudoku(cv, inhalt, cb = {}) {
 
   const ab = hoereZeiger(cv, { ab(x, y) {
     if (ende) { if (ende.knopf && Math.abs(y - ende.knopf) < 32) beenden(); return; } if (geloest) return; const m = masse();
-    if (Math.abs(x - m.tipp[0]) < 50 && Math.abs(y - m.tipp[1]) < 26) return tipp();
+    if (tippGetroffen(W, H, x, y, true)) return tipp();
     const p = tafel(m).find(p => Math.abs(x - p.x) < m.tg / 2 + 3 && Math.abs(y - p.y) < m.tg / 2 + 5); if (p) { if (p.v == null) { if (wahl != null && feld[wahl] != null) setze(feld[wahl]); } else if (wahl != null && !gesperrt(wahl)) setze(p.v); else letztes = p.v; return; }
     const c = Math.floor((x - m.x0) / m.kg), r = Math.floor((y - m.y0) / m.kg); if (r < 0 || c < 0 || r >= N || c >= N) { wahl = letztes = null; return; } wahl = r * N + c; letztes = feld[wahl]; if (r === S.reihe) wahl = null;   // goldene Reihe: nur ansehen
   } });
@@ -146,7 +148,7 @@ export function starteSudoku(cv, inhalt, cb = {}) {
     UHR += dt; const p = geloest ? 1 : feld.filter((v, i) => S.vor[i] == null && v != null && !doppelt(i)).length / leer; hoch += (p - hoch) * clamp(dt * 3);
     if (geloest && !ende && UHR - geloest > ZEIT.leuchten + ZEIT.flug + ZEIT.funk) ende = { t: UHR };
     const m = masse(); hintergrund(m); const s = teleskop(m); funk(s); brett(m); tasten(m); funkspruch(m, s); if (!ende) kopf();
-    leiste(g, W, H, UHR, { katze: false, tipp: !geloest, punkte: [geloest ? !hilfe : "jetzt"], ende: !!ende }); if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Der Funkspruch ist angekommen!", k: hilfe ? 0 : 1, n: 1, von: s.kabine });
+    leiste(g, W, H, UHR, { katze: false, text: geloest ? "" : sprich.text, seit: sprich.seit, tipp: !geloest, punkte: [geloest ? !hilfe : "jetzt"], ende: !!ende }); if (ende) ende.knopf = schlussBild(g, W, H, UHR, UHR - ende.t, { satz: "Der Funkspruch ist angekommen!", k: hilfe ? 0 : 1, n: 1, guete: 1 - .1 * hilfen - (hilfe ? .05 : 0), von: s.kabine });
   } });
   lw.los();
   return {

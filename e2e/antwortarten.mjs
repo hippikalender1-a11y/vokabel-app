@@ -116,7 +116,7 @@ for (const id of ids) {
   const [x, y] = mk.filter(k => k.id === id);
   await page.click(`[data-memory-karte="${x.i}"]`); await sleep(80); await page.click(`[data-memory-karte="${y.i}"]`); await sleep(150);
 }
-await sleep(300);
+await sleep(1900);   // 696: das letzte Paar bleibt kurz stehen
 const st = await page.evaluate(() => [...document.querySelectorAll("[data-zuo-reihe]")].map(r => r.dataset.zuoStatus));
 const scores = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_liste_l_a")).vokabeln.map(v => v.fortschritt?.score ?? null));
 ok(st.length === 6 && st.every(x => x === "richtig") && scores.every(x => x === 1), `alle Paare gefunden: Ergebnis-Zeilen ✓, je +1, Fehlversuch ohne Abzug (${scores})`);

@@ -13,6 +13,35 @@ export const SPIEL_JE = 25, SPIEL_RUNDEN = 1;   // 603: ein Labyrinth je Spiel
 export const istSpiel = a => a?.art === "spiel";
 export const STRECKE_STANDARD = { wunsch: 8, wiederholNach: 1, maxNachholen: 3, reihenfolge: "leicht", minispielMin: 3 };
 
+/**
+ * 696 Ausgleich (Wunsch des Nutzers): stehen viele Wiederholungen an und wenig Neues, kommen die wackligsten davon auf die Planeten, bis dort etwa
+ * PLANETEN_ANTEIL der Wörter sind; die sichersten bleiben für den Raketenflug (knappe Zeit). sicher = Stufe, kleiner = wackliger.
+ */
+export const PLANETEN_ANTEIL = .4, AUSGLEICH_AB = 10, FLUG_MAX = 20;
+export function ausgleich(eintraege) {
+  const wdh = eintraege.filter(e => e.wdh); if (wdh.length < AUSGLEICH_AB) return eintraege;
+  const fehlt = Math.round(eintraege.length * PLANETEN_ANTEIL) - (eintraege.length - wdh.length); if (fehlt < 3) return eintraege;
+  const runter = new Set(wdh.map((e, i) => [e.sicher ?? 0, i, e.key]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, fehlt).map(x => x[2]));
+  return eintraege.map(e => runter.has(e.key) ? { ...e, wdh: false } : e);
+}
+/** 696: ein langer Raketenflug wird in Etappen von höchstens etwa FLUG_MAX Wörtern geteilt (ab einem Viertel mehr); die letzte steht am Ende der Reise */
+export function teileFluege(keys, max = FLUG_MAX) {
+  const n = keys.length, k = n <= max * 1.25 ? 1 : Math.ceil(n / max), l = []; let p = 0;
+  for (let i = 0; i < k && n; i++) { const g = Math.floor(n / k) + (i < n % k ? 1 : 0); l.push(keys.slice(p, p + g)); p += g; }
+  return l;
+}
+/** Etappen (außer der letzten) als Stationen gleichmäßig zwischen die Planeten setzen: nie direkt vor den letzten Flug und nicht neben eine Spielstation, wenn es anders geht */
+export function fuegeFluegeEin(abschnitte, etappen) {
+  const l = [...abschnitte], P = () => l.map((a, i) => istSpiel(a) ? -1 : i).filter(i => i >= 0), n = etappen.length, S = P().length; if (!n || !S) return l;
+  for (let j = n - 1; j >= 0; j--) {
+    const pl = P(), stellen = (S > 1 ? pl.slice(0, -1) : pl).map(i => i + 1), soll = Math.max(1, Math.round((j + 1) * S / (n + 1))) - 1, hier = stellen[Math.min(soll, stellen.length - 1)];
+    const strafe = i => Math.abs(stellen.indexOf(i) - soll) * 2 + (istFlug(l[i]) || istFlug(l[i - 1]) || istFlug(l[i + 1]) ? 9 : 0) + (istSpiel(l[i]) ? 1.5 : 0), wahl = [...stellen].sort((a, b) => strafe(a) - strafe(b))[0] ?? hier;
+    l.splice(wahl, 0, { art: "spiel", spiel: "flug", keys: [], etappe: j + 1, woerter: etappen[j] });
+  }
+  return l;
+}
+export const istFlug = a => istSpiel(a) && a.spiel === "flug";
+
 /** n Wörter in möglichst gleich große Abschnitte nah an der Wunschmenge (kein kleiner Rest) */
 export function teileGleich(n, wunsch = STRECKE_STANDARD.wunsch) {
   if (n <= 0) return [];

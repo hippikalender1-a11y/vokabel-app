@@ -4,6 +4,7 @@
 import { KOPF_Y, clamp, lerp, mische, rnd } from "./spielbau.js";
 import { machWertung, waehlePaare } from "./paarspiel.js";
 import { kurzeZuerst, weich } from "./paarbuehne.js";
+import { hinweisWort } from "./tipp.js";
 import { UNTEN, licht, spielRahmen, tonRgb } from "./spielrahmen.js";
 import { asteroiden } from "./stromasteroiden.js";
 import { raketen } from "./stromraketen.js";
@@ -52,7 +53,7 @@ export function starteSchnuppen(cv, inhalt, cb = {}) {
       }
     }
     function verpasst(s, o) {
-      wertung.falsch(paare[p].key); if (!nochmal.has(p)) { nochmal.add(p); warte.push(p); stand[p] = false; }   // 673: einmal verpasst ist frei, zweimal zählt als falsch
+      wertung.falsch(paare[p].key); if (!nochmal.has(p)) { nochmal.add(p); warte.push(p); stand[p] = false; } else funde.push(R.UHR + .8);   // zweimal verpasst: sein Platz füllt sich trotzdem (696) · 673: einmal verpasst ist frei, zweimal zählt als falsch
       halt = { t: R.UHR, p, x: o.x, y: Math.max(o.y, 172), s: { ...s, d: o.d } }; s.weg = true; p = -1; patzer++; R.sag("", 0); R.froh = -9;
     }
     function lauf(dt) {
@@ -101,7 +102,7 @@ export function starteSchnuppen(cv, inhalt, cb = {}) {
         if (halt) { if (T() > .9) halt.t = Math.min(halt.t, R.UHR - DAUER + .4); return; } if (p < 0) return; const m = M();
         const q = S.filter(s => !s.weg).map(s => ({ s, o: ort(m, s) })).filter(({ o }) => o.y > GLAS + 6 && Math.abs(x - o.x) < m.b / 2 + 8 && Math.abs(y - o.y) < m.h / 2 + 14).sort((a, b) => Math.hypot(a.o.x - x, a.o.y - y) - Math.hypot(b.o.x - x, b.o.y - y))[0]; if (q) fange(q.s, q.o);
       },
-      tipp() { if (p < 0 || tipp) return; tipp = R.UHR; wertung.tipp(paare[p].key); },
+      tipp() { if (p < 0 || tipp) return null; falschBei.add(p); wertung.tipp(paare[p].key); return { worum: p, satz: hinweisWort(paare[p].antwort, S.filter(s => !s.weg).map(s => paare[s.p].antwort)), hilf: () => { tipp = R.UHR; } }; },
       raeume() { welt.raeume?.(); },
       zustand() {
         const m = M(), f = s => { if (!s) return null; const o = ort(m, s); return !o.aus && o.y > GLAS + 12 && o.x > 20 && o.x < R.W - 20 ? [[o.x, o.y]] : null; }, sucht = !halt && p >= 0;

@@ -28,7 +28,7 @@ export function zerlegeWort(wert, sprache) {
 }
 const ballonWort = e => !!e.wort && [...e.wort].length >= 2 && [...e.wort].length <= 11;
 const tauschWort = e => !!e.wort && [...e.wort].length >= 3 && zeile(e).length <= T_MAX;
-export const LEITUNG_MIN = 4, FERNROHR_MIN = 7, WENDE_MIN = 3;   // so viele verschiedene Paare (Wörter) braucht das Spiel
+export const LEITUNG_MIN = 4, FERNROHR_MIN = 9, WENDE_MIN = 3;   // so viele verschiedene Paare (Wörter) braucht das Spiel
 export const PAAR_MIN = { sprung: 8, klingel: 6, domino: 7, planeten: 8, schnuppen: 8, mahjong: 6 };   // 686: ab hier lohnt sich das Spiel; nach oben nimmt es, was da ist
 const paare = l => l.filter(e => e.f && e.a && e.f.length <= 24 && e.a.length <= 24).map(e => ({ key: e.key, frage: e.f, antwort: e.a }));   // Paarspiele: auch kurze Wendungen
 const kurz = /^[\p{L}][\p{L} '’-]{1,15}$/u, rubbelWort = e => e.w?.length === 3 && e.w.every(w => kurz.test(w)) && new Set(e.w.map(w => w.toLowerCase())).size === 3;   // passt groß auf eine Scheibe
@@ -86,8 +86,8 @@ export function baueGitter(woerter, { anzahl = KREUZ_WOERTER, zuf = Math.random,
 }
 
 /** Welche Spiele gehen mit diesem Vorrat? Labyrinth immer (auch Sätze), die anderen brauchen einzelne Wörter */
-export function passendeSpiele(vorrat, zuf = Math.random) {
-  const da = { labyrinth: vorrat.some(e => e.w?.length === 3), ballons: vorrat.filter(ballonWort).length >= 2, kreuzwort: false, katze: vorrat.filter(ballonWort).length >= 2, tausch: vorrat.filter(tauschWort).length >= 3, leitungen: waehlePaare(paare(vorrat), LEITUNG_MIN).length >= LEITUNG_MIN, fernrohr: waehlePaare(paare(vorrat), FERNROHR_MIN).length >= FERNROHR_MIN, sudoku: false, flagge: vorrat.filter(e => ballonWort(e) && e.wort.length >= 3 && e.wort.length <= 9).length >= 3, rubbeln: vorrat.filter(rubbelWort).length >= 3, wende: vorrat.filter(wendeWort).length >= WENDE_MIN };
+export function passendeSpiele(vorrat, zuf = Math.random, mehr = []) {   // mehr = weitere Wörter des Tages, mit denen das Fernrohr auffüllt (696)
+  const da = { labyrinth: vorrat.some(e => e.w?.length === 3), ballons: vorrat.filter(ballonWort).length >= 2, kreuzwort: false, katze: vorrat.filter(ballonWort).length >= 2, tausch: vorrat.filter(tauschWort).length >= 3, leitungen: waehlePaare(paare(vorrat), LEITUNG_MIN).length >= LEITUNG_MIN, fernrohr: waehlePaare(paare(vorrat), 4).length >= 4 && waehlePaare(paare([...vorrat, ...mehr]), FERNROHR_MIN).length >= FERNROHR_MIN, sudoku: false, flagge: vorrat.filter(e => ballonWort(e) && e.wort.length >= 3 && e.wort.length <= 9).length >= 3, rubbeln: vorrat.filter(rubbelWort).length >= 3, wende: vorrat.filter(wendeWort).length >= WENDE_MIN };
   const paarZahl = waehlePaare(paare(vorrat), 8).length; for (const s in PAAR_MIN) da[s] = paarZahl >= PAAR_MIN[s];
   const su = vorrat.filter(sudokuWort); da.sudoku = su.some(e => sudokuGroesse(e) === 4) || (su.length > 0 && zuf() < SECHS_ALLEIN);
   const k = vorrat.filter(kreuzWort);
@@ -109,7 +109,7 @@ export const merkeSpiel = (zuletzt, spiel) => [...[].concat(zuletzt || []).filte
  */
 export function spielInhalt(spiel, vorrat, erst = {}, zuf = Math.random) {
   const bedarf = e => erst[e.key] === "falsch" || erst[e.key] === "nachgeholt";
-  const l = mische(vorrat, zuf).sort((a, b) => bedarf(b) - bedarf(a));
+  const l = mische(vorrat, zuf).sort((a, b) => !!a.fremd - !!b.fremd || bedarf(b) - bedarf(a));
   if (spiel === "ballons" || spiel === "katze") return { woerter: mische(l.filter(ballonWort).slice(0, BALLON_WOERTER), zuf).map(e => ({ key: e.key, frage: e.f, art: e.art, wort: e.wort, sprache: e.sprache })) };
   if (spiel === "tausch" && l.some(tauschWort)) { const t = l.filter(tauschWort).slice(0, 3); return { woerter: t.map(e => ({ key: e.key, frage: e.f, art: e.art, wort: e.wort })), ueberall: t.filter(e => e.neu).length * 2 <= t.length }; }   // meist neue Wörter: nur innerhalb der Zeile gemischt
   if (spiel === "leitungen" || spiel === "fernrohr" || PAAR_MIN[spiel]) return { paare: paare(l) };   // wie viele, entscheidet das Spiel
@@ -124,7 +124,7 @@ export function spielInhalt(spiel, vorrat, erst = {}, zuf = Math.random) {
     if (g && g.liste.length >= 2) {
       const drin = new Set(g.liste.map(q => z(k[q.i]).join("")));
       const frei = k.filter(e => !drin.has(z(e).join("")));
-      return { R: g.R, C: g.C, woerter: g.liste.map(({ i, r, c, s }) => ({ key: k[i].key, frage: k[i].f, antwort: k[i].a, sprache: k[i].sprache, z: z(k[i]), r, c, s, einsetzen: !!k[i].neu })),   // neue Wörter fertig einsetzen, bekannte aus Buchstaben legen
+      return { R: g.R, C: g.C, woerter: g.liste.map(({ i, r, c, s }) => ({ key: k[i].key, frage: k[i].f, antwort: k[i].a, sprache: k[i].sprache, z: z(k[i]), r, c, s, neu: !!k[i].neu })),   // 696: neue Wörter bekommen den ersten Buchstaben geschenkt
         weitere: frei.map(e => ({ frage: e.f, antwort: e.a, z: z(e) })), fragen: [...new Set(vorrat.map(e => e.f))] };
     }
   }

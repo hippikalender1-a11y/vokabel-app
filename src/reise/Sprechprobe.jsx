@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { saetzeLaden } from "../saetze.js";
 import { pruefeSatz, sprechAufgaben, verstanden } from "../logik/sprechen.js";
+import { Rund } from "./Knoepfe.jsx";
 
 // 634/651 Versuch (nur Testversion, in der Spielhalle): Erkennt das Handy, was man sagt? Zehn Aufgaben, nur lange Wörter und ganze Sätze (kurze
 // Einzelwörter wurden am Handy schlecht erkannt). Beim Satz steht die deutsche Übersetzung da und der Satz mit einer Lücke; gesagt wird der ganze Satz.
@@ -27,7 +28,7 @@ export function Sprechprobe({ woerter, onZu }) {
   const geh = n => { try { rRef.current?.abort(); } catch { /* egal */ } setHoert(false); setMeldung(""); setI(n); };
   return (
     <div className="reise halle sprech" data-sprechprobe>
-      <header><button className="rundknopf reise-zurueck" data-halle-zu onClick={onZu} aria-label="Zurück">‹</button><div><h1>Sprechen</h1><small data-sprech-stand>Verstanden: Sätze {zahl("satz")} · Wörter {zahl("wort")}</small></div></header>
+      <header><Rund art="zurueck" data-halle-zu onClick={onZu} aria-label="Zurück"/><div><h1>Sprechen</h1><small data-sprech-stand>Verstanden: Sätze {zahl("satz")} · Wörter {zahl("wort")}</small></div></header>
       {!SR ? <p>Dieser Browser kann keine Sprache erkennen.</p> : (<>
         <p className="sprech-hinweis">{w.art === "satz" ? "Sag den ganzen Satz laut, mit dem fehlenden Wort." : "Sag das Wort laut."} Chrome schickt die Aufnahme zum Erkennen meist an Google.</p>
         <div className={`sprech-wort${w.art === "satz" ? " satz" : ""}`} data-sprech-art={w.art} data-sprech-key={w.key}><small>{i + 1} / {liste.length}</small><strong>{w.frage}</strong>
