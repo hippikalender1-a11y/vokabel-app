@@ -43,11 +43,11 @@ export function starteRampe(cv, start, cb = {}) {
     const z = zufall(19); for (let i = 0; i < 26; i++) { const x = z() * W, d = Math.pow(z(), 1.25), yy = y(x) + 14 + d * (HB - y0), q = 9 + d * 34 * (.5 + z()); g.fillStyle = hsl(h - 14, 60, 18, .3); g.beginPath(); g.ellipse(x, yy, q, q * .26, 0, 0, 7); g.fill(); g.strokeStyle = hsl(h + 10, 70, 78, .28); g.lineWidth = 1.6; g.beginPath(); g.ellipse(x, yy, q, q * .26, 0, .2, 2.9); g.stroke(); } g.restore();
   }
   function planet(x, y, r, { h, nr }) { planetMalen(g, ringe, schein, x, y, r, h, nr, t); }
-  // Sternbild: an[i] = Stern leuchtet golden, sonst noch blass mit gestrichelten Linien; ruhig = fertiges Bild von früher
+  // Sternbild: an[i] = Stern leuchtet kräftig weiß (697: nicht mehr golden), sonst noch klein und blass mit gestrichelten Linien; ruhig = fertiges Bild von früher
   function sternbild(y0) {
     const b = Z.stern; if (!b?.S?.length) return; const [x, y1] = m.stern, y = y1 + y0, r = 50, P = b.S.map(([u, v]) => [x + (u - 108) / 79 * r, y + (v - 105) / 86 * r]); schein(x, y, 92, "110,130,255", .2 + .05 * Math.sin(t * 1.6));
-    for (const [i, j] of b.L || []) { if (!P[i] || !P[j]) continue; const an = b.an?.[i] && b.an?.[j]; g.strokeStyle = an ? "rgba(255,214,120,.95)" : b.ruhig ? "rgba(185,205,255,.7)" : "rgba(160,185,255,.42)"; g.lineWidth = an ? 1.8 : 1.2; g.setLineDash(an || b.ruhig ? [] : [2.5, 4]); g.beginPath(); g.moveTo(...P[i]); g.lineTo(...P[j]); g.stroke(); } g.setLineDash([]);
-    P.forEach(([u, v], i) => { const an = b.an?.[i], f = .75 + .25 * Math.sin(t * 2.4 + i * 1.7); schein(u, v, an ? 9 : 7, an ? "255,214,120" : "170,195,255", (an ? .9 : .6) * f); kreis(u, v, an ? 2.5 : 1.8, an ? "#fff3cf" : "#dbe5ff"); });
+    for (const [i, j] of b.L || []) { if (!P[i] || !P[j]) continue; const an = b.an?.[i] && b.an?.[j]; g.strokeStyle = an ? "rgba(244,248,255,.95)" : b.ruhig ? "rgba(185,205,255,.7)" : "rgba(160,185,255,.42)"; g.lineWidth = an ? 1.8 : 1.2; g.setLineDash(an || b.ruhig ? [] : [2.5, 4]); g.beginPath(); g.moveTo(...P[i]); g.lineTo(...P[j]); g.stroke(); } g.setLineDash([]);
+    P.forEach(([u, v], i) => { const an = b.an?.[i], f = .75 + .25 * Math.sin(t * 2.4 + i * 1.7); const still = b.ruhig && !an; schein(u, v, an ? 11 : still ? 7 : 5, an ? "205,224,255" : "170,195,255", (an ? .95 : still ? .6 : .4) * f); kreis(u, v, an ? 2.7 : still ? 1.8 : 1.4, an ? "#ffffff" : still ? "#dbe5ff" : "rgba(205,218,255,.75)"); });
     const u = t % 5 / 1.1; if (u < 1) { const [a, c] = P[Math.floor(t / 5) % P.length], q = Math.sin(u * PI); g.globalAlpha = q; g.fillStyle = "#fff"; g.beginPath(); for (let i = 0; i < 8; i++) { const w = i * PI / 4, d = (i % 2 ? .22 : 1) * 13 * q; g.lineTo(a + Math.cos(w) * d, c + Math.sin(w) * d); } g.fill(); g.globalAlpha = 1; }
   }
 
@@ -70,28 +70,28 @@ export function starteRampe(cv, start, cb = {}) {
     g.fillStyle = "rgba(255,255,255,.13)"; g.beginPath(); g.ellipse(x - r * .3, y - r * .75, r * 1.05, r * .55, -.4, 0, 7); g.fill(); g.restore(); g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = r * .06; g.beginPath(); g.arc(x, y, r * .87, 3.55, 4.2); g.stroke();
   }
   // ── Tank: gläserner Rumpf, darin schwimmen die Buchstaben der Wörter von heute (türkis = noch an Bord, gold = geschafft) ──
-  function fluessig(o, hb, o0, u0, n) {
+  function fluessig(o, hb, o0, u0, n) {   // 697: die Zahl schwimmt mittendrin – kleine Buchstaben ziehen hinter ihr vorbei, die großen davor
     const peg = u0 - (u0 - o0) * clamp(o.pegel), gold = u0 - (u0 - peg) * o.anteil, wel = y => { g.moveTo(-hb - 2, u0 + 4); for (let q = -hb - 2; q <= hb + 2; q += 1) g.lineTo(q, y + Math.sin(q * .5 + t * 2.2) * .5); g.lineTo(hb + 2, u0 + 4); g.closePath(); };
     g.save(); g.beginPath(); wel(peg); g.fillStyle = hoch(peg, u0, "#4ff5ea", "#12c4bb", "#067c84"); g.fill(); g.clip(); schein(0, (peg + u0) / 2, hb * 1.3, "150,255,245", .3 + .08 * Math.sin(t * 1.7));
     if (o.anteil > 0) { g.beginPath(); wel(gold); g.fillStyle = hoch(gold, u0, "#ffe9a6", "#ffc13d", "#d88a17"); g.fill(); }
-    const z = zufall(57), wo = Z.worte || ""; for (let i = 0; wo && i < n; i++) { const tief = i / n, u = (z() + t * (.025 + .035 * tief)) % 1, x0 = (z() * 2 - 1) * hb * .86, ph = z() * 6, y = u0 + 4 - u * (u0 - peg + 8), x = x0 + Math.sin(t * .8 + ph) * 1.4, gr = lerp(3.2, 6.4, tief), au = y > gold, vorn = tief > .45, mitte = o.zahl !== undefined && Math.abs(x) < 16 && Math.abs(y + 27.5) < 11.5 ? .3 : 1; if (vorn) schein(x, y, gr * .9, au ? "255,240,190" : "190,255,250", .45 * mitte); buchstabe(x, y, gr, wo[(i * 7 + Math.floor(z() * 9)) % wo.length], vorn ? "#ffffff" : tief > .2 ? (au ? "#8a5208" : "#054c56") : (au ? "#b97a1c" : "#0a868c"), lerp(.4, 1, tief) * mitte, Math.sin(t * .7 + ph) * .5); }
-    g.restore(); if (peg > o0 + .5) { g.fillStyle = "rgba(200,255,250,.75)"; g.beginPath(); g.ellipse(0, peg, hb * 1.02, 1.5, 0, 0, 7); g.fill(); g.fillStyle = "rgba(25,190,185,.8)"; g.beginPath(); g.ellipse(0, peg + .35, hb * .96, 1, 0, 0, 7); g.fill(); }
+    const z = zufall(57), wo = Z.worte || "", mitZahl = o.zahl !== undefined; let zahlDa = !mitZahl; const zeigeZahl = () => { if (zahlDa) return; zahlDa = true; g.restore(); angabe(o.zahl, o.anteil > .45); g.save(); g.beginPath(); wel(peg); g.clip(); };
+    for (let i = 0; wo && i < n; i++) { const tief = i / n; if (tief > .8) zeigeZahl(); const u = (z() + t * (.025 + .035 * tief)) % 1, x0 = (z() * 2 - 1) * hb * .86, ph = z() * 6, y = u0 + 4 - u * (u0 - peg + 8), x = x0 + Math.sin(t * .8 + ph) * 1.4, gr = lerp(3.2, 6.4, tief), au = y > gold, vorn = tief > .45, davor = !mitZahl || tief <= .8 ? 1 : Math.abs(x) < 16 && y > -25 && y < -15 ? .22 : .7; if (vorn) schein(x, y, gr * .9, au ? "255,240,190" : "190,255,250", .45 * davor); buchstabe(x, y, gr, wo[(i * 7 + Math.floor(z() * 9)) % wo.length], vorn ? "#ffffff" : tief > .2 ? (au ? "#8a5208" : "#054c56") : (au ? "#b97a1c" : "#0a868c"), lerp(.4, 1, tief) * davor, Math.sin(t * .7 + ph) * .5); }
+    zeigeZahl(); g.restore(); if (peg > o0 + .5) { g.fillStyle = "rgba(200,255,250,.75)"; g.beginPath(); g.ellipse(0, peg, hb * 1.02, 1.5, 0, 0, 7); g.fill(); g.fillStyle = "rgba(25,190,185,.8)"; g.beginPath(); g.ellipse(0, peg + .35, hb * .96, 1, 0, 0, 7); g.fill(); }
   }
-  /** 696 Wörter pro Tag mitten im Tank (null = keine Menge eingestellt: ∞); jedes Zeichen schwebt für sich, unabhängig von den Buchstaben */
-  function angabe(zahl) {
-    const reihe = (text, gr, y, a) => { g.font = `900 100px ${SCHRIFT}`; const b = [...text].map(z => g.measureText(z).width * gr / 100), sum = b.reduce((s, x) => s + x, 0); let x = -sum / 2;
-      return [...text].map((z, i) => { const p = { z, gr, x: x + b[i] / 2 + Math.sin(t * .9 + i * 1.9 + a) * .45, y: y + Math.cos(t * 1.15 + i * 2.4 + a) * .75, w: Math.sin(t * .8 + i * 1.3 + a) * .06 }; x += b[i]; return p; }); };
-    schein(0, -28, 21, "5,14,60", .72); schein(0, -28, 13, "5,14,60", .5);
-    const L = [...(zahl == null ? [{ unendlich: true, x: Math.sin(t * .9) * .5, y: -31 + Math.cos(t * 1.1) * .8, w: Math.sin(t * .7) * .06 }] : reihe(String(zahl), 15.5, -31, 0)), ...reihe("pro Tag", 6.4, -20.4, 2)];
-    for (const p of L) { g.save(); g.translate(p.x, p.y); g.rotate(p.w); g.shadowColor = "rgba(3,8,44,.9)"; g.shadowBlur = 9;
-      if (p.unendlich) { g.strokeStyle = "#fff"; g.lineWidth = 2.9; g.lineCap = g.lineJoin = "round"; g.beginPath(); for (let i = 0; i <= 48; i++) { const q = i / 48 * 2 * PI, n = 1 + Math.sin(q) ** 2; g.lineTo(11.5 * Math.cos(q) / n, 13 * Math.sin(q) * Math.cos(q) / n); } g.closePath(); g.stroke(); }
-      else { g.scale(p.gr / 100, p.gr / 100); g.font = `900 100px ${SCHRIFT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText(p.z, 0, 0); } g.restore(); }
+  /** Wörter pro Tag mitten im Tank (null = keine Menge eingestellt: ∞); jedes Zeichen schwimmt für sich in der Flüssigkeit und leuchtet leicht (697: kein dunkler Fleck, kein harter Schatten) */
+  function angabe(zahl, gold = false) {
+    const reihe = (text, gr, y, a, k) => { g.font = `900 100px ${SCHRIFT}`; const b = [...text].map(z => g.measureText(z).width * gr / 100 + k), sum = b.reduce((s, x) => s + x, 0); let x = -sum / 2;
+      return [...text].map((z, i) => { const p = { z, gr, x: x + b[i] / 2 + Math.sin(t * .75 + i * 1.9 + a) * .055 * gr, y: y + Math.cos(t * .95 + i * 2.4 + a) * .085 * gr, w: Math.sin(t * .65 + i * 1.3 + a) * .11, s: 1 + Math.sin(t * .8 + i * 2.1 + a) * .03 }; x += b[i]; return p; }); };
+    const L = [...(zahl == null ? [{ unendlich: true, gr: 15, x: Math.sin(t * .75) * .8, y: -31.5 + Math.cos(t * .95) * 1.2, w: Math.sin(t * .65) * .1, s: 1 + Math.sin(t * .8) * .03 }] : reihe(String(zahl), 17, -31.5, 0, .3)), ...reihe("pro Tag", 6.9, -20.4, 2, .15)];
+    const rand = gold ? "rgba(122,66,4," : "rgba(2,72,88,", licht = gold ? "255,246,205" : "205,255,250";
+    for (const p of L) { schein(p.x, p.y, p.gr * .95, licht, .2); g.save(); g.translate(p.x, p.y); g.rotate(p.w); g.scale(p.s, p.s); g.shadowColor = `${rand}${p.gr < 10 ? .95 : .6})`; g.shadowBlur = p.gr < 10 ? 5 : 7;
+      if (p.unendlich) { g.strokeStyle = hoch(-6, 6, "#ffffff", gold ? "#fff3cf" : "#d5fffa"); g.lineWidth = 3; g.lineCap = g.lineJoin = "round"; g.beginPath(); for (let i = 0; i <= 48; i++) { const q = i / 48 * 2 * PI, n = 1 + Math.sin(q) ** 2; g.lineTo(12 * Math.cos(q) / n, 13.5 * Math.sin(q) * Math.cos(q) / n); } g.closePath(); g.stroke(); }
+      else { if (p.gr < 10) { g.font = `900 ${p.gr}px ${SCHRIFT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText(p.z, 0, 0); } g.scale(p.gr / 100, p.gr / 100); g.font = `900 100px ${SCHRIFT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = hoch(-40, 40, "#ffffff", gold ? "#fff0c4" : "#cdfff8"); g.fillText(p.z, 0, 0); } g.restore(); }
   }
   function tank(o) {
-    const o0 = -44.6, u0 = -12.6; g.save(); g.beginPath(); g.rect(-30, o0, 60, u0 - o0); g.clip(); g.fillStyle = quer(-20, 20, "#0a1046", "#24327e", "#2c3c90", "#1a2466", "#070b34"); g.fillRect(-30, o0, 60, u0 - o0); if (!o.leer) fluessig(o, 20.5, o0 + 2.5, u0, 34);
+    const o0 = -44.6, u0 = -12.6; g.save(); g.beginPath(); g.rect(-30, o0, 60, u0 - o0); g.clip(); g.fillStyle = quer(-20, 20, "#0a1046", "#24327e", "#2c3c90", "#1a2466", "#070b34"); g.fillRect(-30, o0, 60, u0 - o0); if (!o.leer) fluessig(o, 20.5, o0 + 2.5, u0, 34); else if (o.zahl !== undefined) angabe(o.zahl);
     for (const [c, u] of tropfen) buchstabe(15 - u * 7, o0 + 1 + u * 15 * u, 4.4, c, "#fff6d6", clamp((1 - u) * 2.5), -u);   // aus dem Schlauch in den Tank
     g.fillStyle = quer(-20.6, 20.6, "rgba(6,10,50,.72)", "rgba(6,10,50,.12)", "rgba(6,10,50,0)", "rgba(6,10,50,0)", "rgba(6,10,50,.2)", "rgba(6,10,50,.8)"); g.fillRect(-30, o0, 60, u0 - o0); g.fillStyle = quer(-15, -8, "rgba(255,255,255,0)", "rgba(255,255,255,.5)", "rgba(255,255,255,0)"); g.fillRect(-15, o0, 7, u0 - o0); g.fillStyle = "rgba(255,255,255,.16)"; g.fillRect(13.5, o0, 1.6, u0 - o0); g.fillStyle = hoch(o0, o0 + 6, "rgba(5,8,42,.7)", "rgba(5,8,42,0)"); g.fillRect(-30, o0, 60, 6); g.restore();
-    if (o.zahl !== undefined) angabe(o.zahl);
     for (const y of [o0, u0]) { g.fillStyle = quer(-21, 21, "#8f9cd4", "#ffffff", "#c9d2f6", "#5f6cae"); g.beginPath(); g.moveTo(-24, y - 1.5); g.quadraticCurveTo(0, y + 1.6, 24, y - 1.5); g.lineTo(24, y + 1); g.quadraticCurveTo(0, y + 4.1, -24, y + 1); g.fill(); g.strokeStyle = "rgba(25,230,216,.9)"; g.lineWidth = .6; g.beginPath(); g.moveTo(-24, y + 1.1); g.quadraticCurveTo(0, y + 4.2, 24, y + 1.1); g.stroke(); }
   }
 
@@ -225,5 +225,5 @@ export function planetBild(cv, h, nr) {
 /** Sternbild auf eine eigene Leinwand (Statistik) */
 export function sternbildBild(cv, bild) {
   const g = cv.getContext("2d"), d = 2, b = cv.width / d, h = cv.height / d; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, b, h); const r = h * .4, P = bild.S.map(([u, v]) => [b / 2 + (u - 108) / 79 * r, h / 2 + (v - 105) / 86 * r]);
-  g.strokeStyle = "rgba(255,214,140,.75)"; g.lineWidth = 1.2; for (const [i, j] of bild.L || []) if (P[i] && P[j]) { g.beginPath(); g.moveTo(...P[i]); g.lineTo(...P[j]); g.stroke(); } P.forEach(([x, y], i) => { const hell = !bild.z || bild.z[i] === "h"; g.fillStyle = "rgba(255,226,160,.25)"; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.fillStyle = hell ? "#fff3cf" : "#9fb0e6"; g.beginPath(); g.arc(x, y, hell ? 2 : 1.4, 0, 7); g.fill(); });
+  g.strokeStyle = "rgba(225,235,255,.75)"; g.lineWidth = 1.2; for (const [i, j] of bild.L || []) if (P[i] && P[j]) { g.beginPath(); g.moveTo(...P[i]); g.lineTo(...P[j]); g.stroke(); } P.forEach(([x, y], i) => { const hell = !bild.z || bild.z[i] === "h"; g.fillStyle = "rgba(195,215,255,.25)"; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.fillStyle = hell ? "#ffffff" : "#9fb0e6"; g.beginPath(); g.arc(x, y, hell ? 2 : 1.4, 0, 7); g.fill(); });
 }

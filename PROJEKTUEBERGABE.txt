@@ -5734,3 +5734,46 @@ ENTSCHIEDEN Nutzer (26.12.): alle SECHS Vorschlaege zur Vereinheitlichung passen
 696 UMGESETZT (28.12.2026 abends, Commit 9941218): alle Punkte A bis I. Neue Dateien: src/reise/knopf.js (Knoepfe und Sprechblase auf Zeichenflaechen), Knoepfe.jsx (Rund, Symbole), tipp.js (Hilfe in zwei Stufen), src/bereiche/Memory.jsx, Funkspruch.jsx, src/logik/satzGruppen.js; plan.js mitGeuebtem/spaeter, tagebuch.js andereHeute (Feld x), strecke.js ausgleich/teileFluege/fuegeFluegeEin (Station art spiel, spiel flug, etappe; Tore mit etappe).
     Tests: e2e/neu696.mjs, src/logik/geuebt696.test.js, ausgleich.test.js, satzGruppen.test.js, src/reise/tipp.test.js. Rueckkehrpunkt: Marke backup-vor-696. Volle Testreihe laeuft, danach DIREKT in die echte App.
     696 LIVE in der echten App (28.12.2026, 21:40): Quellcode 44edac6, gh-pages f4b57a0, 16 Dateien bytegleich; Testreihe 201 OK (bilanz und punkte618: Pruefungen selbst berichtigt), Haertetest ohne Absturz, Umstellung 694 -> 696 ohne Datenverlust, Live-Tests OK. Rueckkehrpunkte: backup-vor-696, backup-vor-696-pages. Testversion ebenfalls 696. Rueckmeldung vom Handy steht aus. Offen: Zuordnung gestalten (spaeter), Info-Seite (neue Texte).
+
+697 RUECKMELDERUNDE (ab 28.12.2026 abends, zu 696): NUR SAMMELN, noch nichts aendern (Nutzer). Bilder: concept/rueckmeldung697/.
+  A STARTBILD (01_startbild.png)
+    A1 Zahl im Tank sieht nicht schoen aus. Vorher wirkte es, als ob die Buchstaben IM Tank schweben; dieser Effekt ist verloren gegangen.
+      BEFUND (rampeBuehne.js): dunkler Fleck hinter der Zahl (angabe: zwei schein mit 5,14,60), Buchstaben in der Mitte auf 30 % abgeblendet (mitte), Schrift mit Schlagschatten flach obenauf.
+      IDEE: Fleck und Schlagschatten weg, Buchstaben wieder voll sichtbar; die Zahl schwimmt selbst in der Fluessigkeit (einzelne Buchstaben ziehen auch VOR ihr vorbei, leicht getoent, weicher Lichtschein, etwas mehr Bewegung). Lesbar bleiben (Wunsch aus 696 A2). Vor dem Umsetzen Entwuerfe im echten Startbild zeigen.
+    A2 Symbol "Schulmodus verlassen": spiegeln, Pfeil nach LINKS (Knoepfe.jsx PFADE.verlassen).
+  B ABFRAGE (02_lueckensatz.png)
+    B1 LUECKENSATZ: Nutzer meint, die richtige Loesung eingegeben zu haben, sie wurde nicht angenommen ("... on his *shoulders*", Vokabel shoulder).
+      BEFUND: geprueft wird nur gegen die Form im Satz (satz.form = shoulders). "shoulders" wird angenommen (nachgerechnet), die Grundform "shoulder" gilt als falsch, ohne Erklaerung. Vermutlich wurde die Grundform getippt (nicht belegt).
+      VORSCHLAG: Grundform nicht als Fehler werten, sondern Hinweis "Fast! Im Satz steht das Wort in einer anderen Form." und weitertippen lassen. FRAGE F1: so, oder die Grundform gleich als richtig zaehlen?
+    B2 Stimmen-Knopf "3/5" liegt ueber dem Satzende (von mir im Bild gesehen) -> Platz frei halten.
+    B3 EIGENE TASTATUR zu klein: Tasten groesser, unnoetige weglassen (Tastatur.jsx, stil.js tast-*).
+      BEFUND: 11 Tasten je Reihe (ue, oe, ae, ss immer dabei, auch bei Englisch und Franzoesisch), dazu nur so breit wie das Innere des Kastens: rund 27 px je Taste bei 390 px Bildschirm, 42 px hoch.
+      VORSCHLAG: ue/oe/ae/ss nur bei deutschen Antworten (10/9/7 Tasten), Tastatur ueber die volle Bildschirmbreite: rund 35 px je Taste, dazu 50 px hoch. Apostroph und Bindestrich nur zeigen, wo die Sprache oder das Wort sie braucht (verraet das Wort sie? -> nach Sprache). Vor dem Umsetzen Bild zeigen.
+    B4 ZWEI FAST GLEICHE ANTWORTEN zur Wahl (03_luecken_schliessen.png, Luecken schliessen im Himmel): "to feel bad/sick" und "to feel sick", nur letzteres zaehlte.
+      BEFUND (App.jsx aehnlicheFalsche): die falschen Antworten werden absichtlich nach aehnlichen Buchstaben gewaehlt, ohne zu pruefen, ob sie auch stimmen. Dieselben drei Antworten nutzen Raketenflug, Himmel und die Spiele mit drei Antworten (Labyrinth, Vereiste Fenster).
+      LOESUNG: eine falsche Antwort darf nie auch richtig sein: ausschliessen, wenn sich die Schreibweisen ueberschneiden (bad/sick aufgeloest) oder die deutschen Bedeutungen ein gemeinsames Stueck haben (an ; , / getrennt). Auch Mehrfachauswahl, Kreuzwort-Loesungswort und Flagge-Abfrage daraufhin pruefen.
+    B5 KLAMMERN VERRATEN DIE LOESUNG: in verschiedenen Antwortformen stand die deutsche Uebersetzung in Klammern direkt hinter der Antwort.
+      BEFUND: Hinweise in Klammern stehen so in der Liste und werden ungekuerzt gezeigt: Mehrfachauswahl (btn.text), Raketenflug (Frage und Antworten), Luecken schliessen; Tippen, Saetze und Buchstabenspiele lassen sie weg (ohneHinweis).
+      LOESUNG: in Antworten zur Wahl nie Klammern, erst in der Aufloesung; in der Frage bleiben sie (grenzen oft die Bedeutung ein), ausser sie enthalten die gesuchte Antwort.
+  C RAKETENFLUG
+    C1 Lange Saetze sind fuer den Flug ungeeignet (Schrift wird winzig, so schnell nicht lesbar). LOESUNG: nur kurze Woerter in den Flug (Vorschlag: Frage und Antwort je hoechstens 3 Woerter und etwa 20 Zeichen), auch die falschen Antworten kurz; lange Wiederholungen kommen auf die Planeten. Die 40 %-Regel (ausgleich) zuerst mit den langen fuellen.
+    C2 Geschwindigkeit GERINGFUEGIG verringern. VORSCHLAG: rund 12 % (MINI_EIN.tempo 1,65 -> 1,47): etwa 3,0 / 2,3 / 1,8 s je Wort statt 2,7 / 2,0 / 1,6.
+    A3 STERNBILD auf dem Startbild weiss statt gelb zeichnen (wie im Sternenhimmel; rampeBuehne.js sternbild).
+    A4 STRICH NEBEN DEM HEUTE-BALKEN blau statt gelb (04_balken.png). BEFUND: er zeigt, wie viel vom heutigen Balken schon abgefragt ist (.rampe-turm i, --gelb; Hoehe erledigt/gesamt). VORSCHLAG: --haupt-hell wie die Balken der vergangenen Tage; die Zahl neben Heute (.rampe-zeile i, z. B. 552/552) gleich mit. Gelb bleibt nur beim Stern der Schulaufgabe.
+  D TAGESPLAN
+    D1 NEUE VOKABELN VORRANGIG (Wunsch): Option, zu wie viel Prozent die Tagesabfrage aus neuen Woertern besteht, sofern welche da sind.
+      BEFUND (plan.js): Eindruck stimmt. Mit Wunschmenge wird nach Anteil gemischt (529: keine Gruppe hat Vorrang): 100 neue + 300 zum Ueben/Wiederholen, 40 am Tag -> nur 10 neue, spaeter 5. Bei unendlich werden neue auf 7 Lerntage verteilt (15 von 315).
+      BEFUND 2: mitGeuebtem (696) nimmt fuer frei Geuebtes die LETZTEN offenen Woerter der Tagesliste heraus - das sind die neuen. Muss umgedreht werden (zuerst Wiederholungen heraus, Anteil halten).
+      VORSCHLAG: je Schulordner "davon neu" in der Tankblase unter Woerter am Tag: Automatisch (wie bisher) oder 10-100 % in Zehnerschritten. Zu wenig neue -> Rest Wiederholungen; zu wenig Wiederholungen -> mehr neue; Menge wird immer erreicht. Schulaufgabe: Termin geht weiter vor.
+      HINWEIS: neues Wort braucht noch 2 weitere Uebetage bis gelernt; ueber etwa 30 % staut sich das Ueben auf Dauer. Empfehlung 30 %.
+      OFFENE FRAGE F2: was gilt bei unendlich (keine Tagesmenge)? Vorschlag: so viele neue, dass der Anteil stimmt (90 Wiederholungen, 30 % -> rund 39 neue), mindestens so viele wie bisher.
+
+697 UMGESETZT (28.12.2026, Startzeichen des Nutzers: "okay, koennen wir dies nun umsetzen?" / "ja"), zuerst Testversion:
+  A1 rampeBuehne.js angabe/fluessig: Zahl schwimmt in der Fluessigkeit (kleine Buchstaben dahinter, die grossen davor), ohne Fleck und Schlagschatten. A2 Pfeil nach links. A3 Sternbild weiss (auch Statistik). A4 Strich und Zahl neben Heute blau.
+  B1 Lueckensatz: Grundform gibt beim ersten Mal nur den Hinweis (quiz.andereForm), beim zweiten Mal falsch; Satzzeichen am Ende egal. B2 Satz rueckt unter den Stimmen-Knopf.
+  B3 Tastatur.jsx: volle Breite (34 x 50 px bei 390), Umlaute/ss nur bei deutschen Antworten in eigener Reihe, Umschalttaste nur dort, Apostroph nur en/fr/it/nl, Sonderzeichen hoechstens 9 je Reihe; doppelter Pruefen-Knopf im Lueckensatz weg.
+  B4/B5 NEU src/logik/antworten.js (formen, ueberschneidet, ohneVerrat, kartenText, aehnlicheFalsche, flugText): genutzt von MC (generiereButtons), reiseTore, archiviereHimmel, himmelFragen (heilt auch alte Auswahlen), waehlePaare (alle Paarspiele), Kreuzwort-Loesungswort, Zuordnung/Memory-Karten.
+    NICHT geaendert: in Zuordnung und Memory koennen zwei Woerter mit gleicher Bedeutung in derselben Runde liegen (Paar gilt nur je Vokabel).
+  C1 nur Woerter in den Flug, die flugText kuerzen kann (max. 3 Worte, 20 Zeichen; bei a; b; c so viele wie passen) und die zwei kurze falsche Antworten haben; die uebrigen Wiederholungen auf die Planeten. C2 Tempo 1.47.
+  D1 plan.neuAnteil (10-100, sonst Auto) je Schulordner, Tankblase und Plan-Karte; ohneTag/neuHeute: schon abgefragte neue zaehlen beim Umstellen mit; mitGeuebtem nimmt zuerst Wiederholungen heraus.
+  TESTS: anteil697.test.js, antworten.test.js, e2e/neu697.mjs.

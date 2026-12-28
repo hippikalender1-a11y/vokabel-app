@@ -75,7 +75,11 @@ for (const neb of [false, true]) {
   await page.click("[data-plan-menge-wert]", { clickCount: 3 }); await page.keyboard.type("12"); await sleep(250);
   ok(await page.evaluate(() => document.querySelector("[data-plan-menge-wert]").dataset.planMengeWert) === "12", `${wo}: 539 – Zahl direkt eingeben (12)`);
   await page.click("[data-plan-menge-wert]", { clickCount: 3 }); await page.keyboard.type("9"); await sleep(250);
-  await page.click("[data-plan-uebernehmen]"); await sleep(500);
+  // 697: Anteil neuer Wörter
+  for (let i = 0; i < 2; i++) { await page.click('[data-plan-anteil-schritt="+1"]'); await sleep(120); } ok(await page.evaluate(() => document.querySelector("[data-plan-neu-anteil]").dataset.planNeuAnteil === "20" && /20 %/.test(document.querySelector("[data-plan-neu-anteil]").textContent)), `${wo}: 697 – „Davon neue“ 20 %`); if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/plan_${wo}.png` });
+  await page.click("[data-plan-uebernehmen]"); await sleep(500); ok((await ordnerPlan()).neuAnteil === 20, `${wo}: 697 – gespeichert`);
+  await page.click(`[data-plan-heute] [data-plan-tag="${HEUTE}"]`); await sleep(400); for (let i = 0; i < 2; i++) { await page.click('[data-plan-anteil-schritt="-1"]'); await sleep(120); }
+  await page.click("[data-plan-uebernehmen]"); await sleep(500); ok(!("neuAnteil" in await ordnerPlan()), `${wo}: 697 – wieder Auto`);
   k = await karte();
   ok((await ordnerPlan()).menge === 9 && k.menge === "9" && k.text.trim() === "9/Tag", `${wo}: 529 – Heute-Karte zeigt nur „${k.text}“ (ohne „bis …“)`);
   ok(k.deckel >= 5, `${wo}: 526 – Linie „höchstens 9“ in den Säulen (${k.deckel})`);

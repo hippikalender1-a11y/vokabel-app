@@ -8,6 +8,7 @@
 //   c  Zahlen des Tages { w: Wörter, a: auf Anhieb, n: nachgeholt, r: morgen wieder }
 // Lücken schließen zählt nicht im Lernstand – nur fürs Bild; ein geschlossener Stern wird voll hell.
 import { sternZustaende, wortZustand } from "./sterne.js";
+import { aehnlicheFalsche, antwortText, ohneVerrat, ueberschneidet } from "../logik/antworten.js";
 
 const ZCODE = { hell: "h", schwach: "s", offen: "o" };
 export const datumName = iso => { const [, m, t] = String(iso || "").split("-"); return t && m ? `Bild vom ${t}.${m}.` : "Bild"; };
@@ -62,13 +63,15 @@ export const zaehleSterne = e => ({ h: (e?.z.match(/h/g) || []).length, s: (e?.z
 
 /** Fragen zum Schließen der Lücken eines Bildes, jedes Wort einmal; fehlt einer Frage die Auswahl, kommen andere Antworten aus dem Himmel dazu. */
 export function himmelFragen(e, alleBilder = [], zuf = Math.random) {
-  const pool = [...new Set(alleBilder.flatMap(b => Object.values(b.o || {}).flat().map(x => x.a)).filter(Boolean))];
+  const pool = alleBilder.flatMap(b => Object.values(b.o || {}).flat()).filter(x => x.a).map(x => ({ a: x.a, f: x.f }));
   const out = [], schon = new Set();
   for (const [stern, liste] of Object.entries(e?.o || {})) for (const x of liste) {
     if (!x.f || !x.a || schon.has(x.k)) continue; schon.add(x.k);
-    let w = Array.isArray(x.w) && x.w.length >= 2 && x.w.includes(x.a) ? [...x.w] : null;
-    if (!w) { const andere = pool.filter(a => a !== x.a).map(a => [zuf(), a]).sort((p, q) => p[0] - q[0]).slice(0, 2).map(p => p[1]); w = [x.a, ...andere].map(a => [zuf(), a]).sort((p, q) => p[0] - q[0]).map(p => p[1]); }
-    out.push({ stern: +stern, k: x.k, f: x.f, a: x.a, fl: x.fl, w });
+    // 697: auch in früher gemerkten Auswahlen darf keine zweite Antwort stimmen und keine Klammer die Lösung nennen
+    const a = antwortText(x.a), da = Array.isArray(x.w) && x.w.includes(x.a) ? x.w.filter(q => q !== x.a && !ueberschneidet(q, x.a)).map(antwortText) : [], heil = da.length >= 2 || da.length === 1 && x.w.length === 2;
+    let w = heil ? x.w.map(antwortText).filter(q => q === a || da.includes(q)) : null;
+    if (!w) { const mehr = aehnlicheFalsche(x.a, x.f, pool, { anzahl: 2, zuf, passt: q => !da.some(d => ueberschneidet(d, q)) }).slice(0, 2 - da.length); w = [a, ...da, ...mehr].map(q => [zuf(), q]).sort((p, q) => p[0] - q[0]).map(p => p[1]); }
+    out.push({ stern: +stern, k: x.k, f: ohneVerrat(x.f, x.a), a, fl: x.fl, w });
   }
   return out;
 }

@@ -8,6 +8,7 @@ import { UNTEN, katzenPlatz, leiste, tippGetroffen } from "./paarbuehne.js";
 import { tippStufen, zahlwort } from "./tipp.js";
 import { gueteVon, wertungOk } from "./paarspiel.js";
 import { schlussBild } from "./schlussbild.js";
+import { ueberschneidet } from "../logik/antworten.js";
 
 /**
  * inhalt (spielstation.js): { R, C, woerter: [{ frage, antwort, sprache, z: [Zeichen], r, c, s: 0 → | 1 ↓, neu }], weitere: [{ frage, antwort, z }], fragen: [alle Fragen] }
@@ -27,9 +28,9 @@ function aufbau() {
   // Lösungswort: ein weiteres Wort, dessen Buchstaben alle im Gitter vorkommen
   const andere = mische(inhalt.weitere);
   for (const q of andere) {
-    if (q.z.length < 3 || q.z.length > 6 || inhalt.fragen.length < 3) continue;
+    const andereFragen = inhalt.fragen.filter(x => !ueberschneidet(x, q.frage)); if (q.z.length < 3 || q.z.length > 6 || andereFragen.length < 2) continue;   // 697: keine Frage, die auch stimmt
     const frei = mische([...zellen.keys()]), wahl = []; for (const b of q.z) { const i = frei.findIndex(k => zellen.get(k).z === b); if (i < 0) break; wahl.push(frei.splice(i, 1)[0]); }
-    if (wahl.length === q.z.length) { wahl.forEach((k, i) => { zellen.get(k).nr = i + 1; }); K.bonus = { ...q, felder: wahl, t: null, wahl: mische([q.frage, ...mische(inhalt.fragen.filter(x => x !== q.frage)).slice(0, 2)]), falsch: new Set(), ok: null }; break; }
+    if (wahl.length === q.z.length) { wahl.forEach((k, i) => { zellen.get(k).nr = i + 1; }); K.bonus = { ...q, felder: wahl, t: null, wahl: mische([q.frage, ...mische(andereFragen).slice(0, 2)]), falsch: new Set(), ok: null }; break; }
   }
   K.woerter.forEach(w => { if (w.neu && w.z.length > 3) { const e = zellen.get(felderVon(w)[0]); e.licht ??= -1; } });   // neues Wort: der erste Buchstabe leuchtet schon
   waehle([...K.woerter.keys()].sort((a, b) => K.woerter[a].r + K.woerter[a].c - K.woerter[b].r - K.woerter[b].c)[0]);

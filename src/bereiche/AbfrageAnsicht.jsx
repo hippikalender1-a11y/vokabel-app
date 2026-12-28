@@ -8,6 +8,7 @@ import { IcoSpk, IcoSpkOn } from "../komponenten.jsx";
 import { SK, lsGet, splitInSeiten } from "../speicher.js";
 import { paketEndeStand } from "../logik/lernenSessions.jsx";
 import { STIMMEN_WAHL, aktiveStimmen, gewaehlteStimme, normLang, sprich, stimmeFuer } from "../sprache.js";
+import { antwortText as wahlText, ohneVerrat, ueberschneidet } from "../logik/antworten.js";
 import Tastatur, { tastaturAn, tastaturFeld } from "../Tastatur.jsx";
 import { testAntwortArt } from "../testmodus.js";
 import { istSynonymSpalte, synonymeAus } from "../saetze.js";
@@ -412,6 +413,7 @@ export function AbfrageAnsicht(app) {
     const akzLoesung = !!akz && quiz.phase === "aufgedeckt" && !akz.geprueft && !quiz.flash;
     const isWeitere = quiz.phase === "weitere";
     const frageWert = aktVokRaw[quiz.frageTyp]?.wert || "";
+    const frageGezeigt = quiz.phase === "eingabe" && !quiz.flash ? ohneVerrat(frageWert, ...(quiz.antwortTypen || [aktAntwortTyp]).map(t => aktVokRaw[t]?.wert)) : frageWert;   // 697: Klammern, die die Lösung nennen, erst danach
     const karteLetzte = quiz.antwortTypIndex >= quiz.antwortTypen.length - 1;
     const karteUrteilOffen = !!quiz.karteBewertungOffen && quiz.phase === "aufgedeckt";
     // Tipp ins Freie: verdeckte Karte umdrehen, sonst weiter – solange keine Auswahl (Gewusst / Nicht gewusst) ansteht
@@ -581,7 +583,7 @@ export function AbfrageAnsicht(app) {
                       <div style={{display:"flex", alignItems:"baseline", gap:8, justifyContent:"center"}}>
                         <div className="quiz-frage-text" style={{textAlign:"center"}}>
                           {aktSpaltModus === "hoeren" && quiz.phase === "eingabe" && !quiz.flash
-                            ? <span className="hoer-symbol" data-hoer-verdeckt>{neb ? <NSym name="lautsprecher"/> : "🔊"}</span> : mitHinweis(umbruch(frageWert))}
+                            ? <span className="hoer-symbol" data-hoer-verdeckt>{neb ? <NSym name="lautsprecher"/> : "🔊"}</span> : mitHinweis(umbruch(frageGezeigt))}
                         </div>
                       </div>
                     </div>}
@@ -602,7 +604,7 @@ export function AbfrageAnsicht(app) {
                       
                       <div className="karten-kopf">
                         {satzKopf ? <div className="satz-frage" data-satz-frage data-vorlesen={quiz.frageTyp} {...frageBearbeiten} onClick={e => { e.stopPropagation(); sprich(frageWert, vokLang(aktVok, quiz.frageTyp)); }}>
-                          <small>{antwortStatus(antwortBoxKlasse, neb)}{frageLabel}</small><span className="satz-frage-wort">{mitHinweis(umbruch(frageWert))}</span></div> :
+                          <small>{antwortStatus(antwortBoxKlasse, neb)}{frageLabel}</small><span className="satz-frage-wort">{mitHinweis(umbruch(frageGezeigt))}</span></div> :
                         <span className="quiz-label" style={{display:"inline-flex", alignItems:"center"}}>{antwortStatus(antwortBoxKlasse, neb)}{antwortLabel}{isWeitere && <span style={{color:"var(--info)", marginLeft:8}}>— weitere Antwort</span>}</span>}
                         {kartenKnoepfe(aktAntwortTyp, antwortGanz, "antwort", antwortSichtbar, <ScoreSymbolePuls score={akz ? aktVok?.akzentFortschritt?.score : aktVok?.fortschritt?.score} id={`${aktVok?.id}${akz ? "|a" : ""}`}/>)}   {/* 252 */}
                       </div>
@@ -632,7 +634,7 @@ export function AbfrageAnsicht(app) {
                                 color: btn.status === "neutral" ? "var(--text-stark)" : btn.status === "falsch" ? "var(--auf-falsch)" : "var(--auf-haupt)",
                                 transition: "background .15s",
                               }}
-                            >{btn.text}</button>
+                            >{wahlText(btn.text)}</button>
                           ))}
                         </div>
                       )}
@@ -667,7 +669,11 @@ export function AbfrageAnsicht(app) {
                         }
                         if (aktSpaltModus === "lueckensatz") {
                           const txt = quiz.puzzleKey === key ? (quiz.lueckeText || "") : "";
-                          const pruefe = () => { const t = txt.trim(); if (!t) return; antworte(!!istRichtigeAntwort(t, satz.form, quizRegeln().akzenteTolerant)); };
+                          // 697: Satzzeichen am Ende stören nicht; die Grundform („shoulder“ statt „shoulders“) ist beim ersten Mal noch kein Fehler, sondern gibt einen Hinweis
+                          const andereForm = quiz.andereForm === key;
+                          const pruefe = () => { const t = txt.trim().replace(/[.!?,;:]+$/, "").trim(); if (!t) return; const gut = !!istRichtigeAntwort(t, satz.form, quizRegeln().akzenteTolerant);
+                            if (!gut && !andereForm && ueberschneidet(t, aktVokRaw[aktAntwortTyp]?.wert || "")) { setQuiz(prev => ({ ...prev, andereForm: key })); return; }
+                            antworte(gut); };
                           return (
                             <div data-lueckensatz onClick={e => e.stopPropagation()} style={{marginTop:6}}>
                               <div className="satz-text" data-lueckensatz-text>{satz.woerter.map((w, i) => <span key={i}>{w.ziel ? <>{w.text.split(w.kern)[0]}<span className="satz-luecke">{"_".repeat(Math.max(4, w.kern?.length || 0))}</span>{w.text.split(w.kern).slice(1).join(w.kern)}</> : w.text}{" "}</span>)}</div>
@@ -675,8 +681,9 @@ export function AbfrageAnsicht(app) {
                               <input {...tf} ref={eingabeRef} className="inp" data-lueckensatz-eingabe value={txt} autoCapitalize="none" autoCorrect="off" spellCheck={false}
                                 placeholder="fehlendes Wort eintippen…" onChange={e => setQuiz(prev => ({ ...prev, puzzleKey: key, lueckeText: e.target.value }))}
                                 onKeyDown={e => { if (e.key === "Enter") pruefe(); }} {...ttFeld("Das fehlende Wort in der passenden Form eintippen, Enter prüft")}/>
+                              {andereForm && <div className="satz-form-hinweis" data-andere-form>Fast! Im Satz steht das Wort in einer anderen Form.</div>}
                               {tastatur}
-                              <button className="btn btn-primary btn-sm" data-lueckensatz-pruefen style={{marginTop:6}} onClick={pruefe} {...tt("Prüfen")}>Prüfen</button>
+                              {!tastatur && <button className="btn btn-primary btn-sm" data-lueckensatz-pruefen style={{marginTop:6}} onClick={pruefe} {...tt("Prüfen")}>Prüfen</button>}   {/* 697: die eigene Tastatur hat schon eine Prüfen-Taste */}
                             </div>
                           );
                         }

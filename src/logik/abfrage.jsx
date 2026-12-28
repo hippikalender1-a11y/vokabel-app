@@ -1,3 +1,4 @@
+import { kartenText } from "./antworten.js";
 import { RUNDE_AB, AKZENTE_FUER_LISTE, AKZENT_HINWEIS, LIGATUR_TEILE, MC_FEHLKLICK_HINWEIS, REKORDE_KEY, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, memoryPaare, akzentOhneAnteil, antwortSpaltenFuer, aufstiegGesperrt, berechneDiktatScore, berechneNeuenScore, ersteAlt, generiereButtons, gewichtetWaehlen, hatAkzente, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, loeseSpaltenModusAuf, tastaturZuLang, ohneHinweis, speichereAkzentScore, speichereDiktatScore, speichereScore } from "../quiz.jsx";
 import { aeusserung, aktiveStimmen, gewaehlteStimme, sprich, stimmenFuerSprache } from "../sprache.js";
 import { TYPEN } from "../speicher.js";
@@ -26,9 +27,9 @@ export function zuordnungRundeAus(app, q, ids, art = "zuordnung") {
     const mische = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
     // „wechselnd“: je Zeile zufällig, welche Spalte links steht (bei zwei Spalten: Seiten getauscht oder nicht)
     const n = spalten.length, dreh = Object.fromEntries(ids.map(id => [id, z.wechselnd ? Math.floor(Math.random() * n) : 0]));
-    const karten = spalten.map((_, sp) => mische(ids.map(id => { const t = spalten[(sp + dreh[id]) % n]; return { id, typ: t, text: vok(id)?.[t]?.wert || "" }; })));
+    const karten = spalten.map((_, sp) => mische(ids.map(id => { const t = spalten[(sp + dreh[id]) % n]; return { id, typ: t, text: kartenText(vok(id), t, spalten) }; })));   // 697: keine Klammer, die das Gegenstück nennt
     // Memory: je Vokabel zwei verdeckte Karten (Frage und Antwort), gemischt
-    const mKarten = art === "memory" ? mische(ids.flatMap(id => spalten.map((t, seite) => ({ id, seite, text: vok(id)?.[t]?.wert || "" })))) : null;
+    const mKarten = art === "memory" ? mische(ids.flatMap(id => spalten.map((t, seite) => ({ id, seite, text: kartenText(vok(id), t, spalten) })))) : null;
     return { ...q, phase: "zuordnung", zuordnung: { ...z, art, alleSpalten, spalten, ids, karten, mKarten, mOffen: [], mZuege: 0, runde: z.runde + 1,
       erledigt: {}, fehler: {}, offen: null, gruppen: [], offeneGruppe: null, blink: null, anzeige: null, zeitBis: art === "memory" ? null : zuordnungZeitBis({ ...z, spalten }, k) } };
   }

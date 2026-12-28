@@ -441,15 +441,16 @@ export const CSS_BASIS = `
   .schul-schwerpunkt{display:block;width:100%;background:none;border:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0;}
   .schul-aufgaben{margin-top:8px;border:1px solid var(--rahmen);border-radius:10px;max-height:40vh;overflow-y:auto;}
   /* 505: eigene Tastatur – unten fest, schiebt nichts; Puzzle: Buchstaben des Worts eingefärbt */
-  .tastatur{display:flex;flex-direction:column;gap:5px;margin:10px -4px 0;padding:6px 3px;background:var(--flaeche);border:1px solid var(--rahmen);border-radius:10px;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
-  .tast-reihe{display:flex;justify-content:center;gap:3px;}
-  .tast-taste{position:relative;flex:1 1 0;max-width:46px;min-width:0;height:42px;padding:0;border:none;border-radius:7px;background:var(--karte);color:var(--text-stark);font:600 1.15rem system-ui,sans-serif;box-shadow:0 1px 0 var(--rahmen);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .tastatur{display:flex;flex-direction:column;gap:6px;box-sizing:border-box;width:min(100vw,560px);margin:10px 0 0 calc(50% - min(50vw,280px));padding:8px 4px;   /* 697: über die volle Bildschirmbreite, auch wenn der Kasten schmaler ist */
+    background:var(--flaeche);border:1px solid var(--rahmen);border-radius:10px;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
+  .tast-reihe{display:flex;justify-content:center;gap:4px;}
+  .tast-taste{position:relative;flex:1 1 0;max-width:calc((100% - 36px)/10);min-width:0;height:50px;padding:0;border:none;border-radius:8px;background:var(--karte);color:var(--text-stark);font:600 1.35rem system-ui,sans-serif;box-shadow:0 1px 0 var(--rahmen);cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .tast-taste:active{background:var(--haupt-zart);}
-  .tast-taste.breit{flex:1.5 1 0;max-width:64px;font-size:1.05rem;background:var(--rahmen);}
+  .tast-taste.breit{flex:1.5 1 0;max-width:62px;font-size:1.05rem;background:var(--rahmen);}
   .tast-taste.aktiv{background:var(--haupt);color:var(--auf-haupt);}
   .tast-leer{flex:5 1 0;max-width:none;font-size:0.85rem;font-weight:500;color:var(--text2);}
   .tast-enter{flex:2.5 1 0;max-width:none;background:var(--haupt);color:var(--auf-haupt);font-size:0.95rem;}
-  .tast-sonder .tast-taste{height:38px;font-size:1.05rem;}
+  .tast-sonder .tast-taste{height:44px;font-size:1.25rem;max-width:46px;}
   .tast-puzzle .tast-taste.aus{opacity:0.28;box-shadow:none;}
   .tast-puzzle .tast-taste.puzzle-an{background:var(--haupt);color:var(--auf-haupt);}
   .tast-puzzle .tast-taste.breit:not(.aus){background:var(--rahmen);color:var(--text-stark);}
@@ -568,6 +569,7 @@ export const CSS_BASIS = `
   .rampe-rede div button,.rampe-ja{height:calc(44px*var(--gr,1));border-radius:calc(22px*var(--gr,1));border:none;background:var(--haupt);color:var(--auf-haupt);font:800 1.8em/1 system-ui,sans-serif;}
   .rampe-rede div button{width:calc(44px*var(--gr,1));padding:0;}
   .rampe-rede div button:disabled{opacity:.35;}
+  .rampe-rede span.zweit{margin-top:10px;}.rampe-rede div.zweit{margin-bottom:0;}.rampe-rede div.zweit b{font-size:1.5em;min-width:3.1em;}.rampe-rede div.zweit button{width:calc(38px*var(--gr,1));height:calc(38px*var(--gr,1));font-size:1.55em;}   /* 697 */
   .rampe-ja{display:block;font-size:1.1em;padding:0 22px;margin:9px auto 0;min-width:9.6em;}
   .rampe-ja.ruhig{background:color-mix(in srgb,var(--hintergrund) 14%,transparent);color:var(--hintergrund);}
   .rampe-rede small{font-size:.9em;opacity:.75;}
@@ -577,7 +579,7 @@ export const CSS_BASIS = `
   .rampe-plan{position:absolute;left:0;right:0;bottom:0;z-index:2;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;border-top:1.5px solid var(--rahmen);border-radius:22px 22px 0 0;background:linear-gradient(color-mix(in srgb,var(--hintergrund) 74%,transparent),color-mix(in srgb,var(--hintergrund) 94%,transparent));padding-bottom:env(safe-area-inset-bottom);}
   .rampe-zeile{flex:none;height:36px;display:flex;gap:min(11px,2.5vw);align-items:center;justify-content:center;font-size:min(13px,3.35vw);font-weight:650;color:var(--text);white-space:nowrap;padding:6px 6px 0;box-sizing:border-box;}
   .rampe-zeile b{color:var(--text-stark);font-size:min(15px,3.9vw);}
-  .rampe-zeile i{font-style:normal;color:var(--gelb);margin-left:6px;}
+  .rampe-zeile i{font-style:normal;color:var(--haupt-hell);margin-left:6px;}
   .rampe-zeile span{display:flex;align-items:center;gap:5px;}
   .rampe-zeile u,.ts-legende u{width:10px;height:10px;border-radius:3px;text-decoration:none;}
   .rampe-test{color:var(--gelb);}
@@ -594,7 +596,7 @@ export const CSS_BASIS = `
   .rampe-turm{width:20px;flex:none;transition:height .7s cubic-bezier(.3,1.3,.5,1);display:flex;flex-direction:column;gap:2px;position:relative;}
   .rampe-turm u{display:block;min-height:2px;text-decoration:none;}
   .rampe-turm u:first-child{border-radius:4px 4px 0 0;}
-  .rampe-turm i{position:absolute;left:-5px;bottom:0;width:3px;border-radius:2px;background:var(--gelb);}
+  .rampe-turm i{position:absolute;left:-5px;bottom:0;width:3px;border-radius:2px;background:var(--haupt-hell);}   /* 697: heute schon abgefragt – blau wie die Balken der vergangenen Tage */
   .rampe-tage .plan .rampe-turm{opacity:.62;}
   .rampe-punkt{width:7px;height:7px;flex:none;border-radius:50%;background:var(--rahmen);margin-bottom:3px;}
   .rampe-frei{flex:none;color:var(--text2);margin-bottom:2px;}
@@ -763,6 +765,7 @@ export const CSS_BASIS = `
   .plan-tag.testtag .plan-oben{font-size:0.95rem;min-height:0.95rem;}
   .plan-tag.testtag .plan-wt,.plan-tag.testtag .plan-zahl{color:var(--haupt-hell);opacity:1;}
   .plan-einstellen{margin-top:8px;padding-top:8px;border-top:1px solid var(--rahmen);}   /* 530: Tag einstellen direkt unter den Säulen */
+  .plan-anteil-wert{min-width:3.6em;text-align:center;}.plan-menge-zeile + .plan-menge-zeile{margin-top:6px;}
   .plan-menge-zeile{display:flex;align-items:center;gap:6px;}
   .plan-menge-eingabe{width:3.6em;padding:5px 4px;border:1.5px solid var(--haupt);border-radius:9px;background:transparent;color:var(--text-stark);font:800 1rem system-ui,sans-serif;text-align:center;}
   .plan-einstellen-fuss{display:flex;align-items:center;gap:8px;margin-top:8px;}
@@ -987,6 +990,8 @@ export const CSS_BASIS = `
   @keyframes satzLeuchtet{0%,100%{box-shadow:0 0 0 rgba(255,215,110,0);color:inherit;}50%{box-shadow:0 0 24px 4px rgba(255,215,110,.75);color:#ffe7a6;}}
   .satz-text{font-size:1.1rem;line-height:1.6;text-align:center;color:var(--abfrage-schrift, var(--text-stark));}
   .satz-gebaut{min-height:2.2em;border-bottom:2px solid var(--rahmen);margin-bottom:10px;}
+  .satz-form-hinweis{margin-top:8px;padding:8px 12px;border-radius:12px;background:var(--gelb-flaeche);color:var(--text-stark);font-weight:700;font-size:.98rem;text-align:center;}   /* 697 */
+  .karten-kopf:has(.karten-knopf.stimme) ~ [data-satz-loesung]{margin-top:34px !important;}   /* 697: der Stimmen-Knopf unter dem Lautsprecher verdeckt den Satz nicht */
   .satz-luecke{color:var(--haupt);font-weight:800;letter-spacing:1px;}
   .satz-ueb{text-align:center;font-size:0.85rem;color:var(--text2);margin-top:4px;}
   .satz-kachel{font-size:0.95rem;padding:0 10px;}
@@ -1086,6 +1091,8 @@ export const CSS_NEBULA = `
   :root{--liste-ecke:0px;--ecke:14px;--ecke-rund:999px;
     --schrift-klein:0.75rem;--schrift-normal:0.92rem;--schrift-knopf:1rem;--schrift-titel:1.2rem;--schrift-wort:1.6rem;
     --leuchten:0 0 14px color-mix(in srgb,var(--haupt) 45%,transparent);}
+  .ober-nebula .tast-taste:not(.breit):not(.tast-enter):not(.puzzle-an){background:color-mix(in srgb,var(--text-stark) 13%,var(--karte));}   /* 697: Tasten heben sich deutlicher ab */
+  .ober-nebula .tast-taste:not(.breit):not(.tast-enter):not(.puzzle-an):active{background:var(--haupt-zart);}
   body.ober-nebula{font-family:"Nunito","Segoe UI Rounded","SF Pro Rounded",system-ui,sans-serif;min-height:100vh;
     background:radial-gradient(120% 70% at 0% 0%,color-mix(in srgb,var(--verlauf-1) 14%,transparent),transparent 60%),
       radial-gradient(110% 70% at 100% 100%,color-mix(in srgb,var(--verlauf-2) 20%,transparent),transparent 60%),var(--hintergrund);

@@ -17,7 +17,11 @@
 //     statt alles auf den ersten Tag zu legen; die übrigen Wörter bekommen bis zum Termin weiter nur die Wunschmenge
 //  3. 550: steht nichts mehr an, bleibt der Tag unter der Menge – keine früheren Wiederholungen zum Auffüllen
 // Ohne Schulaufgabe sind alle Wörter gleich wichtig (ältere Aufgaben zuerst). Ohne Höchstmenge: alles, neue nach ihrem Ziel.
-// Plan-Daten am Schulordner: plan: { menge?, freiWochentage: [0 … 6], tage: { "JJJJ-MM-TT": { frei } | { lern } }, tag: { datum, keys, neu, fertig?, vor?: [{ datum, keys, zeit, alt? }], vorher?: [{ datum, neu, arbeit, wdh, keys }] } }
+// 697: Anteil neuer Wörter (plan.neuAnteil, 10 … 100 %; ohne: nach Anteil gemischt wie bisher). So viel Prozent der Tagesaufgabe sind neu, solange es neue
+//     gibt; zu wenig neue → der Rest sind Wiederholungen, zu wenig Wiederholungen → mehr neue. Die Wörter der nächsten Schulaufgabe gehen weiter vor.
+//     Ohne Wunschmenge: so viele neue, dass der Anteil stimmt, mindestens die gleichmäßige Rate. plan.neuHeute = { datum, keys }: heute schon abgefragte
+//     neue Wörter, wenn die Tagesaufgabe neu bestimmt wird (zählen beim Anteil mit)
+// Plan-Daten am Schulordner: plan: { menge?, neuAnteil?, neuHeute?, freiWochentage: [0 … 6], tage: { "JJJJ-MM-TT": { frei } | { lern } }, tag: { datum, keys, neu, fertig?, vor?: [{ datum, keys, zeit, alt? }], vorher?: [{ datum, neu, arbeit, wdh, keys }] } }
 // 568: Vorziehen holt den nächsten Lerntag komplett (vor[].keys, zählen heute zusätzlich; erledigt = seit zeit abgefragt). Bis „Fertig für
 // heute“ zeigen die übrigen Tage den Vorher-Stand, die vorgezogenen sind leer; „Fertig“ rechnet Offenes auf die kommenden Tage zurück.
 import { eintragDatum, istAufgabe, istTest, isoZuDatum, schwerpunktKeys, tagIso, tagVerschieben } from "./schule.js";
@@ -109,6 +113,7 @@ function planKern({ woerter, heute, plan = {}, tests = [], regeln, bis = null },
   if (ende < tagVerschieben(heute, 6)) ende = tagVerschieben(heute, 6);
   if (ende > tagVerschieben(heute, PLAN_SICHT_MAX)) ende = tagVerschieben(heute, PLAN_SICHT_MAX);
   const menge = plan?.menge > 0 ? plan.menge : null;
+  const anteil = plan?.neuAnteil > 0 ? Math.min(100, plan.neuAnteil) / 100 : null;   // 697
   const mengeAm = d => mVor && test && d < test.termin ? mVor : menge;   // 556: bis zum Termin ggf. die gleichmäßige Menge
   // Auffrisch-Phase und Generalprobe der nächsten Schulaufgabe; Zieltag für neue Wörter: 2 Lerntage vor der Phase (damit sie bis dahin gelernt sind)
   const phase = test ? lerntageVor(test.termin, test.auffrischen, plan, heute) : [];
@@ -200,8 +205,14 @@ function planKern({ woerter, heute, plan = {}, tests = [], regeln, bis = null },
     else if (menge) {
       let platz = mengeAm(d) - art.size - probeN;
       neuHeute = [];
+      const neuSchon = istHeute && anteil && plan.neuHeute?.datum === heute ? plan.neuHeute.keys.filter(k => geuebt.has(k)).length : 0;
       const mische = (g, neuListe, mind = 0) => {   // nach Anteil; neue mindestens mind (Termin gewinnt)
-        const [nA, nF, nN] = anteile(Math.max(0, platz), [g.arbeit.length, g.faellig.length, neuListe.length]);
+        const frei = Math.max(0, platz), wdhN = g.arbeit.length + g.faellig.length;
+        let [nA, nF, nN] = anteile(frei, [g.arbeit.length, g.faellig.length, neuListe.length]);
+        if (anteil) {   // 697: der eingestellte Anteil; was die eine Seite nicht füllt, füllt die andere
+          nN = Math.min(neuListe.length, frei, Math.max(frei - wdhN, Math.round(anteil * mengeAm(d)) - neuSchon - neuHeute.length, 0));
+          [nA, nF] = anteile(frei - nN, [g.arbeit.length, g.faellig.length]);
+        }
         const nNeu = Math.min(neuListe.length, Math.max(nN, mind));
         g.arbeit.slice(0, nA).forEach(x => art.set(x.k, "arbeit"));
         g.faellig.slice(0, nF).forEach(x => art.set(x.k, "faellig"));
@@ -224,7 +235,7 @@ function planKern({ woerter, heute, plan = {}, tests = [], regeln, bis = null },
       mische(gruppen, neuPool.filter(k => !(vorTest(d) && fokus.has(k))));
       const weg = new Set(neuHeute);
       for (let i = neuPool.length - 1; i >= 0; i--) if (weg.has(neuPool[i])) neuPool.splice(i, 1);
-    } else neuHeute = neuPool.splice(0, Math.max(0, noetigAm(d)));
+    } else neuHeute = neuPool.splice(0, Math.max(0, noetigAm(d), !anteil ? 0 : anteil >= 1 ? neuPool.length : Math.ceil(art.size * anteil / (1 - anteil) - 1e-9)));
     neuHeute.forEach(k => { if (!art.has(k)) art.set(k, "neu"); });
     if (neuHeute.length) neuBis = d;
     // 550: kein Auffüllen mit früheren Wiederholungen mehr (529 Regel 3 entfällt) – viel lernen nur, wenn viel ansteht
@@ -275,19 +286,27 @@ function planKern({ woerter, heute, plan = {}, tests = [], regeln, bis = null },
   for (const [k, z] of zust) { if (z.score == null || z.score < SCHWELLE) continue; const ab = faelligAb(z); if (!ab) continue; const d = ab < nachEnde ? nachEnde : ab; if (!fern.has(d)) fern.set(d, []); fern.get(d).push(k); }
   const spaeter = [...fern].sort((a, b) => a[0].localeCompare(b[0])).map(([datum, keys]) => ({ datum, keys }));
   const braucht = Math.max(0, ...sicht.filter(t => t.ueber && t.lerntag).map(t => t.gesamtOhneVor ?? t.gesamt)) || null;   // 526: so viele bräuchte der Termin am vollsten Tag
-  return { tage: sicht, heute: sicht[0], ziel, phase, probeTag, menge, braucht, neuBis: neuPool.length ? null : neuBis, spaeter, heuteTag: gespeichert };
+  return { tage: sicht, heute: sicht[0], ziel, phase, probeTag, menge, neuAnteil: anteil ? Math.round(anteil * 100) : null, braucht, neuBis: neuPool.length ? null : neuBis, spaeter, heuteTag: gespeichert };
 }
 
 /**
  * 696: heute im normalen Quiz geübte Wörter des Schulordners, die nicht auf der Tagesliste stehen, kommen als erledigt dazu. Mit Wunschmenge machen
  * sie ebenso viele noch offene Wörter frei (30 am Tag, 10 frei geübt → noch 20); die rücken auf die nächsten Tage. schutz = Wörter, die bleiben (Schulaufgabe).
+ * 697: zuerst weichen Wiederholungen, die neuen Wörter erst zuletzt.
  */
 export function mitGeuebtem(tag, woerter, heute, menge = null, schutz = new Set()) {
   const drin = new Set([...tag.keys, ...(tag.vor || []).flatMap(v => v.keys)]), dazu = woerter.filter(w => !drin.has(w.key) && heuteAbgefragt(w.f, heute)).map(w => w.key);
   if (!dazu.length) return tag;
   const fVon = new Map(woerter.map(w => [w.key, w.f])), zuviel = menge ? Math.min(dazu.length, Math.max(0, tag.keys.length + dazu.length - menge)) : 0;
-  const weg = new Set(zuviel ? tag.keys.filter(k => fVon.has(k) && !heuteAbgefragt(fVon.get(k), heute) && !schutz.has(k)).slice(-zuviel) : []);
+  const nie = new Set(tag.neu || []), kann = zuviel ? tag.keys.filter(k => fVon.has(k) && !heuteAbgefragt(fVon.get(k), heute) && !schutz.has(k)) : [];
+  const weg = new Set(zuviel ? [...kann.filter(k => nie.has(k)), ...kann.filter(k => !nie.has(k))].slice(-zuviel) : []);
   return { ...tag, keys: [...tag.keys.filter(k => !weg.has(k)), ...dazu], neu: (tag.neu || []).filter(k => !weg.has(k)) };
+}
+// 697: Tagesaufgabe verwerfen (Menge, Anteil oder freie Tage geändert) – heute schon abgefragte neue Wörter bleiben für den Anteil gemerkt
+export function ohneTag({ tag, ...plan }) {
+  if (!tag?.neu?.length) return plan;
+  const alt = plan.neuHeute?.datum === tag.datum ? plan.neuHeute.keys : [];
+  return { ...plan, neuHeute: { datum: tag.datum, keys: [...new Set([...alt, ...tag.neu])] } };
 }
 // Tagesaufgabe festhalten (beim ersten Start des Tages): die Wörter von heute; neu = die noch nie abgefragten darunter
 export function tagFesthalten(ergebnis, woerter, heute, alt = null) {

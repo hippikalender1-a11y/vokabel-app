@@ -49,7 +49,7 @@ await page.evaluate(() => document.querySelector("[data-plan-weiter]")?.click())
 ok(!!(await warteAuf(() => page.$("[data-reise-ueberraschung]"), 12000)), "Reise startet mit der Malfläche");
 await page.evaluate(() => document.querySelector("[data-reise-ueberraschung]").click());
 ok(!!(await warteAuf(() => page.evaluate(() => window.__reiseBuehne?.zustand().phase === "warten"), 24000)), "Überraschung: Rakete fliegt zum ersten Planeten");
-const arten = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")).abschnitte.map(a => a.art));
+const arten = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_reise587")).abschnitte.filter(a => !a.keys.every(k => +k.split("__")[1] > 26)).map(a => a.art));   // 697: die Wiederholungen haben hier alle dieselbe Teil-Lösung, also keine falschen Antworten für den Flug – sie stehen auf einem eigenen Planeten
 ok(arten.length && arten.every(a => a === "satzbauen"), `Abschnitte: Satz bauen (${arten})`);
 await page.evaluate(() => window.__reiseBuehne.antippen());
 ok(!!(await warteAuf(() => page.$("[data-satzbauen]"), 5000)), "Planet antippen: Satz bauen");

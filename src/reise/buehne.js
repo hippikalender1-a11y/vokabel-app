@@ -38,7 +38,7 @@ export const ART_FARBE = { karte: 220, mc: 190, hoeren: 160, tippen: 255, puzzle
 const ABSTAND = 4.4, Z0 = 2, HINTEN = 1.25, KLEIN = .55, GROSS = 1.15, HINWEIS = 3, WPAUSE = 7, FLUGZEIT = 1.3;
 export const stationZ = i => Z0 + ABSTAND * i;
 // Minispiel (am Handy eingestellt, 20.12.)
-export const MINI_EIN = { tempo: 1.65, t: [1.6, 2.1, 2.7], abstand: 7, vorlauf: 8, fov: 380, sicht: 14, ferne: .55, spalte: 118, schrift: .19 };
+export const MINI_EIN = { tempo: 1.47, t: [1.6, 2.1, 2.7], abstand: 7, vorlauf: 8, fov: 380, sicht: 14, ferne: .55, spalte: 118, schrift: .19 };
 const SPALT_ABST = 8, KONV = .3, SCHUB = 5;
 
 function zufall(saat) { let s = saat % 2147483646 + 1; return () => (s = s * 16807 % 2147483647) / 2147483647; }

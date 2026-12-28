@@ -14,6 +14,7 @@ import { useRasterZiehen } from "./zustand/rasterZiehen.js";
 import { useLernenAblauf } from "./zustand/lernenAblauf.js";
 import { useSpaltenAnListen } from "./zustand/spaltenAnListen.js";
 import { quizMenge } from "./logik/quizMenge.ts";
+import { aehnlicheFalsche, antwortText, flugText, ohneVerrat } from "./logik/antworten.js";
 import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, AKZENT_HINWEIS, AKZENT_OHNE_ANTEILE, ANTWORT_MODUS_NAMEN, ART_KURZ, BLITZ_SEKUNDEN, FAELLIG_ANTEIL_WAHL, FESTES_ZEICHEN, FORTSCHRITT_BALKEN, GELERNT_SCHWELLE, GRUPPE_BALKEN, LERNEN_STANDARD, LERNEN_TIPPEN, LIGATUR_TEILE, MAX_STUFE, MC_FEHLKLICK_HINWEIS, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, REKORDE_KEY, SATZ_ARTEN, SATZ_CACHE, SCORE_FELD, STANDARD_ABFRAGE_ZIEL, STANDARD_ANTWORT_GEWICHTE, STANDARD_ANTWORT_MODUS, STANDARD_MAX_SCORE, STANDARD_PAKET_GROESSE, STANDARD_REIHENFOLGE, STANDARD_SESSION_MODUS, STANDARD_UNBEANTWORTET_ZUERST, START_TEXT, STATISTIK_ARTEN, STUFEN_REGELN, WIEDERHOL_TAGE_WAHL, ZUORDNUNG_FARBEN, ZUORDNUNG_SEKUNDEN, ZUORDNUNG_ZEITEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, akzentOhneAnteil, akzentVarianten, alternativen, antwortSpaltenFuer, antwortStatus, artBereinigt, artFelderAus, artVonKonfig, artikelInfo, berechneDiktatScore, berechneNeuenScore, clampScore, diktatHint, ersteAlt, faelligAnteil, gelerntScore, generiereButtons, getQuizFeedback, gewichtetWaehlen, hatAkzentWort, hatAkzente, heuteAbgefragt, heuteAnteil, hinweiseAus, istFaellig, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, jubelText, lernLesezeit, lernProzent, loeseSpaltenModusAuf, lueckenPositionen, mischeFaellige, mitHinweis, modiVon, modusErlaubt, negativUmstellen, nrText, ohneAkzent, ohneHinweis, ordneVokabeln, puzzleKacheln, satzFuer, schalterGruppe, scoreSymbole, slotKonfigArt, slotSFAlle, speichereAkzentScore, speichereDiktatScore, speichereScore, standardArtEinstellungen, statistikSicht, stufenRegeln, stufenUmstellen, tagesSperre, umbruch, vokSprache, wiederholTage, zufallMitSeed, zuordnungEinst, setzeAKZENTE_FUER_LISTE, setzeANTWORT_GEWICHTE, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon, nurArtikel } from "./quiz.jsx";
 import { ansichtVon, anzeigeReihe, ebeneNachReihe, reiheEinsetzen, FREI_ANGEBOTEN, RASTER_MAX_SPALTEN, AUFTEILEN_GROESSEN, GRUPPE_VERWEILEN_MS, haltenHaptik, KACHEL_WAEHLEN_MS, KACHEL_ZIEHEN_MS, KACHEL_LASSO_FREI, MISCH_ARTEN, ORDNER_KNOPF, ORDNER_TIEFE_MAX, RASTER_FREI_ZEILEN, SUCHE_LEER, SUCH_SPALTEN, aufteilenGruppen, ebeneVon, ebenenSpalten, eintraegeImOrdner, gruppenName, nachPlatz, legeInOrdner, loeseOrdnerDaten, nachOrdnerBaum, nameVergleich, neuerOrdnerIn, ordneEbeneAn, ordneRaster, ordnerBereinigen, ordnerPasst, ordnerPfad, ordnerUnter, platziereGruppe, belegteZeilen, rasterGroesse, setzeEbene, sucheVokabeln, zahlDe, zielUnter } from "./raster.js";
 import { SATZ_ANZAHLEN, SATZ_BEGLEITSATZ, SATZ_PORTION, istSynonymSpalte, listenInhalt, saetzeAusAntwort, saetzeLaden, saetzeSpeichern, satzPrompt, satzStandAlle, synPrompt, synonymeAus, synonymeAusAntwort } from "./saetze.js";
@@ -1431,11 +1432,14 @@ export default function VokabelApp() {
     const t0 = quizAntwortTypenGeordnet[0], arten = lernArten(lernRegeln());
     // Beispielsätze erst fertig laden – sonst fallen die Satz-Arten weg, weil der Speicher noch nicht geantwortet hat
     await holeSaetze(keys);
-    const eintraege = ausgleich(voks.map(v => ({ key: v.id, stufe: steigendStufe(v.fortschritt), wdh: istFaellig(v.fortschritt), sicher: v.fortschritt?.score ?? 0,   // Wiederholungen (gelernt und fällig) -> Minispiel
+    // 697: in den Raketenflug nur, was sich im Vorbeifliegen lesen lässt (Frage und Antwort kurz, zwei kurze falsche Antworten); lange Wiederholungen kommen auf die Planeten
+    const flugTor = new Map(reiseTore(alle, { gewertet: voks.filter(v => istFaellig(v.fortschritt)).map(v => v.id), extra: [] }, t0, true).map(x => [x.key, x]));
+    const eintraege = ausgleich(voks.map(v => ({ key: v.id, stufe: steigendStufe(v.fortschritt), wdh: istFaellig(v.fortschritt) && (!t0 || !quizFrageTyp || flugTor.has(v.id)), lang: !flugText(v[quizFrageTyp]?.wert) || !flugText(v[t0]?.wert), sicher: v.fortschritt?.score ?? 0,   // Wiederholungen (gelernt und fällig) -> Minispiel
       moeglich: t0 ? reiseArten(v, t0, quizFrageTyp, arten) : ["karte"] })));   // 696: bei vielen Wiederholungen kommen die wackligsten auf die Planeten
     // 589: gemischt – Abschnitte nur nach Menge, die Abfrage zieht je Frage eine Art (wie im Lernmodus)
     const plan = planeStrecke(lernRegeln().reiseMix ? eintraege.map(e => ({ ...e, art: "mix" })) : waehleArten(eintraege));
-    let miniTore = reiseTore(alle, plan.minispiel, t0);
+    const extraTore = plan.minispiel.extra.length ? reiseTore(alle, { gewertet: [], extra: plan.minispiel.extra }, t0, true) : [];
+    let miniTore = [...plan.minispiel.gewertet.map(k => flugTor.get(k)).filter(Boolean), ...extraTore].sort((a, b) => a.stufe - b.stufe);
     // 696: lange Raketenflüge in Etappen zwischen den Planeten, die letzte am Ende
     const etappen = plan.abschnitte.length > 1 ? teileFluege(miniTore.map(x => x.key)) : [], mitten = etappen.slice(0, -1), etappeVon = new Map(mitten.flatMap((l, j) => l.map(k => [k, j + 1])));
     if (mitten.length) miniTore = miniTore.map(x => etappeVon.has(x.key) ? { ...x, etappe: etappeVon.get(x.key) } : x);
@@ -1465,40 +1469,39 @@ export default function VokabelApp() {
     if (bild?.S) reiseBild(bild);
   }
   // Minispiel: je Wort ein Tor mit drei Antworten (die richtige und zwei ähnlich aussehende aus denselben Listen); langsam -> schnell
-  function reiseTore(alle, minispiel, t0) {
+  // 697: kurz = für den Raketenflug (nur kurze Wörter); Antworten ohne Klammerhinweise, in der Frage keine Klammer, die die Lösung nennt; falsche Antworten stimmen nie auch
+  function reiseTore(alle, minispiel, t0, kurz = false) {
     if (!t0 || !quizFrageTyp) return [];
     const wert = (v, t) => String(v?.[t]?.wert || "").trim();
-    const pool = [...new Set(alle.map(v => wert(v, t0)).filter(Boolean))];
+    const pool = antwortPool(alle, t0, kurz);
     if (pool.length < 3) return [];
     const gew = new Set(minispiel.gewertet), byId = new Map(alle.map(v => [v.id, v]));
     const tore = [...minispiel.gewertet, ...minispiel.extra].map(key => {
-      const v = byId.get(key), richtig = wert(v, t0), frage = wert(v, quizFrageTyp); if (!v || !richtig || !frage) return null;
-      const w = [richtig, ...aehnlicheFalsche(richtig, pool)].sort(() => Math.random() - .5);
+      const v = byId.get(key), roh = wert(v, t0), frageRoh = wert(v, quizFrageTyp); if (!v || !roh || !frageRoh) return null;
+      const richtig = kurz ? flugText(roh) : antwortText(roh), frage = kurz ? flugText(frageRoh) : ohneVerrat(frageRoh, roh); if (!richtig || !frage) return null;
+      const falsch = aehnlicheFalsche(roh, frageRoh, pool); if (falsch.length < 2 && kurz) return null;
+      const w = [richtig, ...falsch].sort(() => Math.random() - .5);
       return { key, frage, frageSprache: vokLang(v, quizFrageTyp), w, ok: w.indexOf(richtig), stufe: Math.max(1, Math.min(3, (v.fortschritt?.score ?? GELERNT_SCHWELLE) - GELERNT_SCHWELLE + 1)),
         gewertet: gew.has(key), listeId: v._listeId || null, origId: v._origId ?? v.id };
     }).filter(Boolean);
     return tore.sort((a, b) => a.stufe - b.stufe);
   }
-  // zwei falsche Antworten, die der richtigen ähnlich sehen (gleiche Buchstabenpaare, ähnliche Länge)
-  function aehnlicheFalsche(richtig, pool) {
-    const bi = w => { const s = ` ${w.toLowerCase()} `, b = new Set(); for (let i = 0; i < s.length - 1; i++) b.add(s.slice(i, i + 2)); return b; };
-    const aehnlich = (a, b) => { const A = bi(a), B = bi(b); let n = 0; for (const x of A) if (B.has(x)) n++; return 2 * n / (A.size + B.size) - Math.abs(a.length - b.length) * .02; };
-    return pool.filter(w => w !== richtig).map(w => [aehnlich(richtig, w) + Math.random() * .15, w]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]);
-  }
+  // alle Antworten der Listen samt ihrer Frage – daraus kommen die falschen (697: logik/antworten.js)
+  const antwortPool = (alle, t0, kurz = false) => alle.map(v => ({ a: String(v?.[t0]?.wert || "").trim(), f: String(v?.[quizFrageTyp]?.wert || "").trim() })).filter(p => p.a).map(p => kurz ? { ...p, z: flugText(p.a) } : p).filter(p => !kurz || p.z);
   // 591: Tagesziel erreicht – das Sternbild kommt in den Himmel des Schulordners (offene Wörter samt Frage und Auswahl für „Lücken schließen“)
   function archiviereHimmel(r) {
     if (!r?.bild || !r.ordnerId) return;
     const tore = new Map((r.miniTore || []).map(x => [x.key, x]));
     const alle = kombiRef.current?.vokabeln || [], byId = new Map(alle.map(v => [v.id, v])), t0 = quizAntwortTypenGeordnet[0];
     const wert = (v, t) => String(v?.[t]?.wert || "").trim();
-    const pool = t0 ? [...new Set(alle.map(v => wert(v, t0)).filter(Boolean))] : [];
+    const pool = t0 ? antwortPool(alle, t0) : [];
     const vomTor = k => { const m = tore.get(k); return m ? { f: m.frage, a: m.w[m.ok], w: m.w } : null; };   // Minispiel-Wörter: dieselbe Auswahl
     const tor = k => {
       const m = vomTor(k); if (m) return m;
       const v = byId.get(k); if (!v || !t0 || !quizFrageTyp) return null;
       const a = wert(v, t0), f = wert(v, quizFrageTyp); if (!a || !f) return null;
-      const falsch = aehnlicheFalsche(a, pool);
-      return { f, a, ...(falsch.length === 2 ? { w: [a, ...falsch] } : {}) };
+      const falsch = aehnlicheFalsche(a, f, pool), r = antwortText(a);
+      return { f: ohneVerrat(f, a), a: r, ...(falsch.length === 2 ? { w: [r, ...falsch] } : {}) };
     };
     const e = himmelEintrag(r, tor); if (!e) return;
     lsSet(SK.himmel(r.ordnerId), { bilder: merkeImHimmel(lsGet(SK.himmel(r.ordnerId), null)?.bilder, e) });

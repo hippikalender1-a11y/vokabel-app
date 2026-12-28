@@ -66,7 +66,7 @@ function entzerre(liste) {
 
 /**
  * Strecke planen.
- * eintraege: [{ key, art, wdh }] – art = gezogene Antwortart, wdh = Wiederholung (gelernt und fällig) -> Minispiel
+ * eintraege: [{ key, art, wdh, lang? }] – art = gezogene Antwortart, wdh = Wiederholung (gelernt und fällig) -> Minispiel; lang = zu lang für den Raketenflug (697)
  * Ergebnis: { abschnitte: [{ art, keys }], minispiel: { gewertet: keys, extra: keys } }
  *   extra = Tageswörter, die das Minispiel ungewertet auffüllen (unter minispielMin Wiederholungen bzw. ohne Wiederholungen)
  */
@@ -88,7 +88,7 @@ export function planeStrecke(eintraege, opt = {}) {
   abschnitte = entzerre(abschnitte);
   // Minispiel: Wiederholungen gewertet; zu wenige -> mit Tageswörtern ungewertet auffüllen
   const fehlt = Math.max(0, o.minispielMin - wdh.length);
-  const extra = fehlt ? tag.map(e => e.key).slice(0, fehlt) : [];
+  const extra = fehlt ? tag.filter(e => !e.lang).map(e => e.key).slice(0, fehlt) : [];
   return { abschnitte, minispiel: { gewertet: wdh, extra } };
 }
 

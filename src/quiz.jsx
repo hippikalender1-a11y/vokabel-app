@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { SK, TYPEN, lsGet, lsLesen, lsSet } from "./speicher.js";
 import { GelerntSterne } from "./komponenten.jsx";
 import { NSym } from "./symbole.jsx";
+import { HINWEIS_RE, antwortText, formen, ohneHinweis, ueberschneidet } from "./logik/antworten.js";
+export { HINWEIS_RE, ohneHinweis };
 import { GELERNT_SCHWELLE, LERN_GRUPPEN, LERN_REGELN_STANDARD, aufstiegGesperrt, istPruefform, lernRegeln, MAX_STUFE, NEGATIV_MIN, STANDARD_WIEDERHOL_TAGE, WIEDERHOL_TAGE_WAHL, berechneDiktatScore, berechneNeuenScore, gelerntScore, heuteAbgefragt, heuteAnteil, imFilter, istFaellig, langStufeVon, lernGruppe, lernProzent, negativRegel, schalterGruppe, stufeVon, stufenRegel, tagesSperre, vokStand, wiederholTage, zuLernenAnzahl } from "./logik/lernstand.ts";
 export { GELERNT_SCHWELLE, LERN_GRUPPEN, LERN_REGELN_STANDARD, aufstiegGesperrt, istPruefform, lernRegeln, MAX_STUFE, NEGATIV_MIN, STANDARD_WIEDERHOL_TAGE, WIEDERHOL_TAGE_WAHL, berechneDiktatScore, berechneNeuenScore, gelerntScore, heuteAbgefragt, heuteAnteil, imFilter, istFaellig, langStufeVon, lernGruppe, lernProzent, negativRegel, schalterGruppe, stufeVon, stufenRegel, tagesSperre, vokStand, wiederholTage, zuLernenAnzahl };   // Stufe C: die Regeln des Lernstands stehen in logik/lernstand.ts
 
@@ -65,15 +67,21 @@ export function generiereButtons(vokabeln, aktVok, antwortTyp, modus) {
   const richtigTeile = rohTeile.map(eineAlt);
   const richtigLower = rohTeile.flatMap(alternativen).map(r => r.toLowerCase());
   const nFalsch = Math.max(0, MC_ANZAHL - richtigTeile.length);
-  const eigenesFalsch = (aktVok[antwortTyp]?.falsch || []).filter(f => !richtigLower.includes(f.toLowerCase()));
+  // 697: eine falsche darf nie auch richtig sein – eigene falsche nur bei genau gleicher Schreibweise (der/das, mit/ohne „to“ ist Absicht)
+  const richtigWert = aktVok[antwortTyp]?.wert || "", bedeutung = v => Object.keys(v).filter(t => /^[ED]\d/.test(t) && t[0] !== antwortTyp[0]).map(t => v[t]?.wert).filter(Boolean).join("; "), meine = bedeutung(aktVok);
+  const eigenesFalsch = (aktVok[antwortTyp]?.falsch || []).filter(f => !richtigLower.includes(f.toLowerCase()) && !ueberschneidet(f, richtigWert, { genau: true }));
   const gewaehltesFalsch = [...eigenesFalsch].sort(() => Math.random() - 0.5).slice(0, nFalsch);
   if (gewaehltesFalsch.length < nFalsch) {
-    const andere = vokabeln
-      .filter(v => v.id !== aktVok.id && v[antwortTyp])
-      .flatMap(v => (v[antwortTyp].wert || "").split('/').map(s => s.trim()).filter(Boolean).map(eineAlt))
-      .filter(a => !richtigLower.includes(a.toLowerCase()) && !gewaehltesFalsch.includes(a));
-    const unique = [...new Set(andere)].sort(() => Math.random() - 0.5);
-    gewaehltesFalsch.push(...unique.slice(0, nFalsch - gewaehltesFalsch.length));
+    const richtig = formen(richtigWert), sinn = formen(meine), trifft = (S, t) => [...formen(t)].some(x => S.has(x)), auchRichtig = new Set(), andere = new Set();
+    for (const v of vokabeln) {
+      if (v.id === aktVok.id || !v[antwortTyp]?.wert) continue;
+      const doppelt = sinn.size > 0 && trifft(sinn, bedeutung(v));
+      for (const a of v[antwortTyp].wert.split('/').map(s => s.trim()).filter(Boolean)) if (doppelt) auchRichtig.add(antwortText(a)); else andere.add(eineAlt(a));
+    }
+    for (const a of [...andere].sort(() => Math.random() - 0.5)) {
+      if (gewaehltesFalsch.length >= nFalsch) break;
+      if (!auchRichtig.has(antwortText(a)) && !trifft(richtig, a) && !gewaehltesFalsch.some(x => ueberschneidet(x, a))) gewaehltesFalsch.push(a);
+    }
   }
   const alle = [
     ...richtigTeile.map(t => ({ text: t, korrekt: true, status: "neutral" })),
@@ -402,11 +410,7 @@ export function antwortStatus(klasse, neb = false) {
 }
 
 // ── Antwort-Varianten ──────────────────────────────────────────────────────
-// Klammerhinweise: Klammern ( ) oder [ ], die frei stehen (Leerzeichen bzw. Anfang/Ende davor und danach),
-// z. B. „point (= Punkt)“ oder „Komma (bei Zahlen)“ – werden nicht vorgelesen, nicht verlangt und dezent gezeigt.
-// Angehängte Klammern wie „(un)lucky“ gehören zum Wort.
-export const HINWEIS_RE = /(^|\s)(\([^()]*\)|\[[^\[\]]*\])(?=\s|$|[,;.!?])/g;
-export function ohneHinweis(t) { return (t || "").replace(HINWEIS_RE, "$1").replace(/\s{2,}/g, " ").replace(/\s+([,;.!?])/g, "$1").trim(); }
+// Klammerhinweise und Antworten zur Wahl: logik/antworten.js (697)
 export function hinweiseAus(t) { return [...(t || "").matchAll(HINWEIS_RE)].map(m => m[2].slice(1, -1).trim()).filter(Boolean); }
 // Text mit dezent dargestellten Klammerhinweisen (für die Anzeige)
 // 177: nach „/“ ohne Leerzeichen darf umgebrochen werden (unsichtbarer Trennpunkt)

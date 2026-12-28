@@ -48,8 +48,8 @@ ok(st.imKasten && st.pos === "static" && !st.pad, `506: Tastatur im Antwortkaste
 await taste("é"); await taste("t"); await taste("x"); await sleep(100);
 ok(await wert() === "étx", `Tasten schreiben ins Feld (${await wert()})`);
 await page.evaluate(() => document.querySelector("[data-tast-loeschen]").click()); await sleep(100);
-await page.evaluate(() => document.querySelector("[data-tast-gross]").click()); await taste("é"); await taste("a"); await sleep(100);
-ok(await wert() === "étÉa", `⌫ löscht, ⇧ macht nur den nächsten Buchstaben groß (${await wert()})`);
+ok(!(await page.$("[data-tast-gross]")) && !(await page.$('[data-tast="ä"]')), "697: bei Französisch weder ⇧ noch Umlaute"); await taste("e"); await taste("a"); await sleep(100);
+ok(await wert() === "étea", `⌫ löscht (${await wert()})`);
 for (let i = 0; i < 2; i++) await page.evaluate(() => document.querySelector("[data-tast-loeschen]").click());
 await taste("é"); await sleep(100);
 await page.evaluate(() => document.querySelector("[data-tast-enter]").click()); await sleep(900);

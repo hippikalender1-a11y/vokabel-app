@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { heuteAbgefragt } from "../quiz.jsx";
 import { NSym } from "../symbole.jsx";
-import { merkeVerlauf, planFuer, planHandlungen, saeulenDaten, speicherePlan } from "../bereiche/SchulPlan.jsx";
-import { PLAN_SICHT_MAX, istLerntag } from "../logik/plan.js";
+import { merkeVerlauf, mitAnteil, planFuer, planHandlungen, saeulenDaten, speicherePlan } from "../bereiche/SchulPlan.jsx";
+import { PLAN_SICHT_MAX, istLerntag, ohneTag } from "../logik/plan.js";
 import { WOCHENTAG, datumKurz, isoZuDatum, istSchulordner, tageAb, tagIso, tagVerschieben, testArtName } from "../logik/schule.js";
 import { tageReihe } from "../logik/tagebuch.js";
 import { SK, lsGet, lsLesen, lsSet } from "../speicher.js";
@@ -66,7 +66,8 @@ export function RampeAnsicht({ app, ordner }) {
 
   // ── Tank: Wörter pro Tag ──
   const menge = erg?.menge || null, mengeZahl = menge || Math.max(STUFE, Math.round((t.gesamt || 30) / STUFE) * STUFE);
-  const setzeMenge = n => { if (!n || n > mengeZahl) anlass.current = "menge"; speicherePlan(app, ordner.id, (({ tag: _t, menge: _m, ...r }) => n ? { ...r, menge: n } : r)(plan)); };   // null = keine Menge (696)
+  const setzeMenge = n => { if (!n || n > mengeZahl) anlass.current = "menge"; speicherePlan(app, ordner.id, (({ menge: _m, ...r }) => n ? { ...r, menge: n } : r)(ohneTag(plan))); };   // null = keine Menge (696)
+  const anteil = plan.neuAnteil || null, setzeAnteil = schritt => { anlass.current = "menge"; speicherePlan(app, ordner.id, mitAnteil(ohneTag(plan), schritt)); };   // 697: so viel Prozent sind neue Wörter
 
   // ── Katze: was sie sagt und was Antippen dann tut (631) ──
   const test = tests?.[0], inTagen = test ? tageAb(test.termin, heute) : null, W = n => n === 1 ? "1 Wort" : `${n} Wörter`, neuN = h?.lernNeu.length || 0;
@@ -112,7 +113,7 @@ export function RampeAnsicht({ app, ordner }) {
   const zuHeute = sanft => { const el = tageRef.current; el?.scrollTo({ left: iHeute * TAG_B - (el.clientWidth - TAG_B) / 2, behavior: sanft ? "smooth" : "auto" }); };
   useLayoutEffect(() => { zuHeute(false); setWahl(null); setBlase(null); }, [ordner.id, mass.b, statistik]);   // eslint-disable-line react-hooks/exhaustive-deps
   const wtFrei = d => (plan.freiWochentage || []).includes(isoZuDatum(d).getDay());
-  const setzeTage = (tag, tageNeu, freiWochentage = plan.freiWochentage) => speicherePlan(app, ordner.id, (g => tag === heute ? (({ tag: _t, ...r }) => r)(g) : g)({ ...plan, tage: tageNeu, ...(freiWochentage ? { freiWochentage } : {}) }));
+  const setzeTage = (tag, tageNeu, freiWochentage = plan.freiWochentage) => speicherePlan(app, ordner.id, (g => tag === heute ? ohneTag(g) : g)({ ...plan, tage: tageNeu, ...(freiWochentage ? { freiWochentage } : {}) }));
   const schalteTag = d => { const x = { ...(plan.tage || {}) }; if (istLerntag(d, plan)) { if (wtFrei(d)) delete x[d]; else x[d] = { frei: true }; } else if (wtFrei(d)) x[d] = { lern: true }; else delete x[d]; setzeTage(d, x); };
   const wd = isoZuDatum(datum).getDay(), jedeWoche = [{ label: wtFrei(datum) ? `Jeden ${WOCHENTAG[wd]} wieder Lerntag` : `Jeden ${WOCHENTAG[wd]} frei`, fn: () => { const x = { ...(plan.tage || {}) }; delete x[datum]; setzeTage(datum, x, wtFrei(datum) ? (plan.freiWochentage || []).filter(y => y !== wd) : [...(plan.freiWochentage || []), wd]); } }];
   const WORT = { neu: "neu", ueben: "üben", wdh: "wiederholen", nur: "Wörter" };   // 632: vergangene Tage ein blauer Balken (so viel wurde gelernt), die Aufteilung steht nur in der Zeile
@@ -162,6 +163,12 @@ export function RampeAnsicht({ app, ordner }) {
           <button data-plan-menge-schritt="-1" aria-label="weniger" disabled={!!menge && menge <= STUFE} onClick={() => setzeMenge(menge ? Math.max(STUFE, Math.ceil(menge / STUFE - 1) * STUFE) : MENGE_MAX)}>−</button>
           <b data-plan-menge={menge || "alles"}>{menge || "∞"}</b>
           <button data-plan-menge-schritt="+1" aria-label="mehr" disabled={!menge} onClick={() => setzeMenge(menge >= MENGE_MAX ? null : Math.min(MENGE_MAX, Math.floor(menge / STUFE + 1) * STUFE))}>+</button>
+        </div>
+        <span className="zweit">davon neue</span>
+        <div className="zweit" {...tt("So viel Prozent der Wörter am Tag sind neu, solange es neue gibt. Auto: gemischt nach dem, was ansteht. Vor einer Schulaufgabe gehen deren Wörter vor")}>
+          <button data-plan-anteil-schritt="-1" aria-label="weniger neue" disabled={!anteil} onClick={() => setzeAnteil(-1)}>−</button>
+          <b data-plan-neu-anteil={anteil || "auto"}>{anteil ? `${anteil} %` : "Auto"}</b>
+          <button data-plan-anteil-schritt="+1" aria-label="mehr neue" disabled={anteil >= 100} onClick={() => setzeAnteil(1)}>+</button>
         </div>
       </div>}
 

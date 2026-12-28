@@ -1,6 +1,7 @@
 // 640 Gemeinsamer Kern der Paarspiele (Leitungen, Dobble, später Mahjong, Karten …): Wertung und Auswahl.
 // Regel des Nutzers: ein falsches Paar wackelt nur; erst der zweite Fehler beim selben Wort zählt im Lernstand als falsch.
 import { mische } from "./spielbau.js";
+import { formen } from "../logik/antworten.js";
 
 export const FEHLER_FREI = 1;
 /** 696 Güte 0..1 aus den Fehlern (und Tipps) je Wort: jeder kostet ein Viertel des Worts – damit ein Fehler bei wenigen Wörtern nicht gleich alle Sterne kostet */
@@ -20,11 +21,10 @@ export function machWertung(keys) {
     ergebnis: () => [...m].filter(([, x]) => x.da || x.fehler > FEHLER_FREI).map(([key, x]) => ({ key, ok: wertungOk(x.fehler, x.tipp) })),
   };
 }
-const gleich = s => String(s).trim().toLowerCase();
-/** höchstens n Paare { key, frage, antwort } ohne doppelte Frage oder Antwort (sonst wären zwei Paare richtig); Reihenfolge des Vorrats gilt */
+/** höchstens n Paare { key, frage, antwort } ohne doppelte Frage oder Antwort (sonst wären zwei Paare richtig); Reihenfolge des Vorrats gilt. 697: auch ohne gemeinsame Bedeutung oder Schreibweise (groß / groß, hoch; to feel bad/sick / to feel sick) */
 export function waehlePaare(vorrat, n) {
   const f = new Set(), a = new Set(), l = [];
-  for (const e of vorrat) { const x = gleich(e.frage), y = gleich(e.antwort); if (!x || !y || x === y || f.has(x) || a.has(y) || f.has(y) || a.has(x)) continue; f.add(x); a.add(y); l.push(e); if (l.length >= n) break; }
+  for (const e of vorrat) { const x = [...formen(e.frage)], y = [...formen(e.antwort)]; if (!x.length || !y.length || x.some(q => y.includes(q)) || [...x, ...y].some(q => f.has(q) || a.has(q))) continue; x.forEach(q => f.add(q)); y.forEach(q => a.add(q)); l.push(e); if (l.length >= n) break; }
   return l;
 }
 /**

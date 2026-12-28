@@ -5,7 +5,8 @@
 // Puzzle-Tastatur: nur die Buchstaben des Worts sind eingefärbt und antippbar (Zahl = wie oft noch), verbrauchte werden grau.
 import { useLayoutEffect, useRef, useState } from "react";
 
-const REIHEN = ["qwertzuiopü", "asdfghjklöä", "yxcvbnmß"];
+// 697: größere Tasten – Umlaute und ß in eigener Reihe nur bei deutschen Antworten, ⇧ nur dort (geprüft wird ohne Groß/Klein), Apostroph nur, wo die Sprache ihn kennt
+const REIHEN = ["qwertzuiop", "asdfghjkl", "yxcvbnm"], DEUTSCH = "äöüß", MIT_APOSTROPH = ["en", "fr", "it", "nl"];
 const BASIS = new Set(REIHEN.join(""));
 export const SONDER = { fr: "éèêàâçîïôûùëœ", es: "áéíóúñ¿¡", it: "àèéìòù", pt: "áàâãéêíóôõúç", nl: "éëï", tr: "çğışİ", pl: "ąćęłńśźż" };
 export const TASTATUR_WAHL = [["system", "Handy-Tastatur", "die des Geräts"], ["handy", "Eigene auf Handy/Tablet", "nur auf Touch-Geräten, Vorgabe"], ["immer", "Eigene immer", "auch am PC"]];
@@ -71,19 +72,19 @@ export default function Tastatur({ sprache = null, puzzle = null }) {
       attr={{ "data-tast": z, "data-tast-frei": frei.length || undefined }} onTaste={() => frei.length && puzzle.waehle(frei[0].i)} />;
   };
   const normal = z => <Taste key={z} k={gr(z)} attr={{ "data-tast": z }} onTaste={() => tippe(z)} />;
-  const sonder = puzzle ? [...puzzle.frei.keys()].filter(z => !BASIS.has(z)) : [...(SONDER[sprache] || "")];
+  const sonder = puzzle ? [...puzzle.frei.keys()].filter(z => !BASIS.has(z)) : [...(sprache && sprache !== "de" ? SONDER[sprache] || "" : DEUTSCH)], deutsch = !sprache || sprache === "de";
   return (
       <div ref={ref} className={`tastatur${puzzle ? " tast-puzzle" : ""}`} data-tastatur={puzzle ? "puzzle" : "eingabe"} onClick={e => e.stopPropagation()}>
-        {sonder.length > 0 && <div className="tast-reihe tast-sonder">{sonder.map(z => puzzle ? pTaste(z) : normal(z))}</div>}
+        {Array.from({ length: Math.ceil(sonder.length / 9) }, (_, i, je = Math.ceil(sonder.length / Math.ceil(sonder.length / 9))) => <div key={"s" + i} className="tast-reihe tast-sonder">{sonder.slice(i * je, (i + 1) * je).map(z => puzzle ? pTaste(z) : normal(z))}</div>)}
         {REIHEN.map((r, ri) => (
           <div key={ri} className="tast-reihe">
-            {ri === 2 && !puzzle && <Taste k="⇧" breit klasse={gross ? "aktiv" : ""} attr={{ "data-tast-gross": "" }} onTaste={() => setGross(g => !g)} />}
+            {ri === 2 && !puzzle && deutsch && <Taste k="⇧" breit klasse={gross ? "aktiv" : ""} attr={{ "data-tast-gross": "" }} onTaste={() => setGross(g => !g)} />}
             {[...r].map(z => puzzle ? pTaste(z) : normal(z))}
             {ri === 2 && <Taste k="⌫" breit an={puzzle ? puzzle.kannZurueck : true} attr={{ "data-tast-loeschen": "" }} onTaste={() => puzzle ? puzzle.zurueck() : loesche()} />}
           </div>))}
         {!puzzle && (
           <div className="tast-reihe">
-            <Taste k="'" attr={{ "data-tast": "'" }} onTaste={() => tippe("'")} />
+            {MIT_APOSTROPH.includes(sprache) && <Taste k="'" attr={{ "data-tast": "'" }} onTaste={() => tippe("'")} />}
             <Taste k="-" attr={{ "data-tast": "-" }} onTaste={() => tippe("-")} />
             <Taste k="Leerzeichen" klasse="tast-leer" attr={{ "data-tast-leer": "" }} onTaste={() => tippe(" ")} />
             <Taste k="Prüfen ↵" klasse="tast-enter" attr={{ "data-tast-enter": "" }} onTaste={enter} />

@@ -8,7 +8,7 @@ import { WOCHENTAG, datumKurz, isoZuDatum, relativTag, tageAb, tagIso, tagVersch
 import { NSym } from "../symbole.jsx";
 import { istNebula } from "../farben.js";
 import { tastaturAn } from "../Tastatur.jsx";
-import { PLAN_SICHT_MAX, gemischt, istLerntag, kommendeTests, minutenFuer, offeneKeys, planBerechnen, schulwissen, tagFesthalten, tagNorm, vorziehWahl, vorziehen } from "../logik/plan.js";
+import { PLAN_SICHT_MAX, gemischt, istLerntag, kommendeTests, minutenFuer, offeneKeys, ohneTag, planBerechnen, schulwissen, tagFesthalten, tagNorm, vorziehWahl, vorziehen } from "../logik/plan.js";
 
 // Wörter des Schulwissens mit Lernstand (herausgenommene und gelöschte fehlen); 518: datum = Tag der frühesten Aufgabe
 export function planWoerter(gespeichert, ordnerId) {
@@ -39,8 +39,12 @@ export function speicherePlan(app, ordnerId, plan) {
   const tage = Object.entries(plan.tage || {}).filter(([k]) => k >= heute).map(([k, t]) => [k, t && "neu" in t ? ((plan.freiWochentage || []).includes(isoZuDatum(k).getDay()) ? { lern: true } : null) : t]).filter(([, t]) => t);
   const p = { ...plan, tage: Object.fromEntries(tage) };
   if (p.tag && p.tag.datum !== heute) delete p.tag;
+  if (p.neuHeute && p.neuHeute.datum !== heute) delete p.neuHeute;
   app.setSlotsData({ ...d, ordner: (d.ordner || []).map(o => o.id === ordnerId ? { ...o, plan: p } : o) });
 }
+
+// 697: Anteil neuer Wörter in Zehnerschritten; unter 10 % = Automatisch (nach Anteil gemischt)
+export const mitAnteil = ({ neuAnteil, ...plan }, schritt) => { const n = Math.min(100, (neuAnteil || 0) + schritt * 10); return n >= 10 ? { ...plan, neuAnteil: n } : plan; };
 
 // Säulen der Tage – Teile von unten nach oben: heute erledigt (blau) | neu (537: Farbe „Gewusst“) | üben | wiederholen
 const TEIL_ORDNUNG = ["erledigt", "neu", "ueben", "wdh"];
@@ -243,8 +247,8 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
   const p = fen?.entwurf || gespeichertPlan;
   // so wird der Plan gespeichert: heute bzw. die Wunschmenge geändert – die festgehaltene Tagesaufgabe wird neu bestimmt
   const alsGespeichert = q => {
-    const mengeNeu = (q.menge || null) !== (gespeichertPlan.menge || null);   // 518
-    let neu = fen?.datum === heute0 || mengeNeu ? (({ tag: _t, ...r }) => r)(q) : q;
+    const mengeNeu = (q.menge || null) !== (gespeichertPlan.menge || null) || (q.neuAnteil || null) !== (gespeichertPlan.neuAnteil || null);   // 518, 697
+    let neu = fen?.datum === heute0 || mengeNeu ? ohneTag(q) : q;
     if (fen?.entwurf && neu.tag?.vorher) { const { vorher: _v, vor: _w, ...rest } = neu.tag; neu = { ...neu, tag: rest }; }   // 510
     return neu;
   };
@@ -265,7 +269,7 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
     const fw = freiWochentage ? { freiWochentage } : {};
     setze({ ...p, tage, ...fw });
     const g = { ...gespeichertPlan, tage, ...fw };
-    speicherePlan(app, ordner.id, fen?.datum === heute0 ? (({ tag: _t, ...r }) => r)(g) : g);
+    speicherePlan(app, ordner.id, fen?.datum === heute0 ? ohneTag(g) : g);
   };
   const schalteTag = datum => {
     const wtFrei = (p.freiWochentage || []).includes(isoZuDatum(datum).getDay()), tage = { ...(p.tage || {}) };
@@ -291,7 +295,7 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
   // 567: heute nur das noch Offene (Summe = Zahl am Los-Knopf), andere Tage alles
   const zt = datum === heute && !fen && tz.offen ? [tz.offen.neu, tz.offen.arbeit, tz.offen.wdh] : [tz.n.neu, tz.n.arbeit, wdh];
   const aufteilung = [[zt[0], "neu"], [zt[1], "üben"], [zt[2], "wiederholen"]].filter(([n]) => n > 0).map(([n, w]) => `${n} ${w}`).join(" · ");
-  const mengeText = `${erg.menge} Wörter pro Tag (möglichst jeden Lerntag) – neu, üben und wiederholen mischt der Plan nach Anteil; steht weniger an, bleibt es weniger; ${erg.braucht ? `bis zur Schulaufgabe reicht das nicht – der Plan nimmt dann gleichmäßig ${erg.braucht} pro Lerntag (der Termin geht vor)` : erg.neuBis ? `alle neuen Wörter bis ${datumKurz(erg.neuBis)}` : woerter.some(w => w.f?.score == null) ? `die neuen Wörter reichen über ${datumKurz(erg.tage[erg.tage.length - 1].datum)} hinaus` : "keine neuen Wörter offen"}`;
+  const mengeText = `${erg.menge} Wörter pro Tag (möglichst jeden Lerntag) – ${erg.neuAnteil ? `davon ${erg.neuAnteil} % neue, solange es welche gibt` : "neu, üben und wiederholen mischt der Plan nach Anteil"}; steht weniger an, bleibt es weniger; ${erg.braucht ? `bis zur Schulaufgabe reicht das nicht – der Plan nimmt dann gleichmäßig ${erg.braucht} pro Lerntag (der Termin geht vor)` : erg.neuBis ? `alle neuen Wörter bis ${datumKurz(erg.neuBis)}` : woerter.some(w => w.f?.score == null) ? `die neuen Wörter reichen über ${datumKurz(erg.tage[erg.tage.length - 1].datum)} hinaus` : "keine neuen Wörter offen"}`;
   const mengeInhalt = <>{erg.menge}/Tag{erg.braucht ? <span className="plan-braucht" data-plan-braucht={erg.braucht}> · braucht {erg.braucht}</span> : null}</>;
   const offenNeu = t.erledigt === 0 && t.n.neu === offen, neb = istNebula(app.einstellungen);
   // 561: Zahlenfeld der App für „Wörter pro Tag“ (erste Ziffer ersetzt die Zahl, ⌫ löscht die letzte)
@@ -367,6 +371,13 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
               {...tt("Mehr Wörter pro Tag – die neuen Wörter sind früher gelernt")}>＋</button>
             {p.menge > 0 && <button className="typ-btn" data-plan-menge-aus onClick={() => setze((({ menge: _m, ...r }) => r)(p))}
               {...tt("Ohne Wörter pro Tag: wieder 7 Lerntage je Aufgabe")}>Aus</button>}
+          </div>
+          <div className="plan-menge-zeile" data-plan-neu-anteil={p.neuAnteil || "auto"}>
+            <span className="schul-feld-name">Davon neue</span>
+            <span style={{ flex: 1 }} />
+            <button className="typ-btn" data-plan-anteil-schritt="-1" disabled={!p.neuAnteil} onClick={() => setze(mitAnteil(p, -1))} {...tt("Weniger neue Wörter, mehr Üben und Wiederholen")}>−</button>
+            <b className="plan-anteil-wert">{p.neuAnteil ? `${p.neuAnteil} %` : "Auto"}</b>
+            <button className="typ-btn" data-plan-anteil-schritt="+1" disabled={p.neuAnteil >= 100} onClick={() => setze(mitAnteil(p, 1))} {...tt("Mehr neue Wörter – solange es welche gibt")}>＋</button>
           </div>
           {eigeneZiffern && fen.ziffern && (   /* 561: eigenes Zahlenfeld – keine Handy-Tastatur, nichts wird hochgeschoben */
             <div className="ziffern-feld" data-ziffern-feld>
