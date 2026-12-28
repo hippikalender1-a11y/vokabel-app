@@ -5609,3 +5609,105 @@ ENTSCHIEDEN Nutzer (26.12.): alle SECHS Vorschlaege zur Vereinheitlichung passen
     Nutzer hat vorab zugestimmt: nach bestandener Testreihe automatisch veroeffentlichen.
     694 LIVE in der echten App (28.12.2026): Testreihe 200 OK, alle Dateien bytegleich. Rueckmeldung zur Fluessigkeit steht aus.
 695 UEBERSICHT ALLER SPIELE (28.12.2026, Wunsch des Nutzers): Artefakt https://claude.ai/artifact/R5sZEoL9358w4hbmzKNtAS (slug c3097584-9915-4a2c-9a8c-3a9fc693bf57), 138 Bilder, Einzeichnen + Notizpunkte + Kommentar je Spiel; gespeichert in der Artefakt-Datenbank: Sammlungen bilder (striche, notizen; x 0-1000, y 0-2051) und spiele (text). Auslesen, wenn der Nutzer Bescheid gibt.
+
+696 RUECKMELDERUNDE (ab 28.12.2026): NUR SAMMELN, noch nichts aendern (Nutzer ausdruecklich). Danach Fragen gemeinsam durchgehen, dann umsetzen (Testversion zuerst). Bilder: concept/rueckmeldung695/.
+  A STARTBILD Schulordner (RampeAnsicht.jsx / rampeBuehne.js), Bild 01_startbild.png:
+    A1 Alles geschafft: Sprechblase soll gleich fragen, ob man weiterlernen moechte, z.B. "Moechtest du noch weiter ueben?" (heute nur "Alle 450 geschafft!", das Angebot kommt erst nach Antippen).
+    A2 Tank: Woerter pro Tag mittig, gut lesbar, groesser als die Buchstaben, schwebt leicht und unabhaengig von diesen; "30" gross, "pro Tag" kleiner.
+    A3 Zurueck-Knopf hier nach ganz oben links, gleichwertig mit Statistik und Einstellungen (tuerkis, gleiche Groesse); Symbol fuer "Schulmodus verlassen" statt Pfeil (fuehrt in den Quiz-Bereich). Ausnahme von "Zurueck unten links".
+    A4 Bedienung tauschen: Buch = Schulordner wechseln, Planet = neue Aufgaben hinzufuegen.
+    A5 Schlauch ist der Fluegelform zu aehnlich: ein Knick mehr, wie rot eingezeichnet (vom Stutzen kurz nach rechts aussen, dann nach innen zum Fluegel, dann hinab zum Buch, S-Form).
+    FRAGEN: F1 (A1) was ueben, wenn an den kommenden Tagen nichts wartet (vorN = 0, so auf dem Bild; Antippen bewirkt heute dann nichts)? F2 (A4) neue Woerter stroemen heute aus dem Buch durch den Schlauch; woher kommen sie nach dem Tausch? F3 (A2) was steht im Tank, wenn keine Tagesmenge eingestellt ist?
+    MITZIEHEN bei A4: Satz der Katze "Schau mal ins Zauberbuch!", Tipptexte von Buch/Planet/Rakete, Tests.
+    A1 KLARSTELLUNG: die Frage kommt ZUSAETZLICH zur Meldung, nicht an ihrer Stelle: "Alle 450 geschafft! Moechtest du noch weiter ueben?"
+    A2 ERGAENZUNG: auch innerhalb der Anzeige "30 pro Tag" schwebt jede Ziffer und jeder Buchstabe einzeln fuer sich (nicht der Schriftzug als Ganzes); muss dabei gut lesbar bleiben.
+    F1 BEANTWORTET (Nutzer): zwei Faelle unterscheiden. (a) Naechste Woerter liegen weiter in der Zukunft: von dort vorziehen. (b) Gar nichts mehr in der Zukunft: Hinweis, dass alles geuebt ist; man kann etwas wiederholen oder muss neue Vokabeln hinzufuegen.
+      Stand im Programm: vorziehWahl sucht im ganzen gerechneten Plan (PLAN_SICHT_MAX = 45 Tage); (b) hat bisher keine Antwort (Antippen bewirkt nichts). Grenze 45 Tage beim Umsetzen pruefen.
+      FRAGE F1b: was wird beim Wiederholen geuebt (alle Woerter des Ordners, die schwaechsten, eine Liste waehlen)?
+    A4 ZURUECKGENOMMEN (Nutzer): Bedienung NICHT tauschen. Buch = Aufgaben/neue Woerter, Planet = Schulordner wechseln bleibt. F2 und "MITZIEHEN bei A4" entfallen.
+    A6 NEU: Buch weiter weg von Startrampe und Rakete, frei stehend, damit es als eigener Knopf erkennbar ist (verschmilzt heute in der Form mit der Rampe). Zusammen mit A5 (Schlauch mit Knick) gestalten; das Buch steht schon am rechten Rand, also Platz durch Verschieben/Verkleinern von Rakete und Rampe schaffen oder Buch tiefer/vorn setzen.
+    F3 VORSCHLAEGE gemacht (Nutzer waehlt): ohne Tagesmenge nimmt der Plan jeden Tag alles, was ansteht. (1, empfohlen) "450 heute" (2) "Alles" gross, "was ansteht" klein (3) Unendlich-Zeichen "pro Tag" (4) "? pro Tag" als Einladung zum Einstellen.
+      Dazu Befund: am Tank laesst sich eine einmal gesetzte Menge nicht mehr abschalten (nur 5 bis 100 in Fuenferschritten); Vorschlag: nach 100 kommt "alles".
+    F3 ENTSCHIEDEN (Nutzer): (3) Unendlich-Zeichen gross, "pro Tag" klein. Abschalten der Menge am Tank (nach 100 kommt das Unendlich-Zeichen): vorgeschlagen, noch nicht ausdruecklich bestaetigt.
+  B ABFRAGE
+    B1 MEMORY (Bild 02_memory.png; AbfrageAnsicht.jsx memory-raster/memory-karte): braucht eine huebsche Aufmachung, passend zur uebrigen Gestaltung (Reise und Spiele). Heute einfarbige Rechtecke mit Fragezeichen.
+      IDEEN: Rueckseite als kleiner Nachthimmel mit Sternen und Motiv (Planet, Katze, Rakete, Sternbild) in der Farbe des Planeten; Karte dreht sich beim Aufdecken raeumlich um; gefundenes Paar leuchtet auf. Rueckseiten innerhalb einer Runde ALLE gleich (sonst verraten sie Karten), Motiv wechselt je Runde.
+      FRAGE F4: die Zuordnung ebenso gestalten?
+      F4 (Zuordnung): Nutzer bespricht das ggf. spaeter; vorerst NICHT mit umgestalten.
+  C MALFLAECHE (Bild 03_malflaeche.png; ReiseAnsicht.jsx / MalFuss.jsx)
+    C1 Erste Zeile (Schulordner und Datum) entfernen.
+    C2 Katze mit "Wohin fliegen wir?" und Namensfeld UEBER das Zeichenfeld setzen (Verschieben ueber die Tastatur wird dort ueberfluessig).
+    C3 Unten zwischen Zurueck und "Ueberrasch mich!" das Wort "oder" in der Schrift von "Zeichne ein Sternbild" (gross, fett, helles Violett). Nur solange nichts gemalt ist; danach steht dort "Los".
+      FRAGE F5: in der ersten Zeile steht beim Malen rechts auch die Sternzahl ("★ 12"). Mit entfernen oder ins Zeichenfeld (Vorschlag: klein oben in die Ecke)?
+  D STERNENHIMMEL (Bild 04_himmel_weiter.png; HimmelAnsicht.jsx)
+    D1 "Weiter" hier zentriert statt unten rechts.
+    D2 Vollstaendiges Sternbild eindeutig sichtbar kennzeichnen, ggf. Haekchen (Vorschlag: am Namen im Schild UND am Bild selbst im Himmel). FRAGE F6: vollstaendig = keine Luecke mehr (o = 0) oder alle Sterne hell (auch s = 0)?
+  E KNOEPFE UEBERALL
+    E1 Form der Knoepfe gefaellt noch nicht ganz; betrifft mehrere Seiten. Gewuenscht: eindeutige, einheitliche Bildsprache.
+      BEFUND: heute nebeneinander: mal-gross/mal-los (Verlauf, 58 px, runde Enden), btn btn-primary/btn-ghost (Abfrage, Schlusskarte), reise-pille (Luecken schliessen), rampe-ja/rampe-chip, reise-rund mit Rand und Emoji (Himmel), rampe-sym (nur Symbol, tuerkis), Zurueck in vier Arten (reise-zurueck, reise-zurueck-unten, mal-rund, rampe-zurueck).
+      VORSCHLAG: nach dem Sammeln Entwuerfe als Bild zeigen, Nutzer waehlt, dann ueberall umsetzen. Haengt mit A3 zusammen.
+    F6 BEANTWORTET (Nutzer): vollstaendig = keine Luecke mehr offen (o = 0); schwaechere Sterne aus Spielen verhindern das Haekchen nicht.
+  F SCHLUSSBILD ALLER SPIELE (Bild 05_schlussbild.png, Tauschen; schlussbild.js, gilt gemeinsam fuer alle 17 Spiele)
+    F-1 Feld "Geschafft!" und die Lorbeerzweige entfernen. F-2 Sterne in einem Bogen UEBER der Katze. F-3 Sprechblase bleibt. F-4 "Weiter" mit etwas Abstand unter der Sprechblase.
+      BEACHTEN: Zahl der Sterne reicht von 1 (Sudoku) ueber 3 (Tauschen) bis eins je Wort/Paar (Kreuzwort, Mahjong): Bogen passt Groesse und Weite an; darf Katze, Lichteffekt und Hereinflug nicht stoeren (Sterne erst nach der Landung nacheinander). Leiste hinter den Sternen entfaellt. Aussehen von "Weiter" nach E1.
+    F-5 Sterne gerne animiert, besonders beim Einblenden/Zeigen der Wertung. IDEEN: jeder Stern fliegt als Sternschnuppe mit Schweif an seinen Platz im Bogen, dreht sich und federt nach, Funken und Lichtblitz beim Aufleuchten; danach leichtes Funkeln und Schweben; alle golden = Extra (Lichtwelle laeuft durch den Bogen, Katze jubelt); mehrere Arten abwechselnd. Sparsam zeichnen (694: langsame Geraete); bei "Bewegung reduzieren" ruhig einblenden.
+    F-6 Wertung immer mit FUENF Sternen, prozentual umgerechnet (statt 1 bis viele je nach Spiel). Volle Wertung nur ganz ohne Fehler; sobald ein Fehler da ist, hoechstens vier. Alternative des Nutzers: bei null Fehlern ein besonderer Extra-Stern.
+      VORSCHLAG: beides verbinden: der fuenfte Stern (Scheitel des Bogens, groesser) IST der besondere, erscheint zuletzt und nur fehlerfrei. Vorlaeufige Stufen: ab 75 % vier, ab 50 % drei, ab 25 % zwei, sonst einer (nie null). Tipp zaehlt wie bisher als nicht fehlerfrei.
+      FRAGE F7: Vorschlag so recht? Folge: bei 5 Sternen im Bogen ist die Notiz "Zahl der Sterne reicht von 1 bis viele" hinfaellig. Sudoku (heute nur 0 oder 1) und Spiele mit 3 Runden brauchen eine feinere Zaehlung nach Fehlern.
+      F7 BEANTWORTET (Nutzer): die Stufen so ausprobieren.
+  G BALANCE DER REISE (logik/strecke.js planeStrecke, buehne.js MINI_EIN)
+    G1 Viele Wiederholungen, wenige neue Woerter: die Planeten hatten nur sehr wenige Woerter, der Raketenflug am Ende im Vergleich gefuehlt zu viele. Menge insgesamt in Ordnung; Nutzer sucht eine schluessige Balance.
+    G2 Zeit zum Antworten im Raketenflug sehr knapp, fand der Nutzer aber gar nicht schlecht (Woerter sollen sicher sitzen) -> Tempo NICHT aendern.
+      BEFUND: ALLE gelernten faelligen Woerter gehen in den Flug am Ende, ohne Obergrenze; Planeten bekommen nur neue und zu uebende (je etwa 8). Abstand der Tore 7, Tempo 1,65 x 1,6/2,1/2,7 -> rund 2,7 / 2,0 / 1,6 s je Wort (Stufe 1/2/3).
+      VORSCHLAG: (1) Etappen: Fluege von hoechstens etwa 20 Woertern, bei mehr mehrere Fluege zwischen den Planeten verteilt, einer immer am Ende. (2) Wackligste Wiederholungen (niedrige Stufe, zuletzt falsch) auf die Planeten, bis diese etwa 40 % der Tageswoerter haben; die sichersten in den Flug (passt zum knappen Tempo). Beispiel 10 neu/ueben + 50 Wiederholungen: heute 1 Planet + Flug mit 50; dann 3 Planeten mit zusammen 24 + 2 Fluege mit je 18.
+      BEACHTEN: buehne.js kennt den Flug bisher nur am Ende (ZIEL mini, WEG_ENDE); Wertung der Wiederholungen auf Planeten = Prueffrage wie bisher bei faelligen. FRAGE F8: Vorschlag so recht?
+      F8 BEANTWORTET (Nutzer): ja, beides so versuchen (Etappen von hoechstens etwa 20 und wacklige Wiederholungen auf die Planeten, etwa 40 %).
+    B2 SATZ FINDEN immer noch zu uneindeutig (vgl. 500, 585: wurde schon zweimal fuer Satz bauen gehalten). Satz NICHT als einzelne Knoepfe, sondern als normaler Fliesstext; ggf. Woerter unterstrichen, und zwar gemeinsam, was zusammen ausgewaehlt wird. Generell mehr von der Spieloptik einfuehren. Nutzer wuenscht ggf. ENTWUERFE.
+      BEACHTEN: gemeinsame Unterstreichung darf die Loesung nicht verraten (bei mehrteiligen Loesungen auch andere Woerter zu Gruppen zusammenfassen). Loest die Entscheidung 585 "Satz steht als Knoepfe da" ab; Satz weiterhin nur einmal, ohne Uebersetzung.
+      ENTWURFSLISTE (nach dem Sammeln als Bilder zeigen): E1 Knoepfe, B2 Satz finden, B1 Memory.
+  H ZAEHLUNG SCHULMODUS / NORMALES QUIZ (logik/plan.js planKern, bereiche/SchulPlan.jsx, logik/tagebuch.js)
+    H1 Im normalen Quiz gelernte Vokabeln sollen auch im Schulmodus mitgefuehrt und auf das Tagespensum gezaehlt werden (umgekehrt ist es schon so).
+      BEFUND (am Code gelesen, nicht nachgestellt): der Lernstand je Wort ist gemeinsam (v.fortschritt), auch das Tagebuch zaehlt Woerter des Schulordners aus dem normalen Quiz. Das Tagespensum zaehlt aber nur die Woerter der Tagesaufgabe (tag.keys): (a) Woerter des Schulordners, die heute nicht dran sind, zaehlen nicht; (b) vor dem ersten Start des Tages abgefragte faellige Woerter fallen aus der Aufgabe heraus (nicht mehr faellig) und zaehlen nicht; (c) Woerter anderer Listen, auch dasselbe Wort in einer zweiten Liste, zaehlen nicht; (d) Diktat und Akzente haben einen eigenen Lernstand und zaehlen nicht.
+      VORSCHLAG: jedes heute abgefragte Wort des Schulordners zaehlt mit und verringert das Offene (30 am Tag, 10 im Quiz geuebt -> noch 20); verdraengte Woerter ruecken auf die naechsten Tage, Termine von Schulaufgaben gehen vor. FRAGE F9: nur Woerter des Schulordners oder alle Vokabeln? F10: Diktat und Akzente mitzaehlen?
+      F9 BEANTWORTET (Nutzer): ALLE heute geuebten Vokabeln zaehlen in der Anzahl der heute abgefragten Vokabeln. Das Pensum verringern aber nur Woerter des Schulordners; andere kommen in der Anzeige oben einfach dazu. Beispiel: 30 am Tag, im Quiz 10 des Schulordners + 12 andere -> noch 20 offen, 22 heute abgefragt.
+      Anzeige-VORSCHLAG: "Heute 10/30 +12". Muss auch in Tagebuch, Balken und Statistik ankommen (tagebuch.js kennt bisher nur Woerter des Ordners).
+      F10 (Diktat, Akzente mitzaehlen): als Ja angenommen (alle Vokabeln), nicht ausdruecklich bestaetigt.
+      FRAGE F11: mehrere Schulordner: wo zaehlen fremde Woerter mit? Vorschlag: Woerter eines anderen Schulordners nur dort, freie Woerter bei allen Schulordnern derselben Sprache.
+      F11 BEANTWORTET (Nutzer, von mir bestaetigt): nur Vokabeln der jeweiligen Sprache zaehlen, innerhalb der Sprache aber in ALLEN Schulordnern (auch Woerter eines anderen Schulordners). Pensum verringern weiterhin nur eigene Woerter; ein Wort, das in zwei Schulordnern steht, verringert beide.
+        BEACHTEN: Zahlen mehrerer Schulordner nie addieren (Doppelzaehlung); jedes Wort je Tag und Ordner nur einmal; Ordner mit mehreren Sprachen: alle Sprachen seiner Woerter.
+  I SPIELE
+    I1 KREUZWORT: Einsetzen ganzer Woerter ist langweilig -> entfernen, nur noch Buchstaben einsetzen (kreuzwort.js: einsetzen/chips; spielstation.js setzt das Kennzeichen bei neuen Woertern).
+      BEACHTEN: neue Woerter kamen bisher als fertige Woerter; als Buchstabensteine brauchen sie ggf. etwas Hilfe (Vorschlag: bei ganz neuen Woertern steht der erste Buchstabe schon da). Loesungswort am Ende (Bedeutung aus drei waehlen) bleibt.
+    I2 WELTRAUMKATZE: Zahl der Fenster in der Station muss der Zahl der Woerter entsprechen; Spiel war schon zu Ende, bevor alle Fenster gefuellt waren. Bei anderer Woerterzahl aendern sich die Plaetze mit.
+      BEFUND: katze.js szene() zeichnet in allen drei Bauarten IMMER vier Fenster; Woerter gibt es zwei bis vier (BALLON_WOERTER 4, je nach Vorrat). Zusaetzlich bleibt ein Fenster leer, wenn ein Wort auch beim zweiten Versuch verloren geht (gerettet.push nur bei Erfolg). LOESUNG: Fenster = Zahl der Woerter (2, 3, 4), eigene Anordnung je Bauart; verlorene Katze: FRAGE F12 (Vorschlag: am Schluss holt die Rakete sie nach, alle Fenster voll, aber kein Stern).
+    I3 PRUEFUNG ALLER 17 SPIELE auf feste Plaetze (Auftrag des Nutzers; am Code gelesen, nicht nachgespielt):
+      - STERNSCHNUPPEN, Welt Sternbilder (stromsternbilder.js): GLEICHER FEHLER. Figur hat immer N = 15 Sterne, Woerter gibt es 8 bis 15 (SN_RUNDEN 15, PAAR_MIN 8): bei weniger bleibt das Sternbild lueckenhaft, obwohl es heisst "Unser Sternbild ist fertig!". Loesung: teile(FIGUREN, n) mit m.n statt 15 (Grundfigur darf dann nicht mehr Punkte haben als Woerter).
+      - Sternschnuppen, Welt Raketen (stromraketen.js platz): Zahl der Lichter stimmt, bei unter 10 Woertern sitzen sie aber links statt mittig (Math.max(10, n)). Kleinigkeit, mitmachen. Zweimal verfehlte Woerter: beim Umsetzen pruefen, ob dann ein Platz leer bleibt.
+      - WENDEKACHELN (vom Nutzer vermutet): in Ordnung, Fenster = Zahl der Woerter (2 bis 5).
+      - Tauschen (Tank), Leitungen (Lampen), Vereiste Fenster, Kreuzwort, Katzensprung und die Punkte unten: richten sich nach der Zahl. Uebrige ohne sichtbare Plaetze.
+    I4 AUFGEFALLEN (von mir, Vorschlag): Kopfzeile "Schule · Datum" liegt in Spielen teils ueber dem Bild (Ballons, Planeten). Passend zu C1 auch dort weglassen? FRAGE F13.
+    I5 FERNROHR: nur vier Woerter je Planet war fast langweilig; mindestens fuenf oder sechs.
+      BEFUND: Woerter je Planet = (Zahl der Paare + 1) / 2, hoechstens 6; FERNROHR_MIN 7 Paare -> vier. Sechs erst ab 11 Paaren, fuenf ab 9. LOESUNG: FERNROHR_MIN = 9; Vorschlag: reichen die Woerter der bisherigen Planeten nicht fuer sechs, mit weiteren Woertern des Tages auffuellen; geht auch das nicht, kommt ein anderes Spiel.
+    I6 FLAGGE HISSEN (wortlegen.js knoepfe): Knoepfe unten in EINER Reihe: links Tipp, Mitte Mischen, rechts Hissen (heute Mischen und Hissen mittig, Tipp darunter rechts versetzt). Alle gleich hoch, gleiche Grundlinie.
+      BEACHTEN: Ausnahme von "Tipp immer unten rechts" (alle anderen Spiele). In der Abfrage am Schluss gibt es nur Tipp: Vorschlag, er bleibt an derselben Stelle links, damit er nicht springt. Punkte unten nicht verdecken.
+    I7 TIPP-KNOPF ALLER SPIELE (paarbuehne.js leiste/tippOrt/tippGetroffen, gemeinsam): "?" statt des Worts Tipp, auf einem runden weissen Kreis direkt rechts neben der Sprechblase, auf deren Hoehe. Druecken = die Katze gibt den Hinweis in der Sprechblase.
+      VERSTANDEN: Kreis bleibt fest an seinem Platz, auch wenn gerade keine Sprechblase da ist; die Blase wird etwas schmaler. Flagge hissen (I6): derselbe weisse Kreis mit "?" links in der Knopfreihe.
+      BEFUND: heute loesen die meisten Tipps gleich einen Schritt (Buchstabe legen, richtigen leuchten lassen, falsche Scheibe wegnehmen), gesprochen wird nur in wenigen Spielen. FRAGE F14: nur Hinweis in Worten oder Hinweis UND Hilfe im Spiel? Vorschlag: erstes Druecken = Hinweis in Worten passend zum Spiel (z.B. "Es beginnt mit b", "Schau mal weiter oben"), zweites Druecken = Hilfe wie bisher. Wertung wie bisher: mit Tipp nicht fehlerfrei.
+      BEACHTEN: Spiele, in denen die Katze gross mitspielt (katze: false, u.a. Katzensprung, Flagge, Weltraumkatze), haben unten keine Katze mit Blase: Ort der Blase je Spiel festlegen.
+      F14 BEANTWORTET (Nutzer): ja, zwei Stufen (erst Hinweis in Worten, beim zweiten Druecken Hilfe wie bisher).
+      I6 GEAENDERT (Nutzer): Tipp bei Flagge hissen doch RECHTS an der gewohnten Stelle wie in allen Spielen (weisser Kreis "?"). Reihe damit: Mischen links, Hissen Mitte, "?" rechts, alle auf einer Hoehe. Die Notizen "Tipp links" in I6/I7 gelten nicht mehr.
+    I8 KLINGELN (klingel.js waehle): Nutzer tippte am Anfang immer gleich die Vokabeln an, ohne vorher zu klingeln. Hinweis noetig, dass zuerst die Klingel gedrueckt werden muss, sobald man woanders hintippt; Pfeil moeglich oder bessere Idee.
+      BEFUND: Antippen vor dem Klingeln markiert die Karten nur (erst waehlen, dann klingeln geht), sagt aber nicht, dass noch geklingelt werden muss; die Katze klingelt derweil.
+      VORSCHLAG statt Pfeil: beim Antippen einer Karte vor dem Klingeln laeuft ein Lichtfunke von der Karte zur Klingel, die Klingel huepft und sendet Lichtringe aus, die uebrige Szene wird kurz etwas dunkler, die Katze sagt "Erst klingeln!". Die Auswahl bleibt markiert, nach dem Klingeln zaehlt sie sofort. Bei jedem Antippen ohne Klingeln, aber ohne Strafe. FRAGE F15: so recht?
+      F15 (Nutzer): Hauptsache ist der KONKRETE Satz der Katze; Aufleuchten und andere Effekte nur zur Unterstuetzung. Satz: "Drueck zuerst die Klingel!" (steht, bis geklingelt ist oder das Paar weg ist). Als Grundsatz fuer Hinweise in allen Spielen merken (auch I7).
+  ANTWORTEN AUF DIE OFFENEN FRAGEN (Nutzer, 28.12.):
+    F1b: am Startbild MEHRERE OPTIONEN zur Auswahl, wenn alles geuebt ist: (1) in jedem Fall der Hinweis, neue Vokabeln hinzuzufuegen, (2) trotzdem wiederholen, geordnet nach Wissensstand (unsicherste zuerst). Nutzer meint: solange nicht alles vollkommen gekonnt ist, gibt es in der Zukunft immer noch Woerter.
+      BEFUND dazu: stimmt, gelernte Woerter werden immer wieder faellig; der Plan rechnet aber nur PLAN_SICHT_MAX = 45 Tage voraus, Abstaende gehen bis 60 Tage und mehr. Vorziehen muss daher bis zum naechsten faelligen Tag suchen, egal wie weit. Der Fall "alles geuebt" bleibt damit selten (alles vorgezogen bzw. keine Woerter).
+    F5: Sternzahl beim Malen faellt ganz weg.
+    F12: verlorene Katze sitzt am Schluss IM DUNKELN an ihrem Fenster: Fenster unbeleuchtet, Katze dunkel und ausgegraut (gerettete bleiben beleuchtet). Kein Stern.
+    F13: Zeile "Schule / Datum" faellt UEBERALL weg (Malflaeche, Spiele, Reise).
+    I9 UEBERSPRINGEN besser einbinden: rundes Symbol oben rechts, gleicher Kreis wie der Zurueck-Knopf oben links, darin zwei Pfeile nach rechts; kein Text mehr (Erklaerung im langen Druck). Aussehen nach E1.
+    ANGENOMMEN ohne Widerspruch: Unendlich-Zeichen nach 100 am Tank, Diktat/Akzente zaehlen mit, erster Buchstabe bei neuen Woertern im Kreuzwort.
+  SAMMELN VORERST FERTIG (Nutzer: Korrekturen aus dem Artefakt hier durchgegeben). NAECHSTER SCHRITT: Entwuerfe als Bilder (E1 Knoepfe, B2 Satz finden, B1 Memory), App unveraendert.
+  Artefakt: einzige Einzeichnung (Strich im Labyrinth) ist ein VERSEHEN (Nutzer), nicht beachten.
+  ENTWUERFE GEZEIGT (28.12.): concept/entwurf696_quelle/ (entwurf.html, knoepfe.png, satz.png, memory.png; Bilder mit e2e/_foto696.mjs). Knoepfe A Glas / B Kissen / C Lichtkern (samt Schlussbild mit Sternenbogen); Satz finden A Buchseite / B Funkspruch / C Im Sternenhimmel, Katze fragt "Wo steht hier ...?"; Memory A Nachthimmel / B Sternbild-Glas / C Bullaugen. Empfehlung: Knoepfe A, Satz finden und Memory alle drei abwechselnd. WAHL DES NUTZERS OFFEN.
