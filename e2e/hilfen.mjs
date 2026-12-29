@@ -307,7 +307,7 @@ export async function infoStand(page) {
 }
 // 700: Startrampe – die Tagesansicht von heute öffnen (Steuerknöpfe, Planet, Ordnerwahl); von dort über den Planeten zum Sternbild
 export const tagAuf = async page => { await page.evaluate(() => document.querySelector("[data-rampe]:not(.auf) [data-plan-art=heute]")?.click()); await new Promise(r => setTimeout(r, 550)); };
-export const zumHimmel = async page => { await tagAuf(page); await page.evaluate(() => document.querySelector("[data-planet-knopf]")?.click()); };
+export const zumHimmel = async page => { await tagAuf(page); await page.evaluate(() => document.querySelector("[data-tag-ansicht]")?.click()); };
 // 490/701: Statistik – Art über die Kacheln unter dem Kopf (Übersetzung · Diktat · Akzente)
 export const statArt = page => page.evaluate(() => { const a = document.querySelector('[data-statistik-art][data-an="an"]')?.dataset.statistikArt; return { uebersetzung: "Übersetzung", diktat: "Diktat", akzente: "Akzente" }[a]; });
 export async function statArtWaehle(page, art) { await page.evaluate(a => document.querySelector(`[data-statistik-art="${a}"]`)?.click(), art); await new Promise(r => setTimeout(r, 300)); }

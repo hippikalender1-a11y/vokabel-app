@@ -1,29 +1,39 @@
 import { useEffect, useRef } from "react";
 import { VOLL } from "../logik/flug.js";
-import { holeMaler, malEinfach } from "../welt/bilder.js";
+import { brockenVon, holeMaler, malBrocken, malEinfach } from "../welt/bilder.js";
 import { weltVon } from "../welt/tag.js";
-import { bauplan, flugLage, kreist, lage, sichtbar } from "../welt/welt.js";
+import { BROCKEN_SICHT, aufPol, bauplan, brocken, flugLage, kreist, lage, mal, raketenNetz, sichtbar, um, weitVon, wende, zerlege } from "../welt/welt.js";
 
-// 700 Der große Planet der Tagesansicht: dreht sich langsam, der Finger dreht ihn mit. Er wächst sichtbar vom zuletzt gezeigten Stand auf den neuen.
-// n = gewusste Vokabeln, d = Durchmesser in Bildpunkten (0 = noch keiner), griff = Ref auf das Element, auf dem gezogen wird (Zieher setzt dreh)
+// 700 Der große Planet der Tagesansicht: dreht sich langsam um seine Achse. 705: Der Finger dreht ihn in jede Richtung; losgelassen richtet er sich wieder auf, der Pol mit
+// der Rakete kommt nach oben, und er dreht sich weiter um sie. Er wächst sichtbar vom zuletzt gezeigten Stand auf den neuen.
+// n = gewusste Vokabeln, d = Durchmesser in Bildpunkten, rakete = Höhe der Rakete auf dem Pol in Bildpunkten (0 = keine), leer = statt der Welt nur ein Gesteinsbrocken;
+// dreher = Ref { zx, zy: Weg des Fingers im Bogenmaß, schwung, dran }
 const ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-export function PlanetLive({ ordnerId, datum, n, d, dreher }) {
-  const ref = useRef(null), D = useRef(null); D.current = { n, d };
+let RAKETE = null;   // Netz der Rakete, gehört zum gemeinsamen Maler
+const raketeFuer = m => { if (RAKETE?.m !== m) RAKETE = { m, f: m.netz(raketenNetz()) }; return RAKETE.f; };
+export function PlanetLive({ ordnerId, datum, n = 0, d, dreher, rakete = 0, leer = false }) {
+  const ref = useRef(null), D = useRef(null); D.current = { n, d, rakete };
   useEffect(() => {
-    const m = holeMaler(), RUHIG = ruhig(), dpr = Math.min(2, devicePixelRatio || 1), plan = weltVon(ordnerId, datum), b = m ? bauplan(plan) : null, w = m ? m.lade(b) : null, el = ref.current, cv = m ? m.cv : document.createElement("canvas"); cv.className = "planet-live"; el.append(cv);
-    let id, vor = 0, t = 0, nr = 0, zeig = null, stand = null; const s = dreher.current; s.dreh = b?.start || 0; s.schwung = 0;
+    const m = holeMaler(), RUHIG = ruhig(), dpr = Math.min(2, devicePixelRatio || 1), plan = weltVon(ordnerId, datum), b = m ? leer ? brocken(brockenVon(datum)) : bauplan(plan, n) : null, w = m ? m.lade(b) : null, el = ref.current, cv = m ? m.cv : document.createElement("canvas"); cv.className = "planet-live"; el.append(cv);
+    let id, vor = 0, t = 0, nr = 0, zeig = null, stand = null, frei = null, kipp = 0, achse = [1, 0, 0]; const s = dreher.current; Object.assign(s, { dreh: b?.start || 0, schwung: 0, zx: 0, zy: 0 });
     const takt = jetzt => {
       id = requestAnimationFrame(takt); const dt = Math.min(.05, (jetzt - vor) / 1000 || 0); vor = jetzt; if (document.hidden) return; const Z = D.current;
       zeig ??= Z.d; if (Math.abs(zeig - Z.d) > .2) zeig = RUHIG ? Z.d : zeig + (Z.d - zeig) * (1 - Math.exp(-dt * 2.6)); else zeig = Z.d;
-      t += dt; if (!s.dran) { if (!RUHIG) s.dreh += dt * .14; s.dreh += s.schwung * dt; s.schwung *= Math.pow(.04, dt); }
-      if (nr++ % 2 && !s.dran && Math.abs(s.schwung) < .05) return;   // ruhiges Drehen: jedes zweite Bild reicht
-      const mehr = Math.max(0, Z.n - VOLL), monde = kreist(mehr), weit = monde ? 2.05 : 1.42, seite = Math.max(12, zeig * weit), px = Math.min(1240, Math.max(48, Math.ceil(seite * dpr / 8) * 8));
-      if (m) m.male(w, px, weit, lage(s.dreh), q => flugLage(q, t), sichtbar(b, Z.n, mehr)); else { const k = `${Z.n}|${px}`; if (k !== stand) { stand = k; malEinfach(cv, px, weit, plan, Z.n, monde); } }
-      cv.style.width = cv.style.height = `${seite}px`;
+      t += dt;
+      if (s.zx || s.zy) { frei ??= mal(um(achse, kipp), lage(s.dreh)); frei = mal(mal(um([0, 1, 0], s.zx), um([1, 0, 0], s.zy)), frei); s.zx = s.zy = 0; }
+      if (!s.dran) {
+        if (frei) { const q = zerlege(frei); s.dreh = q.dreh; achse = q.achse; kipp = q.w; frei = null; }   // losgelassen: ab hier Drehung um die eigene Achse, dazu die Kippung, die abklingt
+        kipp = RUHIG || kipp < .003 ? 0 : kipp * Math.exp(-dt * 2.3); if (!RUHIG) s.dreh += dt * (leer ? .22 : .14); s.dreh += s.schwung * dt; s.schwung *= Math.pow(.04, dt);
+      }
+      if (nr++ % 2 && !s.dran && !kipp && Math.abs(s.schwung) < .05) return;   // ruhiges Drehen: jedes zweite Bild reicht
+      const Q = kipp ? um(achse, kipp) : null, M = frei || (Q ? mal(Q, lage(s.dreh)) : lage(s.dreh)), mehr = leer ? 0 : Math.max(0, Z.n - VOLL), monde = kreist(mehr), hoch = Z.rakete / Math.max(6, zeig / 2), weit = Math.max(leer ? 1.12 : weitVon(Z.n), monde ? 2.05 : 0, hoch ? 1.03 + hoch : 0), seite = Math.max(12, zeig * weit), px = Math.min(1240, Math.max(48, Math.ceil(seite * dpr / 8) * 8));
+      if (m) { const neig = frei ? um(...(q => [q.achse, q.w])(zerlege(frei))) : Q; b.ringLage = neig || undefined;   // Monde und Ring kippen mit
+        const bahn = q => { const l = flugLage(q, t); return neig ? { M: mal(neig, l.M), T: wende(neig, l.T), B: mal(neig, l.B) } : l; }, sicht = leer ? { ...BROCKEN_SICHT, ding: b.enden[1] } : sichtbar(b, Z.n, mehr); if (hoch) sicht.extra = [{ f: raketeFuer(m), ...aufPol(M, hoch) }]; m.male(w, px, weit, M, bahn, sicht); }
+      else { const k = `${Z.n}|${px}`; if (k !== stand) { stand = k; if (leer) malBrocken(cv, px); else malEinfach(cv, px, weit, plan, Z.n, monde); } }
+      cv.style.width = cv.style.height = `${seite}px`; s.pol = wende(M, [0, 1, 0]); s.kipp = frei ? zerlege(frei).w : kipp;
     };
-    id = requestAnimationFrame(takt); window.__planet = { zustand: () => ({ dreh: s.dreh, d: zeig, n: D.current.n, thema: plan.thema, webgl: !!m }) };   // für Tests
+    id = requestAnimationFrame(takt); window.__planet = { zustand: () => ({ dreh: s.dreh, d: zeig, n: D.current.n, thema: leer ? "brocken" : plan.thema, webgl: !!m, pol: s.pol, kipp: s.kipp, rakete: !!m && D.current.rakete > 0 }) };   // für Tests
     return () => { cancelAnimationFrame(id); if (w) m.wirfWeg(w); cv.remove(); delete window.__planet; };
-  }, [ordnerId, datum]);   // eslint-disable-line react-hooks/exhaustive-deps
-  return <span className="planet-halter" ref={ref} data-planet={Math.round(d)} data-planet-n={n}/>;
+  }, [ordnerId, datum, leer, n]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return <span className="planet-halter" ref={ref} data-planet={Math.round(d)} data-planet-n={n} data-planet-leer={leer || undefined} data-planet-rakete={rakete > 0 || undefined}/>;
 }
-

@@ -8,6 +8,7 @@ import { sternbildBild } from "./rampeBuehne.js";
 import { TageBalken } from "./TageBalken.jsx";
 import { TagRing } from "./TageLeiste.jsx";
 import { weltBild } from "../welt/bilder.js";
+import { weitVon } from "../welt/welt.js";
 import { VOLL } from "../logik/flug.js";
 import { FELLE, kopfMalen } from "./weltraumkatze.js";
 import { Rund } from "./Knoepfe.jsx";
@@ -17,10 +18,10 @@ import { Rund } from "./Knoepfe.jsx";
 const WT_LANG = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"], MONAT = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const ART = [["neu", "Neu", "neu"], ["ueb", "Geübt", "ueben"], ["wdh", "Wiederholt", "wdh"]];
 
-export function TagesStatistik({ app, ordner, reihe: roh, tage, menge, onZurueck }) {
+export function TagesStatistik({ app, ordner, reihe: roh, tage, menge, wahl, onWahl, onZurueck }) {
   const reihe = roh.map(x => ({ ...x, n: tagZahl(x), eigen: x.n, doppelt: Math.max(0, (x.p || 0) - x.n) }));   // 696: dazu die anderen Vokabeln derselben Sprache; das Tagesziel zählt nur die eigenen
-  const { tt } = app, heute = tagIso(), letzter = (reihe.findLast?.(x => x.n) || reihe[reihe.length - 1]).datum;
-  const [wahl, setWahl] = useState(letzter), [liste, setListe] = useState(false), von = new Map(reihe.map(x => [x.datum, x])), kommt = wahl > heute ? tage.find(x => x.datum === wahl) : null;
+  // 705: der gewählte Tag gehört allen Ansichten gemeinsam (Leiste, Planet, Sternenhimmel, Statistik)
+  const { tt } = app, heute = tagIso(), setWahl = onWahl, [liste, setListe] = useState(false), von = new Map(reihe.map(x => [x.datum, x])), kommt = wahl > heute ? tage.find(x => x.datum === wahl) : null;
   const x = von.get(wahl) || (kommt ? { datum: wahl, n: 0, bilder: [] } : reihe[reihe.length - 1]), erste = reihe[0].datum, letzte = tage[tage.length - 1].datum, ziel = x.z || menge || null, geh = iso => setWahl(iso < erste ? erste : iso > letzte ? letzte : iso);
   const blaettern = (zurueck, vor, mitte) => (<div className="ts-blaettern"><button disabled={!zurueck} onClick={zurueck || undefined} aria-label="zurück">‹</button><div>{mitte}</div><button disabled={!vor} onClick={vor || undefined} aria-label="weiter">›</button></div>);
   const legende = mehr => <div className="ts-legende">{ART.map(([, n, c]) => <span key={c}><u className={`rt-${c}`}/>{n}</span>)}{mehr > 0 && <span data-ts-andere={mehr}><u className="rt-nur"/>Andere Wörter</span>}{x.doppelt > 0 && <span data-ts-doppelt={x.doppelt}><u className="rt-doppelt"/>Zweimal geübt</span>}</div>;
@@ -43,6 +44,7 @@ export function TagesStatistik({ app, ordner, reihe: roh, tage, menge, onZurueck
           {liste && keys.length > 0 && <div className="ts-woerter">{keys.map(([k, a]) => { const v = wort(k); return v && <div key={k}><span><b>{v[0]}</b>{v[1]}</span><em className={a.includes("+") ? "gut" : a.includes("-") ? "schwer" : ""}>{a.includes("+") ? "★ gelernt" : a.includes("-") ? "noch schwierig" : { n: "neu", u: "geübt", w: "wiederholt" }[a[0]]}</em></div>; })}</div>}
         </>) : kommt ? (kommt.gesamt ? <div className="ts-kommt" data-ts-kommt={kommt.gesamt}><TagRing teile={kommt.teile} r={52} dick={15}/><div><strong>{kommt.gesamt}</strong><span>{kommt.gesamt === 1 ? "Wort" : "Wörter"} geplant</span>{[["neu", "neu"], ["ueben", "üben"], ["wdh", "wiederholen"]].map(([k, n]) => { const z = kommt.teile.find(q => q[0] === k)?.[1]; return z ? <i key={k}><u className={`rt-${k}`}/>{z} {n}</i> : null; })}</div></div> : <p className="ts-frei">{kommt.frei ? "Dieser Tag ist frei." : "Noch nichts geplant."}</p>) : <p className="ts-frei">{x.datum === heute ? "Heute noch nichts gelernt." : "An diesem Tag war Pause."}</p>}
       </section>
+      {x.datum !== heute && <button className="ta-ok heute-knopf" data-heute onClick={() => setWahl(heute)} {...tt("Zu heute")}>Heute</button>}
     </div>
   );
 }
@@ -51,4 +53,4 @@ function Kopf({ froh }) {
   return <canvas ref={ref} width={120} height={104} className="ts-katze"/>;
 }
 function Bild({ bild }) { const ref = useRef(null); useEffect(() => { sternbildBild(ref.current, bild); }, [bild]); return <canvas ref={ref} width={264} height={212} className="ts-bild"/>; }
-function Welt({ ordnerId, x }) { const ref = useRef(null), { datum, n } = x; useEffect(() => { const c = weltBild(ordnerId, { datum, n, mehr: Math.max(0, n - VOLL) }, 330, n - VOLL >= 20 ? 2.05 : 1.42); ref.current.width = ref.current.height = 330; ref.current.getContext("2d").drawImage(c, 0, 0); }, [ordnerId, datum, n]); return <span className="ts-welt"><canvas ref={ref}/></span>; }
+function Welt({ ordnerId, x }) { const ref = useRef(null), { datum, n } = x; useEffect(() => { const c = weltBild(ordnerId, { datum, n, mehr: Math.max(0, n - VOLL) }, 330, n - VOLL >= 20 ? 2.05 : weitVon(n)); ref.current.width = ref.current.height = 330; ref.current.getContext("2d").drawImage(c, 0, 0); }, [ordnerId, datum, n]); return <span className="ts-welt"><canvas ref={ref}/></span>; }

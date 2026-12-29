@@ -22,6 +22,7 @@ import { APP_VERSION, AUSBLEND_MS, KOPF_WECHSEL_MS, KOPF_WECHSEL_ZU_MS, LEUCHT_M
 import { willZurRakete } from "./testmodus.js";
 import { SPRACHEN, SPRACH_KUERZEL, mitKuerzel, sprachKuerzelFuer, STIMMEN_PROBE, STIMMEN_WAHL, aeusserung, aktiveStimmen, erkenneSprache, gewaehlteStimme, listeSprache, naechsteStimme, normLang, setzeStimmenWahl, spalteLang, sprachInfo, sprich, sprichAuto, stimmeFuer, stimmeGeschlecht, stimmenFuerSprache, stimmenVarianten, varianteText, vorleseTeile } from "./sprache.js";
 import { NSym } from "./symbole.jsx";
+import { merkeTag } from "./reise/RampeAnsicht.jsx";
 import { BEREICHE, BereichLeiste, KopfBereiche } from "./bereiche/BereichLeiste.jsx";
 import { CSS, CSS_BASIS, CSS_NEBULA, setzeCSS } from "./stil.js";
 import { ImportAnsicht } from "./bereiche/ImportAnsicht.jsx";
@@ -2952,7 +2953,7 @@ export default function VokabelApp() {
 
   if (himmel) return <><style>{CSS}</style><HimmelAnsicht key={himmel.nr} bilder={himmelBilder(himmel.ordnerId)} neu={himmel.neu} ab={himmel.ab} tt={tt}
     einst={lsGet(SK.himmelEinst, null)} onEinst={e => lsSet(SK.himmelEinst, e)}
-    onZurueck={() => setHimmel(null)} onUmbenennen={(d, n) => aendereHimmelBild(himmel.ordnerId, d, b => ({ ...b, n }))}
+    onZurueck={d => { merkeTag(d); setHimmel(null); }} onUmbenennen={(d, n) => aendereHimmelBild(himmel.ordnerId, d, b => ({ ...b, n }))}
     onLuecke={(d, k) => aendereHimmelBild(himmel.ordnerId, d, b => schliesseLuecke(b, k))}/></>;   // 591
   if (reise?.sichtbar && reise.spiel && istFlug(reise.abschnitte[reise.spiel.i]) && !(ansicht === "quiz" && quiz)) return <><style>{CSS}</style><FlugStation key={"f" + reise.startNr} reise={reise} tt={tt} onMini={reiseMini}
     onEinst={e => { lsSet(SK.reiseMini, e); setReise(r => r && { ...r, miniEinst: e }); }} onFertig={() => reiseFlugEnde(reise.spiel.i)} onZurueck={() => reiseSpielPause(reise.spiel.i)}/></>;   // 696

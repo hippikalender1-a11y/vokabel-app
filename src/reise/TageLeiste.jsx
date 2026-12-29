@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { planetMasse, ringTeile } from "../logik/flug.js";
-import { weltBild } from "../welt/bilder.js";
+import { brockenBild, weltBild } from "../welt/bilder.js";
+import { weitVon } from "../welt/welt.js";
 
 // 700 Leiste der Planeten: vergangene Tage als kleine Welten, heute mit kräftigem Ring, kommende Tage (nur vor einer Schulaufgabe) als dünner Ring, am Ende der Termin.
 // Der gewählte Tag fährt immer in die Mitte. Das weiße Raketenzeichen steht auf dem Planeten der letzten Landung; ist eine Reise unterbrochen, kreist es um den von heute.
@@ -25,9 +26,16 @@ const warten = []; let laeuft = 0;
 const naechster = () => { laeuft = 0; const f = warten.shift(); f?.(); if (warten.length) laeuft = requestAnimationFrame(naechster); };
 const spaeter = f => { warten.push(f); if (!laeuft) laeuft = requestAnimationFrame(naechster); return () => { const i = warten.indexOf(f); if (i >= 0) warten.splice(i, 1); }; };
 export function PlanetKlein({ ordnerId, datum, n, d }) {
-  const ref = useRef(null), seite = d * 1.42, px = Math.ceil(seite * Math.min(2, devicePixelRatio || 1) / 8) * 8;
+  const ref = useRef(null), seite = d * weitVon(n), px = Math.ceil(seite * Math.min(2, devicePixelRatio || 1) / 8) * 8;
   useEffect(() => spaeter(() => { const cv = ref.current; if (!cv) return; const b = weltBild(ordnerId, { datum, n }, px); cv.width = cv.height = px; cv.getContext("2d").drawImage(b, 0, 0); }), [ordnerId, datum, n, px]);
   return <canvas ref={ref} className="planet-klein" style={{ width: seite, height: seite }}/>;
+}
+
+/** 705: ein Tag ohne Vokabeln – ein winziger Gesteinsbrocken */
+function BrockenKlein({ datum, d }) {
+  const ref = useRef(null), px = Math.ceil(d * Math.min(3, devicePixelRatio || 1) / 4) * 4;
+  useEffect(() => spaeter(() => { const cv = ref.current; if (!cv) return; const b = brockenBild(datum, px); cv.width = cv.height = px; cv.getContext("2d").drawImage(b, 0, 0); }), [datum, px]);
+  return <canvas ref={ref} className="planet-klein" data-brocken style={{ width: d, height: d }}/>;
 }
 
 export function TageLeiste({ ordnerId, tage, wahl, onWahl, hoehe, breite, rakete, unterwegs, tt }) {
@@ -52,7 +60,7 @@ export function TageLeiste({ ordnerId, tage, wahl, onWahl, hoehe, breite, rakete
     </div>);
 }
 function Tag({ x, g, ordnerId, rakete, kreist }) {
-  if (!x.ziel) return <i className="tl-punkt" style={{ width: g * .3, height: g * .3 }}/>;
+  if (!x.ziel) return x.art === "war" ? <BrockenKlein datum={x.datum} d={g * .42}/> : <i className="tl-punkt" style={{ width: g * .3, height: g * .3 }}/>;
   const heute = x.art === "heute", kommt = x.art === "kommt", { fertig } = planetMasse(x, 100), dick = heute ? g * .13 : 1.7, innen = fertig ? g * .86 : (g - 2 * dick) * .94, p = x.richtig > 0 ? innen * (fertig ? 1 : Math.max(.25, Math.sqrt(x.richtig / x.ziel))) : 0;
   return (<>
     {!fertig && <Ring teile={ringTeile(x)} r={(g - dick) / 2} dick={dick}/>}

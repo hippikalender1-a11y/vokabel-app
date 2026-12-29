@@ -3,6 +3,7 @@ import { bildKennung, himmelFragen, schliesseLuecke, zaehleSterne } from "./himm
 import { starteHimmel } from "./himmelBuehne.js";
 import { NameFeld } from "./NameFeld.jsx";
 import { Rund } from "./Knoepfe.jsx";
+import { tagIso } from "../logik/schule.js";
 
 // 591 Sternenhimmel eines Schulordners: alle Sternbilder rundum (Bühne in himmelBuehne.js).
 // Antippen holt ein Bild in die Mitte, unten stehen Name (antippen = umbenennen), Datum und die Sterne; hat das Bild Lücken,
@@ -15,10 +16,11 @@ const mischen = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) 
 const Haken = () => <span className="himmel-haken" data-himmel-voll><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span>;
 export function HimmelAnsicht({ bilder: gespeichert, neu = false, ab = null, einst: einst0, onEinst, onZurueck, onUmbenennen, onLuecke, tt = () => ({}) }) {
   const ref = useRef(null), bRef = useRef(null);
-  const zurueckRef = useRef(null); zurueckRef.current = onZurueck;   // 700: von einem Planeten geöffnet (ab = sein Datum) – Tipp auf das Bild führt direkt zurück (kurz verzögert, sonst träfe derselbe Tipp gleich wieder den Planeten)
+  const zurueckRef = useRef(null); zurueckRef.current = () => zu();   // 700: von einem Planeten geöffnet (ab = sein Datum) – Tipp auf das Bild führt direkt zurück (kurz verzögert, sonst träfe derselbe Tipp gleich wieder den Planeten)
   const [bilder, setBilder] = useState(() => [...(gespeichert || [])].reverse());   // neuestes zuerst (wie am Himmel)
   const [fokus, setFokus] = useState(null), [karte, setKarte] = useState(null);
   const [einst, setEinst] = useState(() => ({ milch: true, schnuppe: true, ...(einst0 || {}) }));
+  const heute = tagIso(), [tagD, setTagD] = useState(ab), zu = d => onZurueck(d || (tagD !== ab ? tagD : null));   // 705: tagD = Tag des Sternbilds in der Mitte; nur ein Wechsel wird übernommen
   const [quiz, setQuiz] = useState(null);   // { i, fragen, k, wahl, ok }
   useEffect(() => {
     const b = starteHimmel(ref.current, { bilder, neu, einst, start: Math.max(0, bilder.findIndex(x => x.d === ab)) }, { fokus: setFokus, lang: i => setKarte(i), ...(ab ? { nochmal: () => setTimeout(() => zurueckRef.current?.(), 140) } : {}) });
@@ -28,6 +30,8 @@ export function HimmelAnsicht({ bilder: gespeichert, neu = false, ab = null, ein
   const schalte = k => { const e = { ...einst, [k]: !einst[k] }; setEinst(e); bRef.current?.setzeEinst(e); onEinst?.(e); };
 
   const t = fokus != null ? bilder[fokus] : null, z = zaehleSterne(t);
+  useEffect(() => { if (t) setTagD(t.d); }, [t?.d]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const zuHeute = () => { const i = bilder.findIndex(x => x.d === heute); if (i >= 0) bRef.current?.geheZu(i); else zu(heute); };   // ohne Sternbild von heute: zurück zum Planeten von heute, dort malt man das Ziel
   const kt = karte != null ? bilder[karte] : null;
   const fragen = useMemo(() => t ? himmelFragen(t, bilder) : [], [t, bilder]);
   const starteQuiz = () => {
@@ -62,8 +66,9 @@ export function HimmelAnsicht({ bilder: gespeichert, neu = false, ab = null, ein
         <Rund art="schnuppe" an={einst.schnuppe} data-himmel-schnuppe={einst.schnuppe ? "an" : "aus"} onClick={() => schalte("schnuppe")} aria-label="Sternschnuppen" {...tt("Sternschnuppen ein/aus")}/>
       </div>
       {/* 675/696: am Tagesende geht es hier normal weiter – „Weiter“ unten in der Mitte; sonst (von der Startrampe geöffnet) Zurück unten links */}
-      {!quiz && (neu ? <button className="app-weiter himmel-weiter" data-himmel-zurueck data-himmel-weiter onClick={onZurueck} {...tt("Weiter zur Startrampe")}>Weiter</button>
-        : <Rund art="zurueck" className="himmel-zurueck" data-himmel-zurueck onClick={onZurueck} aria-label="Zurück" {...tt("Zurück zum Schulordner")}/>)}
+      {!quiz && (neu ? <button className="app-weiter himmel-weiter" data-himmel-zurueck data-himmel-weiter onClick={() => onZurueck()} {...tt("Weiter zur Startrampe")}>Weiter</button>
+        : <Rund art="zurueck" className="himmel-zurueck" data-himmel-zurueck onClick={() => zu()} aria-label="Zurück" {...tt("Zurück zum Schulordner")}/>)}
+      {!quiz && !kt && !neu && tagD && tagD !== heute && <button className="ta-ok heute-knopf" data-heute onClick={zuHeute} {...tt("Zu heute")}>Heute</button>}
       {!quiz && !kt && t && (
         <div className="himmel-schild" data-himmel-schild={t.d}>
           <div className="himmel-titel"><NameFeld key={bildKennung(t)} name={t.n} onName={benenne} tt={tt} attr="data-himmel-name"/>{z.o === 0 && z.h + z.s > 0 && <Haken/>}</div>
