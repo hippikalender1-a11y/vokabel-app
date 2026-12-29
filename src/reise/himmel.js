@@ -10,7 +10,6 @@
 import { sternZustaende, wortZustand } from "./sterne.js";
 import { aehnlicheFalsche, antwortText, ohneVerrat, ueberschneidet } from "../logik/antworten.js";
 
-const ZCODE = { hell: "h", schwach: "s", offen: "o" };
 export const datumName = iso => { const [, m, t] = String(iso || "").split("-"); return t && m ? `Bild vom ${t}.${m}.` : "Bild"; };
 /** Name eines Tagesbilds – überall derselbe: eigenes Bild = vergebener Name, sonst „Bild vom …“; Überraschung = Motivname (675: auch beim Aufleuchten am Tagesziel) */
 export const bildTitel = (bild, datum) => (bild?.eigen ? bild.titel : bild?.name) || datumName(datum);
@@ -21,7 +20,7 @@ export const bildTitel = (bild, datum) => (bild?.eigen ? bild.titel : bild?.name
  */
 export function himmelEintrag(reise, tor = () => null) {
   const bild = reise?.bild; if (!bild?.S?.length) return null;
-  const zs = sternZustaende(reise, true), z = zs.map(x => ZCODE[x] || "h").join("");
+  const zs = sternZustaende(reise, true), z = zs.map(x => x === "offen" ? "o" : "h").join("");   // 698: nur noch hell oder Lücke – schwächeres Leuchten war schwer zu lesen
   const o = {};
   (reise.sterne || []).forEach((keys, i) => {
     if (z[i] !== "o") return;
@@ -31,7 +30,7 @@ export function himmelEintrag(reise, tor = () => null) {
   const keys = [...new Set((reise.abschnitte || []).flatMap(a => a.keys))], erst = reise.erst || {};
   const G = bild.GR && bild.GR.some(x => x !== 1) ? bild.GR : undefined;
   return { ...(reise.id ? { id: reise.id } : {}), d: reise.datum, n: bildTitel(bild, reise.datum),
-    S: bild.S, L: bild.L, ...(G ? { G } : {}), z, o,
+    S: bild.S, L: bild.L, ...(G ? { G } : {}), z, o, ...(reise.dazu ? { gewusst: [...keys.filter(k => erst[k] === "richtig"), ...Object.keys(reise.mini || {}).filter(k => reise.mini[k] === true)] } : {}),
     c: { w: keys.length, a: keys.filter(k => erst[k] === "richtig").length, n: keys.filter(k => erst[k] === "nachgeholt").length, r: (reise.ruht || []).length } };
 }
 
@@ -43,12 +42,24 @@ const gleichesBild = (a, b) => a.id || b.id ? a.id === b.id : a.d === b.d && JSO
  * Eintrag einfügen oder (dieselbe Reise) ersetzen; ein schon vergebener Name bleibt. Ein weiteres Bild am selben Tag kommt dazu – heißt es wie
  * eines dieses Tages, mit Nummer („Bild vom 23.12. (2)“). Ergebnis: neue Liste, ältestes zuerst.
  */
-export function merkeImHimmel(bilder, e) {
+export function merkeImHimmel(bilder, e, dazu = false) {
   if (!e) return bilder || [];
-  const l = bilder || [], alt = l.find(x => gleichesBild(x, e));
-  if (alt) return l.map(x => x === alt ? { ...e, n: alt.n } : x);
+  const { gewusst: _g, ...rein } = e, l = bilder || [], alt = l.find(x => gleichesBild(x, e));
+  if (alt) return l.map(x => x === alt ? dazu ? ergaenzeBild(alt, e) : { ...rein, n: alt.n } : x);
   const namen = new Set(l.filter(x => x.d === e.d).map(x => x.n)); let n = e.n; for (let k = 2; namen.has(n); k++) n = `${e.n} (${k})`;
-  return [...l, { ...e, n }].sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);   // gleicher Tag: in der Reihenfolge des Fertigwerdens
+  return [...l, { ...rein, n }].sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);   // gleicher Tag: in der Reihenfolge des Fertigwerdens
+}
+
+/**
+ * 698: weitere Runde am selben Tag – sie gehört zum selben Sternbild. Nicht gewusste Wörter öffnen Lücken; Wörter, die jetzt auf Anhieb gewusst wurden,
+ * schließen ihre alten. Die Zahlen des Tages zählen zusammen.
+ */
+export function ergaenzeBild(alt, neu) {
+  const z = [...alt.z], o = {}, falsch = new Set(Object.values(neu.o || {}).flat().map(x => x.k)), gewusst = new Set((neu.gewusst || []).filter(k => !falsch.has(k)));
+  for (const [i, l] of Object.entries(alt.o || {})) { const rest = l.filter(x => !gewusst.has(x.k)); if (rest.length) o[i] = rest; else z[+i] = "h"; }
+  for (const [i, l] of Object.entries(neu.o || {})) { const da = new Set((o[i] || []).map(x => x.k)); o[i] = [...(o[i] || []), ...l.filter(x => !da.has(x.k))]; z[+i] = "o"; }
+  const c = { ...alt.c }; for (const k of ["w", "a", "n", "r"]) c[k] = (alt.c?.[k] || 0) + (neu.c?.[k] || 0);
+  return { ...alt, z: z.join(""), o, c };
 }
 
 /** Wort richtig: aus allen Lücken dieses Bildes nehmen (689: bei mehr Sternen als Wörtern gehört es zu mehreren); sind alle Wörter eines Sterns geschafft, wird er hell */

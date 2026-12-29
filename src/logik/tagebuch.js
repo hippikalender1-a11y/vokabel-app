@@ -2,6 +2,7 @@
 // { tage: { "JJJJ-MM-TT": { n, neu, ueb, wdh, gel, gesamt, sek?, k? } }, morgen: { datum, s: { key: Punkte | null } } }
 //  · morgen = Punktestand aller Wörter, bevor an diesem Tag gelernt wurde; daraus ergibt sich, ob ein Wort neu, geübt oder wiederholt ist
 //  · x = heute geübte Vokabeln derselben Sprache, die nicht zum Schulordner gehören (696) – sie zählen oben mit, verringern aber nicht das Pensum
+//  · z = Tagesziel, p = geübte Aufgaben, wenn Wörter an dem Tag ein zweites Mal dran waren (698) – beides für die kleine Welt des Tages
 //  · n = abgefragte Wörter (jedes einmal), neu / ueb (noch nicht gelernt) / wdh (schon gelernt), gel = an dem Tag gelernt geworden,
 //    gesamt = gelernte Wörter am Ende des Tages, sek = Lernzeit, k = Wörter des Tages { key: "n" | "u" | "w", mit "+" = gelernt, mit "-" = Punkte verloren }
 // Tage vor dem Tagebuch kennen nur n (aus plan.verlauf).
@@ -13,7 +14,7 @@ const abgefragtAm = (f, tag) => !!f?.letzteAbfrage && tagIso(Date.parse(f.letzte
 const punkte = f => f?.score ?? null;
 
 /** woerter: [{ key, f }] (f = Lernstand jetzt); verlauf: { datum: n } der Zeit davor. Gibt dasselbe Objekt zurück, wenn sich nichts geändert hat. */
-export function schreibeTag(buch, woerter, heute, verlauf = {}, andere = 0) {
+export function schreibeTag(buch, woerter, heute, verlauf = {}, andere = 0, stand = null) {
   const alt = buch || { tage: {} };
   let tage = alt.tage || {}, morgen = alt.morgen;
   if (!buch) for (const [d, n] of Object.entries(verlauf)) if (d < heute && n > 0) tage = { ...tage, [d]: { n } };
@@ -29,7 +30,7 @@ export function schreibeTag(buch, woerter, heute, verlauf = {}, andere = 0) {
     e.n++; e[art]++; if (gel) e.gel++;
     k[w.key] = { neu: "n", ueb: "u", wdh: "w" }[art] + (gel ? "+" : p < (vor ?? 0) ? "-" : "");
   }
-  const bisher = tage[heute], neu = e.n || andere ? { ...e, ...(andere ? { x: andere } : {}), ...(bisher?.sek ? { sek: bisher.sek } : {}), k } : bisher?.sek ? { ...e, sek: bisher.sek } : null;
+  const bisher = tage[heute], neu = e.n || andere ? { ...e, ...(andere ? { x: andere } : {}), ...(stand?.ziel ? { z: stand.ziel, ...(stand.getan > e.n ? { p: stand.getan } : {}) } : bisher?.z ? { z: bisher.z } : {}), ...(bisher?.sek ? { sek: bisher.sek } : {}), k } : bisher?.sek ? { ...e, sek: bisher.sek } : null;
   const gleich = JSON.stringify(bisher || null) === JSON.stringify(neu);
   if (buch && gleich && morgen === alt.morgen) return buch;
   const grenze = tagVerschieben(heute, -WORTE_TAGE), erg = {};
@@ -53,6 +54,8 @@ export function tageReihe(buch, heute, verlauf = {}, bilder = []) {
   }
   return erg;
 }
+/** 698: so viele Wörter zeigt der Tag oben an (eigene, zweimal geübte und andere derselben Sprache) */
+export const tagZahl = x => Math.max(x.n || 0, x.p || 0) + (x.mehr || 0);
 /** 696: so viele Vokabeln der Sprachen wurden heute geübt, ohne dass ihr Lernstand schon beim Schulordner zählt (andere Listen; Diktat und Akzente).
  * listen = Listenverzeichnis, lies(id) = gespeicherter Text der Liste (nur Listen mit einer Abfrage von heute werden ausgepackt) */
 export function andereHeute(listen, sprachen, eigene, heute, lies) {

@@ -8,7 +8,7 @@ import { WOCHENTAG, datumKurz, isoZuDatum, relativTag, tageAb, tagIso, tagVersch
 import { NSym } from "../symbole.jsx";
 import { istNebula } from "../farben.js";
 import { tastaturAn } from "../Tastatur.jsx";
-import { PLAN_SICHT_MAX, gemischt, istLerntag, kommendeTests, minutenFuer, offeneKeys, ohneTag, planBerechnen, schulwissen, tagFesthalten, tagNorm, vorziehWahl, vorziehen } from "../logik/plan.js";
+import { PLAN_SICHT_MAX, gemischt, istLerntag, kommendeTests, mehrNehmen, mehrWahl, minutenFuer, offeneKeys, ohneTag, restTag, planBerechnen, schulwissen, tagFesthalten, tagNorm, vorziehWahl, vorziehen } from "../logik/plan.js";
 
 // Wörter des Schulwissens mit Lernstand (herausgenommene und gelöschte fehlen); 518: datum = Tag der frühesten Aufgabe
 export function planWoerter(gespeichert, ordnerId) {
@@ -64,7 +64,7 @@ export function saeulenDaten(erg, heute, tag, fVon) {
   const aktiv = tag?.datum === heute, fertig = aktiv && !!tag.fertig;
   const vor = aktiv && !fertig ? (tag.vor || []).filter(v => !v.alt) : [];
   const vorher = vor.length && tag.vorher ? new Map(tag.vorher.map(v => [v.datum, v])) : null;
-  const leer = new Map(vor.map(v => [v.datum, v.keys.length]));
+  const leer = new Map(); for (const v of vor) leer.set(v.datum, (leer.get(v.datum) || 0) + v.keys.length);
   return erg.tage.map(t => {
     const wdhT = t.n.faellig + t.n.auffrischen + t.n.probe;
     if (t.datum === heute) {
@@ -72,6 +72,8 @@ export function saeulenDaten(erg, heute, tag, fVon) {
       return { t, gesamt, neu: t.n.neu, n: { neu: t.n.neu, arbeit: t.n.arbeit, wdh: wdhT },
         teile: fertig ? [["erledigt", t.erledigt]] : [["erledigt", t.erledigt], ["neu", o.neu], ["ueben", o.arbeit], ["wdh", o.wdh]] };
     }
+    const teilweise = t.lerntag && leer.has(t.datum) && vorher?.get(t.datum), rest = teilweise && vor.every(x => x.datum !== t.datum || x.teil) ? restTag(teilweise, vor) : null;   // 698: nur ein Teil des Tages wurde geholt
+    if (rest?.keys.length) return { t, gesamt: rest.keys.length, neu: rest.neu, n: { neu: rest.neu, arbeit: rest.arbeit, wdh: rest.wdh }, vorgezogen: leer.get(t.datum), teile: [["neu", rest.neu], ["ueben", rest.arbeit], ["wdh", rest.wdh]] };
     if (t.lerntag && leer.has(t.datum)) return { t, gesamt: 0, neu: 0, n: { neu: 0, arbeit: 0, wdh: 0 }, vorgezogen: leer.get(t.datum), teile: [] };
     const v = t.lerntag ? vorher?.get(t.datum) : null;
     if (v) return { t, gesamt: v.neu + v.arbeit + v.wdh, neu: v.neu, n: { neu: v.neu, arbeit: v.arbeit, wdh: v.wdh }, teile: [["neu", v.neu], ["ueben", v.arbeit], ["wdh", v.wdh]] };
@@ -229,12 +231,14 @@ export function planHandlungen(app, ordner, { heute, woerter, plan, erg, fVon })
   };
   // 568: Vorziehen holt den Tag in die heutige Aufgabe (die Säulen zeigen es sofort) – abgefragt wird mit „Weiter ▶“
   const zieheVor = () => speicherePlan(app, ordner.id, { ...plan, tag: vorziehen(erg, woerter, tagJetzt(), heute) });
+  // 698: selbst gewählte Zahl dazunehmen (Startrampe); mehr(n) rechnet nur vor, nimmMehr(n) legt sie in die heutige Aufgabe
+  const anteil = plan.neuAnteil ? plan.neuAnteil / 100 : null, mehr = n => mehrWahl(erg, woerter, tag || tagJetzt(), n, heute, anteil), nimmMehr = n => speicherePlan(app, ordner.id, { ...plan, tag: mehrNehmen(erg, woerter, tagJetzt(), n, heute, anteil) });
   // 571: Tag abschließen – Offenes wird auf die kommenden Tage zurückgerechnet; gesperrt wird nichts
   const fertigMachen = () => speicherePlan(app, ordner.id, { ...plan, tag: { ...tagJetzt(), fertig: true } });
   // 696: trotzdem wiederholen – die unsichersten zuerst, bei gleichem Stand die am längsten nicht geübten, je Runde WDH_RUNDE
   const wdhKeys = woerter.map(w => [w.f?.score ?? -9, w.f?.letzteAbfrage || "", w.key]).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1])).slice(0, WDH_RUNDE).map(x => x[2]);
   const wiederhole = () => { const opt = { heute: true }; if (istNebula(app.einstellungen) && lernRegeln(app.einstellungen).reise) app.starteReise(ordner.id, wdhKeys, opt); else app.startePlanRunde(wdhKeys, opt); };
-  return { tag, ziel, vorN, zielName, weiter, heuteKeys, lernNeu, lerne, zieheVor, fertigMachen, wdhKeys, wiederhole };
+  return { tag, ziel, vorN, zielName, weiter, heuteKeys, lernNeu, lerne, zieheVor, mehr, nimmMehr, fertigMachen, wdhKeys, wiederhole };
 }
 
 // Heute-Karte samt Säulen (544): Zeile 1 Tag + Wörter pro Tag, Zeile 2 Phase bzw. Aufteilung + nächste Schulaufgabe,

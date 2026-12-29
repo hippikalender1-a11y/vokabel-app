@@ -56,7 +56,7 @@ import { planWoerter } from "./bereiche/SchulPlan.jsx";
 import { bildKennung, himmelEintrag, merkeImHimmel, schliesseLuecke } from "./reise/himmel.js";
 import { reiseFarbe } from "./reise/buehne.js";
 import { sternZustaende, spielKey, verteileReise } from "./reise/sterne.js";
-import { schulwissen } from "./logik/plan.js";
+import { schulwissen, tagStand } from "./logik/plan.js";
 import { beendeLernen as beendeLernenTeil, beendeQuiz as beendeQuizTeil, benenneSlotUm as benenneSlotUmTeil, dupliziereSlot as dupliziereSlotTeil, erstAusQuiz as erstAusQuizTeil, getKombinierteListe as getKombinierteListeTeil, initQuizDefaults as initQuizDefaultsTeil, klappeUebersichtEin as klappeUebersichtEinTeil, kopieName as kopieNameTeil, legeAufteilenAn as legeAufteilenAnTeil, lernEinstellungen as lernEinstellungenTeil, lernInfoZeigen as lernInfoZeigenTeil, lernPause as lernPauseTeil, lernStandVon as lernStandVonTeil, lernenVor as lernenVorTeil, lernenWeiter as lernenWeiterTeil, lernenZurueck as lernenZurueckTeil, loescheAuswahl as loescheAuswahlTeil, loescheSessionSlot as loescheSessionSlotTeil, loescheSlotEintrag as loescheSlotEintragTeil, multiZusammenstellung as multiZusammenstellungTeil, naechstesLernPaket as naechstesLernPaketTeil, schliesseQuizBereiche as schliesseQuizBereicheTeil, sessionStandImQuiz as sessionStandImQuizTeil, setzeLernEinst as setzeLernEinstTeil, setzeLernStand as setzeLernStandTeil, setzeQuizEinstellungenZurueck as setzeQuizEinstellungenZurueckTeil, speichereAlsGespeichert as speichereAlsGespeichertTeil, starteAufteilen as starteAufteilenTeil, brecheErstellenAb as brecheErstellenAbTeil, starteLernQuiz as starteLernQuizTeil, starteLernen as starteLernenTeil, toggleAbfrageModus as toggleAbfrageModusTeil, toggleEinstellungen as toggleEinstellungenTeil, toggleEinzelauswahl as toggleEinzelauswahlTeil, toggleQuizTabListe as toggleQuizTabListeTeil, toggleReihenfolge as toggleReihenfolgeTeil, toggleSessionBereich as toggleSessionBereichTeil, toggleSlotSektion as toggleSlotSektionTeil, ueberspeichereSession as ueberspeichereSessionTeil, updateSessionSlotFortschritt as updateSessionSlotFortschrittTeil, updateSlotSF as updateSlotSFTeil } from "./logik/lernenSessions.jsx";
 import { auswahlStuecke as auswahlStueckeTeil, einListenName as einListenNameTeil, sessionAuswertungDaten as sessionAuswertungDatenTeil, sessionAuswertungSeite as sessionAuswertungSeiteTeil, sichtbarHalten as sichtbarHaltenTeil, slotNamenVorschlag as slotNamenVorschlagTeil, springeZuTreffer as springeZuTrefferTeil, sprungKnopf as sprungKnopfTeil, suchInfo as suchInfoTeil, suchMarke as suchMarkeTeil, vonBisLangDruck as vonBisLangDruckTeil, zeileImBlick as zeileImBlickTeil, zuEinstListen as zuEinstListenTeil } from "./logik/auswertung.jsx";
 import { kontrastVon, lesbarkeitPruefen, mitArbeit, aendereEigenesSchema as aendereEigenesSchemaTeil, beendeFarbModus as beendeFarbModusTeil, dupliziereSchema as dupliziereSchemaTeil, entferneElementFarbe as entferneElementFarbeTeil, farbRadAbbrechen as farbRadAbbrechenTeil, farbRadAnwenden as farbRadAnwendenTeil, farbRollenBei as farbRollenBeiTeil, klammerAenderungen as klammerAenderungenTeil, loescheSchema as loescheSchemaTeil, oeffneElementFarbRad as oeffneElementFarbRadTeil, oeffneFarbRad as oeffneFarbRadTeil, starteFarbModus as starteFarbModusTeil, uebernehmeFarben as uebernehmeFarbenTeil, verschiebeKlammern as verschiebeKlammernTeil, zufallsSchema as zufallsSchemaTeil } from "./logik/farbmodus.jsx";
@@ -1422,12 +1422,14 @@ export default function VokabelApp() {
       setReise({ ...r, sichtbar: true, startNr: (r.startNr || 0) + 1, start: reiseStart(r), unterwegs: [], einblenden: false, spiel: null });
       return;
     }
-    reiseStartRef.current = { ordnerId, keys, bild: !r && reise && !reise.fertig && reise.ordnerId === ordnerId && reise.datum === tagIso() ? reise.bild : null };   // das schon gemalte Bild bleibt
+    // 698: je Tag ein Sternbild – eine weitere Runde fliegt zum selben Bild (nichts zu malen) und ergänzt es
+    const vomTag = !r && himmelBilder(ordnerId).filter(b => b.d === tagIso() && b.S?.length).pop();
+    reiseStartRef.current = vomTag ? { ordnerId, keys, dazu: bildKennung(vomTag), bild: { S: vomTag.S, L: vomTag.L, GR: vomTag.G || vomTag.S.map(() => 1), titel: vomTag.n, eigen: true } } : { ordnerId, keys, bild: !r && reise && !reise.fertig && reise.ordnerId === ordnerId && reise.datum === tagIso() ? reise.bild : null };   // das schon gemalte Bild bleibt
     startePlanRunde(keys, opt);
   }
   // die Spalten der Runde stehen erst nach dem Umstellen des Quiz-Tabs fest – deshalb hier (aus dem Start-Effekt)
   const holeSaetze = async keys => { (await Promise.all([...new Set(keys.map(k => k.split("__")[0]))].map(id => saetzeLaden(id)))).forEach(x => Object.assign(SATZ_CACHE, x)); };
-  async function planeReise({ ordnerId, keys, bild = null }) {
+  async function planeReise({ ordnerId, keys, bild = null, dazu = null }) {
     const ks = new Set(keys), alle = quizKombiListe?.vokabeln || [], voks = alle.filter(v => ks.has(v.id));
     const t0 = quizAntwortTypenGeordnet[0], arten = lernArten(lernRegeln());
     // Beispielsätze erst fertig laden – sonst fallen die Satz-Arten weg, weil der Speicher noch nicht geantwortet hat
@@ -1464,7 +1466,7 @@ export default function VokabelApp() {
       if (e.n) lsSet(SK.reiseSpielZuletzt, zuletzt);
     }
     abschnitte = fuegeFluegeEin(abschnitte, mitten);
-    setReise({ id: Date.now().toString(36), ordnerId, datum: tagIso(), phase: "malen", abschnitte, minispiel: plan.minispiel, miniTore, mini: {}, miniExtra: {},
+    setReise({ id: dazu || Date.now().toString(36), ...(dazu ? { dazu: true } : {}), ordnerId, datum: tagIso(), phase: "malen", abschnitte, minispiel: plan.minispiel, miniTore, mini: {}, miniExtra: {},
       versuche: {}, ruht: [], erst: {}, idx: 0, oben: [], unterwegs: [], startNr: 1, sichtbar: true, miniEinst: lsGet(SK.reiseMini, null) || undefined });
     if (bild?.S) reiseBild(bild);
   }
@@ -1504,7 +1506,7 @@ export default function VokabelApp() {
       return { f: ohneVerrat(f, a), a: r, ...(falsch.length === 2 ? { w: [r, ...falsch] } : {}) };
     };
     const e = himmelEintrag(r, tor); if (!e) return;
-    lsSet(SK.himmel(r.ordnerId), { bilder: merkeImHimmel(lsGet(SK.himmel(r.ordnerId), null)?.bilder, e) });
+    lsSet(SK.himmel(r.ordnerId), { bilder: merkeImHimmel(lsGet(SK.himmel(r.ordnerId), null)?.bilder, e, !!r.dazu) });
   }
   const [himmel, setHimmel] = useState(null);   // 591: { ordnerId, neu } – Sternenhimmel offen
   // 618: Himmel oder Reise liegen über allem – Wischen (Himmel drehen, malen, steuern) darf dahinter nicht den Bereich wechseln
@@ -1516,7 +1518,7 @@ export default function VokabelApp() {
   useEffect(() => {
     if (ansicht === "quiz" && quiz) return;
     let neu = false;
-    for (const o of (slots.ordner || []).filter(istSchulordner)) { const alt = lsGet(SK.tagebuch(o.id), null), w = planWoerter(slots.gespeichert, o.id), eigene = new Set(w.map(x => x.key)), dabei = new Set(w.map(x => x.key.split("__")[0])), index = lsLesen(SK.listenIndex, []), b = schreibeTag(alt, w, tagIso(), o.plan?.verlauf, w.length ? andereHeute(index, new Set(index.filter(l => dabei.has(l.id)).map(l => l.sprache)), eigene, tagIso(), id => localStorage.getItem(SK.liste(id))) : 0); if (b !== alt && lsSet(SK.tagebuch(o.id), b)) neu = true; }   // 692: nur nach geglücktem Speichern neu zeichnen – bei vollem Speicher lief das sonst endlos
+    for (const o of (slots.ordner || []).filter(istSchulordner)) { const alt = lsGet(SK.tagebuch(o.id), null), w = planWoerter(slots.gespeichert, o.id), eigene = new Set(w.map(x => x.key)), dabei = new Set(w.map(x => x.key.split("__")[0])), index = lsLesen(SK.listenIndex, []), b = schreibeTag(alt, w, tagIso(), o.plan?.verlauf, w.length ? andereHeute(index, new Set(index.filter(l => dabei.has(l.id)).map(l => l.sprache)), eigene, tagIso(), id => localStorage.getItem(SK.liste(id))) : 0, tagStand(o.plan?.tag, w)); if (b !== alt && lsSet(SK.tagebuch(o.id), b)) neu = true; }   // 692: nur nach geglücktem Speichern neu zeichnen – bei vollem Speicher lief das sonst endlos
     if (neu) setTagTick(x => x + 1);
   }, [slots, ansicht, !!quiz, reise?.sichtbar, reise?.spiel, reise?.mini, tagTick]);   // eslint-disable-line react-hooks/exhaustive-deps
   const zeitRef = useRef(null); zeitRef.current = reise && !reise.fertig && (reise.sichtbar || quiz?.reise) ? reise.ordnerId : null;
@@ -1527,7 +1529,7 @@ export default function VokabelApp() {
     return () => { clearInterval(uhr); ["pointerdown", "keydown"].forEach(e => removeEventListener(e, da, true)); };
   }, []);
   const kombiRef = useRef(null);   // 591: Wortliste des Quiz-Tabs aus dem letzten vollen Zeichnen (die Reise kehrt vorher zurück)
-  const himmelBilder = id => lsLesen(SK.himmel(id), null)?.bilder || [];
+  const himmelBilder = id => (lsLesen(SK.himmel(id), null)?.bilder || []).map(b => b.z?.includes("s") ? { ...b, z: b.z.replaceAll("s", "h") } : b);   // 698: kein schwächeres Leuchten mehr
   const oeffneHimmel = (ordnerId, neu = false) => setHimmel({ ordnerId, neu, nr: Date.now() });
   function aendereHimmelBild(ordnerId, kennung, f) {
     const alt = lsGet(SK.himmel(ordnerId), null); if (!alt?.bilder) return;
