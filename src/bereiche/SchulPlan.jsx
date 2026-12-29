@@ -6,7 +6,6 @@ import { SK, lsLesen } from "../speicher.js";
 import { heuteAbgefragt, lernRegeln, wiederholTage } from "../quiz.jsx";
 import { WOCHENTAG, datumKurz, isoZuDatum, relativTag, tageAb, tagIso, tagVerschieben, testArtName, woerterMitDatum } from "../logik/schule.js";
 import { NSym } from "../symbole.jsx";
-import { istNebula } from "../farben.js";
 import { tastaturAn } from "../Tastatur.jsx";
 import { PLAN_SICHT_MAX, gemischt, istLerntag, kommendeTests, mehrNehmen, mehrWahl, minutenFuer, offeneKeys, ohneTag, restTag, planBerechnen, schulwissen, tagFesthalten, tagNorm, vorziehWahl, vorziehen } from "../logik/plan.js";
 
@@ -219,7 +218,7 @@ export function planHandlungen(app, ordner, { heute, woerter, plan, erg, fVon })
     if (tg !== plan.tag) speicherePlan(app, ordner.id, { ...plan, tag: tg });
     const keys = offeneKeys(tg, woerter, heute);   // 568: festgehaltene und vorgezogene, noch offene Wörter
     const opt = { heute: keys.some(k => heuteAbgefragt(fVon.get(k))) };
-    if (istNebula(app.einstellungen) && lernRegeln(app.einstellungen).reise) app.starteReise(ordner.id, keys, opt);   // 587 (Test): Tagesplan als Reise
+    if (lernRegeln(app.einstellungen).reise) app.starteReise(ordner.id, keys, opt);   // 587 (Test): Tagesplan als Reise
     else app.startePlanRunde(keys, opt);
   };
   const weiter = () => starte(tagJetzt());
@@ -240,7 +239,7 @@ export function planHandlungen(app, ordner, { heute, woerter, plan, erg, fVon })
   const fertigMachen = () => speicherePlan(app, ordner.id, { ...plan, tag: { ...tagJetzt(), fertig: true } });
   // 696: trotzdem wiederholen – die unsichersten zuerst, bei gleichem Stand die am längsten nicht geübten, je Runde WDH_RUNDE
   const wdhKeys = woerter.map(w => [w.f?.score ?? -9, w.f?.letzteAbfrage || "", w.key]).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1])).slice(0, WDH_RUNDE).map(x => x[2]);
-  const wiederhole = () => { const opt = { heute: true }; if (istNebula(app.einstellungen) && lernRegeln(app.einstellungen).reise) app.starteReise(ordner.id, wdhKeys, opt); else app.startePlanRunde(wdhKeys, opt); };
+  const wiederhole = () => { const opt = { heute: true }; if (lernRegeln(app.einstellungen).reise) app.starteReise(ordner.id, wdhKeys, opt); else app.startePlanRunde(wdhKeys, opt); };
   return { tag, ziel, vorN, zielName, weiter, heuteKeys, lernNeu, lerne, zieheVor, mehr, nimmMehr, mehrStarten, fertigMachen, wdhKeys, wiederhole };
 }
 
@@ -304,7 +303,7 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
   const aufteilung = [[zt[0], "neu"], [zt[1], "üben"], [zt[2], "wiederholen"]].filter(([n]) => n > 0).map(([n, w]) => `${n} ${w}`).join(" · ");
   const mengeText = `${erg.menge} Wörter pro Tag (möglichst jeden Lerntag) – ${erg.neuAnteil ? `davon ${erg.neuAnteil} % neue, solange es welche gibt` : "neu, üben und wiederholen mischt der Plan nach Anteil"}; steht weniger an, bleibt es weniger; ${erg.braucht ? `bis zur Schulaufgabe reicht das nicht – der Plan nimmt dann gleichmäßig ${erg.braucht} pro Lerntag (der Termin geht vor)` : erg.neuBis ? `alle neuen Wörter bis ${datumKurz(erg.neuBis)}` : woerter.some(w => w.f?.score == null) ? `die neuen Wörter reichen über ${datumKurz(erg.tage[erg.tage.length - 1].datum)} hinaus` : "keine neuen Wörter offen"}`;
   const mengeInhalt = <>{erg.menge}/Tag{erg.braucht ? <span className="plan-braucht" data-plan-braucht={erg.braucht}> · braucht {erg.braucht}</span> : null}</>;
-  const offenNeu = t.erledigt === 0 && t.n.neu === offen, neb = istNebula(app.einstellungen);
+  const offenNeu = t.erledigt === 0 && t.n.neu === offen;
   // 561: Zahlenfeld der App für „Wörter pro Tag“ (erste Ziffer ersetzt die Zahl, ⌫ löscht die letzte)
   const eigeneZiffern = !nurAnsehen && tastaturAn(app.einstellungen);
   const tippeZiffer = z => {
@@ -345,10 +344,10 @@ export function SchulPlan(app, ordner, nurAnsehen = false) {
               {/* 569/572: Lernknopf mit Zahl und „neu“ – gelernt werden nur die neuen Wörter */}
               {lernNeu.length > 0 && <button className="lernen-knopf mit-text" data-plan-lernen={lernNeu.length} onClick={lerne}
                 {...tt(`Lernen: nur die ${lernNeu.length} neuen Wörter von heute ansehen – Wort, dann Übersetzung, ohne Score; danach „Weiter ▶“ zur Abfrage`)}>
-                {neb ? <NSym name="lernmodus"/> : <span aria-hidden="true">📖</span>}<span className="lernen-knopf-text">{lernNeu.length} neu</span></button>}
+                <NSym name="lernmodus"/><span className="lernen-knopf-text">{lernNeu.length} neu</span></button>}
               {/* 564: wie der Start-Knopf im Quiz */}
               <button className="btn btn-primary start-knopf" data-plan-weiter onClick={weiter} {...tt(`Die Wörter von heute abfragen (ca. ${minutenFuer(offen)} Min.) – Pausieren oder Beenden geht jederzeit, „Weiter“ macht später mit den offenen weiter`)}>
-                {neb && <NSym name="start"/>}<b>{t.erledigt ? "Weiter" : "Los"}{neb ? "" : " ▶"}</b><span className="plan-min" data-plan-offen={offen}>{offen} {offenNeu ? "neu" : "Wörter"}</span>
+                <NSym name="start"/><b>{t.erledigt ? "Weiter" : "Los"}</b><span className="plan-min" data-plan-offen={offen}>{offen} {offenNeu ? "neu" : "Wörter"}</span>
               </button>
             </div>)}
           {geschafft && <div className="plan-geschafft" data-plan-geschafft>✓ {t.gesamt ? "Tagesziel geschafft" : "Heute nichts zu tun"}</div>}

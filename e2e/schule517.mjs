@@ -126,6 +126,7 @@ ok(await da('[data-ordner-id="o1"]'), "Englisch wieder als Kachel bei den Quiz")
 
 // ── Statistik: 522 – auch dort Schule (eigener Test statistik522) ──
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Statistik"))?.click()); await sleep(600);
+await page.evaluate(() => { if (document.querySelector("[data-slot-kopf]")?.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(600);
 const stat = await page.evaluate(() => [...document.querySelectorAll("[data-auswahl-stufe]")].map(e => e.dataset.auswahlStufe).join());
 ok(stat.includes("schule"), `Statistik mit Schule (${stat || "–"})`);
 

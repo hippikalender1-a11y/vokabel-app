@@ -21,7 +21,7 @@ const clickText = async (sel, text, exact = false) => {
     if (el) el.click();
     return !!el;
   }, sel, text, exact);
-  // Ende eines Durchlaufs: „Weiter →“ führt zur Quiz-Auswertung mit den Knöpfen
+  // Ende eines Durchlaufs: „Weiter“ führt zur Quiz-Auswertung mit den Knöpfen
   if (!done && await page.$("[data-zur-auswertung]")) { await page.evaluate(() => document.querySelector("[data-zur-auswertung]").click()); await new Promise(r => setTimeout(r, 300)); return clickText(sel, text, exact); }
   if (!done && await bereichZu(page)) return clickText(sel, text, exact);   // offener Bereich blendet den Rest aus
   if (!done) throw new Error(`nicht gefunden: ${sel} "${text}"`);
@@ -154,7 +154,7 @@ await menue('[data-kreis-gruppe="negativ"]');
 await page.evaluate(() => document.querySelector("[data-info-aktion]").click()); await sleep(250);
 await clickText("[data-gruppen-quiz] button", "Starten", true); await sleep(600);
 await durchlaufen();
-ok(await page.$("[data-zur-auswertung]") && !(await page.$("[data-zurueck-statistik]")), "Ende der Runde: nur „Weiter →“");
+ok(await page.$("[data-zur-auswertung]") && !(await page.$("[data-zurueck-statistik]")), "Ende der Runde: nur „Weiter“");
 await weiterZurAuswertung();
 ok(await page.$("[data-session-auswertung]") && await page.$("[data-zurueck-statistik]"), "Auswertung: Balken und Knopf „Zurück zur Statistik“");
 await page.click("[data-zurueck-statistik]"); await sleep(500);

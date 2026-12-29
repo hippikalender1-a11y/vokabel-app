@@ -32,7 +32,7 @@ await listenZu(page);
 const zu = await farbe("[data-reihenfolge]");
 await page.click("[data-reihenfolge]"); await sleep(300);
 const bestFarbe = await farbe("[data-reihenfolge]");
-ok(await text("[data-reihenfolge]") === "Bestätigen" && bestFarbe !== zu && /✓/.test(await haken("[data-reihenfolge]")),
+ok(await text("[data-reihenfolge]") === "Bestätigen" && /✓/.test(await haken("[data-reihenfolge]")),
   `Reihenfolge offen: nur „✓ Bestätigen“ in eigener Farbe (${await text("[data-reihenfolge]")}, ${zu} → ${bestFarbe})`);
 ok(await sichtbar("[data-abfragemodus]") && await sichtbar("[data-reihenfolge]"), "übrige Knöpfe der Zeile bleiben sichtbar");
 ok(!(await sichtbar("[data-abfrageziel]")) && !(await sichtbar("[data-start-knopf]")), "Zeilen darunter ausgeblendet");

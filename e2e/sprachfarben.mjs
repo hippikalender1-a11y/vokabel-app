@@ -27,7 +27,7 @@ await page.evaluate(() => {
   localStorage.setItem("vokabel_listen_index", JSON.stringify([{ id:"l_fr", name:"Unité 1", sprache:"fr", platz:{z:0,s:0} }, { id:"l_en", name:"Unit 1", sprache:"en", platz:{z:1,s:0} }]));
 });
 await page.reload(); await sleep(700); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
-ok(await haupt() === "#2d6a4f", `Start: Standard-Schema Natur (${await haupt()})`);
+ok(await haupt() === "#00e6d6", `Start: Standard-Schema Nebula (${await haupt()})`);
 
 // Tab „Sprachen“: aus, Länder-Vorlagen vorbelegt
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Einstellungen")).click()); await sleep(300);
@@ -37,7 +37,7 @@ ok(!(await page.evaluate(() => document.querySelector("[data-sprachfarben-an]").
 ok(await farbZeige(page, '[data-farbschema="sprache_fr"]') && await page.evaluate(() => document.querySelectorAll('[data-farbschema^="sprache_"]').length) === 10, "zehn Länder-Vorlagen stehen auch unter „Vorlagen“");
 await farbZeige(page, "[data-sprachfarben]");
 await page.click("[data-sprachfarben-an]"); await sleep(200);
-ok(await haupt() === "#2d6a4f", "an, Sprachfilter „Alle“: Standard-Schema");
+ok(await haupt() === "#00e6d6", "an, Sprachfilter „Alle“: Standard-Schema");
 
 // Sprachfilter Französisch → französisches Schema
 await einst({ sprache: "fr" }); await page.reload(); await sleep(600); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
@@ -52,7 +52,7 @@ ok(gruppenLabels === "Länder|Vorlagen" || gruppenLabels === "Meine Farben|Länd
 await page.select('[data-sprachfarbe="fr"]', "neon"); await sleep(300);
 ok(await haupt() === "#ff3fb4", `Französisch auf „Neon“ gestellt: sofort sichtbar (${await haupt()})`);
 await page.select('[data-sprachfarbe="fr"]', "standard"); await sleep(300);
-ok(await haupt() === "#2d6a4f", "„wie Standard“: Standard-Schema");
+ok(await haupt() === "#00e6d6", "„wie Standard“: Standard-Schema");
 
 // Abfrage einer englischen Liste (Filter „Alle“): englisches Schema, danach wieder Standard
 await einst({ sprache: "alle" }); await page.reload(); await sleep(600); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
@@ -65,7 +65,7 @@ ok(await haupt() === "#1d3c78", `Abfrage der englischen Liste: Schema „Englisc
 
 // ausgeschaltet: immer Standard
 await einst({ sprache: "fr", sprachFarben: { an: false } }); await page.reload(); await sleep(600); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
-ok(await haupt() === "#2d6a4f", "ausgeschaltet: Standard-Schema trotz Sprachfilter");
+ok(await haupt() === "#00e6d6", "ausgeschaltet: Standard-Schema trotz Sprachfilter");
 
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");
 await browser.close();

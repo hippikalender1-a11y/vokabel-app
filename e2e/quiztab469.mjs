@@ -3,7 +3,7 @@ import { menueShim } from "./hilfen.mjs";
 
 // 469: Quiz-Tab in Nebula – Tabs als Pillen mit Symbolen, Bereichskopf eigene Rolle (statt Hauptfarbe),
 // Symbole in Zu lernen / Fällige / Heute, Lern-Modus, Abfrage-Modus, Reihenfolge, Wie oft, Langzeit und Start (Play-Kreis);
-// Fällig und Langzeit eine Farbe (474, Rolle „Langzeit / Fällig“), Beschriftung, ein Balken. Klassisch ohne diese Symbole.
+// Fällig und Langzeit eine Farbe (474, Rolle „Langzeit / Fällig“), Beschriftung, ein Balken.
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -63,12 +63,6 @@ await klick("[data-reihenfolge]");
 ok(await sym("[data-reihenfolge]") === "" && /Bestätigen/.test(await page.evaluate(() => document.querySelector("[data-reihenfolge]").textContent)), "Nebula: aufgeklappt – „Bestätigen“ ohne Symbol");
 await klick("[data-reihenfolge]");
 ok(await sym("[data-reihenfolge]") === "reihenfolge", "Nebula: zugeklappt – Symbol wieder da");
-
-// ── Klassisch ──
-await lade(false);
-ok(await page.evaluate(() => document.querySelectorAll("svg.nsym").length) === 0, "Klassisch: keine Nebula-Symbole im Quiz-Tab");
-ok(await farbe(".slot-kopf.gruen") === "rgb(45, 106, 79)", `Klassisch: Bereichskopf weiter in der Hauptfarbe (${await farbe(".slot-kopf.gruen")})`);
-ok(await page.evaluate(() => document.querySelector("[data-start-knopf] b")?.textContent.startsWith("Übersetzung")), "Klassisch: Start-Text unverändert");
 
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

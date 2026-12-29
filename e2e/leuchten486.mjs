@@ -30,7 +30,7 @@ const lade = async ober => {
   await page.evaluate(() => { if (document.querySelector("[data-slot-kopf]")?.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(600);
 };
 
-for (const ober of ["nebula", "klassisch"]) {
+for (const ober of ["nebula"]) {
   await lade(ober);
   // 493: gewählte (geladene) Liste – Rahmen; Nummer erscheint bei der Mehrfachauswahl
   await page.evaluate(() => document.querySelector('[data-liste-id="l1"]')?.click()); await sleep(900);

@@ -32,18 +32,16 @@ export const SymNeu = props => <Sym name="neu" {...props}/>;
 export const FAELLIG_ZEICHEN = "◇", LANGZEIT_ZEICHEN = "◆", GELERNT_ZEICHEN = "●";
 
 // Zeichenkette mit Emojis aus ERSATZ → Teile mit eigenen Zeichen; alles andere bleibt unverändert
-// 573: in Nebula wird der Hut 🎓 zum Symbol „schule“ (dunkles Emoji auf dunklem Grund schlecht sichtbar); Klassisch behält das Emoji
-let nebAktiv = false;
-export const setzeNebAktiv = an => { nebAktiv = !!an; };
+// 573: der Hut 🎓 wird zum Symbol „schule“ (dunkles Emoji auf dunklem Grund schlecht sichtbar)
 const SCHUL_RE = /(🎓\uFE0F?\s?)/u;
 export function mitSymbolen(text) {
   if (typeof text !== "string") return text;
-  if (nebAktiv && SCHUL_RE.test(text)) return text.split(SCHUL_RE).map((t, i) => SCHUL_RE.test(t) ? <NSym key={i} name="schule" className="schul-sym"/> : <Fragment key={i}>{mitSymbolen(t)}</Fragment>);
+  if (SCHUL_RE.test(text)) return text.split(SCHUL_RE).map((t, i) => SCHUL_RE.test(t) ? <NSym key={i} name="schule" className="schul-sym"/> : <Fragment key={i}>{mitSymbolen(t)}</Fragment>);
   if (!ERSATZ_RE.test(text)) return text;
   return text.split(ERSATZ_RE).map((t, i) => ERSATZ[t] ? <Sym key={i} name={ERSATZ[t]}/> : <Fragment key={i}>{t}</Fragment>);
 }
 
-// 470: Elementart „Schalter“ (Entscheidung Symbole 4: Ein/Aus ohne Symbol) – an = Hauptfarbe, aus = Rahmen; nur in Nebula eingesetzt
+// 470: Elementart „Schalter“ (Entscheidung Symbole 4: Ein/Aus ohne Symbol) – an = Hauptfarbe, aus = Rahmen
 export function Schalter({ an, onClick, ...rest }) {
   return <button type="button" role="switch" aria-checked={!!an} className={`schalter${an ? " an" : ""}`} data-schalter-an={an ? "an" : "aus"}
     onClick={e => { e.stopPropagation(); onClick?.(e); }} {...rest}><span className="schalter-knopf"/></button>;

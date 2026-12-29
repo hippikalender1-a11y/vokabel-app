@@ -1,8 +1,7 @@
 import { durchlaufLesen } from "../logik/durchlauf.ts";
 import { CSS } from "../stil.js";
 import { NSym, SymWdh } from "../symbole.jsx";
-import { istNebula } from "../farben.js";
-import { IcoDown, IcoSpkOn, IcoUp } from "../komponenten.jsx";
+import { IcoDown, IcoUp } from "../komponenten.jsx";
 import { SK, lsGet } from "../speicher.js";
 import { paketEndeStand } from "../logik/lernenSessions.jsx";
 import { ScoreSymbolePuls, diktatHint, jubelText, mitHinweis, ohneHinweis, vokSprache } from "../quiz.jsx";
@@ -12,7 +11,6 @@ import { sprich } from "../sprache.js";
 // Phase 2 (Aufteilung): Ansicht aus App.jsx – if (ansicht === "quiz" && quiz && quiz.modus === "diktat") { … }
 // app = die Zustände, Setter und Funktionen der Komponente, die diese Ansicht braucht
 export function DiktatAnsicht(app) {
-  const neb = istNebula(app.einstellungen || lsGet(SK.einstellungen, {}));   // 495: Nebula – Symbole statt Emoji/altem Lautsprecher
   const { starteNochmal, markiereVokabel, beendeQuiz, blitzKey, diktatListeAufgeklappt, diktatManualPlays, eingabeRef, farbModusUI, farbRadUI, naechsteDiktatVokabel, naechstesPaketUI, nimmVokabelHeraus, oeffneVokabelBearbeiten, pruefeDiktatAntwort, quiz, renderKopfFortschritt, renderPaketLeiste, renderVokabelEditor, sessionAuswertungSeite, setDiktatListeAufgeklappt, setDiktatManualPlays, setQuiz, setQuizPaketGroesse, sprichDiktatNochmal, starteDiktat, tt, ttFeld, updateSessionSlotFortschritt, verlasseRunde, vokLang, weiterZurAuswertung, zeigeDiktatLoesung, zurRundenStatistik, zurueckZumLernen } = app;
 
     if (quiz.phase === "fertig") {
@@ -124,7 +122,7 @@ export function DiktatAnsicht(app) {
         <style>{CSS}</style>{farbModusUI}{farbRadUI}{renderVokabelEditor()}
         <div className="app">
           <div className="topbar">
-            <button {...tt("Diktat pausieren – bisherige Ergebnisse sind gespeichert und werden ausgewertet")} className="topbar-back" data-quiz-pause onClick={() => { beendeQuiz("pause"); }}>{neb && <NSym name="pausieren"/>}Pausieren</button>
+            <button {...tt("Diktat pausieren – bisherige Ergebnisse sind gespeichert und werden ausgewertet")} className="topbar-back" data-quiz-pause onClick={() => { beendeQuiz("pause"); }}><NSym name="pausieren"/>Pausieren</button>
             <span className="topbar-title"><span data-kopf-zaehler style={{whiteSpace:"nowrap"}}>{quiz.index + 1} / {quiz.vokabeln.length}</span>{renderKopfFortschritt(quiz)}</span>
             {/* 465: kein „Score:“ mehr oben */}
           </div>
@@ -139,12 +137,12 @@ export function DiktatAnsicht(app) {
               <div className="karten-kopf"><div className="quiz-label">{quiz.liste.spalten[quiz.diktatSpalte]?.name || quiz.diktatSpalte} — hör genau hin!</div>
                 <span className="karten-knoepfe" onClick={e => e.stopPropagation()}>
                   <button className={`karten-knopf markier${aktVok.markiert ? " an" : ""}`} data-markieren={aktVok.markiert ? "an" : "aus"} onClick={() => markiereVokabel()}
-                    {...tt(aktVok.markiert ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Sammlungen)")}>{neb ? <NSym name="markieren"/> : "🚩"}</button>   {/* 403 */}
+                    {...tt(aktVok.markiert ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Sammlungen)")}><NSym name="markieren"/></button>   {/* 403 */}
                   <ScoreSymbolePuls score={quiz.liste.vokabeln.find(v => v.id === aktVok.id)?.diktatFortschritt?.score ?? aktVok.diktatFortschritt?.score} id={`${aktVok.id}|d`}/></span></div>   {/* 258 */}
               {quiz.diktatSpalte.startsWith('E') && (
                 <button {...tt("Wort vorlesen")} className="diktat-play-btn"
                   onClick={() => { setDiktatManualPlays(p => p + 1); sprich(diktatWort, vokLang(aktVok, quiz.diktatSpalte)); }}>
-                  {neb ? <NSym name="lautsprecher" groesse={48}/> : <IcoSpkOn s={52}/>}
+                  <NSym name="lautsprecher" groesse={48}/>
                 </button>
               )}
               {uebersetzung && (
@@ -203,7 +201,7 @@ export function DiktatAnsicht(app) {
                   <>
                     <button className="btn btn-primary" onClick={pruefeDiktatAntwort} {...tt("Eingegebene Lösung prüfen")}>Prüfen</button>
                     {quiz.diktatSpalte.startsWith('E') && (
-                      <button className="btn btn-ghost" onClick={() => sprichDiktatNochmal(diktatWort, vokLang(aktVok, quiz.diktatSpalte))} {...tt("Diktat-Wort nochmals mit anderer Stimme vorlesen")}>{neb ? <NSym name="lautsprecher"/> : <IcoSpkOn s={18}/>} Andere Stimme</button>
+                      <button className="btn btn-ghost" onClick={() => sprichDiktatNochmal(diktatWort, vokLang(aktVok, quiz.diktatSpalte))} {...tt("Diktat-Wort nochmals mit anderer Stimme vorlesen")}><NSym name="lautsprecher"/> Andere Stimme</button>
                     )}
                     <button className="btn btn-ghost" onClick={zeigeDiktatLoesung} {...tt("Lösung anzeigen – zählt als nicht gewusst")}>Lösung anzeigen</button>
                   </>

@@ -55,15 +55,15 @@ await paketGroesse(page, 20);
 await klick("grund"); await page.evaluate(() => document.querySelector('[data-lern-teil="nie"]')?.click()); await sleep(300); await klick("grund");
 
 let s = await stand();
-ok(s.zl === "75" && s.f === "+ 22" && s.h === "31" && s.titel === "0/97 Vokabeln" && s.knopf === "75 zu lernen + ◇ 22 fällig",
-  `Gesamtzahl 97 über dem Knopf, Knopf 75 zu lernen + ◇ 22 fällig; Heute 31 = alle heute abgefragten, auch die Gelernte (457: feste Zahl) (${JSON.stringify(s)})`);
+ok(s.zl === "75" && s.f === "+ 22" && s.h === "31" && s.titel === "0/97 Vokabeln" && s.knopf === "75 zu lernen + 22 fällig",
+  `Gesamtzahl 97 über dem Knopf, Knopf 75 zu lernen + 22 fällig; Heute 31 = alle heute abgefragten, auch die Gelernte (457: feste Zahl) (${JSON.stringify(s)})`);
 await klick("heute");
 s = await stand();
-ok(s.titel === "0/128 Vokabeln" && s.knopf === "75 zu lernen + ◇ 22 fällig + 31 heute", `Heute an: + 31, Gesamtzahl wächst genau darum (${JSON.stringify(s)})`);
+ok(s.titel === "0/128 Vokabeln" && s.knopf === "75 zu lernen + 22 fällig + 31 heute", `Heute an: + 31, Gesamtzahl wächst genau darum (${JSON.stringify(s)})`);
 await klick("faellig");   // → Gelernte
 s = await stand();
 ok(s.fLabel === "◆ Gelernte" || /Gelernte/.test(s.fLabel || ""), `Stufe Gelernte (${s.fLabel})`);
-ok(s.h === "+ 31" && s.knopf === "75 zu lernen + ◇ 22 fällig + 31 heute + 20 gelernt" && s.titel === "0/148 Vokabeln",
+ok(s.h === "+ 31" && s.knopf === "75 zu lernen + 22 fällig + 31 heute + 20 gelernt" && s.titel === "0/148 Vokabeln",
   `Gelernte: fällige zuerst, heute abgefragte Gelernte unter „heute“, der Rest „gelernt“ – Rechnung geht auf (${JSON.stringify(s)})`);
 await klick("faellig");   // → aus
 s = await stand();
@@ -78,7 +78,7 @@ ok(regler === "alle", `lang drücken auf „Fällige“: Regler, Vorgabe „alle
 await page.evaluate(() => { const i = document.querySelector("[data-info-regler] input"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, "20"); i.dispatchEvent(new Event("input", { bubbles: true })); }); await sleep(300);
 await page.mouse.click(5, 400); await sleep(300);
 s = await stand();
-ok(s.f === "+ 15" && s.knopf === "75 zu lernen + ◇ 15 fällig" && s.titel === "0/90 Vokabeln", `Anteil 20 %: 15 der 22 fälligen (20 % von 75) (${JSON.stringify(s)})`);
+ok(s.f === "+ 15" && s.knopf === "75 zu lernen + 15 fällig" && s.titel === "0/90 Vokabeln", `Anteil 20 %: 15 der 22 fälligen (20 % von 75) (${JSON.stringify(s)})`);
 
 // Quiz: Leiste rechts dieselbe Gesamtzahl, Pause-Seite und Übersicht danach auch
 await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(900);

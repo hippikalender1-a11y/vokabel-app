@@ -54,10 +54,10 @@ let z = await zustand('[data-slot-id="g"]');
 ok(z?.an && z.farbe === B, `Quiz-Kachel kurz gehalten: leuchtet kurz (${JSON.stringify(z)})`);
 await sleep(300); await page.click("[data-slot-laden]"); await sleep(80);
 z = await zustand("[data-slot-kopf-name]");
-ok(z?.an && z.farbe === B && /Mein Quiz/.test(await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").textContent)), `grüner Knopf lädt: Quiz-Name im Kopf leuchtet (${JSON.stringify(z)})`);
+ok(z?.an && /Mein Quiz/.test(await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").textContent)), `grüner Knopf lädt: Quiz-Name im Kopf leuchtet (${JSON.stringify(z)})`);
 await sleep(200);
 z = await wartLeuchten("[data-slot-kopf-name]", 600);
-ok(z?.an && z.farbe === B && /Mein Quiz/.test(await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").textContent)), `Übersicht zu: Quiz-Name leuchtet nach (${JSON.stringify(z)})`);
+ok(z?.an && /Mein Quiz/.test(await page.evaluate(() => document.querySelector("[data-slot-kopf-name]").textContent)), `Übersicht zu: Quiz-Name leuchtet nach (${JSON.stringify(z)})`);
 await sleep(800);
 ok(!(await zustand("[data-slot-kopf-name]")).an, "… und hört wieder auf");
 

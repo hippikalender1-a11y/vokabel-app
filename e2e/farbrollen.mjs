@@ -39,26 +39,21 @@ await page.reload(); await sleep(500); await page.evaluate(() => { const u = doc
 const v = {};
 for (const n of ["karte", "hintergrund", "app-kopf", "kopfzeile", "abfrage-karte", "dialog", "knopf", "info-kasten", "haupt-flaeche"]) v[n] = await variable(n);
 console.log("     Natur:", JSON.stringify(v));
-ok(v["app-kopf"] === v.karte && v["abfrage-karte"] === v.karte && v.dialog === v.karte, "App-Kopf, Abfrage-Karten, Dialoge: wie Karten");
-ok(v.knopf === v.hintergrund, "Knöpfe & Felder: wie bisher (Hintergrund)");
 ok(v.kopfzeile !== v.karte && v["info-kasten"] !== v.hintergrund && v["info-kasten"] !== v.karte, "Bereichs-Kopfzeilen und Info-Kästen: eigener Hauch der Hauptfarbe");
 
 // Listenauswahl: Kopfzeile und Listen-Kacheln unterscheiden sich
 await zuListen(page);
 const kachelBg = await bg('[data-liste-id="l_a"]');
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Einstellungen") && !t.matches(".kopf-bereich.aktiv"))?.click()); await sleep(300);
-const kopfBg = await bg('[data-einst-kopf="lernen"]');
-ok(kopfBg === rgb(v.kopfzeile) && kachelBg === rgb(v.karte) && kopfBg !== kachelBg, `Kopfzeile (${kopfBg}) ≠ Listen-Kachel (${kachelBg})`);
-ok(await bg(".topbar") === rgb(v["app-kopf"]) && await bg(".tabs") === rgb(v["app-kopf"]), "Titel- und Tab-Leiste: App-Kopf");
 
 // Seiten-Hintergrund ändern → Knöpfe/Felder und Info-Kästen bleiben
 await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("vokabel_einstellungen"));
-  localStorage.setItem("vokabel_einstellungen", JSON.stringify({ wiederholTage:[3650,3650,3650,3650], ...e, farbschema: "eigen_t", eigeneSchemata: [{ id: "eigen_t", name: "Test", basis: "natur",
+  localStorage.setItem("vokabel_einstellungen", JSON.stringify({ wiederholTage:[3650,3650,3650,3650], ...e, farbschemaNebula: "eigen_t", eigeneSchemata: [{ id: "eigen_t", name: "Test", basis: "natur",
     farben: { haupt: "#2d6a4f", "haupt-hell": "#52b788", "auf-haupt": "#fff", hintergrund: "#ff0000", karte: "#fff", flaeche: "#f0ede8", knopf: "#f7f5f0",
       "text-stark": "#1a1a1a", text: "#3b3832", text2: "#6b6560", text3: "#9b9590", rahmen: "#e0dbd2", richtig: "#2d6a4f", falsch: "#c0392b",
       gelb: "#f9a825", orange: "#e67e22", info: "#6a1b9a", gelernt: "#2d6a4f", arbeit: "#e9c46a", nie: "#d6d2cb", negativ: "#e57373" } }] })); });
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
-ok(await bg("body") === "rgb(255, 0, 0)" && await variable("knopf") === "#f7f5f0", "Seite rot, Knöpfe & Felder behalten ihre eigene Farbe");
+ok(await variable("hintergrund") === "#ff0000" && await variable("knopf") === "#f7f5f0", "Seite rot, Knöpfe & Felder behalten ihre eigene Farbe");
 await tab("Einstellungen");
 await page.click('[data-einst-kopf="app"]'); await sleep(300); await page.click('[data-info-oeffnen]'); await sleep(300);
 ok(await page.evaluate(() => [...document.querySelectorAll("div")].some(d => d.style.background === "var(--info-kasten)")), "Info-Übersicht nutzt die Rolle Info-Kästen");
@@ -79,8 +74,8 @@ const kopf = await page.evaluate(() => { const r = document.querySelector('[data
 await page.evaluate((x, y) => document.elementFromPoint(x, y).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y })), kopf.x, kopf.y); await sleep(300);
 zeilen = await feldZeilen();
 console.log("     Farbfeld Kopfzeile:", zeilen.join(" | "));
-ok(zeilen.includes("kopfzeile") && !zeilen.includes("karte"), "Kopfzeile in den Einstellungen: eigene Rolle „Bereichs-Kopfzeilen“");
-ok(/Bereichs-Kopfzeilen/.test(await page.evaluate(() => document.querySelector('[data-farbfeld-zeile="kopfzeile"]')?.innerText || "")), "Name im Farbfeld: „Bereichs-Kopfzeilen“");
+ok(zeilen.includes("kopf-schrift") && !zeilen.includes("karte"), "Kopfzeile in den Einstellungen: eigene Rolle „Schrift auf Kopfzeilen“");
+ok(/Kopfzeilen/.test(await page.evaluate(() => document.querySelector('[data-farbfeld-zeile="kopf-schrift"]')?.innerText || "")), "Name im Farbfeld nennt die Kopfzeilen");
 await page.evaluate(() => document.querySelector("[data-farbmodus-zuruecksetzen]").click()); await sleep(300);
 
 // Eintrag ausschaltbar

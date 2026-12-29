@@ -86,8 +86,8 @@ await tab("Statistik"); await sleep(900);
 const st = await page.evaluate(() => ({ n: document.querySelector("[data-st-anzahl]")?.textContent, kopf: __txt(document.querySelector("[data-slot-kopf-name]")) }));
 ok(st.n === "15" && /2 Listen/.test(st.kopf), `299: Tabwechsel übernimmt die Tafel – Statistik zeigt beide Listen (${JSON.stringify(st)})`);
 // ── D (301/358): Statistik – statt der Anzahl rechts die Pfeile ‹ › (Bereich wählt man im Quiz-Tab) ──
-const knopf = await page.evaluate(() => ({ seg: document.querySelector("[data-kopf-anzahl]")?.dataset.kopfAnzahl ?? null, art: __txt(document.querySelector("[data-kreismitte]")) }));
-ok(knopf.seg === null && /^Übersetzung ⇄$/.test(knopf.art.trim()), `301/358: keine Anzahl im Statistik-Kopf, Art-Knopf ohne Zahl (${JSON.stringify(knopf)})`);
+const knopf = await page.evaluate(() => ({ seg: document.querySelector("[data-kopf-anzahl]")?.dataset.kopfAnzahl ?? null, art: __txt(document.querySelector("[data-statistik-art=uebersetzung]")) }));
+ok(knopf.seg === null && /%/.test(knopf.art), `301/358: keine Anzahl im Statistik-Kopf, Art-Kachel mit Anteil gelernt (${JSON.stringify(knopf)})`);
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");
 process.exit(fehler ? 1 : 0);

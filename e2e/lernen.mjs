@@ -133,7 +133,7 @@ await page.click("[data-lernen-einst-knopf]"); await sleep(150);
 const regler = await page.evaluate(() => [...document.querySelectorAll("[data-lernen-pause-regler]")].map(r => `${r.dataset.lernenPauseRegler}=${r.value}`).join(","));
 ok(regler === "pauseWort=1,pauseUeb=1,pauseInfo=1", `aufgeklappt: drei Pausen-Regler Wort/Übersetzung/Info (${regler}; Info aus früherer Einstellung 1 s)`);
 // Zusatzinfo aus: nach der Übersetzung direkt die nächste Vokabel
-await page.click('[data-lernen-info-schalter="aus"]'); await sleep(150);
+await page.click('[data-lernen-info-schalter="an"]'); await sleep(150);
 await page.click("[data-lernen-zurueck]"); await sleep(150);
 await page.click("[data-lernen-zurueck]"); await sleep(150);
 await page.click("[data-lernen-zurueck]"); await sleep(150);
@@ -143,7 +143,7 @@ await page.click("[data-lernen-karte]"); await sleep(150);
 await page.click("[data-lernen-karte]"); await sleep(150);
 z = await stand();
 ok(z.stand === "2 / 7" && z.info === null, `Zusatzinfo aus: nach der Übersetzung gleich die nächste Vokabel (${z.stand})`);
-await page.click('[data-lernen-info-schalter="an"]'); await sleep(150);
+await page.click('[data-lernen-info-schalter="aus"]'); await sleep(150);
 // Vorlesen: Übersetzung und Info einschalten
 const schalter = () => page.evaluate(() => [...document.querySelectorAll("[data-lernen-vorlesen-schalter]")].map(b => `${b.textContent.trim()}:${b.classList.contains("aktiv") ? 1 : 0}`).join(","));
 ok(await schalter() === "Wort:1,Übersetzung:0,Info:0", `Vorlesen-Schalter: Wort an, Übersetzung/Info aus (${await schalter()})`);

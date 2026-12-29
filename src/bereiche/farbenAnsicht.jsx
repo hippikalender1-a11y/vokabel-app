@@ -1,4 +1,4 @@
-import { FARB_ROLLEN, FARB_VORLAGEN, FLAECHEN, TEIL_EIGENSCHAFT, farbenAus, istNebula, mitSchema, schemaVon, vorlagenFuer } from "../farben.js";
+import { FARB_ROLLEN, FARB_VORLAGEN, FLAECHEN, TEIL_EIGENSCHAFT, farbenAus, mitSchema, schemaVon, vorlagenSortiert } from "../farben.js";
 
 // 265: Schriften gibt es nur zusammen mit ihrer Fläche (Flächen-Editor) – in der Liste nur Flächen und übrige Farben
 const NUR_MIT_FLAECHE = new Set(["text-stark", "text", "text2", "text3", ...Object.values(FLAECHEN).flatMap(f => f.schriften.map(s => s.rolle))]);
@@ -14,7 +14,7 @@ export function renderFarbschemata(app) {
     const ftab = bearb ? "eigene" : farbTab;
     const aktSchema = schemaVon(einstellungen), istVorlage = FARB_VORLAGEN.includes(aktSchema);
     const zufall = eigeneSchemata.find(x => x.zufall && x.name === "Zufall");
-    const vorlagen = vorlagenFuer(einstellungen);   // 467: Nebula-Vorlage nur in Nebula
+    const vorlagen = vorlagenSortiert;
     const alle = ftab === "vorlagen" ? vorlagen : ftab === "eigene" ? eigeneSchemata.filter(x => x !== zufall) : [];
     return (<>
       {einstZeile([
@@ -131,7 +131,7 @@ export function renderFarbschemata(app) {
                 {...tt(`Alle Farben auf die Vorlage „${vorlageVon(bearb).name}“ zurücksetzen`)}>Zurücksetzen</button>
               <button className="btn btn-primary btn-sm" data-schema-fertig onClick={() => setSchemaBearbeiten(null)} {...tt("Bearbeiten beenden – die Farben sind schon gespeichert")}>Fertig</button>
             </div>
-            {FARB_ROLLEN.filter(([rolle, , , nur]) => !NUR_MIT_FLAECHE.has(rolle) && (!nur || nur === "nebula" && istNebula(einstellungen))).map(([rolle, name, sub]) => (
+            {FARB_ROLLEN.filter(([rolle]) => !NUR_MIT_FLAECHE.has(rolle)).map(([rolle, name, sub]) => (
               <div key={rolle} className="farb-zeile" data-farbrolle={rolle} onClick={() => oeffneFarbRad(rolle, name, bearb.farben, bearb.id)}
                 {...ttFeld(`${name}${sub ? " – " + sub : ""}: antippen, um die Farbe im Farbkreis zu wählen${FLAECHEN[rolle] ? " (Fläche: Hintergrund mit ihren Schriften)" : ""}`)}>
                 <span className="farb-tupfer" style={{background: bearb.farben[rolle] || farbenAus(bearb.farben)[rolle], ...(FLAECHEN[rolle] ? {display:"flex", alignItems:"center", justifyContent:"center", fontWeight:800, fontSize:"0.85rem",

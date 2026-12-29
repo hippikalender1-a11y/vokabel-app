@@ -59,7 +59,7 @@ await page.reload(); await sleep(500); await page.evaluate(() => { const u = doc
 await page.click("[data-slot-kopf-name]"); await sleep(300);
 await listeWaehlen(page, "Unité 1");
 await listenZu(page);   // Listen-Auswahl zu → Quiz-Optionen sichtbar
-const schriften = ["auf-haupt", "auf-start", "auf-falsch", "auf-gelb", "auf-haupt-hell", "auf-gelernt"];
+const schriften = ["auf-ordner", "auf-start", "auf-falsch", "auf-gelb", "auf-haupt-hell", "auf-gelernt"];
 const werte = async () => Object.fromEntries(await Promise.all(schriften.map(async n => [n, await variable(n)])));
 const vorher = await werte();
 console.log("     vorher:", JSON.stringify(vorher));
@@ -68,25 +68,29 @@ ok(schriften.every(n => vorher[n]), "eigene Schrift-Rollen je farbigem Hintergru
 await clickText(".tab", "Einstellungen"); await oeffneEinst("farben");
 await farbZeige(page, "[data-farbmodus-start]"); await page.evaluate(() => document.querySelector("[data-farbmodus-start]").click()); await sleep(300);
 await clickText(".tab", "Quiz");
-const p = await mitte("[data-abfrageziel]");
+await page.evaluate(() => { if (document.querySelector("[data-slot-kopf]")?.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(500);
+const p = await mitte("[data-alle-listen]");
 await rechtsklick(p.x, p.y);
-await setzeFarbe("auf-haupt", "#ff0000");
+await setzeFarbe("auf-ordner", "#e0b040");
 const nachher = await werte();
 console.log("     nachher:", JSON.stringify(nachher));
-ok(nachher["auf-haupt"] === "#ff0000", "Schrift auf Hauptfarbe geändert");
-ok(schriften.filter(n => n !== "auf-haupt").every(n => nachher[n] === vorher[n]), "Schrift auf Liste & Start, Falsch, Hervorhebung, Hauptfarbe hell, Gelernt unverändert");
-ok(await page.evaluate(() => getComputedStyle(document.querySelector("[data-start-knopf] b")).color) !== "rgb(255, 0, 0)", "Start-Knopf-Schrift bleibt");
+ok(nachher["auf-ordner"] === "#e0b040", "Schrift auf Ordner geändert");
+ok(schriften.filter(n => n !== "auf-ordner").every(n => nachher[n] === vorher[n]), "Schrift auf Liste & Start, Falsch, Hervorhebung, Hauptfarbe hell, Gelernt unverändert");
+if (await page.$("[data-farbfeld]")) await clickText("[data-farbfeld] button", "Schließen", true);
+await page.evaluate(() => document.querySelector("[data-slot-kopf-name]")?.click()); await sleep(500);
+ok(await page.evaluate(() => getComputedStyle(document.querySelector("[data-start-knopf] b")).color) !== "rgb(224, 176, 64)", "Start-Knopf-Schrift bleibt");
 // übernehmen: festgeschriebene Werte im Schema
 if (await page.$("[data-farbfeld]")) await clickText("[data-farbfeld] button", "Schließen", true);
+await page.evaluate(() => { if (document.querySelector("[data-slot-kopf]")?.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(500);   // die geänderte Stelle muss zu sehen sein
 await page.click("[data-farbmodus-uebernehmen]"); await sleep(300);
-ok(!!(await page.$("[data-pruefung-trotzdem]")), "265: rote Schrift auf der Hauptfarbe – Rückfrage beim Übernehmen");
+ok(!!(await page.$("[data-pruefung-trotzdem]")), "265: goldene Schrift auf der goldenen Ordnerfarbe – Rückfrage beim Übernehmen");
 await page.click("[data-pruefung-trotzdem]"); await sleep(300);
 await page.click("[data-farb-name-speichern]"); await sleep(400);
 const sch = (await eigene())[0]?.farben || {};
-ok(sch["auf-haupt"] === "#ff0000" && sch["auf-falsch"] === vorher["auf-falsch"] && sch["auf-start"] === vorher["auf-start"], "gespeichert: neue Schrift und die übrigen mit ihrem bisherigen Wert");
+ok(sch["auf-ordner"] === "#e0b040" && sch["auf-falsch"] === vorher["auf-falsch"] && sch["auf-start"] === vorher["auf-start"], "gespeichert: neue Schrift und die übrigen mit ihrem bisherigen Wert");
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 const geladen = await werte();
-ok(geladen["auf-haupt"] === "#ff0000" && schriften.filter(n => n !== "auf-haupt").every(n => geladen[n] === vorher[n]), "nach dem Neuladen gleich");
+ok(geladen["auf-ordner"] === "#e0b040" && schriften.filter(n => n !== "auf-ordner").every(n => geladen[n] === vorher[n]), "nach dem Neuladen gleich");
 
 // Kopfzeilen: eigene Schrift – weiß auf den Einstellungs-Köpfen, der Inhalt bleibt
 const farbe = sel => page.evaluate(sel => getComputedStyle(document.querySelector(sel)).color, sel);
@@ -104,7 +108,7 @@ ok(await farbe('[data-einst-kopf="lernen"]') === "rgb(255, 255, 255)" && await v
 if (await page.$("[data-farbfeld]")) await clickText("[data-farbfeld] button", "Schließen", true);
 await oeffneEinst("lernen");
 await page.evaluate(() => document.querySelector('[data-einst-unter="akzente"]').click()); await sleep(250);
-const z = await mitte("[data-akzent-sprachen] .toggle-label");
+const z = await mitte('[data-einst-unter="wiederholen"]');
 await rechtsklick(z.x, z.y);
 // 265: „Kräftig“ gehört zur Fläche darunter – nur dort ändert es sich
 const zeileStark = await page.evaluate(() => [...document.querySelectorAll("[data-farbfeld-zeile]")].map(z => z.dataset.farbfeldZeile).find(z => z.endsWith("-t-stark")));

@@ -61,7 +61,7 @@ await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]")
 const st = await page.evaluate(() => ({ zu: document.querySelector("[data-slot-kopf]")?.dataset.slotKopf, info: !!document.querySelector("[data-slot-info]"),
   alterKopf: !!document.querySelector("[data-statistik-kopf-titel]"), zahlen: document.querySelector("[data-vorschau-zahlen]")?.innerText.replace(/\s+/g, " "),
   oe: /Ø/.test(document.querySelector("[data-slot-info]")?.innerText || ""), inhalt: !!document.querySelector("[data-st-anzahl]") }));
-ok(st.zu !== "offen" && st.info, `449: Info-Zeile auch bei zugeklappter Auswahl (${JSON.stringify(st)})`);
+ok(st.zu !== "offen" && st.inhalt, `449: Statistik auch bei zugeklappter Auswahl (${JSON.stringify(st)})`);
 ok(!st.alterKopf, "449: die Kopfzeile „Lernfortschritt“ gibt es nicht mehr");
 ok(!st.oe && st.inhalt, "449: kein Ø-Score in der Info-Zeile, Statistik-Inhalt darunter");
 if (BILD) await page.screenshot({ path: `${BILD}/449_statistik.png` });

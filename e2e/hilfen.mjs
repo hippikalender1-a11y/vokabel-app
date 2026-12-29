@@ -293,6 +293,12 @@ export async function bereichBestaetigen(page) {
 // 449: Statistik ohne Kopfzeile „Lernfortschritt“ – die Info-Zeile oben aufklappen und lesen
 // (zahlen: „4 Vokabeln ✓ 67 % gelernt“, gelernt: „2 gelernt“, text: die ganze Info-Zeile)
 export async function infoStand(page) {
+  // 701: im Statistik-Tab steht der Stand in den Kacheln (Anteil), der eingeblendeten Anzahl und den Balken statt in einer Info-Zeile
+  const st = await page.evaluate(() => { if (document.querySelector("[data-slot-info]") || !document.querySelector("[data-statistik-arten]")) return null;
+    const zahl = s => document.querySelector(s)?.textContent.replace(/\s+/g, " ").trim() || "", kopf = zahl("[data-slot-kopf-name]");
+    const zahlen = `${zahl("[data-st-anzahl]")} Vokabeln · ${zahl('[data-statistik-art][data-an="an"]')} gelernt`, gelernt = `${document.querySelector('[data-st-balken="gelernt"]')?.closest(".st-spalte")?.querySelector(".st-zahl")?.textContent.split(" ·")[0].trim()} gelernt`;
+    return { zahlen, gelernt, text: `${kopf} ${zahlen} ${gelernt}` }; });
+  if (st) return st;
   await page.evaluate(() => { const k = document.querySelector("[data-slot-info]"); if (k?.hasAttribute("data-slot-info-zu")) k.click(); });
   await new Promise(r => setTimeout(r, 300));
   return page.evaluate(() => ({ zahlen: (document.querySelector("[data-vorschau-zahlen]")?.innerText || "").replace(/\s+/g, " ").trim(),
@@ -302,3 +308,6 @@ export async function infoStand(page) {
 // 700: Startrampe – die Tagesansicht von heute öffnen (Steuerknöpfe, Planet, Ordnerwahl); von dort über den Planeten zum Sternbild
 export const tagAuf = async page => { await page.evaluate(() => document.querySelector("[data-rampe]:not(.auf) [data-plan-art=heute]")?.click()); await new Promise(r => setTimeout(r, 550)); };
 export const zumHimmel = async page => { await tagAuf(page); await page.evaluate(() => document.querySelector("[data-planet-knopf]")?.click()); };
+// 490/701: Statistik – Art über die Kacheln unter dem Kopf (Übersetzung · Diktat · Akzente)
+export const statArt = page => page.evaluate(() => { const a = document.querySelector('[data-statistik-art][data-an="an"]')?.dataset.statistikArt; return { uebersetzung: "Übersetzung", diktat: "Diktat", akzente: "Akzente" }[a]; });
+export async function statArtWaehle(page, art) { await page.evaluate(a => document.querySelector(`[data-statistik-art="${a}"]`)?.click(), art); await new Promise(r => setTimeout(r, 300)); }

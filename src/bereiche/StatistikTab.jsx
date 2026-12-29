@@ -1,9 +1,8 @@
-import { AKZENTE_FUER_LISTE, LERNSTAND_TEILE, STATISTIK_ARTEN, statistikSicht , lernGruppe } from "../quiz.jsx";
+import { AKZENTE_FUER_LISTE, LERNSTAND_TEILE, STATISTIK_ARTEN, statistikSicht, lernGruppe } from "../quiz.jsx";
 import { statistikZahlen } from "../logik/statistik.ts";
-import { IcoDown, IcoExpand, IcoUp } from "../komponenten.jsx";
-import { SK, TYPEN, blinke, formatDatum, lsSet } from "../speicher.js";
-import { FAELLIG_ZEICHEN, GELERNT_ZEICHEN, NSym } from "../symbole.jsx";
-import { istNebula } from "../farben.js";
+import { IcoExpand } from "../komponenten.jsx";
+import { blinke } from "../speicher.js";
+import { FAELLIG_ZEICHEN, NSym } from "../symbole.jsx";
 
 // 490: Nebula – unter dem Kopf im selben Kasten (wie die Filter im Quiz-Tab): Übersetzung · Diktat · Akzente als Kacheln,
 // Wert = Anteil gelernt in dieser Art; die gewählte Art ist „an“; Akzente nur, wenn für eine Sprache der Auswahl eingeschaltet
@@ -35,18 +34,12 @@ export function StatistikArtZeile(app) {
 // Phase 2 (Aufteilung): Bereich aus dem Haupt-return von App.jsx (tab === "statistik")
 // app = Zustände, Setter und Funktionen der Komponente (siehe „const app“ in App.jsx)
 export function StatistikTab(app) {
-  const { speichereEinst, einstellungen, oeffneVokabelBearbeiten, setGruppenQuiz, setStatistikArt, setStatistikFilter, setStatistikListeZu, setStatistikSort, setStatistikVollbild, statistikArt, statistikBereichTyp, statistikCheckboxAuswahl, statistikFilter, statistikGefilterteVoks, statistikGewaehlteListenObjekte, statistikListeZu, statistikListenIds, statistikSort, statistikVollbild, tt } = app;
-  const neb = istNebula(einstellungen);
-  const inListe = neb ? "" : " in der Liste";   // 498: Nebula hat keine Vokabelliste mehr – Hilfetexte ohne „in der Liste“
+  const { einstellungen, setGruppenQuiz, setStatistikArt, setStatistikFilter, setStatistikVollbild, statistikArt, statistikBereichTyp, statistikCheckboxAuswahl, statistikFilter, statistikGefilterteVoks, statistikListenIds, statistikVollbild, tt } = app;
   return (
 (() => {
           const schwelleS = einstellungen.gelerntSchwelle ?? 0;
           // Kennzahlen immer über alle Vokabeln; der Gelernt-Knopf blendet nur Graph + Liste aus
           const alleVoks = statistikSicht(statistikGefilterteVoks, statistikArt);
-          const artName = STATISTIK_ARTEN.find(([a]) => a === statistikArt)[1];
-          // Akzente nur, wenn sie für eine Sprache der Auswahl eingeschaltet sind (Einstellungen → Akzente)
-          const artenVerfuegbar = STATISTIK_ARTEN.map(([x]) => x).filter(x => x !== "akzente" || statistikGefilterteVoks.some(v => AKZENTE_FUER_LISTE(v._listeId)));
-          const naechsteArt = () => setStatistikArt(a => artenVerfuegbar[(artenVerfuegbar.indexOf(a) + 1) % artenVerfuegbar.length]);
           // Drei Bewertungsgruppen + nie abgefragt; Score 0 zählt als "in Arbeit"
           const gruppeVon = v => lernGruppe(v.fortschritt, schwelleS);   // 442: eine Einteilung für alles
 
@@ -73,24 +66,11 @@ export function StatistikTab(app) {
 
           // 302: Filter (Gruppen und Langzeit-Stufen) und alle Zahlen des Tabs aus EINEM Baustein (logik/statistik.ts)
           const z = statistikZahlen(alleVoks, schwelleS, statistikFilter, statistikArt);
-          const { alleFilterAktiv, eingeblendet: filterVok } = z;
           const kopfVoks = z.eingeblendeteVoks;   // „Lernstand · n Vokabeln“ zählt die eingeblendeten Vokabeln
 
-          // Filter-Logik (Graph + Vokabelliste): siehe oben (302)
-          const anzeigeVoks = alleVoks;
 
-          // Vokabelliste (gefiltert + sortiert)
-          let voks = alleFilterAktiv ? [...anzeigeVoks] : anzeigeVoks.filter(filterVok);
-          const [sKey, sDir] = statistikSort.split("-");
-          if (sKey === "score") voks.sort((a, b) => { const d = (a.fortschritt?.score ?? 0) - (b.fortschritt?.score ?? 0); return sDir === "asc" ? d : -d; });
-          else if (sKey === "datum") voks.sort((a, b) => { const da = a.fortschritt?.letzteAbfrage ? new Date(a.fortschritt.letzteAbfrage) : new Date(0); const db = b.fortschritt?.letzteAbfrage ? new Date(b.fortschritt.letzteAbfrage) : new Date(0); return sDir === "asc" ? da - db : db - da; });
-          else if (sKey === "alpha") { voks.sort((a, b) => { const spa = TYPEN.find(t => a._spalten[t]?.aktiv); const spb = TYPEN.find(t => b._spalten[t]?.aktiv); const r = (a[spa]?.wert || '').localeCompare(b[spb]?.wert || ''); return sDir === "asc" ? r : -r; }); }
-          else if (sKey === "listennr") voks.sort((a, b) => { const dr = a._listenIndexRank - b._listenIndexRank; if (dr !== 0) return sDir === "asc" ? dr : -dr; const di = a._listIndex - b._listIndex; return sDir === "asc" ? di : -di; });
-          const mehrereListenGewaehlt = statistikGewaehlteListenObjekte.length > 1;
 
           // Filter-Boxen (Multi-Select: alle standardmäßig aktiv)
-          // Farben der Gruppen (Zeilen, Gruppen-Balken)
-          const GRUPPE_BG = { negativ:"var(--falsch-flaeche)", gelernt:"var(--haupt-flaeche)", nie:"var(--vok-neu)" };   // 466: neue grau
 
           return (<>
             {/* 449: die Kopfzeile „Lernfortschritt“ entfällt – oben steht die Info-Zeile der Auswahl (App.jsx, renderSlotInfo) */}
@@ -132,15 +112,8 @@ export function StatistikTab(app) {
                 const nieAnz = z.nie, abgefragt = z.abgefragt;
                 return (
                   <div data-statistik-balken style={{marginBottom:16, borderRadius:12, border:"1px solid var(--rahmen)", background:"var(--flaeche-hell)", padding:"8px 10px 12px", position:"relative"}}>
-                    {neb ? (!statistikVollbild && <button data-statistik-vollbild-knopf onClick={() => setStatistikVollbild(true)} style={{position:"absolute", top:6, right:6, zIndex:1, background:"none", border:"none", padding:"4px 6px", cursor:"pointer", color:"var(--text2)", display:"flex"}}
-                        {...tt("Statistik im Vollbild anzeigen")}><IcoExpand s={18}/></button>) :   /* 490: Nebula – die Art steht oben im Kasten, nur noch der Vollbild-Knopf (rechts oben) */
-                    <div style={{display:"flex", alignItems:"center", gap:8, marginBottom:8}}>
-                      {!istNebula(einstellungen) && <button className="typ-btn aktiv" data-kreismitte="1" onClick={naechsteArt} style={{fontSize:"0.75rem", padding:"3px 10px"}}
-                        {...tt("Antippen: zwischen Übersetzung, Diktat und Akzenten wechseln")}><span data-st-art-name>{artName} ⇄</span></button>}   {/* 490: Nebula – die Art wählen die Kacheln unter dem Kopf */}
-                      <span style={{flex:1}}/>
-                      {!statistikVollbild && <button data-statistik-vollbild-knopf onClick={() => setStatistikVollbild(true)} style={{background:"none", border:"none", padding:"4px 6px", cursor:"pointer", color:"var(--text2)", display:"flex"}}
+                    {!statistikVollbild && <button data-statistik-vollbild-knopf onClick={() => setStatistikVollbild(true)} style={{position:"absolute", top:6, right:6, zIndex:1, background:"none", border:"none", padding:"4px 6px", cursor:"pointer", color:"var(--text2)", display:"flex"}}
                         {...tt("Statistik im Vollbild anzeigen")}><IcoExpand s={18}/></button>}
-                    </div>}
                     {keineAkzente ? <div data-keine-akzente style={{textAlign:"center", color:"var(--text)", fontWeight:600, padding:"30px 0"}}>Für dieses Quiz sind keine Akzente vorhanden.</div> : (<>
                     {/* 286: Gesamtzahl in der Überschrift (antippen: alles wieder einblenden) */}
                     <div className="st-titel">Lernstand <span style={{fontWeight:500, color:"var(--text3)"}}>· <button className="st-titel-knopf" data-st-kachel="gesamt" onClick={() => setStatistikFilter(new Set(['negativ', 'nie', 'arbeit', 'gelernt']))}
@@ -148,21 +121,21 @@ export function StatistikTab(app) {
                       {...tt(`Eingeblendete Vokabeln: ${kopfVoks.length} von ${alleVoks.length} – antippen blendet alles wieder ein`)}><b data-st-anzahl>{kopfVoks.length}</b> Vokabeln</button></span></div>
                     <div className="st-reihe" data-st-lernstand>
                       {balken({ key:"nie", von: alleVoks.length, aus: nieAus, attrs: { "data-kreis-gruppe": "nie", "data-st-balken": "nie", "data-nie-aus": nieAus ? "an" : "aus" }, onClick: () => umschalten("nie"), menue: quizMenue("nie"),
-                        tipp: `Neu (noch nie abgefragt): ${nieAnz} – antippen blendet sie aus (Balken${inListe ? " und Liste" : ""} nur mit schon abgefragten Vokabeln, z. B. erst ein Teil des Buches behandelt; der Kopf zählt weiter alle), lange drücken: Quiz mit diesen Vokabeln`,
+                        tipp: `Neu (noch nie abgefragt): ${nieAnz} – antippen blendet sie aus (Balken nur mit schon abgefragten Vokabeln, z. B. erst ein Teil des Buches behandelt; der Kopf zählt weiter alle), lange drücken: Quiz mit diesen Vokabeln`,
                         teile: [{ k:"nie", n:nieAnz, farbe:"var(--nie)", name:NAME.nie }],
                         titel: { text: NAME.nie, farbe: TEXTFARBE.nie }, unter: `${nieAnz} · ${pct(nieAnz, alleVoks.length)} %` })}
                       <div className="st-abgefragt" data-st-abgefragt={abgefragt}>
                       <div className="st-reihe">
                       {balken({ key:"negativ", von:n, aus: !statistikFilter.has("negativ"), attrs: { "data-kreis-gruppe": "negativ", "data-st-balken": "negativ" }, onClick: () => umschalten("negativ"), menue: quizMenue("negativ"),
-                        tipp: `Vergessen (Score unter 0): dunkel „Kann ich mir überhaupt nicht merken“ (${neg2}), hell „Muss ich mir noch mal ansehen“ (${neg1}) – antippen blendet sie${inListe} aus, lange drücken: Quiz mit diesen Vokabeln`,
+                        tipp: `Vergessen (Score unter 0): dunkel „Kann ich mir überhaupt nicht merken“ (${neg2}), hell „Muss ich mir noch mal ansehen“ (${neg1}) – antippen blendet sie aus, lange drücken: Quiz mit diesen Vokabeln`,
                         teile: [{ ...tNeg[0], name:"Kann ich mir überhaupt nicht merken" }, { ...tNeg[1], name:"Muss ich mir noch mal ansehen" }],
                         titel: { text: NAME.negativ, farbe: TEXTFARBE.negativ }, unter: `${neg1 + neg2} · ${pct(neg1 + neg2)} %` })}
                       {balken({ key:"arbeit", von:n, aus: !statistikFilter.has("arbeit"), attrs: { "data-kreis-gruppe": "arbeit", "data-st-balken": "arbeit" }, onClick: () => umschalten("arbeit"), menue: quizMenue("arbeit"),
-                        tipp: `Gewusst (Score 0 bis 2, Kurzzeit): ●●○ ${k[2]} (oben), ●○○ ${k[1]}, ○○○ ${k[0]} (unten) – antippen blendet sie${inListe} aus, lange drücken: Quiz mit diesen Vokabeln`,
+                        tipp: `Gewusst (Score 0 bis 2, Kurzzeit): ●●○ ${k[2]} (oben), ●○○ ${k[1]}, ○○○ ${k[0]} (unten) – antippen blendet sie aus, lange drücken: Quiz mit diesen Vokabeln`,
                         teile: [{ ...tArb[0], name:"○○○" }, { ...tArb[1], name:"●○○" }, { ...tArb[2], name:"●●○" }],
                         titel: { text: NAME.arbeit, farbe: TEXTFARBE.arbeit }, unter: `${k[0] + k[1] + k[2]} · ${pct(k[0] + k[1] + k[2])} %` })}
                       {balken({ key:"gelernt", von:n, aus: !statistikFilter.has("gelernt"), attrs: { "data-kreis-gruppe": "gelernt", "data-st-balken": "gelernt" }, onClick: () => setStatistikFilter(prev => { const x = new Set(prev); if (x.has("gelernt")) x.delete("gelernt"); else { x.add("gelernt"); [3, 4, 5, 6].forEach(t => x.delete(`ohne${t}`)); } return x; }), menue: quizMenue("gelernt"),
-                        tipp: `Gelernt (ab Score 3): ${gel} – das Ziel: alle Vokabeln hier. Antippen blendet sie${inListe} aus, lange drücken: Quiz mit diesen Vokabeln`,
+                        tipp: `Gelernt (ab Score 3): ${gel} – das Ziel: alle Vokabeln hier. Antippen blendet sie aus, lange drücken: Quiz mit diesen Vokabeln`,
                         teile: [{ k:"3", n:gel, farbe:"var(--gelernt)", name:"Gelernt" }],
                         titel: { text: NAME.gelernt, farbe: TEXTFARBE.gelernt }, unter: `${gel} · ${pct(gel)} %` })}
                       </div>
@@ -182,7 +155,7 @@ export function StatistikTab(app) {
                             else x.has(`ohne${s}`) ? x.delete(`ohne${s}`) : x.add(`ohne${s}`);
                             return x; });
                           return balken({ key:`l${s}`, von: gelernte.length, aus: lzAus, attrs: { "data-st-raute": s, "data-st-raute-aus": lzAus ? "an" : "aus" }, onClick: lzUmschalten,
-                            tipp: `${sym}: ${lz.n} gelernte${f ? `, davon ${f} jetzt zur Prüfung fällig (hohl)` : ""} – 100 % = alle gelernten; antippen blendet sie${inListe} aus bzw. ein`,
+                            tipp: `${sym}: ${lz.n} gelernte${f ? `, davon ${f} jetzt zur Prüfung fällig (hohl)` : ""} – 100 % = alle gelernten; antippen blendet sie aus bzw. ein`,
                             teile: [{ k:"f", n:f, farbe:"var(--faellig-hell)", hohl:true, name:"fällig" }, { k:"r", n:lz.n - f, farbe:"var(--gelernt)", name:sym }],   // 285: fällige hohl
                             titel: { text: sym, farbe: "var(--haupt)" }, unter: <>{lz.n}{f ? <span data-st-faellig={f}> · {FAELLIG_ZEICHEN} {f}</span> : null}</> });
                         })}
@@ -193,110 +166,6 @@ export function StatistikTab(app) {
                 );
               })()}
 
-              {/* 498: Nebula – keine Vokabelliste (und Sortierung) mehr; die Vokabeln zeigt die Listenauswahl im Kopf */}
-              {!keineAkzente && !neb && (<>
-              {/* Sortierung */}
-              <div className="sektion-label" style={{marginBottom:8}}>Sortierung</div>
-              <div style={{display:"flex", gap:6, flexWrap:"wrap", alignItems:"center", marginBottom:16}}>
-                {[
-                  {key:"score", label:"Score", def:"asc"},
-                  {key:"datum", label:"Datum", def:"desc"},
-                  {key:"alpha", label:"A→Z", def:"asc"},
-                  {key:"listennr", label:"Listenplatz", def:"asc"},
-                ].map(s => {
-                  const [aKey, aDir] = statistikSort.split("-");
-                  const isActive = aKey === s.key;
-                  return (
-                    <button key={s.key} className={`typ-btn${isActive?" aktiv":""}`}
-                      onClick={() => isActive
-                        ? setStatistikSort(`${s.key}-${aDir === "asc" ? "desc" : "asc"}`)
-                        : setStatistikSort(`${s.key}-${s.def}`)}
-                      {...tt(isActive ? `${s.label} – Richtung umkehren` : `Nach ${s.label} sortieren`)}>
-                      {s.label}{isActive ? (aDir === "asc" ? " ↑" : " ↓") : ""}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Vokabelliste – ein-/ausklappbar */}
-              <div data-statistik-liste-kopf={statistikListeZu ? "zu" : "offen"} {...tt(statistikListeZu ? "Vokabelliste ausklappen" : "Vokabelliste einklappen")}
-                style={{display:"flex", alignItems:"center", gap:8, cursor:"pointer", marginBottom:8}}
-                onClick={() => { const zu = !statistikListeZu; setStatistikListeZu(zu); lsSet(SK.statistikListeZu, zu ? 1 : false); }}>
-                <div className="sektion-label" style={{marginBottom:0}}>{voks.length} Vokabel{voks.length!==1?"n":""}</div>
-                <span className="btn-toggle" style={{padding:"3px 6px"}}>
-                  {statistikListeZu ? <IcoUp s={10}/> : <IcoDown s={10}/>}
-                </span>
-              </div>
-              {!statistikListeZu && (
-              <div className="karte">
-                {voks.length === 0 ? (
-                  <div className="karte-zeile" style={{color:"var(--text2)", fontSize:"0.85rem"}}>Keine Vokabeln in diesem Filter.</div>
-                ) : voks.map((vok, idx) => {
-                  const rawScore = vok.fortschritt?.score ?? null;
-                  const score = rawScore;
-                  const isPos = score !== null && score > 0;
-                  const isNeg = score !== null && score < 0;
-                  const gruppe = gruppeVon(vok);
-                  const istGel = gruppe === "gelernt";
-                  const scoreColor = istGel || isPos ? "var(--haupt)" : isNeg ? "var(--falsch)" : "var(--text3)";
-                  // Balken: links bis −5, rechts bis zur Gelernt-Schwelle (ohne Schwelle ±10); Null in allen Zeilen gleich
-                  const links = schwelleS > 0 ? 5 : 10, rechts = schwelleS > 0 ? schwelleS : 10;
-                  const nullPct = links / (links + rechts) * 100;
-                  const barPct = score === null ? 0 : isPos
-                    ? Math.min(score, rechts) / (links + rechts) * 100
-                    : Math.min(-score, links) / (links + rechts) * 100;
-                  const t1 = vok.E1?.wert || "";
-                  const t2 = vok.D1?.wert || "";
-                  const displayText = [t1, t2].filter(Boolean).join(" – ");
-                  // 401: ein Tipp auf einen Balken blendet die Balken aller Zeilen aus (mehr Platz für den Text), ein Tipp auf den Text wieder ein; bleibt gespeichert
-                  const balkenAus = !!einstellungen.statistikBalkenAus;
-                  const balkenUmschalten = () => speichereEinst({ ...einstellungen, statistikBalkenAus: !balkenAus });
-                  return (
-                    <div key={`${vok._listeName}_${vok.id}_${idx}`} data-statistik-vok={vok.id} data-vok-neu={gruppe === "nie" ? "" : undefined}
-                      {...tt(`${displayText || "Vokabel"} – ${balkenAus ? "Text antippen blendet die Score-Balken wieder ein" : "Balken antippen blendet die Score-Balken aus (mehr Platz für den Text)"}; lang drücken: bearbeiten oder neue Vokabel`, [
-                        { label: "✎ Bearbeiten", fn: () => oeffneVokabelBearbeiten(vok, vok._listeId) },
-                        { label: `➕ Neue Vokabel in „${vok._listeName}“`, fn: () => oeffneVokabelBearbeiten(null, vok._listeId) },
-                      ], { langText: `${displayText || "Vokabel"} · ${vok._listeName}` })}
-                      style={{display:"flex", alignItems:"center", gap:8, padding:"7px 12px", background: GRUPPE_BG[gruppe],
-                        borderBottom: idx < voks.length-1 ? "1px solid var(--rahmen)" : "none"}}>
-                      {/* Text */}
-                      <div data-statistik-text onClick={balkenAus ? balkenUmschalten : undefined}
-                        style={{...(balkenAus ? {flex:1, cursor:"pointer"} : {width:"33%", flexShrink:0}), minWidth:0, overflow:"hidden", textOverflow:"ellipsis",
-                        whiteSpace:"nowrap", fontSize:"0.8rem", color:"var(--text-stark)"}}>
-                        {displayText || <span style={{color:"var(--text4)"}}>–</span>}
-                      </div>
-                      {/* Score-Balken (401: antippen blendet sie aus) */}
-                      {!balkenAus && <div data-statistik-score-balken onClick={balkenUmschalten}
-                        style={{flex:1, minWidth:0, padding:"8px 0", margin:"-8px 0", cursor:"pointer"}}>   {/* größere Tippfläche */}
-                      <div style={{position:"relative", height:8, background:"var(--flaeche)", borderRadius:4}}>
-                        {istGel ? (
-                          // Gelernt: ganzer Balken grün (auch der negative Bereich)
-                          <div style={{position:"absolute", top:0, bottom:0, left:0, right:0, borderRadius:4, background:"var(--haupt)"}}/>
-                        ) : score !== null && score !== 0 && (
-                          <div style={{position:"absolute", top:0, bottom:0, borderRadius:4,
-                            background: isPos ? "var(--haupt-hell)" : "var(--falsch)",
-                            ...(isPos ? {left:`${nullPct}%`, width:`${barPct}%`} : {right:`${100 - nullPct}%`, width:`${barPct}%`})}}/>
-                        )}
-                        <div style={{position:"absolute", top:0, bottom:0, left:`${nullPct}%`,
-                          transform:"translateX(-50%)", width:1, background: istGel ? "var(--haupt-flaeche)" : "var(--text4)"}}/>
-                      </div></div>}
-                      {/* Score + Datum */}
-                      <div style={{width:"22%", display:"flex", flexDirection:"column",
-                        alignItems:"flex-end", flexShrink:0, gap:1}}>
-                        <span style={{fontSize:"0.78rem", fontWeight:700, color:scoreColor}}
-                          {...(istGel ? tt(`Gelernt (Schwelle +${schwelleS})`) : {})}>
-                          {istGel ? `${GELERNT_ZEICHEN} ` : ""}{score !== null ? (score > 0 ? "+" : "") + score : "–"}
-                        </span>
-                        <span style={{fontSize:"0.62rem", color:"var(--text3)"}}>
-                          {formatDatum(vok.fortschritt?.letzteAbfrage)}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              )}
-              </>)}
             </div>
           </>);
         })()

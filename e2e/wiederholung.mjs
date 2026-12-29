@@ -19,7 +19,7 @@ const clickText = async (sel, text, exact = false) => {
     if (el) el.click();
     return !!el;
   }, sel, text, exact);
-  // Ende eines Durchlaufs: „Weiter →“ führt zur Quiz-Auswertung mit den Knöpfen
+  // Ende eines Durchlaufs: „Weiter“ führt zur Quiz-Auswertung mit den Knöpfen
   if (!done && await page.$("[data-zur-auswertung]")) { await page.evaluate(() => document.querySelector("[data-zur-auswertung]").click()); await new Promise(r => setTimeout(r, 300)); return clickText(sel, text, exact); }
   if (!done && await bereichZu(page)) return clickText(sel, text, exact);   // offener Bereich blendet den Rest aus
   if (!done) throw new Error(`nicht gefunden: ${sel} "${text}"`);
@@ -112,7 +112,7 @@ const scoreRunde = async () => {
   let schritte = 0, karten = 0;
   for (; schritte < 10; schritte++) {
     const tt = await text();
-    if (/Durchlauf abgeschlossen|Auswertung|Paket fertig|Weiter →/.test(tt) && !(await page.$(".karte-btn"))) break;
+    if (/Durchlauf abgeschlossen|Auswertung|Paket fertig|Weiter/.test(tt) && !(await page.$(".karte-btn"))) break;
     if (tt.includes("Weiter zur Wiederholung")) { karten++; schritte--; await clickText("button", "Weiter zur Wiederholung"); continue; }
     if (!(await page.$(".sektion[style*='pointer']"))) break;
     await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click());

@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 import { menueShim, listeKachelOeffnen, stufeWaehlen } from "./hilfen.mjs";
 
 // 471: Nebula – Listen-Kopf wie die aktuelle Liste (Rolle „Aktuelle Liste“ statt Bestätigen-Farbe), Lernen mit
-// Symbolen Pausieren/Start und Klapp-Pfeil, Fenster mit Rundung. Klassisch: ⏸/▶ und ▾ wie bisher.
+// Symbolen Pausieren/Start und Klapp-Pfeil, Fenster mit Rundung.
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -49,16 +49,6 @@ const k0 = await page.evaluate(() => document.querySelector("[data-lernen-einst-
 await page.evaluate(() => document.querySelector("[data-lernen-einst-knopf]").click()); await sleep(300);
 const k1 = await page.evaluate(() => document.querySelector("[data-lernen-einst-knopf] svg.nsym")?.classList.contains("offen"));
 ok(k0 === false && k1 === true, "Nebula: Vorlesen & Pausen – Klapp-Pfeil dreht sich");
-
-// ── Klassisch ──
-await lade(false);
-await listeKachelOeffnen(page, "l_a"); await sleep(300);
-const kKopf = await page.evaluate(() => getComputedStyle(document.querySelector("[data-liste-kopf-name]")).backgroundColor);
-ok(kKopf !== "rgb(18, 48, 90)", `Klassisch: Listen-Kopf wie bisher (${kKopf})`);
-await lade(false);
-await lernenStarten();
-ok(await page.evaluate(() => document.querySelector("[data-lernen-pause]")?.textContent) === "⏸", "Klassisch: ⏸ wie bisher");
-ok(await page.evaluate(() => /▾/.test(document.querySelector("[data-lernen-einst-knopf]")?.textContent)), "Klassisch: ▾ wie bisher");
 
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

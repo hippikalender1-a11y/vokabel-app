@@ -99,7 +99,7 @@ ok(!t.includes("Englisch Unit 1"), "Statistik zeigt keine englische Liste");
 // 3b) KI-Prompt mit Französisch vorausgewählt
 await zuListen(page);
 await neueListe(page);
-await clickText("button", "Prompt generieren");
+await clickText("button", "KI-Prompt");
 const prompt = await page.evaluate(() => [...document.querySelectorAll("textarea")].map(t => t.value).join(" "));
 ok(prompt.includes("Französisch // Deutsch") && prompt.includes("aller"), "KI-Prompt auf Französisch");
 await page.goto(URL); await sleep(500);

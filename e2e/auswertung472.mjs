@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 import { menueShim } from "./hilfen.mjs";
 
 // 472: Nebula – Ergebnis nach dem Durchlauf mit runden Plaketten (richtig/falsch) statt ✓/✗, Fortschrittsbalken in den
-// Rollen „Balken: leer/gefüllt“, Langzeit-Säulen der Quiz-Auswertung in der Rolle Langzeit. Klassisch: ✓/✗ wie bisher.
+// Rollen „Balken: leer/gefüllt“, Langzeit-Säulen der Quiz-Auswertung in der Rolle Langzeit.
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -41,13 +41,9 @@ const neb = await page.evaluate(() => ({ sym: [...document.querySelectorAll("[da
   leer: getComputedStyle(document.querySelector(".ende-balken")).backgroundColor }));
 ok(neb.sym === "richtig,falsch" && !/✓/.test(neb.text), `Nebula: Ergebnis mit Plaketten richtig/falsch (${neb.sym})`);
 ok(neb.voll === "rgb(0, 230, 214)" && neb.leer === "rgb(30, 48, 102)", `Nebula: Fortschrittsbalken in den Balken-Rollen (${neb.voll} / ${neb.leer})`);
-await page.evaluate(() => [...document.querySelectorAll("button")].find(b => /^Weiter →$/.test(b.textContent.trim()))?.click()); await sleep(2600);
+await page.evaluate(() => [...document.querySelectorAll("button")].find(b => /^Weiter/.test(b.textContent.trim()))?.click()); await sleep(2600);
 const lz = await page.evaluate(() => { const t = document.querySelector("[data-ausw-langzeit-balken] .st-teil"); return t ? getComputedStyle(t).backgroundColor : null; });
 ok(lz === "rgb(0, 230, 214)", `491: Nebula – Langzeit-Säule der Auswertung in der Rolle Gelernt (${lz})`);
-
-await durchlauf(false);
-const kla = await page.evaluate(() => ({ text: document.querySelector(".ergebnis-richtig")?.textContent, n: document.querySelectorAll("svg.nsym").length }));
-ok(/^✓/.test(kla.text) && kla.n === 0, `Klassisch: ✓/✗ wie bisher (${kla.text})`);
 
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

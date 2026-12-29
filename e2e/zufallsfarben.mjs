@@ -38,7 +38,7 @@ ok(new Set(Object.values(sorbet)).size === 4, "Sorbet: vier verschiedene Töne")
 await farbZeige(page, "[data-farbschema-zufall]"); await page.click("[data-farbschema-zufall]"); await sleep(300);
 let z = await zufallsSchemata();
 const e1 = await einst();
-ok(z.length === 1 && z[0].name === "Zufall" && e1.farbschema === z[0].id, "🎲: Schema „Zufall“ angelegt und gewählt");
+ok(z.length === 1 && z[0].name === "Zufall" && e1.farbschemaNebula === z[0].id, "🎲: Schema „Zufall“ angelegt und gewählt");
 const h1 = await variable("haupt");
 ok(/^#[0-9a-f]{6}$/.test(h1) && h1 !== sorbet.haupt, `🎲: neue Hauptfarbe (${h1})`);
 await farbZeige(page, "[data-farbschema-zufall]"); await page.click("[data-farbschema-zufall]"); await sleep(300);

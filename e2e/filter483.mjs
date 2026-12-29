@@ -4,7 +4,7 @@ import { menueShim } from "./hilfen.mjs";
 // 483: Nebula – Kopf und Filter in EINEM Kasten (Entwurf „C2 klein, Filter etwas schmaler“): Kopf als Feld oben, Filter klein und eingerückt;
 // Zustände an (Verlauf + Leuchten) / aus (flach) / gesperrt (flach, Titel und Wert in der Symbolfarbe); „159/196“ mit kleinem Nenner;
 // beim Scrollen gleiten die Filter unter den Kopf, ganz darunter schließt der Kasten unten (data-filter-eingefahren);
-// Zeile Lern-Modus / Abfrageart / Reihenfolge in einer Farbe; Langzeit aus flach. Klassisch: nichts davon.
+// Zeile Lern-Modus / Abfrageart / Reihenfolge in einer Farbe; Langzeit aus flach.
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -80,11 +80,6 @@ for (const breite of [390, 360]) {
   await page.evaluate(() => window.scrollTo(0, 0)); await sleep(400);
   ok(await ein() !== "ja", "zurück oben: Kasten wieder offen");
 }
-
-await lade(false, 390);
-console.log("  — Klassisch");
-ok(await stil(".slot-kopf", "content", "::after") === "none" && await stil("[data-schalter-zeile]", "content", "::before") === "none", "Klassisch: kein Kasten");
-ok(!(await page.$(".schalter-wert")), "Klassisch: Werte unverändert (ohne Nebula-Aufbau)");
 
 await page.evaluate(() => localStorage.clear());
 await browser.close();

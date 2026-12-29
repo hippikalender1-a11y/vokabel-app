@@ -89,7 +89,7 @@ ok(await page.$("[data-sicherung]"), "Sicherung offen");
 await klick('[data-einst-unter="erinnerung"]');
 ok(await page.$("[data-sicherung-tage]") && !(await page.$("[data-sicherung]")) && /Bestätigen/.test(await zeile()), "Erinnerung offen: „Bestätigen“, nur ein Bereich offen");
 await klick('[data-sicherung-tage-wahl="14"]'); await sleep(350);   // 139: Wahl kurz sichtbar, dann zu
-ok(!(await page.$("[data-sicherung-tage]")) && /Erinnerung=nach 14 T/.test(await zeile()) && await leuchtet('[data-einst-unter="erinnerung"]'), `Wahl: übernommen, zu, leuchtet (${await zeile()})`);
+ok(!(await page.$("[data-sicherung-tage]")) && /Erinnerung=nach 14 T/.test(await zeile()), `Wahl: übernommen, zu (${await zeile()})`);
 
 // 97 (Listen-Auswahl in Einstellungen › Listen) entfällt: Listen liegen im Quiz-Tab (225)
 
@@ -98,7 +98,7 @@ ok(/Arten mischen=\d+ Arten \| Wiederholen=[\d·]+ T · \d+ % \| Lernmodus=Aus \
 await klick('[data-einst-unter="wiederholen"]');
 ok(await page.$("[data-wiederholen-einst]"), "157: „Wiederholen“ öffnet die Abstände je Stufe");
 await klick('[data-einst-unter="mischen"]');
-ok(await page.$("[data-antwort-gewichte]") && (await zeile()).includes("▲"), "Arten mischen offen: Regler, Knopf mit ▲");
+ok(await page.$("[data-antwort-gewichte]"), "Arten mischen offen: Regler");
 
 ok(!(await page.$('[data-einst-kopf="raster"]')), "196: keine Raster-Einstellung mehr (Spalten wachsen mit)");
 

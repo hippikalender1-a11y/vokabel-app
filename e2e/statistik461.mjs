@@ -48,44 +48,23 @@ const stand = () => page.evaluate(() => { const i = document.querySelector("[dat
     kacheln: document.querySelectorAll("[data-liste-id]").length }; });
 
 let s = await stand();
-console.log("     ", JSON.stringify(s));
-ok(!s.offen && s.statistik && s.stufe === "listen", `zu: Statistik sichtbar, hervorgehoben „Listen“ (Alpha kam aus den Listen) (${s.stufe})`);
-ok(s.n === "10" && s.text === "10 Vokabeln" && s.kopfN === "10", `Info und Statistik: 10 Vokabeln (${s.text} · ${s.kopfN})`);
-
-// Balken-Filter: Neu ausblenden → Info zählt nur die eingeblendeten
+ok(!s.offen && s.statistik && s.kopfN === "10", `zu: Statistik sichtbar, 10 Vokabeln (${s.kopfN})`);
+// Balken-Filter: die eingeblendete Anzahl folgt
 await klick('[data-st-balken="nie"]');
-s = await stand();
-console.log("     ", JSON.stringify(s));
-ok(s.n === "3" && s.text === "3 von 10 Vokabeln" && s.kopfN === "3", `Neu aus: Info „3 von 10 Vokabeln“ wie die Statistik (${s.text} · ${s.kopfN})`);
-ok(/Nr\. 1–3/.test(s.listen || "") && !/neu/.test(s.gruppen || ""), `Info-Listenzeile Nr. 1–3, keine Neuen in den Gruppen (${s.listen} · ${s.gruppen})`);
-await klick("[data-vorschau-vokabeln]");
-const zeilen = await page.evaluate(() => ({ n: document.querySelectorAll("[data-vorschau-nr]").length, luecke: document.querySelector("[data-vorschau-luecke]")?.textContent }));
-ok(zeilen.n === 3 && /nicht angezeigt/.test(zeilen.luecke || ""), `Vokabelliste der Info: 3 Zeilen, Lücke „nicht angezeigt“ (${JSON.stringify(zeilen)})`);
-await klick("[data-vorschau-vokabeln]");
+ok((await stand()).kopfN === "3", "Neu aus: 3 eingeblendet");
 await klick('[data-st-balken="arbeit"]');
-s = await stand();
-ok(s.n === "0" && s.text === "0 von 10 Vokabeln", `auch Gewusst aus: „0 von 10 Vokabeln“ (${s.text})`);
+ok((await stand()).kopfN === "0", "auch Gewusst aus: 0 eingeblendet");
 await klick('[data-st-kachel="gesamt"]');
-s = await stand();
-ok(s.n === "10" && s.text === "10 Vokabeln", `alles eingeblendet: wieder „10 Vokabeln“ (${s.text})`);
-
-// Umschalter: antippen öffnet die Auswahl auf der getippten Stufe
-await klick('[data-auswahl-stufe="quiz"]');
-s = await stand();
-ok(s.offen && s.stufe === "quiz" && !s.statistik, `„Quiz“ antippen: Auswahl offen bei Quiz, Statistik verdeckt (${JSON.stringify(s)})`);
-await klick("[data-slot-kopf-name]");
-s = await stand();
-ok(!s.offen && s.statistik && s.stufe === "listen", `wieder zu: Statistik, hervorgehoben wieder „Listen“ (${s.stufe})`);
-await klick('[data-auswahl-stufe="listen"]');
-s = await stand();
-ok(s.offen && s.stufe === "listen" && s.kacheln === 2, `„Listen“ (hervorgehoben) antippen: Auswahl offen bei den Listen (${s.stufe}, ${s.kacheln} Kacheln)`);
-await klick("[data-slot-kopf-name]");
-await klick('[data-auswahl-stufe="heute"]');
-s = await stand();
-ok(s.offen && s.stufe === "heute", `„Heute“ antippen: Auswahl offen bei Heute (${s.stufe})`);
-await klick('[data-auswahl-stufe="listen"]');
-s = await stand();
-ok(s.offen && s.stufe === "listen", `offen: Umschalter wechselt wie bisher, Auswahl bleibt offen (${s.stufe})`);
+ok((await stand()).kopfN === "10", "alles eingeblendet: wieder 10");
+// Kopf antippen öffnet die Auswahl bei den Listen (Alpha kam von dort), die Wörter wechseln direkt
+await klick("[data-slot-kopf-name]"); s = await stand();
+ok(s.offen && s.stufe === "listen" && s.kacheln === 2 && !s.statistik, `Kopf antippen: Auswahl offen bei den Listen, Statistik verdeckt (${s.stufe}, ${s.kacheln} Kacheln)`);
+await klick('[data-auswahl-stufe="quiz"]'); s = await stand();
+ok(s.offen && s.stufe === "quiz", `„Quiz“ antippen: Auswahl bleibt offen bei Quiz (${s.stufe})`);
+await klick('[data-auswahl-stufe="heute"]'); s = await stand();
+ok(s.offen && s.stufe === "heute", `„Sammlungen“ antippen (${s.stufe})`);
+await klick("[data-slot-kopf-name]"); s = await stand();
+ok(!s.offen && s.statistik, "wieder zu: Statistik");
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

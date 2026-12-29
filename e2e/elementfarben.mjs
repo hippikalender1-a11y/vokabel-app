@@ -41,8 +41,9 @@ await page.reload(); await sleep(500); await page.evaluate(() => { const u = doc
 await tab("Quiz"); await quizEinstellungen(page);
 await listeWaehlen(page, "Unité 1"); await sleep(400);
 await listenZu(page);   // Listen-Auswahl zu → Quiz-Optionen sichtbar
+const schriftfarbe = sel => page.evaluate(s => getComputedStyle(document.querySelector(s)).color, sel);
 const haupt = await variable("haupt");
-const neuBgVorher = await bg("[data-start-knopf]");
+const neuBgVorher = await schriftfarbe("[data-start-umfang]");
 
 // 316: lang auf Start öffnet die Paketwahl – den Farbmodus über „Wie oft“ starten, dann lang auf den Start-Knopf
 await page.evaluate(() => { const el = document.querySelector("[data-abfrageziel]"); const r = el.getBoundingClientRect();
@@ -52,17 +53,17 @@ await page.evaluate(() => [...document.querySelectorAll("[data-farbfeld] button"
 await rechtsklickAuf("[data-start-knopf]");
 const knoepfe = await page.evaluate(() => [...document.querySelectorAll("[data-farbfeld-element]")].map(b => b.dataset.farbfeldElement));
 console.log("     Element-Knöpfe:", knoepfe.join(" | "));
-ok(knoepfe.includes("[data-start-knopf]|background-color") && await page.$("[data-farbfeld-rolle]"), "Farbfeld: je Teil „Alle Stellen“ und „Nur dieses Element“");
-await page.click('[data-farbfeld-element="[data-start-knopf]|background-color"]'); await sleep(300);
+ok(knoepfe.includes("[data-start-umfang]|color") && await page.$("[data-farbfeld-rolle]"), "Farbfeld: je Teil „Alle Stellen“ und „Nur dieses Element“");
+await page.click('[data-farbfeld-element="[data-start-umfang]|color"]'); await sleep(300);
 ok(await page.$("[data-farbrad]"), "„Nur dieses Element“ öffnet den Farbkreis");
 await farbradHex("#123456");
-ok(await bg("[data-start-knopf]") === "rgb(18, 52, 86)" && await variable("haupt") === haupt, "nur der Start-Knopf ist umgefärbt, die Hauptfarbe bleibt");
+ok(await schriftfarbe("[data-start-umfang]") === "rgb(18, 52, 86)" && await variable("haupt") === haupt, "nur die kleine Zeile im Start-Knopf ist umgefärbt, die Hauptfarbe bleibt");
 ok(await page.evaluate(() => { const b = [...document.querySelectorAll(".btn-primary")].find(x => !x.matches("[data-start-knopf]") && x.offsetParent); return !b || getComputedStyle(b).backgroundColor !== "rgb(18, 52, 86)"; }),
   "andere Knöpfe mit der Hauptfarbe bleiben unverändert");
 
 // Farbfeld zeigt „eigene Farbe“ und „↺ Rolle“
 await rechtsklickAuf("[data-start-knopf]");
-ok(await page.$('[data-farbfeld-zurueck="[data-start-knopf]|background-color"]') && /eigene Farbe/.test(await page.evaluate(() => document.querySelector("[data-farbfeld]").innerText)),
+ok(await page.$('[data-farbfeld-zurueck="[data-start-umfang]|color"]') && /eigene Farbe/.test(await page.evaluate(() => document.querySelector("[data-farbfeld]").innerText)),
   "Farbfeld: „eigene Farbe“ und „↺ Rolle“");
 await page.evaluate(() => [...document.querySelectorAll("[data-farbfeld] button")].find(b => b.textContent.trim() === "Schließen").click()); await sleep(200);
 
@@ -70,21 +71,21 @@ await page.evaluate(() => [...document.querySelectorAll("[data-farbfeld] button"
 await page.click("[data-farbmodus-uebernehmen]"); await sleep(300);
 await page.click("[data-farb-name-speichern]"); await sleep(400);
 const e = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")));
-const sch = e.eigeneSchemata?.find(x => x.id === e.farbschema);
-ok(sch?.elemente?.["[data-start-knopf]"]?.["background-color"] === "#123456", "gespeichert im neuen Schema (elemente)");
+const sch = e.eigeneSchemata?.find(x => x.id === e.farbschemaNebula);
+ok(sch?.elemente?.["[data-start-umfang]"]?.["color"] === "#123456", "gespeichert im neuen Schema (elemente)");
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await tab("Quiz"); await quizEinstellungen(page);
 await listeWaehlen(page, "Unité 1"); await sleep(400);
 await listenZu(page);   // Listen-Auswahl zu → Quiz-Optionen sichtbar
-ok(await bg("[data-start-knopf]") === "rgb(18, 52, 86)", "nach dem Neuladen weiterhin umgefärbt");
+ok(await schriftfarbe("[data-start-umfang]") === "rgb(18, 52, 86)", "nach dem Neuladen weiterhin umgefärbt");
 
 // Schema-Editor: Liste der Element-Farben, entfernen → wieder Rolle
 await tab("Einstellungen"); await oeffneEinst("farben");
 await farbZeige(page, "[data-farben-bearbeiten]"); await page.click("[data-farben-bearbeiten]"); await sleep(300);
-ok(await page.$('[data-element-farbe="[data-start-knopf]|background-color"]'), "Schema-Editor: „Eigene Element-Farben“ mit dem Start-Knopf");
-await page.evaluate(() => document.querySelector('[data-element-farbe="[data-start-knopf]|background-color"] button').click()); await sleep(300);
+ok(await page.$('[data-element-farbe="[data-start-umfang]|color"]'), "Schema-Editor: „Eigene Element-Farben“ mit dem Start-Knopf");
+await page.evaluate(() => document.querySelector('[data-element-farbe="[data-start-umfang]|color"] button').click()); await sleep(300);
 await tab("Quiz"); await quizEinstellungen(page);
-ok(await bg("[data-start-knopf]") === neuBgVorher, "entfernt: Start-Knopf wieder in der Hauptfarbe");
+ok(await schriftfarbe("[data-start-umfang]") === neuBgVorher, "entfernt: wieder die Farbe der Rolle");
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

@@ -403,10 +403,9 @@ export function loeseSpaltenModusAuf(basis, vok, frageTyp, haupt, rest = RUNDE_A
   return r;
 }
 
-export function antwortStatus(klasse, neb = false) {
+export function antwortStatus(klasse) {
   const st = /gelernt-blitz| richtig/.test(klasse) ? "richtig" : / falsch/.test(klasse) ? "falsch" : / aufgedeckt/.test(klasse) ? "aufgedeckt" : null;
-  return st ? <span className={`antwort-status ${st}`} data-antwort-status={st} aria-label={st}>{neb ? <NSym name={st === "aufgedeckt" ? "aufdecken" : st}/>   // 468: Nebula – Plakette bzw. Auge
-    : st === "richtig" ? "✓" : st === "falsch" ? "✗" : "👁"}</span> : null;
+  return st ? <span className={`antwort-status ${st}`} data-antwort-status={st} aria-label={st}><NSym name={st === "aufgedeckt" ? "aufdecken" : st}/></span> : null;
 }
 
 // ── Antwort-Varianten ──────────────────────────────────────────────────────

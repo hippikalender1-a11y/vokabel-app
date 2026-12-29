@@ -2,7 +2,6 @@ import { Fragment } from "react";
 import { VOK_NEU_BG, vokNeu, FILTER_REIHE, ANTWORT_MODUS_NAMEN, MODI_REIHENFOLGE, PAKET_ALLE, QUIZ_ARTEN, START_TEXT, antwortSpaltenFuer, gelerntScore, lernRegeln, hatAkzente, heuteAbgefragt, istFaellig, modiVon, ordneVokabeln, stufenRegeln, tagesSperre, nurArtikel, schalterGruppe, imFilter, LERN_GRUPPEN, LERN_GRUPPEN_NAMEN, zuLernenAnzahl, langStufeVon } from "../quiz.jsx";
 import { IcoDown, IcoUp, IcoX } from "../komponenten.jsx";
 import { FAELLIG_ZEICHEN, LANGZEIT_ZEICHEN, GELERNT_ZEICHEN, NSym } from "../symbole.jsx";
-import { istNebula } from "../farben.js";
 import { SK, TYPEN, WAHL_ZU_MS, blinke, lsGet } from "../speicher.js";
 import { SPRACH_KUERZEL, sprachInfo } from "../sprache.js";
 import { farbeImMenueAn, farbeHier } from "../infoEreignisse.js";
@@ -27,8 +26,7 @@ export function QuizTab(app) {
             ? !!kombiListe.spalten[quizDiktatSpalte]?.aktiv
             : quizFrageTyp && quizAntwortTypenGeordnet.length >= 1);
           const isPakete = quizSessionModus === "pakete";
-          const neb = istNebula(einstellungen);   // 469: Oberfläche Nebula – Symbole in den Knöpfen
-          const startSym = neb ? <NSym name="start"/> : null;
+          const startSym = <NSym name="start"/>;
           const sessionHatFortschritt = isPakete && sessionSlotAktiv && !sessionSlotKonflikt();
           // Akzent-Modus (wie starteQuiz): nur Wörter mit Akzent, reine Akzent-Abfrage nutzt den Akzent-Score
           const akzentSpalten = quizModus === "diktat" ? [] : (quizModus === "rotierend" ? quizAusgewaehlt : quizAntwortTypenGeordnet)
@@ -97,7 +95,7 @@ export function QuizTab(app) {
           const alleAbgefragt = !!laufend && menge.abgefragt > 0 && menge.offen === 0 && menge.heuteAus === 0;
           const startWort = laufend && menge.abgefragt > 0 ? "Weiter" : START_TEXT[quizArt] || "Quiz starten";   // 451: gespeicherter Durchlauf → „Weiter“
           const TEIL_NAMEN = { zuLernen: "zu lernen", faellig: "fällig", heute: "heute", gelernt: "gelernt", langzeit: "Langzeit" };
-          const startTeile = menge.teile.map(([k, n], i) => <Fragment key={k}>{i > 0 && " + "}<span data-start-teil={k} data-n={n}>{k === "faellig" && (neb ? <NSym name="faellig"/> : <>{FAELLIG_ZEICHEN} </>)}{k === "langzeit" && (neb ? <NSym name="langzeit"/> : <>{LANGZEIT_ZEICHEN} </>)}{n} {TEIL_NAMEN[k]}</span></Fragment>);
+          const startTeile = menge.teile.map(([k, n], i) => <Fragment key={k}>{i > 0 && " + "}<span data-start-teil={k} data-n={n}>{k === "faellig" && <NSym name="faellig"/>}{k === "langzeit" && <NSym name="langzeit"/>}{n} {TEIL_NAMEN[k]}</span></Fragment>);
           const startTeileText = menge.teile.map(([k, n]) => `${n} ${TEIL_NAMEN[k]}`).join(" + ");
           const sprachKurz = [...new Set(quizTabListen.map(spracheVonListe))].map(c => SPRACH_KUERZEL[c] || sprachInfo(c).name).join(" + ");
           // 283: gesperrt statt disabled – Antippen lässt den Knopf nur kurz aufleuchten
@@ -117,7 +115,7 @@ export function QuizTab(app) {
                   regler: () => ({ label: "Anteil (zusätzlich zu den übrigen)", min: 5, max: 100, step: 5, wert: quizFaellig.anteil, format: v => `${v} %`,
                     aendern: v => setQuizFaellig(f => ({ ...f, anteil: v, modus: "sprache" })) }) })}>
               {/* 374: an wie aus „🔁 dazu (insgesamt)“ – dazu = Anteil der fremden, in Klammern alle verfügbaren */}
-              {neb && <NSym name="langzeit"/>}{faelligMoeglich ? <>{fremdeAn && langzeitGeht && "+ "}{fremdeWenn}{fp.fremde.length > 0 && <span className="langzeit-gesamt" data-langzeit-gesamt={fp.fremde.length}> ({fp.fremde.length}<span className="langzeit-wort"> insgesamt</span>)</span>}</> : <>0</>}
+              <NSym name="langzeit"/>{faelligMoeglich ? <>{fremdeAn && langzeitGeht && "+ "}{fremdeWenn}{fp.fremde.length > 0 && <span className="langzeit-gesamt" data-langzeit-gesamt={fp.fremde.length}> ({fp.fremde.length}<span className="langzeit-wort"> insgesamt</span>)</span>}</> : <>0</>}
             </button></div>
           );
           // 311: Anzahl je Runde – lang auf den Start-Knopf (Raster in der Tafel)
@@ -327,11 +325,10 @@ export function QuizTab(app) {
                             if (!x.frei) { blinke(e.currentTarget); return; } schliesseQuizBereiche(null); x.weiter(); setStartLeerHinweis(false); }}
                           data-lern-teilweise={x.teilweise ? "" : undefined}
                           {...tt(x.offen ? "Bestätigen – klappt die Teile von „Zu lernen“ zu" : `${x.text}: ${x.anzeige ?? x.n} – ${x.an ? "werden abgefragt" : "ausgeschaltet"}; antippen: ${x.naechste}${x.langText || ""}${x.langOpt ? "; lang drücken: Anteil" : ""}`, null, x.lang ? { lang: x.lang } : x.langOpt || undefined)}>
-                          {x.offen ? offenText(true) : x.filterText && neb ? <><NSym name="vokabeln"/><span className="schalter-wert"><span className="zeile1">{x.n}</span><span className="zeile2" data-lern-filter-text>{x.filterText}</span></span></>
+                          {x.offen ? offenText(true) : x.filterText ? <><NSym name="vokabeln"/><span className="schalter-wert"><span className="zeile1">{x.n}</span><span className="zeile2" data-lern-filter-text>{x.filterText}</span></span></>
                             : x.filterText ? <><span className="zeile1">{x.n}</span><span className="zeile2" data-lern-filter-text>{x.filterText}</span></>
-                            : neb ? <><NSym name={{ grund: "vokabeln", faellig: "faellig", heute: "heute" }[x.k]}/><span className="schalter-wert">{x.plus && x.an && "+ "}{(() => {   // 483: „159/196“ – Nenner kleiner
-                                const t = String(x.anzeige ?? x.n), i = t.indexOf("/"); return i > 0 ? <>{t.slice(0, i)}<small>{t.slice(i)}</small></> : t; })()}</span></>
-                            : <>{x.plus && x.an && "+ "}{x.zeichen && <>{x.zeichen} </>}{x.anzeige ?? x.n}</>}
+                            : <><NSym name={{ grund: "vokabeln", faellig: "faellig", heute: "heute" }[x.k]}/><span className="schalter-wert">{x.plus && x.an && "+ "}{(() => {   // 483: „159/196“ – Nenner kleiner
+                                const t = String(x.anzeige ?? x.n), i = t.indexOf("/"); return i > 0 ? <>{t.slice(0, i)}<small>{t.slice(i)}</small></> : t; })()}</span></>}
                         </button></div>
                       ));
                     })()}
@@ -375,7 +372,7 @@ export function QuizTab(app) {
                         : lernAn ? <><span className="zeile1" data-lernmodus-knopf>Lernmodus</span><span className="zeile2">{quizModus === "rotierend" ? "wechselnd" : abfrageModusName}</span></>
                         : !istDiktat && (quizModus === "rotierend" || gemischt)
                         ? <><span className="zeile1">{quizModus === "rotierend" ? (gemischt ? "wechselnd · gemischt" : "wechselnd") : "Gemischt"}</span><span className="zeile2">{antwortArten.join(" – ") || "keine Spalte"}</span></>
-                        : neb ? <><NSym name="richtung"/>{abfrageModusName}</> : abfrageModusName}
+                        : <><NSym name="richtung"/>{abfrageModusName}</>}
                     </button></div>
                     <div className={`quiz-zeile-zelle${quizReihenfolgeAufgeklappt ? " offen" : ""}`}><span className="quiz-zeile-label">Reihenfolge</span>
                     <button className={`quiz-zeile-knopf umbruch${quizReihenfolgeAufgeklappt ? " offen bestaetigen-knopf" : ""}${leuchtet("reihenfolge")}`} data-reihenfolge onClick={toggleReihenfolge}
@@ -681,7 +678,7 @@ export function QuizTab(app) {
                           onClick={() => starteLernen(lernVokabeln(), isPakete ? quizPaketGroesse : null, lernSpalten, lernInfo, lernStand)} disabled={!kannStarten || (lernAnzahl === 0 && !lernStand)}
                           {...tt(lernStand ? `Weiter lernen (${lernAngesehen} von ${lernGesamt} angesehen) – lang drücken: Lernen von vorn beginnen (Scores bleiben)`
                             : `Lernen: ${lernAnzahl} Vokabel${lernAnzahl !== 1 ? "n" : ""} ansehen – Wort zeigen, nach einer Pause die Übersetzung, ohne Score`, null, lernStand ? { lang: () => setLernResetFrage(true) } : {})}>
-                          {neb ? <NSym name="lernmodus"/> : "📖"}
+                          <NSym name="lernmodus"/>
                           {lernStand && <span className="lernen-knopf-stand" style={{"--p": `${lernGesamt ? Math.round(100 * lernAngesehen / lernGesamt) : 0}%`}}/>}
                         </button>
                       )}
@@ -704,14 +701,14 @@ export function QuizTab(app) {
                         {faelligeAlle.length > 0 && (
                           <button className="btn btn-primary start-knopf" data-nur-faellige={faelligeAlle.length} onClick={starteNurFaellige}
                             {...tt(`Nur die ${faelligeAlle.length} fälligen Vokabeln abfragen (eine Runde${quizPaketGroesse && quizPaketGroesse < PAKET_ALLE ? ` mit höchstens ${quizPaketGroesse}` : ""}) – der Quiz-Fortschritt bleibt`)}>
-                            {neb && <NSym name="faellig"/>}<b>{neb ? "" : `${FAELLIG_ZEICHEN} `}Nur Fällige</b><span>{faelligeAlle.length} fällig</span>
+                            <NSym name="faellig"/><b>Nur Fällige</b><span>{faelligeAlle.length} fällig</span>
                           </button>
                         )}
                         </>
                       ) : verfuegbar === 0 && faelligeAlle.length > 0 ? (   // 310: nur Fällige übrig → „Nur Fällige“
                         <button className="btn btn-primary start-knopf" data-nur-faellige={faelligeAlle.length} onClick={starteNurFaellige}
                           {...tt(`Keine neuen Vokabeln offen – nur die ${faelligeAlle.length} fälligen abfragen (eine Runde) – der Quiz-Fortschritt bleibt`)}>
-                          {neb && <NSym name="faellig"/>}<b>{neb ? "" : `${FAELLIG_ZEICHEN} `}Nur Fällige</b><span>{faelligeAlle.length} fällig</span>
+                          <NSym name="faellig"/><b>Nur Fällige</b><span>{faelligeAlle.length} fällig</span>
                         </button>
                       ) : (
                         <button className={`btn btn-primary start-knopf${!startbar ? " leer" : ""}`} data-start-knopf data-start-anzahl={isPakete && quizPaketGroesse != null ? Math.min(quizPaketGroesse, verfuegbar) : verfuegbar} data-start-rest={verfuegbar} data-start-faellig={menge.k.faellig.length + menge.k.langzeit.length} data-start-weiter={startWort === "Weiter" ? menge.abgefragt : undefined}

@@ -1,4 +1,5 @@
 import puppeteer from "puppeteer-core";
+import { statArt, statArtWaehle } from "./hilfen.mjs";
 
 // Statistik „Akzente“ ohne Wörter mit Akzent: bleibt in der Statistik, Hinweis statt Kreis, Mitte „Akzente ⇄“ schaltet weiter
 const URL = "http://localhost:4199/vokabel-app/";
@@ -12,8 +13,7 @@ page.on("pageerror", e => console.log("PAGEERROR", e.message));
 let fehler = 0;
 const ok = (cond, msg) => { if (!cond) fehler++; console.log(cond ? "OK  " : "FAIL", msg); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const mitte = async () => { await page.evaluate(() => document.querySelector("[data-kreismitte]").dispatchEvent(new MouseEvent("click", { bubbles: true }))); await sleep(300); };
-const art = () => page.evaluate(() => document.querySelector("[data-kreismitte] [data-st-art-name]")?.textContent.replace("⇄", "").trim());
+const kachel = () => page.evaluate(() => { const k = document.querySelector('[data-statistik-art="akzente"]'); return { zu: k?.hasAttribute("data-gesperrt"), text: k?.textContent.trim() }; });
 
 await page.goto(URL);
 await page.evaluate(() => {
@@ -28,29 +28,19 @@ await page.evaluate(() => {
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent === "Statistik").click()); await sleep(400);
 
-// Standard: Akzente für Englisch aus → die Mitte überspringt „Akzente“
-await mitte();
-const a1 = await art(); await mitte();
-ok(a1 === "Diktat" && await art() === "Übersetzung", `Englisch ohne Akzente (Standard): Mitte wechselt Übersetzung → Diktat → Übersetzung (${a1}, ${await art()})`);
-// Akzente für Englisch einschalten: Akzente-Statistik mit Hinweis „keine Akzente“
+// Standard: Akzente für Englisch aus → die Kachel „Akzente“ ist gesperrt
+ok((await kachel()).zu, `Englisch ohne Akzente (Standard): Kachel gesperrt (${JSON.stringify(await kachel())})`);
+// Akzente für Englisch einschalten: ohne ein Wort mit Akzent bleibt die Kachel gesperrt
 await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("vokabel_einstellungen") || "{}"); localStorage.setItem("vokabel_einstellungen", JSON.stringify({ wiederholTage:[3650,3650,3650,3650], gelerntSchwelle: 3, ...e, akzenteSprachen: { en: true } })); });
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent === "Statistik").click()); await sleep(400);
 
-ok(await art() === "Übersetzung", "Start: Übersetzung");
-const lage = () => page.evaluate(() => { const r = document.querySelector("[data-kreismitte]").getBoundingClientRect(); return Math.round(r.top) + "," + Math.round(r.left); });
-const lageVorher = await lage();
-await mitte(); await mitte();
-const t = await page.evaluate(() => document.body.innerText);
-ok(await art() === "Akzente", `Mitte zeigt „Akzente“ (${await art()})`);
-ok(/Für dieses Quiz sind keine Akzente vorhanden\./.test(t) && await page.$("[data-statistik-balken] [data-keine-akzente]"), "Hinweis im Statistik-Feld: keine Akzente in dieses Quiz");
-ok(!(await page.$("[data-st-balken]")) && !/Zur Übersetzungs-Statistik/.test(t), "keine Balken, kein Wechsel-Knopf");
-ok(await page.$("[data-slot-info]") && /keine Akzente/.test(t), "Info-Zeile bleibt oben („keine Akzente“ im Hinweis)");   // 449: statt der Kopfzeile „Lernfortschritt“
-console.log("     Mitte vorher/nachher:", lageVorher, await lage());
-ok(await lage() === lageVorher, "Kreis-Mitte an derselben Stelle wie bei Übersetzung");
-await page.screenshot({ path: "keineakzente.png" });
-await mitte();
-ok(await art() === "Übersetzung" && await page.$("[data-st-balken]"), "Mitte antippen: weiter zu Übersetzung mit Balken");
+ok(await statArt(page) === "Übersetzung", "Start: Übersetzung");
+ok((await kachel()).zu, "Akzente an, aber kein Wort mit Akzent: Kachel bleibt gesperrt");
+await statArtWaehle(page, "akzente");
+ok(await statArt(page) === "Übersetzung" && !!(await page.$("[data-st-balken]")), "gesperrte Kachel antippen ändert nichts");
+await statArtWaehle(page, "diktat");
+ok(await statArt(page) === "Diktat", "Diktat ist wählbar");
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

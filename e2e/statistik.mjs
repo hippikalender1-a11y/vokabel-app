@@ -18,7 +18,7 @@ const clickText = async (sel, text, exact = false) => {
     if (el) el.click();
     return !!el;
   }, sel, text, exact);
-  // Ende eines Durchlaufs: „Weiter →“ führt zur Quiz-Auswertung mit den Knöpfen
+  // Ende eines Durchlaufs: „Weiter“ führt zur Quiz-Auswertung mit den Knöpfen
   if (!done && await page.$("[data-zur-auswertung]")) { await page.evaluate(() => document.querySelector("[data-zur-auswertung]").click()); await new Promise(r => setTimeout(r, 300)); return clickText(sel, text, exact); }
   if (!done && await bereichZu(page)) return clickText(sel, text, exact);   // offener Bereich blendet den Rest aus
   if (!done) throw new Error(`nicht gefunden: ${sel} "${text}"`);
@@ -79,8 +79,8 @@ await clickText("[data-start-knopf]", "");
 await sleep(400);
 await karteGewusst(3);
 let t = await text();
-ok(t.includes("Weiter →") && !t.includes("Zur Statistik"), "Runde fertig: nur „Weiter →“");
-await clickText("button", "Weiter →", true);
+ok(t.includes("Weiter") && !t.includes("Zur Statistik"), "Runde fertig: nur „Weiter“");
+await clickText("[data-zur-auswertung]", "");
 t = await text();
 ok(t.includes("Quiz-Auswertung") && t.includes("Zur Übersicht") && t.includes("Zur Statistik"), "Auswertung: beide Buttons sichtbar");
 await clickText("button", "Zur Statistik");
@@ -103,8 +103,8 @@ await clickText("button", "Letzte 2 Vokabeln");
 await sleep(400);
 await karteGewusst(2);
 t = await text();
-ok(t.includes("Durchlauf abgeschlossen") && t.includes("Weiter →"), "Durchlauf abgeschlossen: „Weiter →“");
-await clickText("button", "Weiter →", true);
+ok(t.includes("Durchlauf abgeschlossen") && t.includes("Weiter"), "Durchlauf abgeschlossen: „Weiter“");
+await clickText("[data-zur-auswertung]", "");
 t = await text();
 ok(t.includes("Quiz-Auswertung") && t.includes("Zur Statistik"), "Quiz-Auswertung: Button „Zur Statistik“ sichtbar");
 await clickText("button", "Zur Statistik");

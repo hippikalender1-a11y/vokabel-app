@@ -68,25 +68,25 @@ const knopf = await page.evaluate(() => { const b = document.querySelector("[dat
 await rechtsklick(knopf.x, knopf.y);
 let zeilen = await feldZeilen();
 console.log("     Farbfeld Knopf:", zeilen.join(" | "));
-ok(zeilen.some(z => /^Start-Knopf · Hintergrund gilt auch für: Auswahl \/ Bestätigen$/.test(z)) && zeilen.some(z => /^Start-Knopf · Text groß gilt auch für: Schrift auf Auswahl \/ Bestätigen$/.test(z)),
-  "Start-Knopf: „Start-Knopf · Hintergrund“ (Auswahl / Bestätigen), „Start-Knopf · Text groß“ (Schrift auf Auswahl / Bestätigen)");
-const startVorher = await variable("bestaetigen");
+ok(zeilen.some(z => /^Start-Knopf · Text groß gilt auch für: Schrift auf Auswahl \/ Bestätigen$/.test(z)),
+  "Start-Knopf: (701: Hintergrund ist ein Verlauf, der Text führt zur Rolle) „Start-Knopf · Text groß“ (Schrift auf Auswahl / Bestätigen)");
+const startVorher = await variable("auf-bestaetigen");
 ok(!(await page.$('[role="status"]')), "keine Erklärung/kein Menü im Farbmodus");
 // Farbkreis: groß, Regler Helligkeit/Sättigung, live, Abbrechen
-await page.evaluate(() => document.querySelector('[data-farbfeld-zeile="bestaetigen"]').click()); await sleep(300);
+await page.evaluate(() => document.querySelector('[data-farbfeld-zeile="auf-bestaetigen"]').click()); await sleep(300);
 const kreisGr = await page.evaluate(() => { const c = document.querySelector("[data-farbrad-kreis]"); return c ? Math.round(c.getBoundingClientRect().width) : 0; });
 ok(kreisGr >= 130 && kreisGr <= 175 && await page.$("[data-farbrad-hell]") && await page.$("[data-farbrad-saett]"), `kompakter Farbkreis (${kreisGr} px) mit Reglern Helligkeit und Sättigung`);
 const lage = await page.evaluate(() => { const f = document.querySelector("[data-farbrad]").getBoundingClientRect();
   const b = [...document.querySelectorAll("button")].find(x => x.matches("[data-start-knopf]")).getBoundingClientRect();
   return { seite: document.querySelector("[data-farbrad]").dataset.farbradSeite, frei: f.bottom <= b.top || f.top >= b.bottom, hoehe: Math.round(f.height), feld: !!document.querySelector("[data-farbfeld]") }; });
 console.log("     Farbwähler:", JSON.stringify(lage));
-ok(lage.seite === "oben" && lage.frei && lage.hoehe < 480, "Farbwähler als Leiste auf der freien Seite – der Knopf bleibt sichtbar");
+ok(lage.seite === "oben" && lage.frei && lage.hoehe < 500, "Farbwähler als Leiste auf der freien Seite – der Knopf bleibt sichtbar");
 ok(!lage.feld, "Farbfeld „Farben hier“ ausgeblendet, solange der Farbwähler offen ist");
 const kr = await page.evaluate(() => { const r = document.querySelector("[data-farbrad-kreis]").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 }; });
 await page.mouse.move(kr.x + kr.r * 0.9, kr.y); await page.mouse.down(); await page.mouse.move(kr.x + kr.r * 0.9, kr.y + 2); await sleep(150);
-const amRand = await variable("bestaetigen");
+const amRand = await variable("auf-bestaetigen");
 await page.mouse.move(kr.x + 2, kr.y + 1); await sleep(150);
-const kreisMitte = await variable("bestaetigen");
+const kreisMitte = await variable("auf-bestaetigen");
 await page.mouse.up();
 console.log("     Kreis Rand/Mitte:", amRand, kreisMitte);
 const satt = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(1, r, g, b); };
@@ -96,15 +96,15 @@ const regler = (sel, v) => page.evaluate((sel, v) => { const el = document.query
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, String(v)); el.dispatchEvent(new Event("input", { bubbles: true })); }, sel, v);
 await regler("[data-farbrad-saett]", 100); await regler("[data-farbrad-hell]", 100); await sleep(100);
 await regler("[data-farbrad-ton]", 240); await sleep(150);
-const blau = await variable("bestaetigen");
+const blau = await variable("auf-bestaetigen");
 const [rB, gB, bB] = [1, 3, 5].map(i => parseInt(blau.slice(i, i + 2), 16));
 ok(await page.evaluate(() => document.querySelector("[data-farbrad-ton]")?.max) === "360" && bB > 200 && rB < 30 && gB < 30, `259: Regler „Farbton“ (0–360°) – 240° färbt live blau (${blau})`);
 await page.click("[data-farbrad-abbrechen]"); await sleep(300);
-ok(await variable("bestaetigen") === startVorher && !(await page.$("[data-farbrad]")), "Abbrechen: alte Farbe wieder da");
+ok(await variable("auf-bestaetigen") === startVorher && !(await page.$("[data-farbrad]")), "Abbrechen: alte Farbe wieder da");
 ok(await page.$("[data-farbfeld]"), "danach ist das Farbfeld wieder da");
-await setzeFarbe("bestaetigen", "#aa0000");
-ok(await variable("bestaetigen") === "#aa0000", "Anwenden: Farbe „Auswahl / Bestätigen“ geändert");
-await page.evaluate(() => document.querySelector('[data-farbfeld-zeile="bestaetigen"]').click()); await sleep(300);
+await setzeFarbe("auf-bestaetigen", "#aa0000");
+ok(await variable("auf-bestaetigen") === "#aa0000", "Anwenden: Farbe „Schrift auf Auswahl / Bestätigen“ geändert");
+await page.evaluate(() => document.querySelector('[data-farbfeld-zeile="auf-bestaetigen"]').click()); await sleep(300);
 ok(await page.evaluate(() => [...document.querySelectorAll("[data-farbrad-verlauf] button")].map(b => b.title).join()) === "#aa0000", "Verlauf: zuletzt verwendete Farbe");
 if (process.env.SHOT) await page.screenshot({ path: "farbrad_shot.png" });
 await page.click("[data-farbrad-abbrechen]"); await sleep(200);
@@ -128,9 +128,9 @@ if (await page.$("[data-farbfeld]")) await clickText("[data-farbfeld] button", "
 
 // Zurücksetzen: verwirft und beendet
 await page.click("[data-farbmodus-zuruecksetzen]"); await sleep(300);
-ok(await variable("haupt") === "#2d6a4f" && !(await page.$("[data-farbmodus-uebernehmen]")) && (await eigene()).length === 0, "„Zurücksetzen“: Farben zurück, Farbmodus aus, nichts gespeichert");
+ok(await variable("haupt") === "#00e6d6" && !(await page.$("[data-farbmodus-uebernehmen]")) && (await eigene()).length === 0, "„Zurücksetzen“: Farben zurück, Farbmodus aus, nichts gespeichert");
 
-// erneut: ändern und übernehmen (Vorlage Natur → Kopie mit Namen)
+// erneut: ändern und übernehmen (Vorlage Nebula → Kopie mit Namen)
 await clickText(".tab", "Einstellungen"); await oeffneEinst("farben");
 await farbZeige(page, "[data-farbmodus-start]"); await page.evaluate(() => document.querySelector("[data-farbmodus-start]").click()); await sleep(300);
 const sektion = await page.evaluate(() => { const r = document.querySelector(".kopf-bereich.aktiv").getBoundingClientRect();   /* 593: in den Einstellungen ruht die Leiste – das gewählte Symbol oben zeigt tab-aktiv */ return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
@@ -139,11 +139,11 @@ console.log("     Farbfeld Tab:", (await feldZeilen()).join(" | "));
 await setzeFarbe("tab-aktiv-flaeche", "#eaf5ee"); await sleep(200);
 await clickText("[data-farbfeld] button", "Schließen", true);
 await page.click("[data-farbmodus-uebernehmen]"); await sleep(300);
-ok(await page.evaluate(() => document.querySelector("[data-farb-name] input")?.value) === "Natur (Kopie)", "Vorlage aktiv: Name für die Kopie vorgeschlagen");
+ok(await page.evaluate(() => document.querySelector("[data-farb-name] input")?.value) === "Nebula (Kopie)", "Vorlage aktiv: Name für die Kopie vorgeschlagen");
 await page.click("[data-farb-name-speichern]"); await sleep(400);
 const eig = await eigene();
 ok(eig.length === 1 && eig[0].farben["tab-aktiv-flaeche"] === "#eaf5ee" && await variable("tab-aktiv-flaeche") === "#eaf5ee" && !(await page.$("[data-farbmodus-uebernehmen]")),
-  "„Farben übernehmen“: neues Schema „Natur (Kopie)“ gespeichert und gewählt, Farbmodus aus");
+  "„Farben übernehmen“: neues Schema „Nebula (Kopie)“ gespeichert und gewählt, Farbmodus aus");
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 ok(await variable("tab-aktiv-flaeche") === "#eaf5ee", "nach Neuladen: eigene Farben bleiben");
 

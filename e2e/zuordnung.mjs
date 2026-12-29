@@ -94,9 +94,9 @@ const paarOk = z => z.texte.length === 2 && z.texte[0].replace("Wort", "") === z
 ok(zl.length === 4 && zl.map(z => z.st).join(",") === "falsch,richtig,richtig,richtig" && zl.every(paarOk) && await page.$("[data-zuo-weiter]"),
   `Rundenende: Zeilen mit dem richtigen Paar, ✗ oben (${zl.map(z => z.st + ":" + z.texte.join("=")).join(" | ")})`);
 ok(!(await page.$("[data-zuo-eigene]")), "sofort: kein Umschalter „Meine Zuordnung“");
-ok(await fortschritt() === "4 / 12", "bleibt stehen, bis „Weiter →“ getippt wird");
+ok(await fortschritt() === "4 / 12", "bleibt stehen, bis „Weiter“ getippt wird");
 await page.click("[data-zuo-weiter]"); await sleep(300);
-ok(!(await page.$("[data-zuo-reihe]")) && (await karten()).length === 8, "„Weiter →“: nächste Runde");
+ok(!(await page.$("[data-zuo-reihe]")) && (await karten()).length === 8, "„Weiter“: nächste Runde");
 // Abwählen ohne Fehlgriff: erste Karte nochmal antippen
 await tippe(0, 0); await tippe(0, 0);
 ok(!(await karten()).some(x => x.cls.includes("wahl")), "erste Karte nochmal antippen: Gruppe aufgehoben");
@@ -136,7 +136,7 @@ ok(marken === "falsch,falsch,falsch,falsch,richtig,richtig", `„Meine Zuordnung
 await page.click("[data-zuo-eigene]"); await sleep(200);
 ok((await zeilen()).length === 3, "zurück zur Lösung in Zeilen");
 await page.click("[data-zuo-weiter]"); await sleep(300);
-ok(await fortschritt() === "3 / 12" && (await karten()).length === 6, `„Weiter →“: nächste Runde (${await fortschritt()})`);
+ok(await fortschritt() === "3 / 12" && (await karten()).length === 6, `„Weiter“: nächste Runde (${await fortschritt()})`);
 
 // ── 3) sofort mit Zeit je Paar: abgelaufen → nur Vollständiges zählt, der Rest kommt wieder ──
 await vorbereiten({ zuordnungAmEnde: false, zuordnungZeit: "an", zuordnungSek: 3, zuordnungPaare: 3, zuordnungAbzug: true });

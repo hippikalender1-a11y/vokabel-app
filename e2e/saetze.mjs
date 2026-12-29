@@ -100,7 +100,7 @@ const starte = async art => {
   await bereichZu(page);
   await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(800);
 };
-const frage = () => page.evaluate(() => document.querySelector("[data-karte-frage] .quiz-frage-text")?.textContent.trim());
+const frage = () => page.evaluate(() => (document.querySelector("[data-karte-frage] .quiz-frage-text") || document.querySelector(".satz-frage-wort"))?.textContent.trim());
 const weiter = async () => { await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click()); await sleep(1300); };
 
 await starte("satzfinden");

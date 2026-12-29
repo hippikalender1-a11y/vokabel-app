@@ -1,6 +1,4 @@
-import { istNebula } from "../farben.js";
 import { NSym, Schalter } from "../symbole.jsx";
-import { SK, lsGet } from "../speicher.js";
 import { CSS } from "../stil.js";
 import { LERNEN_TIPPEN, mitHinweis } from "../quiz.jsx";
 import { aktiveStimmen, gewaehlteStimme, normLang, stimmeFuer } from "../sprache.js";
@@ -8,7 +6,6 @@ import { aktiveStimmen, gewaehlteStimme, normLang, stimmeFuer } from "../sprache
 // Phase 2 (Aufteilung): Ansicht aus App.jsx – if (lernen && !lernen.imQuiz) { … }
 // app = die Zustände, Setter und Funktionen der Komponente, die diese Ansicht braucht
 export function LernenAnsicht(app) {
-  const neb = istNebula(lsGet(SK.einstellungen, {}));   // 471: Oberfläche Nebula – Symbole Pausieren/Start, Klapp-Pfeil
   const { beendeLernen, farbModusUI, farbRadUI, lernEinstellungen, lernPause, lernen, lernenVor, lernenWeiter, lernenZurueck, naechstesLernPaket, setLernen, setzeLernEinst, starteLernQuiz, tt, ttFeld, vokLang, wechsleStimme } = app;
 
     const n = lernen.voks.length;
@@ -77,7 +74,7 @@ export function LernenAnsicht(app) {
                   return <button className="stimme-wechsel" data-stimme-wechsel="lernen" style={{left:6, right:"auto"}} onClick={e => { e.stopPropagation(); wechsleStimme(v[t].wert, lang); }}
                     {...tt(`Stimme ${nr} von ${aktiv.length} – antippen: mit der nächsten aktivierten Stimme vorlesen (bleibt dann für diese Sprache eingestellt)`)}>{nr}/{aktiv.length}</button>;
                 })()}
-                {lernen.pausiert && <div className="lernen-pausiert" aria-hidden="true">{neb ? <NSym name="pausieren"/> : "⏸"}</div>}
+                {lernen.pausiert && <div className="lernen-pausiert" aria-hidden="true"><NSym name="pausieren"/></div>}
                 {!lernen.pausiert && lernPause(lernen, v) >= LERNEN_TIPPEN && <div className="lernen-tippen" data-lernen-tippen>▸</div>}
                 {/* je Vokabel neu aufgebaut: das Wort blendet ein; Übersetzung und Zusatzinfo belegen ihren Platz schon vorher */}
                 <div key={`${lernen.start + lernen.index}-${lernen.lauf}`} className="lernen-inhalt">
@@ -103,13 +100,13 @@ export function LernenAnsicht(app) {
                 <button className="btn btn-ghost" data-lernen-zurueck onClick={lernenZurueck} disabled={lernen.index === 0}
                   {...tt("Zurück zur vorigen Vokabel")}>⏮</button>
                 <button className="btn btn-primary" data-lernen-pause={lernen.pausiert ? "an" : "aus"} onClick={() => setLernen(l => ({ ...l, pausiert: !l.pausiert }))}
-                  {...tt(lernen.pausiert ? "Weiterlaufen lassen" : "Anhalten – antippen der Karte geht trotzdem weiter")}>{neb ? <NSym name={lernen.pausiert ? "start" : "pausieren"}/> : lernen.pausiert ? "▶" : "⏸"}</button>
+                  {...tt(lernen.pausiert ? "Weiterlaufen lassen" : "Anhalten – antippen der Karte geht trotzdem weiter")}><NSym name={lernen.pausiert ? "start" : "pausieren"}/></button>
                 <button className="btn btn-ghost" data-lernen-vor onClick={lernenVor}
                   {...tt("Weiter zur nächsten Vokabel")}>⏭</button>
               </div>
               <button className="lernen-einst-knopf" data-lernen-einst-knopf={le.einstOffen ? "offen" : "zu"} onClick={() => setzeLernEinst({ einstOffen: !le.einstOffen })}
                 {...tt(le.einstOffen ? "Vorlesen, Zusatzinfo und Pausen einklappen" : "Vorlesen, Zusatzinfo und Pausen einstellen")}>
-                ⚙ Vorlesen &amp; Pausen {neb ? <NSym name="klappe" offen={!!le.einstOffen}/> : le.einstOffen ? "▴" : "▾"}
+                ⚙ Vorlesen &amp; Pausen <NSym name="klappe" offen={!!le.einstOffen}/>
               </button>
               {le.einstOffen && (
               <div className="lernen-regler">
@@ -125,14 +122,8 @@ export function LernenAnsicht(app) {
                 {lernen.info.length > 0 && (
                   <div className="lernen-regler-zeile">
                     <span>Zusatzinfo</span>
-                    {neb ? <Schalter an={!!le.info} data-lernen-info-schalter={le.info ? "an" : "aus"} onClick={() => setzeLernEinst({ info: !le.info })}
-                      {...tt(le.info ? "Zusatzinfo an – antippen: nur Wort und Übersetzung" : "Zusatzinfo aus – antippen: Info-Spalten nach der Übersetzung einblenden")}/> :
-                    <div className="toggle-btn">
-                      <button className={`toggle-opt${le.info ? " aktiv" : ""}`} data-lernen-info-schalter="an" onClick={() => setzeLernEinst({ info: true })}
-                        {...tt("Zusatzinfo (Info-Spalten) nach der Übersetzung einblenden")}>An</button>
-                      <button className={`toggle-opt${!le.info ? " aktiv" : ""}`} data-lernen-info-schalter="aus" onClick={() => setzeLernEinst({ info: false })}
-                        {...tt("Ohne Zusatzinfo – nur Wort und Übersetzung")}>Aus</button>
-                    </div>}
+                    <Schalter an={!!le.info} data-lernen-info-schalter={le.info ? "an" : "aus"} onClick={() => setzeLernEinst({ info: !le.info })}
+                      {...tt(le.info ? "Zusatzinfo an – antippen: nur Wort und Übersetzung" : "Zusatzinfo aus – antippen: Info-Spalten nach der Übersetzung einblenden")}/>
                   </div>
                 )}
                 {[["pauseWort", "Pause Wort", "nach dem Wort"], ["pauseUeb", "Pause Übers.", "nach der Übersetzung"],

@@ -84,31 +84,6 @@ ok(await page.evaluate(() => /richtig|gelernt-blitz/.test(document.querySelector
 await page.evaluate(() => [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Pausieren")?.click()); await sleep(400);
 await page.evaluate(() => [...document.querySelectorAll("button")].find(b => /Zur Übersicht/.test(b.textContent))?.click()); await sleep(400);
 
-// ── Statistik: Bearbeiten (alle Spalten) und neue Vokabel ──
-await tab("Statistik");
-if (await page.evaluate(() => document.querySelector("[data-statistik-liste-kopf]")?.dataset.statistikListeKopf === "zu")) { await page.click("[data-statistik-liste-kopf]"); await sleep(300); }
-await langDruck('[data-statistik-vok="l_fr__1"]');
-ok(await menue() === "✎ Bearbeiten|➕ Neue Vokabel in „Verbes“", `Statistik: Lang-Druck → Bearbeiten / Neue Vokabel (${await menue()})`);
-await aktion("✎ Bearbeiten");
-const ed2 = await page.evaluate(() => [...document.querySelectorAll("[data-vokabel-feld]")].map(i => `${i.dataset.vokabelFeld}=${i.value}`).join(","));
-ok(ed2 === "E1=aller || allé,D1=gehen", `Statistik: Dialog mit allen Spalten inkl. falscher Antworten (${ed2})`);
-await feld("D1", "gehen, fahren");
-await page.click("[data-vokabel-speichern]"); await sleep(300);
-v = await vok(1);
-ok(v.D1.wert === "gehen, fahren" && v.E1.falsch.join() === "allé" && v.diktatFortschritt?.score === 3 && v.akzentFortschritt?.score === 1, "gespeichert; Diktat- und Akzent-Lernstand bleiben erhalten");
-ok(/gehen, fahren/.test(await page.evaluate(() => document.querySelector('[data-statistik-vok="l_fr__1"]').textContent)), "Statistik-Zeile zeigt die Änderung");
-
-await langDruck('[data-statistik-vok="l_fr__2"]'); await aktion("➕ Neue Vokabel");
-ok(await page.evaluate(() => document.querySelector("[data-vokabel-editor]")?.dataset.vokabelEditor) === "neu", "Dialog „Neue Vokabel“");
-await feld("E1", "partir");
-await page.click("[data-vokabel-speichern]"); await sleep(300);
-ok(await page.evaluate(() => /Mindestens zwei Spalten/.test(document.querySelector("[data-vokabel-editor]")?.textContent || "")), "nur eine Spalte: Hinweis, nichts angelegt");
-await feld("D1", "weggehen");
-await page.click("[data-vokabel-speichern]"); await sleep(300);
-const liste = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_liste_l_fr")));
-ok(liste.vokabeln.length === 3 && liste.vokabeln[2].id === 3 && liste.vokabeln[2].E1.wert === "partir" && liste.naechste_id === 4, "neue Vokabel „partir – weggehen“ am Ende der Liste (Nr. 3)");
-ok(await page.$('[data-statistik-vok="l_fr__3"]'), "Statistik zeigt die neue Vokabel");
-
 // ── Listen: Bearbeiten erhält den Lernstand ──
 await zuListen(page);
 await page.evaluate(() => [...document.querySelectorAll(".karte-zeile")].find(z => z.textContent.includes("Verbes")).click()); await sleep(400); await listeOeffnen(page);

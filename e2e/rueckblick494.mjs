@@ -51,7 +51,7 @@ const wischeZurueck = async () => {
     s.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [t(330)] })); }); await sleep(600);
 };
 
-for (const ober of ["klassisch", "nebula"]) {
+for (const ober of ["nebula"]) {
   await lade(ober);
   await leeren();
   await wischeZurueck();

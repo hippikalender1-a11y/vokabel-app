@@ -23,11 +23,26 @@ const ALTE_VORGABE = `(() => {
   } catch {}
 })();`;
 
+// 701: die klassische Oberfläche gibt es nicht mehr. Ältere Tests (ohne „oberflaeche: nebula“ in ihren Einstellungen) wurden für sie geschrieben und
+// tippen sofort nach dem Öffnen der Auswahl weiter – für sie gilt „weniger Bewegung“: die Auswahl wechselt ohne die Nebula-Breitenbewegung davor.
+const OHNE_BEWEGUNG = `(() => {
+  try {
+    const e = JSON.parse(localStorage.getItem("vokabel_einstellungen") || "{}") || {}; if (e.oberflaeche === "nebula" || localStorage.getItem("e2e_vorgabe") === "echt") return;
+    const alt = window.matchMedia.bind(window); window.matchMedia = q => /prefers-reduced-motion/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } : alt(q);
+    // Umschalter Quiz · Listen · Sammlungen: diese Tests klicken ihn als Ganzes an (= weiter zum nächsten); in Nebula schalten nur die Wörter
+    let ziel = null;
+    document.addEventListener("click", ev => { const u = ev.target; if (ev.isTrusted || !u.matches?.("div[data-auswahl-umschalter]")) return; ev.stopImmediatePropagation();
+      ziel = { quiz: "listen", listen: "heute", heute: "quiz", schule: "quiz" }[ziel || u.dataset.auswahlUmschalter]; setTimeout(() => { ziel = null; }, 0);
+      u.querySelector('[data-auswahl-stufe="' + ziel + '"]')?.click(); }, true);
+  } catch {}
+})();`;
+
+const MIT_BEWEGUNG = /sessionauswertung/.test(process.argv[1] || "");   // prüft die Zahlen, die am Ende hochlaufen
 const launch = puppeteer.launch.bind(puppeteer);
 puppeteer.launch = async (opts = {}) => {
   const browser = await launch({ ...opts, args: [...(opts.args || []), "--mute-audio"] });
   // 631: auch Seiten aus eigenen Browser-Kontexten (createBrowserContext) – die sprachen vorher laut
-  const stelleStumm = ziel => { const neueSeite = ziel.newPage.bind(ziel); ziel.newPage = async (...a) => { const p = await neueSeite(...a); await p.evaluateOnNewDocument(STUMM); await p.evaluateOnNewDocument(ALTE_VORGABE); return p; }; return ziel; };
+  const stelleStumm = ziel => { const neueSeite = ziel.newPage.bind(ziel); ziel.newPage = async (...a) => { const p = await neueSeite(...a); await p.evaluateOnNewDocument(STUMM); await p.evaluateOnNewDocument(ALTE_VORGABE); if (!MIT_BEWEGUNG) await p.evaluateOnNewDocument(OHNE_BEWEGUNG); return p; }; return ziel; };
   const neuerKontext = browser.createBrowserContext.bind(browser); browser.createBrowserContext = async (...a) => stelleStumm(await neuerKontext(...a));
   return stelleStumm(browser);
 };

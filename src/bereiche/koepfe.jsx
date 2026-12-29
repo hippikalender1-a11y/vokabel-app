@@ -4,7 +4,6 @@ import { SK, TYPEN, formatDatum, lsGet, lsLesen } from "../speicher.js";
 import { listeSprache, mitKuerzel, sprachInfo, sprachKuerzelFuer } from "../sprache.js";
 import { listenInhalt } from "../saetze.js";
 import { mitSymbolen, FAELLIG_ZEICHEN, GELERNT_ZEICHEN, NSym } from "../symbole.jsx";
-import { istNebula } from "../farben.js";
 import { schulKopf } from "./kacheln.jsx";
 import { schulwissen } from "../logik/plan.js";
 
@@ -275,11 +274,11 @@ export function renderSlotKopf(app, statistik) {
     // 462 (Nutzer): Statistik-Kopf ohne ‹ › und Punkte (358/368 entfernt)
     return (
       <div ref={slotSektionRef} data-slot-kopf={zu ? (gruen ? "gruen" : "zu") : "offen"} className={`slot-kopf${gruen ? " gruen" : ""}`}
-        style={{top:headerH, ...(statistik && !istNebula(app.einstellungen) ? {} : {marginLeft:"-16px", marginRight:"-16px"}),   /* 490: Nebula – Statistik im Kasten wie das Quiz */
+        style={{top:headerH, marginLeft:"-16px", marginRight:"-16px",   /* 490: Nebula – Statistik im Kasten wie das Quiz */
         ...(!statistik && quizVokMax ? {display:"none"} : {})}}>
         <div className="slot-kopf-kachel" style={{display:"flex", alignItems:"stretch", gap:8}}>
           {/* 574: links das Symbol der Rubrik – Schule Hut (573), Sammlungen Blatt (580), Quiz Karte mit ? (581), Listen Buch; der Umschalter ist jetzt die Vokabelzahl */}
-          {istNebula(app.einstellungen) && (schulFrei || gruen) && <NSym name={schulFrei ? "schule" : auswahlHeute ? "aufgabenliste" : alsListe || app.auswahlStufe === 1 ? "vokabeln" : "quiz"} className="kopf-symbol" data-kopf-symbol={schulFrei ? "schule" : auswahlHeute ? "aufgabenliste" : alsListe || app.auswahlStufe === 1 ? "vokabeln" : "quiz"}/>}
+          {(schulFrei || gruen) && <NSym name={schulFrei ? "schule" : auswahlHeute ? "aufgabenliste" : alsListe || app.auswahlStufe === 1 ? "vokabeln" : "quiz"} className="kopf-symbol" data-kopf-symbol={schulFrei ? "schule" : auswahlHeute ? "aufgabenliste" : alsListe || app.auswahlStufe === 1 ? "vokabeln" : "quiz"}/>}
           <button onClick={schulFrei ? schulInfo.wechsel : kopfKlick} className={`toggle-opt aktiv slot-kopf-name${wahl || lwahl || aendern || vorschauE || (erstellen && zu) ? " bestaetigen-knopf" : ""}${nichtsGeladen && !zu && !wahl && !lwahl && !vorschauE ? " ohne-haken" : ""}${eckigKopf ? " eckig" : ""}${blitzt("slotkopf")}${lwahl ? blitzt("wahl") : ""}`} data-slot-kopf-name data-geaendert={geaendert ? "" : undefined} data-multi-offen={multiOffen ? "" : undefined}
             data-kopf-art={alsListe ? "liste" : erstellen ? "erstellen" : gespeichert ? "quiz" : undefined}
             {...(wahl || lwahl ? { "data-wahl-fertig": true, "data-wahl-hinweis": true, "data-auswahl-durchlass": true } : {})} {...(aendern ? { "data-aendern-bestaetigen": true } : {})}
@@ -305,7 +304,7 @@ export function renderSlotKopf(app, statistik) {
           {anzahlSeg && (
             <button className={`toggle-opt aktiv slot-kopf-anzahl${eckigKopf ? " eckig" : ""}${anzahlSeg.text === "Auswahl" ? " mit-auswahl" : ""}`} data-auswahl-durchlass data-kopf-anzahl={anzahlSeg.n} data-schul-gesamt={anzahlSeg.schul ? anzahlSeg.n : undefined} data-schul-ansicht={anzahlSeg.schul ? (app.schulListe ? "liste" : "plan") : undefined} data-kopf-bereich={anzahlSeg.text} onClick={anzahlSeg.tipp || undefined}
               {...tt(anzahlSeg.erklaerung, anzahlSeg.aktionen || null, anzahlSeg.lang ? { lang: anzahlSeg.lang } : {})}>
-              <b>{anzahlSeg.n} V</b><span>{anzahlSeg.text}{istNebula(app.einstellungen) && <NSym name="klappe" className="kopf-pfeil" offen={anzahlSeg.schul && app.schulListe}/>}</span>
+              <b>{anzahlSeg.n} V</b><span>{anzahlSeg.text}<NSym name="klappe" className="kopf-pfeil" offen={anzahlSeg.schul && app.schulListe}/></span>
             </button>
           )}
           {/* 370: keine Kreise Ü / D / A im Statistik-Kopf – die Art wählt der Knopf „Übersetzung ⇄“ in der Statistik */}
@@ -340,21 +339,20 @@ function nurUmschalter(app, ref, stil) {
 function rubrikVerborgen(app) { return <div hidden data-rubrik-verborgen>{app.quizListenUmschalter(true)}</div>; }
 // 582: zugeklappt – unten rechts eine Lasche mit ▾ (öffnet die Info); aufgeklappt – ^ rechts in der ersten Zeile
 function infoLasche(app, zu) {
-  const neb = istNebula(app.einstellungen);
   return (
     <div className="info-lasche-zeile">
-      <span className="slot-info-pfeil info-lasche" data-slot-info-pfeil={zu ? "zu" : "auf"} {...app.tt("Info aufklappen – auch Antippen der Fläche (bleibt so)")}>{neb ? <NSym name="klappe" offen={false}/> : "▼"}</span>
+      <span className="slot-info-pfeil info-lasche" data-slot-info-pfeil={zu ? "zu" : "auf"} {...app.tt("Info aufklappen – auch Antippen der Fläche (bleibt so)")}><NSym name="klappe" offen={false}/></span>
     </div>
   );
 }
 function infoPfeilAuf(app) {
-  return <span className="slot-info-pfeil" data-slot-info-pfeil="auf" {...app.tt("Info einklappen – auch Antippen der Fläche (bleibt so)")}>{istNebula(app.einstellungen) ? <NSym name="klappe" offen/> : "▲"}</span>;
+  return <span className="slot-info-pfeil" data-slot-info-pfeil="auf" {...app.tt("Info einklappen – auch Antippen der Fläche (bleibt so)")}><NSym name="klappe" offen/></span>;
 }
 
 export function renderSlotInfo(app, statistik) {
   const { FORTSCHRITT_FELD, einstellungen, getSlotEintrag, gruppenKurz, headerH, infoEintrag, infoKlapp, infoZu, lernstandJeArt, listenIndex, quizArt, quizListenUmschalter, renderMiniKreise, setSlotVorschauListe, slotH, slotInfoRefCb, slotVorschauListe, slots, statistikArt, statistikFilter, tt } = app;
     const eintrag = infoEintrag(statistik);
-    if (!eintrag) return nurUmschalter(app, slotInfoRefCb, {top: headerH + slotH, ...(statistik && !istNebula(einstellungen) ? {} : {marginLeft:-16, marginRight:-16})});
+    if (!eintrag) return nurUmschalter(app, slotInfoRefCb, {top: headerH + slotH, marginLeft:-16, marginRight:-16});
     const multi = eintrag.multi;
     const k = eintrag.konfiguration || {};
     const ks = multi ? multi.map(m => getSlotEintrag("gespeichert", m.id)?.konfiguration).filter(Boolean) : [k];
@@ -394,7 +392,7 @@ export function renderSlotInfo(app, statistik) {
     const listenText = teile.map(x => `${sprachInfo(listeSprache(x.idx)).flagge} ${x.liste.name} · ${x.ganz ? `alle ${x.voks.length}` : `Nr. ${nrText(x.voks.map(v => v._nr))}`}`).join(" + ");
     return (<>
       <div ref={slotInfoRefCb} className={`slot-info${zu || !slotVorschauListe ? " mit-lasche" : ""}`} data-slot-info={eintrag.id} data-slot-vorschau={eintrag.id} data-slot-info-zu={zu ? "" : undefined} data-auswahl-durchlass onClick={infoKlapp}
-        style={{top: headerH + slotH, ...(statistik && !istNebula(einstellungen) ? {} : {marginLeft:-16, marginRight:-16})}}>
+        style={{top: headerH + slotH, marginLeft:-16, marginRight:-16}}>
         {rubrikVerborgen(app)}
         {zu && <span hidden data-info-zu-anzahl={alle.length}/>}
         {zu ? infoLasche(app, true) : (<>
@@ -416,7 +414,7 @@ export function renderSlotInfo(app, statistik) {
             onClick={e => { e.stopPropagation(); setSlotVorschauListe(v => !v); }}
             {...tt(slotVorschauListe ? "Vokabel-Liste schließen" : `Die Vokabeln dieses Quiz mit ihrem Listenplatz anzeigen${teile.length ? ` (${listenText})` : ""}`)}>
             <span data-vorschau-listen style={{minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>{teile.length ? listenText : "\u00a0"}</span>
-            <span className={`slot-info-pfeil${slotVorschauListe ? "" : " info-lasche"}`}>{istNebula(einstellungen) ? <NSym name="klappe" offen={slotVorschauListe}/> : slotVorschauListe ? "▲" : "▼"}</span>
+            <span className={`slot-info-pfeil${slotVorschauListe ? "" : " info-lasche"}`}><NSym name="klappe" offen={slotVorschauListe}/></span>
           </div>
         </>)}
       </div>

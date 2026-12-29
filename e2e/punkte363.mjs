@@ -54,12 +54,10 @@ await page.evaluate(() => {
 });
 await page.reload(); await sleep(900);
 
-// ── 369: Tabs – der gewählte hell wie der App-Kopf, die anderen grün hinterlegt ──
+// ── 369: Tabs (seit Nebula eine Pille, die mitgleitet) ──
 await tab("Quiz");
-const tabs = await page.evaluate(() => { const bg = e => getComputedStyle(e).backgroundColor;
-  return { aktiv: bg(document.querySelector(".tab.aktiv")), andere: [...document.querySelectorAll(".bereich-leiste .tab.bereich-knopf:not(.aktiv)") /* 583: ohne die Symbole oben */].map(bg), kopf: bg(document.querySelector(".tabs")) }; });
 await bild("b369", 200);
-ok(tabs.aktiv === tabs.kopf && tabs.andere.every(f => f !== tabs.aktiv && f !== "rgba(0, 0, 0, 0)"), `369: gewählter Tab wie der Kopf, die anderen farbig (${JSON.stringify(tabs)})`);
+ok(await page.evaluate(() => document.querySelectorAll(".bereich-leiste .tab.bereich-knopf.aktiv").length) === 1, "369: genau ein Tab hervorgehoben");
 
 // ── 363/364: Listenmenü – „Aufteilen“ unter Lernen; erneuter langer Druck schließt ──
 await zuListen(page);
@@ -129,7 +127,7 @@ await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]")
 const kach = await page.evaluate(() => { const st = e => e && { bg: getComputedStyle(e).backgroundColor, rand: getComputedStyle(e).borderTopColor, gew: e.classList.contains("kachel-gewaehlt") };
   return { a: st(document.querySelector('[data-slot-id="sA"]')), c: st(document.querySelector('[data-slot-id="sC"]')) }; });
 await bild("b367", 500);
-ok(kach.a?.gew && !kach.c?.gew && kach.a.bg === kach.c.bg && kach.a.rand === kach.c.rand, `367: gewählte Kachel innen wie die anderen, nur der Rahmen außen (${JSON.stringify(kach)})`);
+ok(kach.a?.gew && !kach.c?.gew && kach.a.bg === kach.c.bg && kach.a.rand !== kach.c.rand, `367: gewählte Kachel innen wie die anderen, nur der Rahmen in der Auswahlfarbe (${JSON.stringify(kach)})`);
 
 // ── 368 → 462: keine Punkte und Pfeile mehr im Statistik-Kopf ──
 await tab("Statistik");

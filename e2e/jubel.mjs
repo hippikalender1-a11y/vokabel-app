@@ -20,7 +20,7 @@ const clickText = async (sel, text, exact = false) => {
     if (el) el.click();
     return !!el;
   }, sel, text, exact);
-  // Ende eines Durchlaufs: „Weiter →“ führt zur Quiz-Auswertung mit den Knöpfen
+  // Ende eines Durchlaufs: „Weiter“ führt zur Quiz-Auswertung mit den Knöpfen
   if (!done && await page.$("[data-zur-auswertung]")) { await page.evaluate(() => document.querySelector("[data-zur-auswertung]").click()); await new Promise(r => setTimeout(r, 300)); return clickText(sel, text, exact); }
   if (!done && await bereichZu(page)) return clickText(sel, text, exact);   // offener Bereich blendet den Rest aus
   if (!done) throw new Error(`nicht gefunden: ${sel} "${text}"`);
@@ -68,12 +68,12 @@ ok(/Alle 4 Vokabeln/.test(jubel?.sub || ""), "Unterzeile: alle 4 Vokabeln");
 await sleep(600);
 await page.screenshot({ path: "jubel.png" });
 
-ok(await page.$("[data-zur-auswertung]") && !(await page.$("[data-nochmal]")), "erster Bildschirm: nur „Weiter →“, kein „Nochmal!“");
+ok(await page.$("[data-zur-auswertung]") && !(await page.$("[data-nochmal]")), "erster Bildschirm: nur „Weiter“, kein „Nochmal!“");
 await weiterZurAuswertung(); await new Promise(r => setTimeout(r, 1600));   // 355: Zahlen zählen hoch
 const ausw = await page.evaluate(() => ({ titel: document.querySelector(".topbar-title")?.textContent.trim(), text: document.querySelector("[data-session-auswertung]")?.innerText.replace(/\s+/g, " ") || "",
   balken: [...document.querySelectorAll('[data-ausw-balken]:not([data-ausw-balken="nie"])')].map(b => b.dataset.auswBalken).join(",") }));
 console.log("     Auswertung:", ausw.text.slice(0, 260));
-ok(ausw.titel === "Quiz-Auswertung" && ausw.balken === "negativ,arbeit,gelernt", "„Weiter →“: Quiz-Auswertung mit den Lernstand-Balken (268)");
+ok(ausw.titel === "Quiz-Auswertung" && ausw.balken === "negativ,arbeit,gelernt", "„Weiter“: Quiz-Auswertung mit den Lernstand-Balken (268)");
 ok(/Ganzes Quiz · 4 Vokabeln/i.test(ausw.text) && /Neu gelernt/.test(ausw.text) && /Lernfortschritt 33 %/.test(ausw.text), "Kennzahlen: ganze Quiz, Lernfortschritt zählt auf 33 % (355)");
 ok(/Auf Anhieb gewusst 4 von 4/.test(ausw.text) && /Vokabeln 4 in 1 Paket/.test(ausw.text) && /Dauer/.test(ausw.text), "Zusatzdaten: auf Anhieb 4 von 4, 1 Paket, Dauer");
 ok(await page.$("[data-nochmal]"), "darunter die gewohnten Knöpfe (Nochmal!)");

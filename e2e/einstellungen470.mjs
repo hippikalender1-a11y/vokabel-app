@@ -3,7 +3,7 @@ import { menueShim } from "./hilfen.mjs";
 
 // 470: Statistik und Einstellungen in Nebula – Klapp-Pfeil (ein Pfeil, dreht sich) an den Einstellungs-Köpfen und an der
 // Vokabelliste der Statistik; Ein/Aus als Elementart „Schalter“ (Akzente je Sprache, Auto-Play, Regeln Leicht/Schwer);
-// Langzeit-Stufen in der Rolle Langzeit, fällige hohl in derselben Rolle (474). Klassisch: ▸/▾, An|Aus, Häkchen wie bisher.
+// Langzeit-Stufen in der Rolle Langzeit, fällige hohl in derselben Rolle (474).
 const URL = "http://localhost:4199/vokabel-app/";
 const SHOT = process.env.SHOT;
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
@@ -98,16 +98,6 @@ ok(st.r === "rgb(0, 230, 214)", `491: Nebula – Langzeit-Stufe in der Rolle Gel
 ok(st.hohl === "rgb(0, 230, 214)" && st.innen === "rgb(140, 92, 255)", `491: Nebula – fällige als innerer Balken in Langzeit / Fällig, außen Gelernt (${st.hohl} / ${st.innen})`);
 ok(await page.evaluate(() => !document.querySelector("[data-statistik-liste-kopf]")), "498: Nebula – keine Vokabelliste im Statistik-Tab");
 if (SHOT) await page.screenshot({ path: `${SHOT}/statistik.png`, fullPage: true });
-
-// ── Klassisch ──
-await lade(false);
-await tab("Einstellungen");
-pfeil = await page.evaluate(() => [...document.querySelectorAll(".einst-kopf-pfeil")].map(p => p.textContent).join(""));
-ok(/^▸+$/.test(pfeil), `Klassisch: Pfeile ▸ wie bisher (${pfeil})`);
-await zuAkzenten();
-ok(await page.evaluate(() => !!document.querySelector('[data-akzent-sprache="fr:an"]') && !document.querySelector(".schalter")), "Klassisch: Akzente An|Aus wie bisher");
-await tab("Statistik");
-ok(await page.evaluate(() => document.querySelectorAll("svg.nsym").length) === 0, "Klassisch: keine Nebula-Symbole in der Statistik");
 
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

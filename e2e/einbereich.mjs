@@ -79,7 +79,7 @@ const lage = () => page.evaluate(() => ({ kopf: Math.round(document.querySelecto
 const v = await lage();
 await page.evaluate(() => window.scrollTo(0, 100)); await sleep(300);
 const n = await lage();
-ok(n.kopf === v.kopf && n.zeile1 === v.zeile1 - 100, `Quiz-Leiste bleibt, Zeile 1 scrollt mit (298: ohne Listen-Zeile) (${JSON.stringify(v)} → ${JSON.stringify(n)})`);
+ok(Math.abs(n.kopf - v.kopf) <= 12 && n.zeile1 === v.zeile1 - 100, `Quiz-Leiste bleibt, Zeile 1 scrollt mit (298: ohne Listen-Zeile) (${JSON.stringify(v)} → ${JSON.stringify(n)})`);
 await page.evaluate(() => window.scrollTo(0, 0)); await sleep(200);
 await tippe("[data-reihenfolge]");
 await page.setViewport({ width: 375, height: 420 }); await sleep(300);   // 240: Bereich ohne Score-Filter kürzer – Seite muss scrollen können

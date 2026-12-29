@@ -38,7 +38,7 @@ await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umsc
 await page.evaluate(() => [...document.querySelectorAll(".slot-chip")].find(c => c.textContent.includes("Mein Quiz"))?.click()); await sleep(900); await slotLaden(page);
 ok(await kopfName() === "Mein Quiz", `vorher geladen: Mein Quiz (${await kopfName()})`);
 
-// ── A: Liste lang → ＋ Quiz erstellen → Ein Quiz → Bereich → Weiter → Ort und Name ──
+// ── A: Liste lang → ＋ Quiz erstellen → Ein Quiz → Bereich → Weiter Ort und Name ──
 await page.click("[data-slot-kopf-name]"); await sleep(300);
 await zuListen(page);
 await kontext('[data-liste-id="l_a"]');
@@ -80,7 +80,7 @@ await page.click('[data-neue-session-art="eine"]'); await sleep(700);
 await page.click("[data-erstellen-abbrechen-ablauf]"); await sleep(900);
 ok(!(await da("[data-erstellen-eins]")) && await kopfName() === vorB && (await slots()).gespeichert.length === 2, `Abbrechen: nichts angelegt, „${vorB}“ wieder geladen (${await kopfName()})`);
 
-// ── C: freie Stelle → In mehrere Quiz aufteilen → zwei Listen → Kasten ohne Namen → Weiter → Grundname, Vorschau, eigener Ordner ──
+// ── C: freie Stelle → In mehrere Quiz aufteilen → zwei Listen → Kasten ohne Namen → Weiter Grundname, Vorschau, eigener Ordner ──
 await page.click("[data-slot-kopf-name]"); await sleep(300);
 await neueSessionMenue(page); await sleep(300);
 await page.click('[data-neue-session-art="mehrere"]'); await sleep(300);

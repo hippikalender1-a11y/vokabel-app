@@ -84,7 +84,7 @@ await paketGroesse(page, 5); await sleep(300);
 const balken = () => page.evaluate(() => __txt(document.querySelector("[data-start-titel]")));   // 302: Zahlen in der Überschrift
 ok(/^0\/14/.test(await balken()), `300/440: Balken zeigt „0/14 …“ – Gesamtzahl samt Fälliger (${await balken()})`);
 await page.click("[data-start-knopf]"); await sleep(700);
-for (let i = 0; i < 15 && await page.evaluate(() => /\d+ \/ 5/.test(document.body.innerText) && !/Weiter →/.test(document.body.innerText)); i++) {
+for (let i = 0; i < 15 && await page.evaluate(() => /\d+ \/ 5/.test(document.body.innerText) && !/Weiter/.test(document.body.innerText)); i++) {
   await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click()); await sleep(200);
   await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => /Gewusst/.test(b.textContent) && !/Nicht/.test(b.textContent))?.click()); await sleep(900);
 }

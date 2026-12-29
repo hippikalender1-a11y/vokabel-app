@@ -78,7 +78,7 @@ await page.evaluate(() => { window.__gesprochen = []; document.querySelector("[d
 const gesp = await page.evaluate(() => window.__gesprochen.filter(x => x !== "|abbruch|"));
 ok(gesp.length === 1 && WOERTER.includes(gesp[0]), `Frage einmal vorgelesen (${JSON.stringify(await page.evaluate(() => window.__gesprochen))})`);
 await page.evaluate(z => [...document.querySelectorAll("[data-mc-raster] button")].find(b => b.textContent.trim() === z)?.click(), `Wort${WOERTER.indexOf(gesp[0]) + 1}`); await sleep(200);
-ok(await page.evaluate(() => document.querySelector("[data-antwort-status]")?.textContent) === "✓", "richtige Wahl: ✓ auf der Antwortkarte");
+ok(await page.evaluate(() => document.querySelector("[data-antwort-status]")?.dataset.antwortStatus) === "richtig", "richtige Wahl: ✓ auf der Antwortkarte");
 await sleep(400);
 await page.evaluate(() => [...document.querySelectorAll("button")].find(b => /Weiter/.test(b.textContent))?.click()); await sleep(800);
 // nächste Frage: „Lösung anzeigen“ → 👁 (nicht mit richtig zu verwechseln)
@@ -107,9 +107,8 @@ await page.keyboard.press("Escape");
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(x => x.textContent.includes("Einstellungen"))?.click()); await sleep(400);
 await page.evaluate(() => { const k = document.querySelector('[data-einst-kopf="stimmen"]'); if (k && k.dataset.offen !== "ja") k.click(); }); await sleep(400);
 await page.evaluate(() => document.querySelector('[data-einst-unter="autoplay"]')?.click()); await sleep(300);
-const sch = await page.evaluate(() => { const m = document.querySelector("[data-autoplay-karte]"); const r = m.getBoundingClientRect();
-  return [...m.querySelector(".toggle-btn").querySelectorAll(".toggle-opt")].map(b => { const x = b.getBoundingClientRect(); return { t: b.textContent, sichtbar: x.right <= r.right && x.width > 30, h: Math.round(x.height) }; }); });
-ok(sch.length === 2 && sch.every(x => x.sichtbar && x.h >= 38), `Aus | An vollständig und groß genug (${JSON.stringify(sch)})`);
+const sch = await page.evaluate(() => { const b = document.querySelector("[data-autoplay-karte] [role=switch]")?.getBoundingClientRect(); return b && { drin: b.right <= innerWidth && b.left >= 0, w: Math.round(b.width) }; });
+ok(sch?.drin && sch.w >= 30, `Auto-Play als Schalter vollständig sichtbar (${JSON.stringify(sch)})`);
 
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");
 await browser.close();

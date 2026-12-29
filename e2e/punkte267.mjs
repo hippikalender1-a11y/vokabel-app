@@ -82,7 +82,7 @@ ok(s.eigene === "faellig:+ 2", `310: Kreislauf – wieder „Fällige“ (${JSON
 
 // ── Runde: alle Abfragen (9 neue + 5 fällige, Fällige anderer Listen werden in ihrer Liste gespeichert) ──
 s = await stand();
-ok(s.start === "9 zu lernen + ◇ 2 fällig + ◆ 3 Langzeit" && /^0\/14 Vokabeln$/.test(s.titel), `440: Überschrift 0/14, Start-Knopf aufgeschlüsselt (${s.start})`);
+ok(s.start === "9 zu lernen + 2 fällig + 3 Langzeit" && /^0\/14 Vokabeln$/.test(s.titel), `440: Überschrift 0/14, Start-Knopf aufgeschlüsselt (${s.start})`);
 await page.evaluate(() => document.querySelector("[data-start-knopf]").click()); await sleep(800);
 const gefragt = [];
 for (let i = 0; i < 20; i++) {
@@ -130,7 +130,7 @@ await zuListen(page);
 await page.evaluate(() => document.querySelector('[data-liste-id="l_c"]').click()); await sleep(900); await page.evaluate(() => document.querySelector("[data-slot-laden]")?.click()); await sleep(600);   // 375: Kopf lädt
 await page.evaluate(() => { if (document.querySelector('[data-quiz-ansicht="auswahl"]')) document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(500);
 s = await stand();
-ok(s.nurF === "2" || (s.start === "◇ 2 fällig" && s.titel === "0/2 Vokabeln"), `440: Unité – keine neuen, das Quiz sind die 2 Fälligen (${JSON.stringify(s)})`);
+ok(s.nurF === "2" || (s.start === "2 fällig" && s.titel === "0/2 Vokabeln"), `440: Unité – keine neuen, das Quiz sind die 2 Fälligen (${JSON.stringify(s)})`);
 await page.evaluate(() => (document.querySelector("[data-nur-faellige]") || document.querySelector("[data-start-knopf]")).click()); await sleep(800);
 const nf = await page.evaluate(() => document.querySelector("[data-karte-frage] .quiz-frage-text")?.textContent.trim());
 ok(/^C-Fällig/.test(nf || ""), `Nur Fällige: Abfrage startet mit einer Fälligen (${nf})`);

@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 import { listeOeffnen } from "./hilfen.mjs";
 import { zuListen, bereichZu, listeBereich } from "./hilfen.mjs";
 
-// Listenansicht: angezeigte Spalten wählbar (je Liste gemerkt); Statistik: Vokabelliste einklappbar
+// Listenansicht: angezeigte Spalten wählbar (je Liste gemerkt)
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({
   executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -20,7 +20,7 @@ const clickText = async (sel, text, exact = false) => {
     if (el) el.click();
     return !!el;
   }, sel, text, exact);
-  // Ende eines Durchlaufs: „Weiter →“ führt zur Quiz-Auswertung mit den Knöpfen
+  // Ende eines Durchlaufs: „Weiter“ führt zur Quiz-Auswertung mit den Knöpfen
   if (!done && await page.$("[data-zur-auswertung]")) { await page.evaluate(() => document.querySelector("[data-zur-auswertung]").click()); await new Promise(r => setTimeout(r, 300)); return clickText(sel, text, exact); }
   if (!done && await bereichZu(page)) return clickText(sel, text, exact);   // offener Bereich blendet den Rest aus
   if (!done) throw new Error(`nicht gefunden: ${sel} "${text}"`);
@@ -68,18 +68,6 @@ await page.click('[data-ansicht-spalte="E1"]'); await sleep(200);
 await page.click('[data-ansicht-spalte="D1"]'); await sleep(200);
 t = await text();
 ok(/gehen/.test(t) && !/aller/.test(t), "Französisch aus-, Deutsch eingeblendet");
-
-// Statistik: Vokabelliste standardmäßig eingeklappt
-await clickText(".tab", "Statistik"); await sleep(300);
-const zeile = () => page.evaluate(() => /aller – gehen/.test(document.body.innerText));
-ok(!await zeile() && /2 Vokabeln/i.test(await text()), "Statistik: Vokabelliste eingeklappt, Anzahl sichtbar");
-await page.click("[data-statistik-liste-kopf]"); await sleep(200);
-ok(await zeile(), "Statistik: ausgeklappt");
-await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
-await clickText(".tab", "Statistik"); await sleep(300);
-ok(await zeile(), "Ausgeklappt bleibt nach Neuladen");
-await page.click("[data-statistik-liste-kopf]"); await sleep(200);
-ok(!await zeile(), "Statistik: wieder eingeklappt");
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

@@ -3,7 +3,7 @@ import { menueShim } from "./hilfen.mjs";
 
 // 490: Statistik-Tab in Nebula wie der Quiz-Tab – ein Kasten (Kopf + Art-Kacheln Übersetzung · Diktat · Akzente), Breitenwechsel,
 // Auswahl-Zeile im Kasten, Inhalt wechselt erst nach dem Knopf; Sortierung und Vokabelliste als Feld-Knöpfe; Kopf bleibt beim Scrollen oben.
-// Klassisch: alles wie bisher (Knopf „Übersetzung ⇄“, Sortier-Chips).
+//
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -72,12 +72,6 @@ ok(await page.evaluate(() => !!document.querySelector("[data-statistik-kasten] >
 ok(await page.evaluate(() => Math.abs(parseFloat(getComputedStyle(document.querySelector(".slot-kopf-kachel"), "::before").left) + 14.5) < 0.6), "Auswahl: Kopf breit über den Kasten hinaus");
 await zieh(); await sleep(900);
 ok(await ansicht() === "einstellungen" && await page.evaluate(() => !!document.querySelector("[data-statistik-balken]")), "zurück: Statistik");
-
-await lade(false);
-console.log("  — Klassisch");
-ok(await page.evaluate(() => !document.querySelector("[data-statistik-kasten]") && !document.querySelector("[data-statistik-arten]")), "Klassisch: kein Kasten, keine Art-Kacheln");
-ok(await page.evaluate(() => !!document.querySelector("[data-kreismitte]") && !document.querySelector("[data-statistik-sort-knopf]")), "Klassisch: Knopf „Übersetzung ⇄“, keine Feld-Knöpfe");
-ok(await page.evaluate(() => !!document.querySelector("[data-statistik-liste-kopf]")), "498: Klassisch behält die Vokabelliste");
 
 await page.evaluate(() => localStorage.clear());
 await browser.close();

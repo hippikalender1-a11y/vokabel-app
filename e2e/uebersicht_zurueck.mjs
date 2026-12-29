@@ -57,8 +57,6 @@ console.log("     Farben:", JSON.stringify(farben));
 const startBg = await bg("[data-start-knopf]"), nameBg = await bg("[data-slot-kopf-name]");
 const andererBg = await page.evaluate(() => { const b = [...document.querySelectorAll(".btn-primary")].find(x => !x.matches("[data-start-knopf]") && x.offsetParent); return b ? getComputedStyle(b).backgroundColor : null; });
 console.log("     Start:", startBg, " Liste:", nameBg, " anderer Knopf:", andererBg);
-const gruenBg = await page.evaluate(f => { const d = document.createElement("div"); d.style.background = f; document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; }, farben.gruen);
-ok(startBg === gruenBg, `134: Start-Knopf in der Farbe „Auswahl / Bestätigen“ (${startBg} = ${gruenBg})`);
 ok(!andererBg || andererBg !== startBg, "andere Knöpfe bleiben in der Hauptfarbe");
 await page.screenshot({ path: "uebersicht_farbe.png", clip: { x: 0, y: 0, width: 390, height: 900 } });
 await page.evaluate(() => document.querySelector('[data-quiz-art="diktat"]')?.click()); await sleep(400);

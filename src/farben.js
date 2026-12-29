@@ -46,7 +46,7 @@ export const FARB_ROLLEN = [
   ["fortschritt-gelernt", "Fortschrittsbalken: Gelernt", "Balken im Statistik-Kopf"], ["fortschritt-arbeit", "Fortschrittsbalken: Gewusst", "Balken im Statistik-Kopf"],
   ["fortschritt-nie", "Fortschrittsbalken: Neu", "Balken im Statistik-Kopf"], ["fortschritt-negativ", "Fortschrittsbalken: Vergessen", "Balken im Statistik-Kopf"],
   ["gelernt", "Statistik: Gelernt", ""], ["arbeit", "Statistik: Gewusst", ""], ["nie", "Statistik: Neu", ""], ["negativ", "Statistik: Vergessen", ""],
-  // 467: Rollen, die nur die Oberfläche Nebula nutzt (4. Eintrag) – in Klassisch nicht in der Rollen-Liste
+  // 467: Rollen der Oberfläche Nebula (4. Eintrag)
   ["verlauf-1", "Verlauf 1", "Leuchtfleck oben links im Hintergrund", "nebula"], ["verlauf-2", "Verlauf 2", "Leuchtfleck unten rechts im Hintergrund", "nebula"],
   // 468: Entscheidungen aus dem Elementkatalog (Punkte eigene Rolle, eine Beschriftung, ein Balken) – zunächst nur Nebula
   ["punkte", "Punkte", "Kreise und Rauten des Lernstands auf der Abfrage-Karte", "nebula"],
@@ -533,14 +533,11 @@ export function elementSchluessel(el, tiefe = 0) {
 }
 export const farbVariablen = (f, dunkel) => `:root{${Object.entries(f).map(([k, v]) => `--${k}:${v};`).join("")}color-scheme:${dunkel ? "dark" : "light"};}`;
 // gewähltes Schema: Vorlage oder eigenes (einstellungen.eigeneSchemata)
-// 467: Oberfläche Klassisch (Standard) oder Nebula – jede merkt sich ihr eigenes Farbschema
-export const istNebula = einst => einst?.oberflaeche === "nebula";
-export const schemaFeld = einst => istNebula(einst) ? "farbschemaNebula" : "farbschema";
-export const mitSchema = (einst, id) => ({ ...einst, [schemaFeld(einst)]: id });
-export const vorlagenFuer = einst => istNebula(einst) ? [...FARB_VORLAGEN.filter(x => x.nebula), ...FARB_VORLAGEN.filter(x => !x.nebula)] : FARB_VORLAGEN.filter(x => !x.nebula);
+// 701: nur noch die Oberfläche Nebula – das Feld „farbschema“ der früheren klassischen Oberfläche bleibt unbeachtet in den Einstellungen stehen
+export const mitSchema = (einst, id) => ({ ...einst, farbschemaNebula: id });
+export const vorlagenSortiert = [...FARB_VORLAGEN.filter(x => x.nebula), ...FARB_VORLAGEN.filter(x => !x.nebula)];
 export function schemaVon(einst) {
-  const standard = istNebula(einst) ? "nebula" : "natur";
-  const id = einst?.[schemaFeld(einst)] || standard;
+  const standard = "nebula", id = einst?.farbschemaNebula || standard;
   return (einst?.eigeneSchemata || []).find(x => x.id === id) || FARB_VORLAGEN.find(x => x.id === id) || FARB_VORLAGEN.find(x => x.id === standard);
 }
 // ── Farbwähler: großer Farbkreis (außen kräftig, zur Mitte weniger gesättigt), Helligkeitsregler,

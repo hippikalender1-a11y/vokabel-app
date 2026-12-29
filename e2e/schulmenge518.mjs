@@ -52,7 +52,7 @@ const karte = () => page.evaluate(h => {
 }, HEUTE);
 const ordnerPlan = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots")).ordner.find(o => o.id === "o1").plan || {});
 
-for (const neb of [false, true]) {
+for (const neb of [true]) {
   const wo = neb ? "Nebula" : "Klassisch";
   // ── Ziel fest: Aufgabe von vorgestern, 30 neue Wörter → Ziel = vorgestern + 7 Lerntage = in 4 Tagen → 5 Lerntage → 6 am Tag ──
   await lade(neb, { datum: tagPlus(-2) });

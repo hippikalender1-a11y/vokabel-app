@@ -49,13 +49,11 @@ export function useExportZustand() {
 
 // Statistik-Tab: Sortierung, Abfrageart, Gruppen-Filter, Vollbild, Liste zu, „Alle Listen“
 export function useStatistikZustand() {
-  const [statistikSort, setStatistikSort] = useState("score-asc");
   const [statistikArt, setStatistikArt] = useState("uebersetzung");   // uebersetzung / diktat / akzente
   const [statistikFilter, setStatistikFilter] = useState(new Set(['negativ', 'nie', 'arbeit', 'gelernt'])); // Gruppen: negativ / nie / arbeit / gelernt
   const [statistikVollbild, setStatistikVollbild] = useState(false);
-  const [statistikListeZu, setStatistikListeZu] = useState(() => lsGet(SK.statistikListeZu, true) !== false);
   const [statistikGesamt, setStatistikGesamt] = useState(false);
-  return { statistikSort, setStatistikSort, statistikArt, setStatistikArt, statistikFilter, setStatistikFilter, statistikVollbild, setStatistikVollbild, statistikListeZu, setStatistikListeZu, statistikGesamt, setStatistikGesamt };
+  return { statistikArt, setStatistikArt, statistikFilter, setStatistikFilter, statistikVollbild, setStatistikVollbild, statistikGesamt, setStatistikGesamt };
 }
 
 // Dialoge und Rückfragen: Eingabe-Fenster, Ordner, Zusammenführen, Sätze/Synonyme, Anlegen, Löschen, Umbenennen, Zurücksetzen

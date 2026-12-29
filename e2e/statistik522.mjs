@@ -95,17 +95,15 @@ ok(await da("[data-zeitleiste]") && await da('[data-slot-id="a1"]') && !(await d
 await page.click('[data-slot-id="a1"]'); await sleep(800);
 await kopf(false);
 ok(await da("[data-st-lernstand]") && await page.evaluate(() => document.querySelector("[data-st-anzahl]")?.textContent) === "4", `Statistik der Aufgabe: 4 Vokabeln (${await page.evaluate(() => document.querySelector("[data-st-anzahl]")?.textContent)})`);
-ok(await aktuell() === "schule", `zugeklappt: hervorgehoben „Schule“ (${await aktuell()})`);
-await page.evaluate(() => document.querySelector('[data-auswahl-stufe="schule"]')?.click()); await sleep(600);
-ok(await offen() && await rubrik() === "schule" && await da("[data-zeitleiste]"), "„Schule“ antippen: Auswahl offen im Schulordner der Aufgabe (Aufgabenliste bleibt)");
+await kopf(true); await sleep(200);
+ok(await offen() && await rubrik() === "schule" && await da("[data-zeitleiste]"), "Kopf antippen: Auswahl offen im Schulordner der Aufgabe (Aufgabenliste bleibt)");
 await page.evaluate(() => document.querySelector("[data-schul-ansicht]")?.click()); await sleep(400);
 ok(await da("[data-plan-nur-ansehen]") && !(await da("[data-zeitleiste]")), "Umschalter zurück: Tagesansicht");
 // 536: Säulen antippen → Auswertung des ganzen Schulordners
 await page.evaluate(() => document.querySelector("[data-plan-heute] button[data-plan-tag]")?.click()); await sleep(900);
 const schulSt = await page.evaluate(() => ({ n: document.querySelector("[data-st-anzahl]")?.textContent, fenster: !!document.querySelector("[data-plan-fenster]"),
-  name: [...document.querySelectorAll("[data-slot-kopf] *")].some(e => e.textContent.includes("🎓 Eng 6a")) }));
+  name: [...document.querySelectorAll("[data-slot-kopf] *")].some(e => e.textContent.includes("Eng 6a")) }));
 ok(schulSt.n && +schulSt.n >= 4 && !schulSt.fenster && schulSt.name, `536: Säule antippen – Statistik des ganzen Schulordners (${JSON.stringify(schulSt)})`);
-await page.evaluate(() => document.querySelector('[data-auswahl-stufe="schule"]')?.click()); await sleep(600);
 if (!(await offen())) { await kopf(true); }
 
 // ── zurück zu Quiz, dann Quiz-Tab: dort wieder mit Los ──
@@ -118,7 +116,7 @@ ok(await rubrik() === "schule" && await da("[data-plan-weiter]") && !(await da("
 // ── 523: Statistik zeigt ein gewöhnliches Quiz; im Quiz-Tab Schule gewählt → in der Statistik auch Schule ──
 await tab("Statistik"); await kopf(true); await zu("quiz");
 await page.click('[data-ordner-id="o1"]'); await sleep(400); await page.click('[data-slot-id="g1"]'); await sleep(800); await kopf(false);
-ok(await aktuell() === "quiz", `Statistik mit „Mein Quiz“: hervorgehoben Quiz (${await aktuell()})`);
+ok(await da("[data-st-lernstand]"), "Statistik mit „Mein Quiz“");
 await tab("Quiz"); await kopf(true); await zu("schule");
 await tab("Statistik");
 ok(await aktuell() === "schule", `523: Quiz-Tab bei Schule → Statistik zeigt Schule gewählt (${await aktuell()})`);

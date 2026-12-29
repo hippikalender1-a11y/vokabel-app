@@ -1,6 +1,5 @@
-import { IcoPencil, IcoSpk } from "../komponenten.jsx";
+import { IcoPencil } from "../komponenten.jsx";
 import { NSym } from "../symbole.jsx";
-import { istNebula } from "../farben.js";
 import { SK, TYPEN, lsSet } from "../speicher.js";
 import { aeusserung, listeSprache, spalteLang, sprachInfo } from "../sprache.js";
 import { VOK_NEU_BG, clampScore, ohneHinweis, scoreSymbole, vokNeu } from "../quiz.jsx";
@@ -218,7 +217,7 @@ export function ListeDetail(app) {
                                     if (!vok[typ]?.wert) return;
                                     window.speechSynthesis.speak(aeusserung(vok[typ].wert.split('/')[0].trim(), spalteLang(typ, listeSprache(aktiveListe))));
                                   });
-                                }}>{istNebula(einstellungen) ? <NSym name="lautsprecher"/> : <IcoSpk s={16}/>}</button>
+                                }}><NSym name="lautsprecher"/></button>
                               )}
                               <button {...tt("Vokabel bearbeiten")} className="btn-icon" title="Bearbeiten" onClick={() => oeffneVokabelBearbeiten(vok)}><IcoPencil s={14}/></button>
                               <button {...tt("Vokabel löschen")} className="btn-icon" title="Löschen" style={{color:"var(--falsch)"}}

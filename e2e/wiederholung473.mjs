@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 import { menueShim } from "./hilfen.mjs";
 
 // 473: Nebula – Zwischenkarte „Wiederholung“ mit runder Plakette (Kreispfeile) in der Rolle „Warnung“, Text in „Beschriftung“,
-// Knöpfe mit Symbolen Start/Abbrechen, Kopfzeile während der Wiederholung mit Nebula-Symbol. Klassisch: wie bisher (gestrichelt, ohne Nebula-Symbole).
+// Knöpfe mit Symbolen Start/Abbrechen, Kopfzeile während der Wiederholung mit Nebula-Symbol.
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -58,11 +58,6 @@ ok(rahmen === "solid", `Nebula: Karte mit durchgezogenem Rahmen (${rahmen})`);
 await page.evaluate(() => [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Weiter zur Wiederholung")?.click()); await sleep(600);
 const marke = await page.evaluate(() => document.querySelector(".wiederholung-marke svg.nsym")?.dataset.nsym);
 ok(marke === "faellig", `Nebula: Kopfzeile „Wiederholung“ mit Nebula-Symbol (${marke})`);
-
-ok(await bisZwischenkarte(false), "Klassisch: Zwischenkarte erscheint");
-if (SHOT) await page.screenshot({ path: `${SHOT}/wdh_klassisch.png` });
-const k = await page.evaluate(() => ({ nsym: document.querySelectorAll("svg.nsym").length, rahmen: getComputedStyle(document.querySelector(".wiederholung-karte")).borderTopStyle }));
-ok(k.nsym === 0 && k.rahmen === "dashed", `Klassisch: gestrichelt, ohne Nebula-Symbole (${k.rahmen}, ${k.nsym})`);
 
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

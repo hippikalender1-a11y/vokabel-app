@@ -49,7 +49,7 @@ await page.evaluate(() => {
   const sp = Object.fromEntries(["E1","E2","E3","D1","D2","i1","i2"].map(t => [t, { name: {E1:"Französisch",D1:"Deutsch"}[t] || "", aktiv: ["E1","D1"].includes(t) }]));
   localStorage.setItem("vokabel_liste_l_a", JSON.stringify({ id:"l_a", name:"Unité 1", sprache:"fr", spalten: sp, naechste_id: 2, vokabeln: [{ id: 1, E1: { wert: "mot", falsch: [] }, D1: { wert: "Wort", falsch: [] } }] }));
   localStorage.setItem("vokabel_listen_index", JSON.stringify([{ id:"l_a", name:"Unité 1", sprache:"fr", platz:{z:0,s:0} }]));
-  localStorage.setItem("vokabel_einstellungen", JSON.stringify({ wiederholTage:[3650,3650,3650,3650], gelerntSchwelle: 3, sprache: "alle", farbschema: "pastelle" }));
+  localStorage.setItem("vokabel_einstellungen", JSON.stringify({ wiederholTage:[3650,3650,3650,3650], gelerntSchwelle: 3, sprache: "alle", farbschemaNebula: "pastelle" }));
 });
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await quizEinstellungen(page);
@@ -66,7 +66,7 @@ const knopf = await page.evaluate(() => { const r = document.querySelector("[dat
 await rechtsklick(knopf.x, knopf.y); await sleep(500);
 const titel = await page.evaluate(() => [...document.querySelectorAll("[data-farbfeld-titel]")].map(z => z.dataset.farbfeldTitel));
 console.log("     Zeilen:", titel.join(" | "));
-ok(["Start-Knopf · Text groß", "Start-Knopf · Text klein", "Start-Knopf · Hintergrund"].every(t => titel.includes(t)), "Zeilen nennen Element und Teil: Text groß, Text klein, Hintergrund");
+ok(["Start-Knopf · Text groß"].every(t => titel.includes(t)), "Zeilen nennen Element und Teil: Text groß (der Hintergrund ist ein Verlauf)");
 const unter = await page.evaluate(() => document.querySelector('[data-farbfeld-titel="Start-Knopf · Text groß"] .farb-rolle')?.textContent);
 ok(unter === "gilt auch für: Schrift auf Auswahl / Bestätigen", `darunter klein die Rolle (${unter})`);
 const lage = await page.evaluate(() => { const f = document.querySelector("[data-farbfeld]").getBoundingClientRect(), k = document.querySelector("[data-start-knopf]").getBoundingClientRect();

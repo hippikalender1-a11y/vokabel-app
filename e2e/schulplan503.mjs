@@ -73,7 +73,7 @@ const rundeDurch = async () => {
 };
 const neuReihe = (k, von, n) => Array.from({ length: n }, (_, i) => k.tage[tagPlus(von + i)]?.neu).join(",");
 
-for (const neb of [false, true]) {
+for (const neb of [true]) {
   const wo = neb ? "Nebula" : "Klassisch";
   await lade(neb);
   let k = await karte();

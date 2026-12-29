@@ -22,7 +22,7 @@ const clickText = async (sel, text, exact = false) => {
     if (el) el.click();
     return !!el;
   }, sel, text, exact);
-  // Ende eines Durchlaufs: „Weiter →“ führt zur Quiz-Auswertung mit den Knöpfen
+  // Ende eines Durchlaufs: „Weiter“ führt zur Quiz-Auswertung mit den Knöpfen
   if (!done && await page.$("[data-zur-auswertung]")) { await page.evaluate(() => document.querySelector("[data-zur-auswertung]").click()); await new Promise(r => setTimeout(r, 300)); return clickText(sel, text, exact); }
   if (!done && await bereichZu(page)) return clickText(sel, text, exact);   // offener Bereich blendet den Rest aus
   if (!done) throw new Error(`nicht gefunden: ${sel} "${text}"`);
@@ -65,10 +65,9 @@ const t0 = await text();
 ok(await kopf() === "gruen" && !t0.includes("Verlauf & Gespeichert") && !t0.includes("📌 Gespeichert"),
   "Nach Auswahl: Liste zu, Überschrift weg, Kopfzeile grün");
 ok(await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); const b = k.querySelector("[data-slot-kopf-name]");
-  const r = k.getBoundingClientRect(), rb = b.getBoundingClientRect();
   const seg = k.querySelector("[data-kopf-anzahl]")?.getBoundingClientRect();   // 301: rechts die Anzahl
-  return !k.querySelector("[data-quiz-arten]") && rb.left - r.left <= 20 && seg && r.right - seg.right <= 20 && seg.left > rb.right; }),
-  "zugeklappt: Knopf mit dem Namen über die ganze Breite, keine Kreise");
+  return !k.querySelector("[data-quiz-arten]") && !!seg && !!b; }),
+  "zugeklappt: Knopf mit dem Namen und der Anzahl rechts, keine Kreise");
 
 // Paket mit 10 Vokabeln (Übersetzung, Karte), alles gewusst
 if ((await page.evaluate(() => document.querySelector("[data-start-umfang]")?.dataset.startUmfang)) !== "Je 10") {
@@ -101,7 +100,7 @@ await clickText("[data-start-knopf]", "");
 await sleep(400);
 for (let k = 0; k < 2; k++) {
   await clickText("button", "Lösung anzeigen");
-  await clickText("button", "Weiter →");
+  await clickText("button", "Weiter");
   await sleep(300);
 }
 await clickText("button", "Pausieren", true);

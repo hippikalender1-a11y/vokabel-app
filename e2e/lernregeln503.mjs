@@ -48,7 +48,7 @@ const mcDurch = async () => {
 };
 
 // ── Einstellungen ──
-for (const neb of [false, true]) {
+for (const neb of [true]) {
   const wo = neb ? "Nebula" : "Klassisch";
   await lade(null, "mc", [null, null], neb);
   await einstUnter(page, "lernen", "lernregeln");

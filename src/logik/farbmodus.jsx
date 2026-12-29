@@ -30,7 +30,7 @@ export function aendereEigenesSchema(app, id, aenderung) {
 
 export function loescheSchema(app, id) {
   const { eigeneSchemata, einstellungen, schemaBearbeiten, setModal, setSchemaBearbeiten, setSchemaMenueId, speichereEinst } = app;
-    // 467: beide Oberflächen merken sich ein Schema – zeigt eines davon auf das gelöschte, gilt dort wieder die Standard-Vorlage
+    // zeigt das gewählte (oder das alte Feld der früheren klassischen Oberfläche) auf das gelöschte, gilt wieder die Standard-Vorlage
     speichereEinst({ ...einstellungen, eigeneSchemata: eigeneSchemata.filter(x => x.id !== id),
       farbschema: einstellungen.farbschema === id ? "natur" : einstellungen.farbschema,
       ...(einstellungen.farbschemaNebula === id ? { farbschemaNebula: "nebula" } : {}) });

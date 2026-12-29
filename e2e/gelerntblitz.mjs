@@ -21,7 +21,7 @@ const clickText = async (sel, text, exact = false) => {
     if (el) el.click();
     return !!el;
   }, sel, text, exact);
-  // Ende eines Durchlaufs: „Weiter →“ führt zur Quiz-Auswertung mit den Knöpfen
+  // Ende eines Durchlaufs: „Weiter“ führt zur Quiz-Auswertung mit den Knöpfen
   if (!done && await page.$("[data-zur-auswertung]")) { await page.evaluate(() => document.querySelector("[data-zur-auswertung]").click()); await new Promise(r => setTimeout(r, 300)); return clickText(sel, text, exact); }
   if (!done && await bereichZu(page)) return clickText(sel, text, exact);   // offener Bereich blendet den Rest aus
   if (!done) throw new Error(`nicht gefunden: ${sel} "${text}"`);
@@ -68,7 +68,7 @@ ok(gesehen.gehen === true, "„gehen“ (Score 2 → 3, Schwelle 3): Karte leuch
 ok(gesehen.kommen === false, "„kommen“ (Score −2 → −1): kein Aufleuchten");
 console.log("     Effekt:", JSON.stringify(effekt));
 ok(effekt?.breite <= 390, `353: Sterne lösen kein seitliches Scrollen aus (Breite ${effekt?.breite})`);
-ok(effekt?.sterne === 8 && effekt?.imKasten === 0 && effekt?.dauer === "0.4s" && effekt?.farbe === "#fff176", "Gelernt-Effekt: Sternenregen (8), 0,4 s, eigene Farbe (kräftiges Hellgelb)");
+ok(effekt?.sterne === 8 && effekt?.imKasten === 0 && effekt?.dauer === "0.4s" && effekt?.farbe === "#9ff3ff", "Gelernt-Effekt: Sternenregen (8), 0,4 s, eigene Farbe (helles Türkis)");
 
 // 412: Listen-Kachel bei 100 %: Balken voll in der Gelernt-Farbe mit ✓ (statt Mini-Kreis)
 await clickText("button", "Zur Übersicht").catch(() => {});

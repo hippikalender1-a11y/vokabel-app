@@ -23,7 +23,7 @@ const kontext = async sel => {
 const auswahlAuf = async () => { await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k && k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } } }); await sleep(300); };
 const gewaehlt = () => page.evaluate(() => [...document.querySelectorAll("[data-multi-nr]")].sort((a, b) => a.dataset.multiNr - b.dataset.multiNr).map(b => b.dataset.slotId).join(","));
 const tageHer = d => new Date(Date.now() - d * 86400000).toISOString();
-const STD = "#2d6a4f", EN = "#1d3c78", FR = "#0055a4";
+const STD = "#00e6d6", EN = "#1d3c78", FR = "#0055a4";
 
 await page.goto(URL);
 await page.evaluate(alt => {
@@ -89,7 +89,7 @@ await einstUnter(page, "lernen", "wiederholen");
 ok(await page.$('[data-faellig-anteil="25"].aktiv'), "267: Vorgabe für Fällige: 25 %");
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Quiz"))?.click()); await sleep(300);
 const startText = () => page.evaluate(() => __txt(document.querySelector("[data-start-knopf] span")));
-ok(/^2 zu lernen \+ ◇ 1 fällig$/.test(await startText()) && await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]')?.dataset.filterStufe) === "faellig",
+ok(/^2 zu lernen \+ 1 fällig$/.test(await startText()) && await page.evaluate(() => document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]')?.dataset.filterStufe) === "faellig",
   `267/310: 2 neue + die 1 fällige der Auswahl (440: aufgeschlüsselt) – Stufe „Fällige“ (${await startText()})`);
 await klick('[data-schalter-zeile] [data-schalter="faellig"]'); await klick('[data-schalter-zeile] [data-schalter="faellig"]');   // → Gelernte → aus
 ok(await startText() === "2 zu lernen" && await page.evaluate(() => __txt(document.querySelector('[data-schalter-zeile] [data-schalter="faellig"]'))) === "1/1", `267/273/310/418/459: Fällige aus – nur die neuen, Knopf zeigt trotzdem „1/1“ (Fällige/Gelernte) (${await startText()})`);

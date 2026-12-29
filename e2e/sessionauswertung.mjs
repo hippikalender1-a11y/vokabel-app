@@ -81,7 +81,7 @@ await clickText("[data-naechstes-paket]", "");
 await sleep(400);
 ok(await kopf() === "10/12", `zweites Paket: Balken zählt die ganze Quiz weiter (${await kopf()})`);
 await paket([]);
-ok(await page.$("[data-zur-auswertung]"), "Quiz fertig: „Weiter →“");
+ok(await page.$("[data-zur-auswertung]"), "Quiz fertig: „Weiter“");
 await page.click("[data-zur-auswertung]"); await sleep(120);
 // 355: nur aktuelle Werte (kein „+2“/„−1“/„±0“), Balken und Zahlen laufen vom alten zum neuen Stand
 const zahlen = () => page.evaluate(() => ({ gel: document.querySelector('[data-ausw-balken="gelernt"]')?.closest(".st-spalte")?.querySelector(".st-zahl")?.textContent.trim(),

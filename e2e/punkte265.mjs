@@ -25,9 +25,12 @@ await page.evaluate(() => {
   localStorage.clear();
   const sp = Object.fromEntries(["E1","E2","E3","D1","D2","i1","i2"].map(t => [t, { name: {E1:"Englisch",D1:"Deutsch"}[t] || "", aktiv: ["E1","D1"].includes(t) }]));
   localStorage.setItem("vokabel_liste_l_a", JSON.stringify({ id:"l_a", name:"Unit 1", sprache:"en", spalten: sp, naechste_id: 2, vokabeln:[{ id:1, E1:{wert:"dog",falsch:[]}, D1:{wert:"Hund",falsch:[]} }] }));
+  localStorage.setItem("vokabel_einstellungen", JSON.stringify({ farbschemaNebula: "natur", sprache: "alle" }));
   localStorage.setItem("vokabel_listen_index", JSON.stringify([{ id:"l_a", name:"Unit 1", sprache:"en", platz:{z:0,s:0} }]));
 });
 await page.reload(); await sleep(700); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
+// 701: Nebula färbt die Unterzeile der Kachel in der Rolle „Beschriftung“; hier geht es um den Flächen-Editor – die Zeile bekommt wieder die Schrift der Fläche
+await page.evaluate(() => { const st = document.createElement("style"); st.textContent = 'body.ober-nebula [data-liste-id][data-liste-id] .karte-zeile-sub.karte-zeile-sub{color:var(--karte-t2) !important;}'; document.body.append(st); });
 await zuListen(page);
 
 // ── ohne Änderung sieht alles aus wie bisher ──
@@ -134,7 +137,7 @@ ok(await page.evaluate(() => document.querySelector("[data-pruefung]")?.dataset.
 await page.click("[data-pruefung-trotzdem]"); await sleep(500);
 const nachName = await page.$("[data-farb-name-speichern]");
 if (nachName) { await page.click("[data-farb-name-speichern]"); await sleep(400); }
-const gesp = await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("vokabel_einstellungen")); return (e.eigeneSchemata || []).find(x => x.id === e.farbschema)?.farben || {}; });
+const gesp = await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("vokabel_einstellungen")); return (e.eigeneSchemata || []).find(x => x.id === e.farbschemaNebula)?.farben || {}; });
 ok(gesp["karte-t"] === "#d8d2ca" && !(await page.$("[data-farbmodus-uebernehmen]")), "„Trotzdem übernehmen“: gespeichert, Farbmodus beendet");
 // ohne neue Probleme: Übernehmen ohne Rückfrage
 await kontext(SUB);
@@ -158,7 +161,7 @@ ok((await page.evaluate(() => [...document.querySelectorAll("[data-flaeche-teil]
 await page.click('[data-flaeche-teil="auf-haupt"]'); await sleep(200);
 await hex("#ffff00");
 await page.click("[data-farbrad-anwenden]"); await sleep(300);
-const sch = await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("vokabel_einstellungen")); return e.eigeneSchemata.find(x => x.id === e.farbschema)?.farben; });
+const sch = await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("vokabel_einstellungen")); return e.eigeneSchemata.find(x => x.id === e.farbschemaNebula)?.farben; });
 ok(sch?.["auf-haupt"] === "#ffff00", "Schema-Editor: Schrift auf der Hauptfarbe gespeichert");
 
 await browser.close();

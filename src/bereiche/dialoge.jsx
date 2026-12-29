@@ -1,4 +1,3 @@
-import { istNebula } from "../farben.js";
 import { Schalter, mitSymbolen } from "../symbole.jsx";
 import { generierePrompt } from "../importexport.js";
 import { sprachInfo } from "../sprache.js";
@@ -587,8 +586,7 @@ export function DialogStufenRegeln(app) {
                                   <div key={st} style={{display:"flex", justifyContent:"center", cursor:"pointer"}}
                                     onClick={() => speichereEinst({...einstellungen, stufen: {...(einstellungen.stufen || {}), [st]: {...(einstellungen.stufen?.[st] || {}), [r.key]: !an}}})}
                                     {...tt(`${r.label} – in der Stufe „${st === "einfach" ? "Einfach" : "Schwer"}“ ${an ? "ausschalten" : "einschalten"}`)}>
-                                    {istNebula(einstellungen) ? <span className={`schalter${an ? " an" : ""}`} data-regel-schalter={`${st}:${r.key}`} aria-hidden="true"><span className="schalter-knopf"/></span>
-                                      : <div className={`checkbox${an ? " checked" : ""}`}>{an ? "✓" : ""}</div>}
+                                    <span className={`schalter${an ? " an" : ""}`} data-regel-schalter={`${st}:${r.key}`} aria-hidden="true"><span className="schalter-knopf"/></span>
                                   </div>
                                 );
                               })}
@@ -657,13 +655,9 @@ export function AutoplayKarte(app) {
                           <div {...tt("Frage beim Erscheinen und Antwort beim Aufdecken automatisch vorlesen")}>
                             <div className="toggle-label">Auto-Play</div>
                           </div>
-                          {istNebula(einstellungen) ? <Schalter an={!!einstellungen.autoplay} data-autoplay-dialog={einstellungen.autoplay ? "an" : "aus"}
+                          <Schalter an={!!einstellungen.autoplay} data-autoplay-dialog={einstellungen.autoplay ? "an" : "aus"}
                             onClick={() => speichereEinst({...einstellungen, autoplay: !einstellungen.autoplay})}
-                            {...tt(einstellungen.autoplay ? "Auto-Play an – antippen schaltet aus" : "Auto-Play aus – antippen: Vokabeln nach dem Aufdecken automatisch vorlesen")}/> :
-                          <div className="toggle-btn">
-                            <button className={`toggle-opt${!einstellungen.autoplay?" aktiv":""}`} onClick={() => speichereEinst({...einstellungen, autoplay:false})} {...tt("Kein automatisches Vorlesen")}>Aus</button>
-                            <button className={`toggle-opt${einstellungen.autoplay?" aktiv":""}`} onClick={() => speichereEinst({...einstellungen, autoplay:true})} {...tt("Vokabeln nach dem Aufdecken automatisch vorlesen")}>An</button>
-                          </div>}
+                            {...tt(einstellungen.autoplay ? "Auto-Play an – antippen schaltet aus" : "Auto-Play aus – antippen: Vokabeln nach dem Aufdecken automatisch vorlesen")}/>
                         </div>
                         {einstellungen.autoplay && (
                           <div style={{padding:"12px 16px 16px", borderTop:"1px solid var(--rahmen)"}}>

@@ -1,7 +1,7 @@
 import puppeteer from "puppeteer-core";
 import { slotLaden } from "./hilfen.mjs";
 // 500: Nebula – Überschrift der Antwortart in der Abfrage (bei gemischten Arten und bei Satz-Arten); bei Satz-Arten keine eigene Frage-Karte,
-// die Frage steht klein oben in der Antwort-Karte. 501: Nebula – „Übersetzung“ als Zusatzfeld am Satz-Knopf. Klassisch unverändert.
+// die Frage steht klein oben in der Antwort-Karte. 501: Nebula – „Übersetzung“ als Zusatzfeld am Satz-Knopf.
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run", "--mute-audio"] });
 const page = await browser.newPage();
@@ -57,10 +57,6 @@ ok(!!(await page.$("[data-karte-frage]")), "keine Satz-Art: Frage-Karte bleibt")
 // ── 500 Nebula: eine Art, keine Satz-Art ──
 await lade("nebula", ["mc"]);
 ok(await kopf() === null, "nur eine Art (MC): keine Überschrift");
-// ── 500 Klassisch ──
-await lade("klassisch", ["satzfinden"]);
-ok(await kopf() === null && !!(await page.$("[data-karte-frage]")), "Klassisch: keine Überschrift, Frage-Karte wie bisher");
-
 // ── 501: Übersetzungs-Schalter ──
 await lade("nebula", ["satzfinden", "lueckensatz"], false);
 await page.evaluate(() => document.querySelector("[data-abfragemodus]")?.click()); await sleep(500);
@@ -73,12 +69,9 @@ ok(/deutschen Satz/.test(lang) && /an/.test(lang), `Erklärung beim langen Drüc
 await page.click('[data-satz-ueb="lueckensatz"]'); await sleep(300);
 ok(await page.evaluate(() => document.querySelector('[data-satz-ueb="lueckensatz"]').dataset.an === "aus" && JSON.parse(localStorage.getItem("vokabel_einstellungen")).satzUebLuecke === false), "antippen schaltet die Übersetzung aus (gespeichert)");
 ok(await page.evaluate(() => [...document.querySelectorAll("[data-modus-knopf].aktiv")].map(b => b.dataset.modusKnopf.split(":")[1]).join(",")) === "satzfinden,lueckensatz", "die Auswahl der Arten bleibt dabei unverändert");
-await lade("klassisch", ["satzfinden"], false);
+await lade("nebula", ["satzfinden"], false);
 await page.evaluate(() => document.querySelector("[data-abfragemodus]")?.click()); await sleep(500);
-ok(!(await page.$("[data-satz-ueb-schalter]")) && !(await page.$("[data-modus-paar]")), "Klassisch: nur Satz finden – keine Zeile „Übersetzung zeigen“ (585)");
-await lade("klassisch", ["satzfinden", "lueckensatz"], false);
-await page.evaluate(() => document.querySelector("[data-abfragemodus]")?.click()); await sleep(500);
-ok(await page.evaluate(() => [...document.querySelectorAll("[data-satz-ueb-schalter] [data-satz-ueb]")].map(b => b.dataset.satzUeb).join(",")) === "lueckensatz" && !(await page.$("[data-modus-paar]")), "Klassisch: Zeile „Übersetzung zeigen“ nur mit Lückensatz");
+ok(!(await page.$("[data-modus-paar]")), "nur Satz finden – kein Zusatzfeld (585)");
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

@@ -18,14 +18,13 @@ const clickText = async (sel, text, exact = false) => {
     if (el) el.click();
     return !!el;
   }, sel, text, exact);
-  // Ende eines Durchlaufs: „Weiter →“ führt zur Quiz-Auswertung mit den Knöpfen
+  // Ende eines Durchlaufs: „Weiter“ führt zur Quiz-Auswertung mit den Knöpfen
   if (!done && await page.$("[data-zur-auswertung]")) { await page.evaluate(() => document.querySelector("[data-zur-auswertung]").click()); await new Promise(r => setTimeout(r, 300)); return clickText(sel, text, exact); }
   if (!done && await bereichZu(page)) return clickText(sel, text, exact);   // offener Bereich blendet den Rest aus
   if (!done) throw new Error(`nicht gefunden: ${sel} "${text}"`);
   await sleep(300);
 };
 const text = () => page.evaluate(() => document.body.innerText);
-const listenZeilen = () => page.evaluate(() => (document.body.innerText.match(/\b(aller|venir|partir|sortir) – /g) || []).length);
 
 await page.goto(URL);
 await page.evaluate(() => {
@@ -54,13 +53,11 @@ console.log("     Info:", info.zahlen, "·", info.gelernt);
 ok(/67 % gelernt/.test(info.zahlen), "Lernfortschritt 67 % (100+100+67+0)/4");
 ok(/^4 Vokabeln/.test(info.zahlen) && info.gelernt === "2 gelernt", "„4 Vokabeln“, „2 gelernt“");
 ok(await page.evaluate(() => document.querySelector('[data-st-balken="gelernt"]')?.closest(".st-spalte").querySelector(".st-zahl").textContent.startsWith("2 ·")), "Balken „✓ Gelernt 2“");
-ok(await listenZeilen() === 4, "Liste zeigt alle 4 Vokabeln");
 await page.screenshot({ path: "fortschritt_alle.png" });
 
 await page.evaluate(() => document.querySelector('[data-st-balken="gelernt"]')?.click());
 await sleep(300);
 t = await text();
-ok(await listenZeilen() === 2, `Gelernt ausgeblendet: Liste zeigt 2 Vokabeln (${await listenZeilen()})`);
 ok(await page.evaluate(() => document.querySelector("[data-st-anzahl]")?.textContent) === "2", "302/449: die eingeblendete Anzahl folgt den Filtern: 2 (Gelernt ausgeblendet)");
 
 // ── Quiz-Runde: gelernte sind ausgeblendet → partir + sortir, beide gewusst ──

@@ -9,7 +9,7 @@ const page = await browser.newPage(); await page.setViewport({ width: 390, heigh
 const fehlerSeite = []; page.on("pageerror", e => { fehlerSeite.push(e.message); console.log("PAGEERROR", e.message); });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const W = Array.from({ length: 30 }, (_, i) => [`word${i + 1}`, `Wort${i + 1}`]);
-for (const OBERFL of ["nebula", "klassisch"]) {
+for (const OBERFL of ["nebula"]) {
 await page.goto(URL);
 await page.evaluate((W, OBERFL) => {
   localStorage.clear();

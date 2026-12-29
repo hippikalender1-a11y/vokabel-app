@@ -3,7 +3,7 @@ import { menueShim } from "./hilfen.mjs";
 
 // 477: Quiz-Tab in Nebula näher am Entwurf – Titel links mit „Trainer“ in der Hauptfarbe, Tabs in einer Leiste, Listen-Kachel mit Buch
 // und Trennstrich, große Kacheln Zu lernen / Fällige / Heute mit Beschriftung in der Kachel, dunkle Auswahlknöpfe mit Pfeil (nichts abgeschnitten),
-// Start mit Trennstrich, Wellen im Hintergrund; unter 380 px ohne Pfeile. Klassisch: Titel mittig ohne Akzent, keine Wellen.
+// Start mit Trennstrich, Wellen im Hintergrund; unter 380 px ohne Pfeile.
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -62,10 +62,6 @@ const lage1 = await stil("body", "maskPosition", "::after"); await sleep(1500); 
 ok(lage1 !== lage2, `479: Wellen laufen durchs Bild (${lage1} → ${lage2})`);
 await page.evaluate(() => document.querySelector("[data-reihenfolge]")?.click()); await sleep(400);
 ok(await stil("[data-reihenfolge]", "content", "::after") === "none" || await stil("[data-reihenfolge]", "content", "::after") === "normal", "Nebula: aufgeklappt („Bestätigen“) ohne Pfeil");
-
-await lade(false, 390);
-ok(await page.evaluate(() => !document.querySelector(".titel-akzent") && !document.querySelector(".kopf-symbol, .kopf-pfeil")) && await stil(".topbar-title", "textAlign") === "left" /* 583 */
-  && await stil("body", "content", "::before") !== '""', "Klassisch: Titel links (583), ohne Buch, Pfeil und Wellen");
 
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

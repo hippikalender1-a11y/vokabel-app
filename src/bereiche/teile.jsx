@@ -1,9 +1,9 @@
 import { durchlaufLesen } from "../logik/durchlauf.ts";
-import { BLITZ_MS, SK, TYPEN, lsGet } from "../speicher.js";
-import { fv, istNebula } from "../farben.js";
-import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, ARTIKEL_KAT, ART_KURZ, artikelInfo, vokSprache, GRUPPE_BALKEN, MODI_REIHENFOLGE, QUIZ_ARTEN, STANDARD_ANTWORT_MODUS, hatAkzentWort, istRunde, LERNSTAND_TEILE, lernProzent, mitHinweis, modiVon, modusErlaubt, scoreSymbole, umbruch , lernGruppe } from "../quiz.jsx";
+import { BLITZ_MS, TYPEN } from "../speicher.js";
+import { fv } from "../farben.js";
+import { ABFRAGE_ART_NAMEN, AKZENTE_FUER_LISTE, ARTIKEL_KAT, ART_KURZ, artikelInfo, vokSprache, GRUPPE_BALKEN, MODI_REIHENFOLGE, QUIZ_ARTEN, STANDARD_ANTWORT_MODUS, hatAkzentWort, istRunde, LERNSTAND_TEILE, lernProzent, mitHinweis, modiVon, modusErlaubt, scoreSymbole, umbruch, lernGruppe } from "../quiz.jsx";
 import { AUFTEILEN_GROESSEN, SUCH_SPALTEN, sucheVokabeln } from "../raster.js";
-import { IcoSpkOn, MiniKreis, ZaehlZahl } from "../komponenten.jsx";
+import { MiniKreis, ZaehlZahl } from "../komponenten.jsx";
 import { sprich } from "../sprache.js";
 import { CSS } from "../stil.js";
 import { FAELLIG_ZEICHEN, LANGZEIT_ZEICHEN, GELERNT_ZEICHEN, NSym } from "../symbole.jsx";
@@ -83,13 +83,12 @@ export function renderRundenErgebnis(app, q, r, f, titel) {
   const { renderLernBilanz, tt } = app;
     const ges = r + f;
     const nF = (q?.faelligIds || []).filter(id => (q.vokabeln || []).some(v => v.id === id)).length;
-    const neb = istNebula(lsGet(SK.einstellungen, {}));   // 472: Nebula – Ergebnis als runde Plaketten
     return (
       <div className="karte" style={{padding:"14px 16px", margin:"0 0 14px"}}>
         <div className="ergebnis-titel" style={{fontSize:"0.72rem", fontWeight:700, textTransform:"uppercase", letterSpacing:".05em", color:"var(--text2)", marginBottom:10}}>{titel}</div>
         <div className="ergebnis-zahlen" data-ergebnis-zahlen={`${r}|${f}`} {...tt(`${r} von ${ges} richtig`)}>
-          <span className="ergebnis-richtig">{neb ? <NSym name="richtig"/> : "✓"} {r} <small>gewusst</small></span>
-          <span className="ergebnis-falsch">{neb ? <NSym name="falsch"/> : "✗"} {f} <small>nicht gewusst</small></span>
+          <span className="ergebnis-richtig"><NSym name="richtig"/> {r} <small>gewusst</small></span>
+          <span className="ergebnis-falsch"><NSym name="falsch"/> {f} <small>nicht gewusst</small></span>
         </div>
         <div style={{textAlign:"center", fontSize:"0.78rem", color:"var(--text3)", marginTop:2}}>{r} von {ges} richtig</div>
         {nF > 0 && <div data-ergebnis-faellig={nF} style={{textAlign:"center", fontSize:"0.8rem", color:"var(--text2)", marginTop:6}}>davon {FAELLIG_ZEICHEN} {nF} Fällige (Langzeit-Wiederholung)</div>}
@@ -527,13 +526,12 @@ export function renderModusKnoepfe(app, typ) {
       return { ...p, [typ]: neu.length === 1 ? neu[0] : neu };
     });
     // 501: Nebula – „Übersetzung zeigen“ als Zusatzfeld direkt am Knopf (nur Lückensatz, 585), nur wenn die Art gewählt ist
-    const neb = istNebula(einstellungen);
     const UEB_SCHALTER = { lueckensatz: ["Lückensatz", "satzUebLuecke", true] };
     const uebFeld = m => { const [label, k, std] = UEB_SCHALTER[m]; const an = einstellungen[k] ?? std; return (
       <button key="ueb" data-satz-ueb={m} data-an={an ? "an" : "aus"} className={`spalten-modus-btn modus-zusatz${an ? " aktiv" : " aus"}`} onClick={() => speichereEinst({ ...einstellungen, [k]: !an })}
         {...tt(`${label} – Übersetzung: zeigt während der Frage den deutschen Satz unter dem Satz in der Fremdsprache (jetzt ${an ? "an" : "aus"}). Antippen schaltet um.`)}>
         <NSym name="uebersetzung"/><small>DE</small></button>); };
-    const knopf = ([m, label, text]) => neb && UEB_SCHALTER[m] && aktiv.includes(m)
+    const knopf = ([m, label, text]) => UEB_SCHALTER[m] && aktiv.includes(m)
       ? <span key={m} className="modus-paar" data-modus-paar={m}>{knopf1([m, label, text])}{uebFeld(m)}</span> : knopf1([m, label, text]);
     const knopf1 = ([m, label, text]) => (
       <button key={m} {...tt(m === "akzent" ? text : mehrfach ? `${text} – Mehrfach-Auswahl: antippen nimmt die Art dazu bzw. weg; „Bestätigen“ beendet sie`
@@ -558,15 +556,6 @@ export function renderModusKnoepfe(app, typ) {
       memory: ["Memory", "Memory: verdeckte Karten (Frage und Antwort) aufdecken und Paare finden – mehrere Vokabeln je Runde; gefundene Paare +1, Fehlversuche kosten nichts"],
     };
     const gruppe = ms => ms.filter(m => modusErlaubt(typ, m) && (m !== "akzent" || akzentMoeglich) && (m !== "artikel" || artikelMoeglich)).map(m => knopf([m, ...ARTEN[m]]));
-    // Übersetzung des Beispielsatzes während der Frage (nur Lückensatz; 585: bei Satz finden steht der Satz nur einmal da) – einstellbar
-    const uebArten = [["lueckensatz", "Lückensatz", "satzUebLuecke", true]].filter(([m]) => aktiv.includes(m));
-    const ueb = uebArten.length ? (
-      <div style={{display:"flex", gap:4, flexWrap:"wrap", alignItems:"center", marginTop:6}} data-satz-ueb-schalter>
-        <span style={{fontSize:"0.72rem", color:"var(--text2)", marginRight:2}}>Übersetzung zeigen:</span>
-        {uebArten.map(([m, label, k, std]) => { const an = einstellungen[k] ?? std; return (
-          <button key={m} data-satz-ueb={m} className={`spalten-modus-btn${an ? " aktiv" : ""}`} onClick={() => speichereEinst({ ...einstellungen, [k]: !an })}
-            {...tt(`${label}: deutsche Übersetzung des Satzes während der Frage ${an ? "ausblenden" : "zeigen"}`)}>{an ? "✓ " : ""}{label}</button>); })}
-      </div>) : null;
     // Gruppen: Grundarten · Wort-Übungen · Satz-Arten · Runden (leere Gruppen entfallen)
     const zeilen = [
       { key: "grund", knoepfe: [...gruppe(["karte", "mc", "tippen"]),
@@ -575,7 +564,7 @@ export function renderModusKnoepfe(app, typ) {
           {...tt("Diktat: das Wort wird vorgelesen, du schreibst, was du hörst – eigener Diktat-Score (Statistik)")}>Diktat</button>] : []),
         ...gruppe(["akzent"])] },
       { key: "wort", knoepfe: gruppe(["hoeren", "puzzle", "luecke", "artikel"]) },
-      { key: "satz", knoepfe: gruppe(["satzfinden", "satzbauen", "lueckensatz"]), extra: neb ? null : ueb },   // 501: Nebula – Schalter am Knopf
+      { key: "satz", knoepfe: gruppe(["satzfinden", "satzbauen", "lueckensatz"]) },   // 501: Nebula – Schalter am Knopf
       { key: "runde", knoepfe: gruppe(["zuordnung", "memory"]) },
     ].filter(z => z.knoepfe.length);
     return (
@@ -583,7 +572,6 @@ export function renderModusKnoepfe(app, typ) {
         {zeilen.map((z, i) => (
           <div key={z.key} data-modus-gruppe={z.key} style={{marginTop: i ? 14 : 0}}>
             <div style={{display:"flex", gap:4, flexWrap:"wrap"}}>{z.knoepfe}</div>
-            {z.extra}
           </div>
         ))}
       </div>
@@ -607,7 +595,7 @@ export function renderMiniKreise(app, ls, { aktiv = null, beiKlick = null, groes
   }
 
 export function renderRueckblick(app) {
-  const { einstellungen, farbModusUI, farbRadUI, markiereVokabel, oeffneVokabelBearbeiten, quiz, renderVokabelEditor, setQuiz, tt, umwerten, vokLang } = app;
+  const { farbModusUI, farbRadUI, markiereVokabel, oeffneVokabelBearbeiten, quiz, renderVokabelEditor, setQuiz, tt, umwerten, vokLang } = app;
     const rb = quiz.rueckblick, i = quiz.rueckIdx, e = rb[i];
     const ja = e.ergebnis === "richtig";
     const vok = quiz.liste.vokabeln.find(v => v.id === e.vokId) || quiz.vokabeln.find(v => v.id === e.vokId);
@@ -629,12 +617,11 @@ export function renderRueckblick(app) {
     const bearbeiten = (typ, label) => typ && roh ? tt(`${label} – antippen liest vor, lang drücken: bearbeiten`,
       [{ label: `✎ ${label} bearbeiten`, fn: () => oeffneVokabelBearbeiten(roh, listeId, typ) }], { langText: `${label}: bearbeiten` }) : {};
     // 494: auch im Rückblick vorlesen – Karte antippen (wie in der Abfrage) oder Lautsprecher-Knopf im Kopf der Karte; nicht automatisch
-    const neb = istNebula(einstellungen);
     const lies = (typ, wert) => { const t = text(typ, wert); if (t) sprich(t, vokLang(roh || vok, typ)); };
     const vorlesen = (typ, wert) => typ && text(typ, wert) ? { "data-vorlesen": typ, style: { cursor: "pointer" }, onClick: ev => { ev.stopPropagation(); lies(typ, wert); } } : {};
     const vorleseKnopf = (typ, wert, wo) => typ && text(typ, wert) ? (
       <button className="karten-knopf rueck-vorlesen" data-rueck-vorlesen={wo} onClick={ev => { ev.stopPropagation(); lies(typ, wert); }}
-        {...tt("Vorlesen")}>{neb ? <NSym name="lautsprecher"/> : <IcoSpkOn s={20}/>}</button>) : null;
+        {...tt("Vorlesen")}><NSym name="lautsprecher"/></button>) : null;
     return (
       <>
         <style>{CSS}</style>{farbModusUI}{farbRadUI}{renderVokabelEditor()}
@@ -650,7 +637,7 @@ export function renderRueckblick(app) {
                 {(() => { const an = !!roh?.markiert;   // 419: Fähnchen auch im Rückblick
                   return <span className="karten-knoepfe" onClick={ev => ev.stopPropagation()}>{vorleseKnopf(e.frage.typ, e.frage.wert, "frage")}{roh && <button className={`karten-knopf markier${an ? " an" : ""}`} data-markieren={an ? "an" : "aus"} data-rueck-markieren
                     onClick={ev => { ev.stopPropagation(); markiereVokabel(e.vokId); }}
-                    {...tt(an ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Heute)")}>{neb ? <NSym name="markieren"/> : "🚩"}</button>}</span>; })()}
+                    {...tt(an ? "Markiert – antippen hebt die Markierung auf" : "Markieren – die Vokabel kommt in die Sammlung „🚩 Markiert“ (Auswahl › Heute)")}><NSym name="markieren"/></button>}</span>; })()}
               </div>
               <div className="quiz-frage-text" style={{textAlign:"center"}}>{mitHinweis(umbruch(text(e.frage.typ, e.frage.wert)))}</div>
             </div>

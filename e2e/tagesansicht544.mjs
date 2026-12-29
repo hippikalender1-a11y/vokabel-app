@@ -58,7 +58,7 @@ const info = () => page.evaluate(() => {
 const farbe = (sel, prop) => page.evaluate((s, p) => { const e = document.querySelector(s); return e ? getComputedStyle(e)[p] : null; }, sel, prop);
 const rolle = name => page.evaluate(n => { const d = document.createElement("span"); d.style.color = `var(--${n})`; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; }, name);
 
-for (const neb of [false, true]) {
+for (const neb of [true]) {
   const wo = neb ? "Nebula" : "Klassisch";
   const verlauf = { [tagPlus(-3)]: 7, [tagPlus(-1)]: 12 };
   await lade(neb, { verlauf, menge: 8, frei: tagPlus(2) });

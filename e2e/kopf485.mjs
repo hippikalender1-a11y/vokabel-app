@@ -4,7 +4,7 @@ import { menueShim } from "./hilfen.mjs";
 // 485: Nebula, Quiz-Tab – der Kopf wechselt nur die BREITE: Einstellungen schmal im Kasten, Auswahl (Listen/Quiz/Sammlungen) breit über den
 // Kasten hinaus; nur der Hintergrund wächst (Inhalt steht still), Übergang animiert (Nachfedern); der Kasten steht in beiden Ansichten gleich;
 // in der Auswahl im Kasten „Quiz · Listen · Sammlungen“ – nur die Wörter schalten um, der Rest der Zeile klappt die Info; kleiner Pfeil statt ▼.
-// Klassisch: nichts davon.
+//
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -90,14 +90,6 @@ ok(dKlein === 150, `497: klein werden 0,15 s – ein Drittel schneller (${dKlein
 await sleep(1000);
 const z = await mass();
 ok(await ansicht() === "einstellungen" && Math.abs(z.vorL + 1.5) < 0.6, "zurück: Einstellungen, Hintergrund wieder schmal");
-
-await lade(false);
-console.log("  — Klassisch");
-ok(await page.evaluate(() => getComputedStyle(document.querySelector(".slot-kopf-kachel"), "::before").content) === "none", "Klassisch: kein wachsender Hintergrund");
-await zieh(); await sleep(600);
-ok(await page.evaluate(() => /[▼▲]/.test(document.querySelector(".slot-info-pfeil")?.textContent || "")), "Klassisch: Pfeil ▼ wie bisher");
-await zieh(); await sleep(60);
-ok(await ansicht() === "einstellungen", "Klassisch: Ansicht wechselt sofort wie bisher");
 
 await page.evaluate(() => localStorage.clear());
 await browser.close();

@@ -22,7 +22,7 @@ const clickText = async (sel, text, exact = false) => {
     if (el) el.click();
     return !!el;
   }, sel, text, exact);
-  // Ende eines Durchlaufs: „Weiter →“ führt zur Quiz-Auswertung mit den Knöpfen
+  // Ende eines Durchlaufs: „Weiter“ führt zur Quiz-Auswertung mit den Knöpfen
   if (!done && await page.$("[data-zur-auswertung]")) { await page.evaluate(() => document.querySelector("[data-zur-auswertung]").click()); await new Promise(r => setTimeout(r, 300)); return clickText(sel, text, exact); }
   if (!done && await bereichZu(page)) return clickText(sel, text, exact);   // offener Bereich blendet den Rest aus
   if (!done) throw new Error(`nicht gefunden: ${sel} "${text}"`);
@@ -78,7 +78,7 @@ await setzeFeld("[data-aufteilen-bis]", 60);
 v = await vorschau();
 ok(v.length === 4 && v[0] === "(21 - 30)" && v[3] === "(51 - 60)", "Bereich 21–60 in Zehnern");
 
-// Einstellung wählen (Reihenfolge Zufällig), dann Weiter → Ort und Name (eigener Name + Nummern), Speichern
+// Einstellung wählen (Reihenfolge Zufällig), dann Weiter Ort und Name (eigener Name + Nummern), Speichern
 await page.click("[data-reihenfolge]"); await sleep(300);
 await clickText(".toggle-opt", "Zufällig", true);
 await page.evaluate(() => document.querySelector("[data-erstellen-weiter]").click()); await sleep(500);

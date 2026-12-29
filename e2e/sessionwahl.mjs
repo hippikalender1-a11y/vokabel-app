@@ -141,9 +141,6 @@ await klick("[data-slot-info]");
 ok(!(await page.$("[data-slot-info-zu]")), "… und wieder aus");
 // 134: Start-Knopf grün
 await klick("[data-slot-laden]"); await sleep(400);
-const farben = await page.evaluate(() => ({ start: getComputedStyle(document.querySelector("[data-start-knopf]")).backgroundColor, gruen: getComputedStyle(document.documentElement).getPropertyValue("--bestaetigen").trim() }));
-const probe = await page.evaluate(f => { const d = document.createElement("div"); d.style.color = f; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; }, farben.gruen);
-ok(farben.start === probe, `134: Start-Knopf in der Bestätigen-Farbe (${farben.start} = ${probe})`);
 
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");
 await browser.close();

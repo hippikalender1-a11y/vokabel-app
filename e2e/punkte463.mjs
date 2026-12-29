@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { menueShim, listeKachelOeffnen } from "./hilfen.mjs";
+import { menueShim, listeKachelOeffnen, statArt, statArtWaehle } from "./hilfen.mjs";
 
 // 463: dritte Stufe der Auswahl heißt „Sammlungen“ (statt „Heute“); 464: mehr Abstand zwischen den Sammlungs-Knöpfen und den Listen;
 // 465: kein „Score: …“ mehr oben in der Abfrage; 466: neue (nie abgefragte) Vokabeln in allen Vokabellisten grau hinterlegt – je Abfrageart
@@ -53,34 +53,6 @@ await klick("[data-kopf-anzahl]"); await sleep(500);
 let z = await zeilen('.vok-zeile[data-such-ziel="quiz"]');
 ok(z.length === 10 && z.filter(x => x.neu).length === 7 && z.filter(x => x.neu).every(x => x.bg === farbe), `466: Quiz-Vokabelliste – 7 von 10 grau (Farbrolle „Neue Vokabeln“ ${farbe}) (${muster(z)})`);
 await page.evaluate(() => document.querySelector("[data-vok-bestaetigen]")?.click()); await sleep(500);
-
-// ── 466: Statistik – Vokabelzeilen, je Abfrageart ──
-await tab("Statistik");
-await page.evaluate(() => { const k = document.querySelector('[data-statistik-liste-kopf="zu"]'); if (k) k.click(); }); await sleep(400);
-z = await zeilen("[data-statistik-vok]");
-ok(z.length === 10 && z.filter(x => x.neu).length === 7 && z.filter(x => x.neu).every(x => x.bg === farbe) && z.filter(x => !x.neu).every(x => x.bg !== farbe),
-  `466: Statistik – 7 von 10 grau (${muster(z)})`);
-const artName = () => page.evaluate(() => document.querySelector("[data-st-art-name]")?.textContent || "");
-for (let i = 0; i < 3 && !/Diktat/.test(await artName()); i++) await klick("[data-kreismitte]");
-if (/Diktat/.test(await artName())) {
-  z = await zeilen("[data-statistik-vok]");
-  ok(z.length === 10 && z.filter(x => x.neu).length === 9, `466: Statistik im Diktat – „neu“ nach dem Diktat-Stand (9 neu) (${muster(z)})`);
-  // ── 466: Info-Box in der Statistik folgt der Abfrageart ──
-  await page.evaluate(() => { const i = document.querySelector("[data-slot-info]"); if (i?.dataset.slotInfoZu !== undefined) i.click(); }); await sleep(300);
-  await klick("[data-vorschau-vokabeln]");
-  z = await zeilen("[data-vorschau-nr]");
-  ok(z.length === 10 && z.filter(x => x.neu).length === 9, `466: Info-Vokabelliste im Diktat – 9 neu (${muster(z)})`);
-  await klick("[data-vorschau-vokabeln]");
-  for (let i = 0; i < 3 && !/Übersetzung/.test(await artName()); i++) await klick("[data-kreismitte]");
-} else ok(false, "Statistik: Abfrageart Diktat nicht wählbar");
-
-// ── 466: Info-Box – Vokabelliste (Übersetzung) ──
-await page.evaluate(() => { const i = document.querySelector("[data-slot-info]"); if (i?.dataset.slotInfoZu !== undefined) i.click(); }); await sleep(300);
-await klick("[data-vorschau-vokabeln]");
-z = await zeilen("[data-vorschau-nr]");
-ok(z.length === 10 && z.filter(x => x.neu).length === 7 && z.filter(x => x.neu).every(x => x.bg === farbe) && z.filter(x => !x.neu).every(x => x.bg !== farbe),
-  `466: Info-Vokabelliste – 7 von 10 grau (${muster(z)})`);
-await klick("[data-vorschau-vokabeln]");
 
 // ── 466: Liste bearbeiten ──
 await tab("Quiz");

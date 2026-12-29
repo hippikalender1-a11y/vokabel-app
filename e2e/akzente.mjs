@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { quizEinstellungen, listenZu, bereichZu, stufeFenster, listeWaehlen } from "./hilfen.mjs";
+import { quizEinstellungen, listenZu, bereichZu, stufeFenster, listeWaehlen, statArt, statArtWaehle } from "./hilfen.mjs";
 import { auswahlZu } from "./hilfen.mjs";
 
 const URL = "http://localhost:4199/vokabel-app/";
@@ -19,7 +19,7 @@ const clickText = async (sel, text, exact = false) => {
     if (el) el.click();
     return !!el;
   }, sel, text, exact);
-  // Ende eines Durchlaufs: „Weiter →“ führt zur Quiz-Auswertung mit den Knöpfen
+  // Ende eines Durchlaufs: „Weiter“ führt zur Quiz-Auswertung mit den Knöpfen
   if (!done && await page.$("[data-zur-auswertung]")) { await page.evaluate(() => document.querySelector("[data-zur-auswertung]").click()); await new Promise(r => setTimeout(r, 300)); return clickText(sel, text, exact); }
   if (!done && await bereichZu(page)) return clickText(sel, text, exact);   // offener Bereich blendet den Rest aus
   if (!done) throw new Error(`nicht gefunden: ${sel} "${text}"`);
@@ -109,7 +109,7 @@ for (let k = 0; k < 10; k++) {
     await setze(2, "è");
     ok((await klassen())[2] === "ok", "Richtig gesetzter Akzent wird sofort grün");
     await setze(0, "é");
-    ok((await text()).includes("Prüfen") && !(await text()).includes("Weiter →"), "Stufe „Schwer“: alle Akzente richtig, aber „Prüfen“ nötig");
+    ok((await text()).includes("Prüfen") && !(await text()).includes("Weiter"), "Stufe „Schwer“: alle Akzente richtig, aber „Prüfen“ nötig");
     await clickText("button", "Prüfen", true);
     ok((await kartenFarbe()).includes("richtig"), "Nach Prüfen: ganze Karte grün");
   } else if (frage === "Herz" && mal === 1) {
@@ -139,25 +139,25 @@ for (let k = 0; k < 10; k++) {
       gelb: [...document.querySelectorAll(".akzent-kachel.loesung")].map(b => b.textContent).join(""),
     }));
     console.log("     Lösung als Kacheln:", JSON.stringify(loes));
-    ok(loes.wort === "cœur" && loes.gelb === "œ" && t.includes("Weiter →"),
+    ok(loes.wort === "cœur" && loes.gelb === "œ" && t.includes("Weiter"),
       "Nach Prüfen mit Fehler: „Lösung anzeigen“ lässt die Kacheln stehen (cœur), œ grün auf gelb");
   } else if (frage === "Junge" && mal === 1) {
     await clickText("button", "Prüfen", true);   // ohne ç geprüft
     t = await text();
-    ok(await page.evaluate(() => document.querySelectorAll(".akzent-kachel.falsch").length === 1) && t.includes("korrigieren") && !t.includes("Weiter →"),
+    ok(await page.evaluate(() => document.querySelectorAll(".akzent-kachel.falsch").length === 1) && t.includes("korrigieren") && !t.includes("Weiter"),
       "Prüfen mit Fehler: fehlender Buchstabe rot, Korrektur noch möglich");
     await setze(3, "ç");
     t = await text();
     await clickText("button", "Prüfen", true);
     t = await text();
-    ok((await klassen())[3] === "ok" && t.includes("Weiter →") && t.includes("nicht gewusst"),
+    ok((await klassen())[3] === "ok" && t.includes("Weiter") && t.includes("nicht gewusst"),
       "Korrigiert: ç grün, Antwort übernommen, zählt aber als nicht gewusst");
   } else if (frage === "Junge") {
     await setze(3, "ç");
   }
   await sleep(150);
-  if (!(await text()).includes("Weiter →")) await clickText("button", "Prüfen", true);
-  await clickText("button", "Weiter →");
+  if (!(await text()).includes("Weiter")) await clickText("button", "Prüfen", true);
+  await clickText("button", "Weiter");
   await sleep(300);
 }
 console.log("     Abfolge:", gesehen.join(" → "));
@@ -177,21 +177,21 @@ await clickText(".tab", "Statistik");
 await sleep(300);
 await page.evaluate(() => [...document.querySelectorAll(".quiz-setup-check, div")].find(e => e.textContent.trim() === "Akzente")?.click());
 await sleep(300);
-const mitte = () => page.evaluate(() => document.querySelector("[data-kreismitte] [data-st-art-name]")?.textContent.replace("⇄", "").trim());
+const mitte = () => statArt(page);
 const gesamt = () => page.evaluate(() => document.querySelector('[data-st-anzahl]')?.textContent);   // 269: Gesamtübersicht
 const legende = () => page.evaluate(() => [...document.querySelectorAll("[data-legende]")].map(b => b.textContent.trim()).join(" | "));
 ok(await mitte() === "Übersetzung" && await gesamt() === "4", `Start: Übersetzung, Gesamt ${await gesamt()} (${await legende()})`);
-await page.evaluate(() => document.querySelector("[data-kreismitte]").dispatchEvent(new MouseEvent("click", { bubbles: true })));
+await statArtWaehle(page, "diktat");
 await sleep(250);
 ok(await mitte() === "Diktat", "1. Tap: Diktat");
-await page.evaluate(() => document.querySelector("[data-kreismitte]").dispatchEvent(new MouseEvent("click", { bubbles: true })));
+await statArtWaehle(page, "akzente");
 await sleep(250);
 const leg = await legende();
 const balken = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-st-balken]")].map(b => [b.dataset.stBalken, b.closest(".st-spalte").querySelector(".st-zahl").textContent])));
 ok(await mitte() === "Akzente" && await gesamt() === "3" && /^2 ·/.test((await balken()).negativ) && /^1 ·/.test((await balken()).arbeit),
   `2. Tap: Akzente – nur Wörter mit Akzent, Gruppen nach Akzent-Score (Gesamt ${await gesamt()}: ${leg})`);
-ok(/^Akzente/.test(await page.evaluate(() => document.querySelector("[data-st-art-name]")?.textContent || "")), "der Art-Knopf nennt die ausgewertete Art");   // 449: Kopfzeile entfällt
-await page.evaluate(() => document.querySelector("[data-kreismitte]").dispatchEvent(new MouseEvent("click", { bubbles: true })));
+ok(/^Akzente/.test(await mitte() || ""), "die Art-Kachel nennt die ausgewertete Art");   // 449: Kopfzeile entfällt
+await statArtWaehle(page, "uebersetzung");
 await sleep(250);
 ok(await mitte() === "Übersetzung", "3. Tap: zurück zu Übersetzung");
 
@@ -241,7 +241,7 @@ await sleep(400);
   await sleep(700);
   if (schritte.length > 1) { await setze(...schritte[0]); ok(await zaehler() === `Akzente 1 / ${schritte.length}`, "Zähler steigt nach richtigem Akzent"); schritte.shift(); }
   for (const [i, v] of schritte) await setze(i, v);
-  ok((await text()).includes("Weiter →") && (await kartenFarbe()).includes("richtig"), "Stufe „Einfach“: alle Akzente richtig → automatisch übernommen");
+  ok((await text()).includes("Weiter") && (await kartenFarbe()).includes("richtig"), "Stufe „Einfach“: alle Akzente richtig → automatisch übernommen");
   ok(!(await text()).includes("Nicht fehlerfrei"), "Stufe „Einfach“ (hervorgehoben): Fehlgriff zählt nicht als Fehler");
   await clickText("button", "Pausieren", true);
   await sleep(300);

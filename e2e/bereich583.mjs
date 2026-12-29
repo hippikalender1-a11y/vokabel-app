@@ -30,7 +30,7 @@ const tippePille = async () => { await page.evaluate(() => document.querySelecto
 const menue = () => page.evaluate(() => [...document.querySelectorAll("[data-sprach-menue] [data-sprache-wahl]")].map(x => x.dataset.spracheWahl).join());
 const sprache = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).sprache);
 
-for (const neb of [true, false]) {
+for (const neb of [true]) {
   const wo = neb ? "Nebula" : "Klassisch";
   await lade(neb);
   const kopf = await page.evaluate(() => { const t = document.querySelector(".topbar-title").getBoundingClientRect(), k = [...document.querySelectorAll("[data-kopf-bereiche] [data-bereich]")];

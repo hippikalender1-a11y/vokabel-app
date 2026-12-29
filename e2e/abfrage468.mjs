@@ -3,7 +3,7 @@ import { menueShim } from "./hilfen.mjs";
 
 // 468: Abfrage in Nebula – Symbole aus dem Nebula-Satz (Pausieren, Markieren als Fähnchen, Lautsprecher/stumm,
 // Plakette richtig/falsch, Haken/Kreuz auf Gewusst/Nicht gewusst), Rundknopf 40 px kreisrund mit zwei Zuständen,
-// Rollen „Punkte“, „Beschriftung“, „Balken: leer/gefüllt“ (nur Nebula); Klassisch bleibt ohne diese Symbole.
+// Rollen „Punkte“, „Beschriftung“, „Balken: leer/gefüllt“.
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -70,16 +70,6 @@ ok((await symbole()).includes("richtig"), "Nebula: gewusst – Plakette „richt
 const rollen = await page.evaluate(() => ["--punkte", "--beschriftung", "--balken-leer", "--balken-voll"].map(n => getComputedStyle(document.documentElement).getPropertyValue(n).trim()));
 ok(rollen.join(",") === "#00e6d6,#8fa3d9,#1e3066,#00e6d6", `Nebula: Rollen aus der Vorlage (${rollen})`);
 
-// ── Klassisch: keine Nebula-Symbole, Knöpfe wie bisher ──
-await starte(false);
-ok((await symbole()).length === 0, "Klassisch: keine Nebula-Symbole in der Abfrage");
-const kAuto = await knopf("[data-autoplay-schalter]");
-ok(kAuto.w === 36, `Klassisch: Vorlesen oben bleibt 36 px (${kAuto.w})`);
-ok(await page.evaluate(() => document.querySelector("[data-markieren]")?.textContent) === "🚩", "Klassisch: Markieren bleibt 🚩");
-await klick("[data-frei-klick]"); await sleep(300);
-ok(await page.evaluate(() => document.querySelector(".karte-btn-ja")?.textContent) === "✓ Gewusst", "Klassisch: „✓ Gewusst“ unverändert");
-ok(await variable("--punkte") !== "", "Klassisch: Rollen-Variablen vorhanden (Standardwerte), aber ungenutzt");
-
 // ── Rollen-Liste: neue Rollen nur in Nebula ──
 const rollenListe = async () => {
   await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Einstellungen")).click()); await sleep(300);
@@ -92,11 +82,7 @@ const rollenListe = async () => {
   return page.evaluate(() => [...document.querySelectorAll("[data-schema-editor] [data-farbrolle]")].map(z => z.dataset.farbrolle).join(","));
 };
 await page.evaluate(() => document.querySelector("[data-quiz-pause]")?.click()); await sleep(500);
-let txt = await rollenListe();
-ok(/haupt/.test(txt) && !/punkte|balken-voll|beschriftung/.test(txt), `Klassisch: Editor ohne Rollen Punkte/Beschriftung/Balken (${txt.split(",").length} Rollen)`);
-await starte(true);
-await page.evaluate(() => document.querySelector("[data-quiz-pause]")?.click()); await sleep(500);
-txt = await rollenListe();
+const txt = await rollenListe();
 ok(/punkte/.test(txt) && /balken-voll/.test(txt) && /beschriftung/.test(txt), `Nebula: Editor mit Rollen Punkte/Beschriftung/Balken (${txt.split(",").length} Rollen)`);
 
 await browser.close();

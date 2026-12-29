@@ -56,7 +56,7 @@ await page.reload(); await sleep(500); await page.evaluate(() => { const u = doc
 
 // Einstellungen: Französisch an, Spanisch aus
 await tab("Einstellungen"); await oeffneEinstAkz();
-const stand = () => page.evaluate(() => [...document.querySelectorAll("[data-akzent-sprache].aktiv")].map(b => b.dataset.akzentSprache).join(","));
+const stand = () => page.evaluate(() => [...document.querySelectorAll("[data-akzent-schalter]")].map(b => `${b.dataset.akzentSchalter}:${b.getAttribute("aria-checked") === "true" ? "an" : "aus"}`).join(","));
 console.log("     Akzente:", await stand());
 ok(/fr:an/.test(await stand()) && /es:aus/.test(await stand()), "Einstellungen → Akzente: Französisch an, Spanisch aus (Standard)");
 
@@ -72,7 +72,7 @@ ok(await arten() === "uebersetzung,diktat,akzente", `Französisch (Akzente an): 
 
 // Spanisch einschalten → „A“ da, Akzente müssen stimmen (Stufe Schwer)
 await tab("Einstellungen"); await oeffneEinstAkz();
-await page.click('[data-akzent-sprache="es:an"]'); await sleep(200);
+await page.click('[data-akzent-schalter="es"]'); await sleep(200);
 ok(/es:an/.test(await stand()), "Spanisch eingeschaltet");
 await tab("Quiz");
 await ladeSlot("Span");
@@ -84,7 +84,7 @@ ok(!r.richtig, `Akzente an (Schwer): „${r.frage}“ ohne Akzent gilt nicht als
 // in A wechseln, dann Spanisch wieder ausschalten → zurück zu Übersetzung
 await page.evaluate(() => document.querySelector('[data-start-arten] [data-quiz-art="akzente"]')?.click()); await sleep(300);
 await tab("Einstellungen"); await oeffneEinstAkz();
-await page.click('[data-akzent-sprache="es:aus"]'); await sleep(200);
+await page.click('[data-akzent-schalter="es"]'); await sleep(200);
 await tab("Quiz");
 ok(await page.evaluate(() => document.querySelector("[data-start-arten] [data-quiz-art].aktiv")?.dataset.quizArt) === "uebersetzung", "Akzente wieder aus, während „A“ gewählt war: zurück zu Übersetzung");
 

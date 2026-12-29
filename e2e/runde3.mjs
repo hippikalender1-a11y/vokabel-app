@@ -195,17 +195,17 @@ ok(await page.evaluate(() => JSON.parse(localStorage.getItem("geraet_stimmen") |
 await page.click('[data-einst-kopf="farben"]'); await sleep(300);
 await page.click('[data-farb-tab="vorlagen"]'); await sleep(250);   // Knopfzeile: anfangs nichts offen
 const vorlagen = await page.evaluate(() => document.querySelectorAll("[data-farbschema]").length);
-ok(await page.$("[data-farb-tabs]") && vorlagen === 60, `Farben: Tabs, ${vorlagen} Vorlagen`);
+ok(await page.$("[data-farb-tabs]") && vorlagen === 61, `Farben: Tabs, ${vorlagen} Vorlagen`);
 ok(!(await page.$("[data-farbmodus-start]")), "Werkzeuge nur im Tab „Werkzeuge“");
 await page.click('[data-farbschema="neon"]'); await sleep(300);
-ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).farbschema === "neon"), "neue Vorlage „Neon“ wählbar");
+ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).farbschemaNebula === "neon"), "neue Vorlage „Neon“ wählbar");
 await page.click('[data-farb-tab="werkzeuge"]'); await sleep(300);
 ok(await page.$("[data-farbmodus-start]") && !(await page.$("[data-farbschema]")), "Tab „Werkzeuge“: Farbmodus");
 await page.click('[data-farb-tab="eigene"]'); await sleep(300);
 const ersteEigene = await page.evaluate(() => document.querySelector("[data-farb-tabs] ~ .karte .farb-raster")?.firstElementChild?.hasAttribute("data-farbschema-zufall"));
 ok(ersteEigene, "Tab „Eigene“: „🎲 Zufall“ steht an erster Stelle");
 await page.click("[data-farbschema-zufall]"); await sleep(300);
-ok(await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("vokabel_einstellungen")); return e.eigeneSchemata.some(x => x.zufall && x.id === e.farbschema); }), "„🎲 Zufall“ antippen: Zufallsschema erzeugt und verwendet");
+ok(await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("vokabel_einstellungen")); return e.eigeneSchemata.some(x => x.zufall && x.id === e.farbschemaNebula); }), "„🎲 Zufall“ antippen: Zufallsschema erzeugt und verwendet");
 await page.click('[data-einst-kopf="app"]'); await sleep(300);
 ok(!(await page.$("[data-farbschema]")), "App-Bereich ohne Farbschemata");
 

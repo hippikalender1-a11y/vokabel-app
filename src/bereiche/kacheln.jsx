@@ -5,7 +5,6 @@ import { listenInhalt } from "../saetze.js";
 import { GRUPPE, gruppe, inGruppe, schliesseInfo, zeigeInfo } from "../infoEreignisse.js";
 import { GRUPPEN_NAMEN, heuteAnteil, istFaellig, lernRegeln, slotKonfigArt, slotSFAlle, tagesSperre , vokStand } from "../quiz.jsx";
 import { sprachKuerzelFuer } from "../sprache.js";
-import { istNebula } from "../farben.js";
 import { datumKurz, datumName, eintragDatum, istSchulordner, istTest, relativTag, schulordnerVon, schulReihe, tagIso, testArtName, testName } from "../logik/schule.js";
 import { SchulPlan } from "./SchulPlan.jsx";
 import { mitSymbolen } from "../symbole.jsx";
@@ -13,7 +12,7 @@ import { mitSymbolen } from "../symbole.jsx";
 // 276: Fortschrittsbalken der Kacheln – die fälligen (Übersetzung) liegen am Anfang der Füllung „hohl“: eine dünne Linie
 // in der Farbe der Kachel (Maske schneidet sie aus Balken und Füllung heraus). n = Anzahl fällige, ges = alle Vokabeln.
 function faelligZahl(voks, schwelle) { const jetzt = Date.now(); return voks.filter(v => !v.herausgenommen && vokStand(v.fortschritt, schwelle, jetzt).faellig).length; }   // 446: wie überall – nur mit Gelernt-Schwelle
-// 491: Nebula – die fälligen zusätzlich als innerer lila Balken (.kachel-faellig, Maske dort aus); Klassisch: nur hohl
+// 491: Nebula – die fälligen zusätzlich als innerer lila Balken (.kachel-faellig)
 function kachelBalken(pct, n, ges) {
   const f = ges > 0 && n > 0 ? Math.min(pct, n / ges * 100) : 0;
   const maske = f > 0 ? `linear-gradient(to right, #000 1.5px, transparent 1.5px, transparent ${f}%, #000 ${f}%), linear-gradient(to bottom, #000 2px, transparent 2px, transparent calc(100% - 2px), #000 calc(100% - 2px))` : undefined;
@@ -539,7 +538,7 @@ export function quizListenUmschalter(app, alsInfo = false) {
     const erklaerung = statistikZu ? `Die Statistik zeigt ${["ein Quiz bzw. die geladene Auswahl", "eine Liste", "heute abgefragte Vokabeln", "eine Aufgabe oder Schulaufgabe aus der Schule"][herkunft]} – antippen öffnet die Auswahl bei Quiz, Listen, Sammlungen oder Schule; ${lang}` : `${u.tipp}; ${lang}`;
     // 427: in der Kopfzeile der Info-Sektion – zeigt, was die Auswahl zeigt; 448: alle drei Wörter (Quiz · Listen · Heute),
     // das aktuelle groß, die anderen klein und leise – antippen wechselt direkt dorthin (das aktuelle: weiter zum nächsten)
-    const nurWoerter = tab === "quiz" && istNebula(app.einstellungen);
+    const nurWoerter = tab === "quiz";
     if (alsInfo) return (
       <div className="info-umschalter" data-auswahl-umschalter={u.art} data-auswahl-durchlass onClick={e => {
           // 485: Nebula, Quiz-Tab – nur die Wörter schalten um; daneben klappt die Zeile (wie der Rest) die Info auf/zu
@@ -678,7 +677,7 @@ export function schulKopf(app, statistik, slot, zu) {
   };
   const o = (getSlotsData().ordner || []).find(x => x.id === so.id) || so;
   const verwaltung = statistik ? null : [{ label: "＋ Neuer Schulordner", fn: () => { setSchulNeu(""); setSlotOrdner(null); setSlotSektionAufgeklappt(true); } }, ...schulOrdnerAktionen(app, o)];
-  return { so, wechsel, verwaltung, inhalt: <span data-schul-kopf={so.id}>{istNebula(app.einstellungen) ? so.name : `🎓 ${so.name}`}</span> };   // 574: in Nebula steht der Hut links im Kopf
+  return { so, wechsel, verwaltung, inhalt: <span data-schul-kopf={so.id}>{so.name}</span> };   // 574: in Nebula steht der Hut links im Kopf
 }
 
 // 238: Vokabeln und Lernstand je Quiz-Kachel über das Neuzeichnen hinweg (Ziehen/Einsammeln zeichnet oft neu) –
@@ -966,7 +965,7 @@ export function renderSlotBereiche(app, neuChip, onLaden, slotRef, abstand = 0) 
         {schule && !app.schulListe && (tab === "quiz" || tab === "statistik") && SchulPlan(app, ordnerOffen, tab === "statistik")}   {/* 522: in der Statistik nur ansehen */}
         {schule && app.schulListe && tab === "quiz" && (
           <div className="schul-aktionen" data-schul-aktionen>
-            {istNebula(einstellungen) && lernRegeln(einstellungen).reise && lernRegeln(einstellungen).reiseRampe && <button className="schul-neu schul-zur-rampe" data-schul-rampe onClick={() => app.setSchulListe(false)} aria-label="Zurück" {...tt("Zurück zur Startrampe")}>‹</button>}
+            {lernRegeln(einstellungen).reise && lernRegeln(einstellungen).reiseRampe && <button className="schul-neu schul-zur-rampe" data-schul-rampe onClick={() => app.setSchulListe(false)} aria-label="Zurück" {...tt("Zurück zur Startrampe")}>‹</button>}
             <button className="schul-neu" data-schul-neu="aufgabe" onClick={() => app.starteAufgabe({ ordnerId: ordnerOffen.id })}
               {...tt("Neue Aufgabe: erst die Listen (die der letzten Aufgabe sind angehakt), dann die Wörter, die heute aufgegeben wurden – Datum ist eingetragen; Wörter antippen, lang drücken für Von–Bis")}>＋ Aufgegeben</button>
             <button className="schul-neu schul-neu-test" data-schul-neu="test" onClick={() => app.setSchulFenster({ ordnerId: ordnerOffen.id, typ: "test" })}

@@ -84,7 +84,7 @@ for (let i = 0; i < 8; i++) {
   if (!f) break;
   folge.push(f);
   await clickText("button", "Lösung anzeigen");
-  await clickText("button", "Weiter →");
+  await clickText("button", "Weiter");
 }
 console.log("     Folge:", folge.join(" "));
 const ohneGefragt = folge.filter(f => /^o\d+$/.test(f));

@@ -49,9 +49,9 @@ const finger = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touc
 const wisch = async dx => { await finger("touchStart", 200, 600); await finger("touchMove", 200 + dx / 2, 600); await finger("touchMove", 200 + dx, 600); await finger("touchEnd"); await sleep(600); };
 const ruhe = async () => { await sleep(400); await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.transitionProperty).map(a => a.finished.catch(() => null)))); };
 
-for (const neb of [true, false]) {
+for (const neb of [true]) {
   const wo = neb ? "Nebula" : "Klassisch";
-  await lade(neb);
+  await lade(neb); await sleep(1200); await ruhe();
   let l = await leiste();
   ok(l.reihe === "schule,quiz,sammlungen,listen" && l.symbole, `${wo}: 583 – vier Bereiche in der Leiste, alle mit Symbol (${l.reihe})`);
   ok(l.bereich === "listen" && Math.abs(l.mitte) <= 1 && l.aktivName && !l.andereNamen, `${wo}: aktiver Bereich genau in der Mitte mit Namen, die anderen nur Symbol (${JSON.stringify(l)})`);

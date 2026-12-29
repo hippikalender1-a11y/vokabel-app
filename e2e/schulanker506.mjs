@@ -55,7 +55,7 @@ const schliessen = async () => {
   await page.evaluate(() => [...document.querySelectorAll("button")].find(x => x.textContent.trim() === "Schließen")?.click()); await sleep(800);
 };
 
-for (const neb of [false, true]) {
+for (const neb of [true]) {
   const wo = neb ? "Nebula" : "Klassisch";
   await lade(neb);
   ok(await imSchulordner() && JSON.parse(await anker()) === "o1", `${wo}: Schulordner geöffnet → Anker gemerkt (${await anker()})`);

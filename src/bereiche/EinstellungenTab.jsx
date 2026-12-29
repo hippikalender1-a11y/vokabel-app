@@ -1,9 +1,7 @@
-import { istNebula } from "../farben.js";
 import { TASTATUR_WAHL } from "../Tastatur.jsx";
 import { NSym, Schalter } from "../symbole.jsx";
 import { APP_VERSION, SICHERUNG_TAGE, SK, SPEICHER_GRENZE, formatTag, listenAusSicherung, lsGet, speicherBelegt, speicherMB } from "../speicher.js";
 import { ANTWORT_MODUS_NAMEN, FAELLIG_ANTEIL_WAHL, LERN_ARTEN_STANDARD, MAX_STUFE, MODI_REIHENFOLGE, STANDARD_ANTWORT_GEWICHTE, WIEDERHOL_TAGE_WAHL, faelligAnteil, lernArten, lernRegeln, wiederholTage } from "../quiz.jsx";
-import { IcoX } from "../komponenten.jsx";
 import { AutoplayKarte } from "./dialoge.jsx";
 import { HALTEN_HAPTIK, MISCH_ARTEN, haltenHaptik } from "../raster.js";
 import { SPRACHEN, STIMMEN_PROBE, aeusserung, gewaehlteStimme, listeSprache, normLang, sprachInfo, stimmeFuer, stimmeGeschlecht, stimmenFuerSprache, stimmenVarianten, varianteText } from "../sprache.js";
@@ -12,16 +10,15 @@ import { SPRACHEN, STIMMEN_PROBE, aeusserung, gewaehlteStimme, listeSprache, nor
 // app = Zustände, Setter und Funktionen der Komponente (siehe „const app“ in App.jsx)
 export function EinstellungenTab(app) {
   const { aendereStimmen, akzenteAn, bestaetigeWiederherstellen, einstBereich, einstKopf, einstUnter, einstWahl, einstZeile, einstellungen, headerH, infoHeaderRef, infoKontextContainerRef, infoModus, ladeSicherungsDatei, letzteSicherung, listeOeffnenKopf, listeVorschau, listenIndex, listenKopfRefCb, listenNavi, listenOrdner, listenOrdnerOffen, listenSortModus, listenWahl, listenWahlKopf, minSpalten, renderFarbschemata, renderListeInfo, renderListenRaster, schalteEinstBereich, setFaelligTick, setInfoModus, setModal, setSicherungLaden, setSpeicherDauerhaft, setUpdateStatus, setzeMinSpalten, sichereAlles, sicherungFehler, sicherungInputRef, sicherungLaden, sicherungTage, sichtbareListen, speicherDauerhaft, speichereEinst, stimmenWahl, tt, ttFeld, updateStatus, vorhandeneSprachen, wahlLeiste } = app;
-  const neb = istNebula(einstellungen);   // 475: Info-Seite in Nebula mit Symbolen
   return (
 <>
           {einstBereich === "info" && (<>
           {/* Info sticky Header */}
           <div ref={infoHeaderRef} className="info-kopf" style={{position:"sticky", top:headerH, zIndex:9, background:"var(--kopfzeile)", borderBottom:"1px solid var(--rahmen)", padding:"10px 16px", display:"flex", justifyContent:"space-between", alignItems:"center"}}>
-            <button className="einst-titel-knopf" data-einst-kopf="info" data-offen="ja" onClick={() => schalteEinstBereich("app")} {...tt("Info schließen – zurück zu App")}>{neb ? <><NSym name="klappe" className="info-zurueck"/><NSym name="info"/> Info</> : "‹ Info"}</button>
+            <button className="einst-titel-knopf" data-einst-kopf="info" data-offen="ja" onClick={() => schalteEinstBereich("app")} {...tt("Info schließen – zurück zu App")}><><NSym name="klappe" className="info-zurueck"/><NSym name="info"/> Info</></button>
             <div style={{display:"flex", gap:6, alignItems:"center"}}>
               {infoModus !== "uebersicht" && (
-                <button className="btn-icon" style={{marginRight:2}} onClick={() => setInfoModus("uebersicht")} {...tt("Zurück zur Übersicht")}>{neb ? <NSym name="abbrechen"/> : <IcoX s={14}/>}</button>
+                <button className="btn-icon" style={{marginRight:2}} onClick={() => setInfoModus("uebersicht")} {...tt("Zurück zur Übersicht")}><NSym name="abbrechen"/></button>
               )}
               <button className={`typ-btn${infoModus==="uebersicht"?" aktiv":""}`}
                 onClick={() => setInfoModus("uebersicht")} {...tt("App-Übersicht anzeigen")}>Übersicht</button>
@@ -41,9 +38,9 @@ export function EinstellungenTab(app) {
                   Alle Daten bleiben auf diesem Gerät.
                 </p>
                 <div style={{marginTop:10, display:"flex", flexDirection:"column", gap:4}}>
-                                    <div>{neb && <NSym name="quiz"/>}<span style={{fontWeight:600}}>Quiz</span> – Abfragen mit Karte, Tippen oder Diktat</div>
-                  <div>{neb && <NSym name="statistik"/>}<span style={{fontWeight:600}}>Statistik</span> – Lernfortschritt auf einen Blick</div>
-                  <div>{neb && <NSym name="einstellungen"/>}<span style={{fontWeight:600}}>Einstellungen</span> – Listen verwalten, importieren und sichern; Lernen, Raster, Farben, Info</div>
+                                    <div><NSym name="quiz"/><span style={{fontWeight:600}}>Quiz</span> – Abfragen mit Karte, Tippen oder Diktat</div>
+                  <div><NSym name="statistik"/><span style={{fontWeight:600}}>Statistik</span> – Lernfortschritt auf einen Blick</div>
+                  <div><NSym name="einstellungen"/><span style={{fontWeight:600}}>Einstellungen</span> – Listen verwalten, importieren und sichern; Lernen, Raster, Farben, Info</div>
                 </div>
               </div>
             </div>
@@ -64,7 +61,7 @@ export function EinstellungenTab(app) {
                     {titel:"Quiz & Pakete", text:"Mit dem Quiz-Modus teilst du die Vokabelgruppe in kleinere Pakete auf – zum Beispiel 10 Vokabeln auf einmal. Nach jedem Paket kannst du pausieren, dann wird der Fortschritt gespeichert; danach landest du in den Quiz-Einstellungen des pausierten Quiz. Beim nächsten Mal werden bereits abgefragte Vokabeln übersprungen. So arbeitest du dich über mehrere Sitzungen durch die gesamte Gruppe."},
                     {titel:"Abfrage-Ziel", text:"Standardmäßig wird jede Vokabel einmal abgefragt. Mit dem Abfrage-Ziel kannst du das ändern:\n\nAnzahl: jede Vokabel 1×, 2× oder 3× pro Durchgang.\n\nMit Wiederholung: Vokabeln werden so lange neu eingereiht, bis du sie 1×, 2× oder 3× in Folge richtig beantwortet hast.\n\nScore-Ziel: Vokabeln werden wiederholt, bis ihr Score einen bestimmten Wert erreicht – global oder bezogen auf den Fortschritt des laufenden Quiz."},
                 {titel:"Konfigurationen speichern", text:"Eine Kombination aus Vokabelgruppe, Abfrage-Modus, Reihenfolge und Quiz-Einstellung kann gespeichert und jederzeit wieder geladen werden. So richtest du zum Beispiel eine tägliche Übung mit den schlechtesten 20 Vokabeln einmal ein und startest sie beim nächsten Mal mit einem Tipp."},
-                {titel:"Statistik", text:"Die Statistik zeigt dir für jede Vokabel den aktuellen Score als Balken und Zahl, das Datum der letzten Abfrage und einen sortierbaren Überblick. Das Kreisdiagramm oben zeigt auf einen Blick, wie viele Vokabeln neu, vergessen, gewusst oder gelernt sind. Der Lernfortschritt in der Kopfzeile zeigt, wie weit die gewählte Vokabelgruppe gelernt ist."},
+                {titel:"Statistik", text:"Die Balken zeigen auf einen Blick, wie viele Vokabeln neu, vergessen, gewusst oder gelernt sind, und wie fest die gelernten im Langzeitgedächtnis sitzen. Die Kacheln Übersetzung, Diktat und Akzente unter dem Kopf zeigen, wie weit die Auswahl in dieser Art gelernt ist – antippen wechselt die Art. Die einzelnen Vokabeln siehst du über die Auswahl im Kopf."},
               ].map(abschnitt => (
                 <div key={abschnitt.titel} style={{marginBottom:20}}>
                   <div className="sektion-label" style={{marginBottom:6}}>{abschnitt.titel}</div>
@@ -77,7 +74,7 @@ export function EinstellungenTab(app) {
           ) : (
             <div className="sektion" style={{fontSize:"0.85rem", lineHeight:1.7, color:"var(--text)"}}>
               <div className="info-tipp" style={{background:"var(--haupt-flaeche)", borderRadius:10, padding:"10px 14px", marginBottom:16, fontSize:"0.8rem", color:"var(--haupt)", lineHeight:1.55}}>
-                {neb ? <NSym name="info"/> : "💡"} <strong>Tipp:</strong> Tippe oben links auf ⓘ: Im Info-Modus sind erklärbare Elemente gestrichelt markiert – antippen zeigt die Erklärung, statt die Aktion auszuführen. Alternativ einen Knopf gedrückt halten. Die Erklärung bleibt stehen, bis du irgendwo hintippst. Am PC erscheint sie auch beim Darüberfahren.
+                <NSym name="info"/> <strong>Tipp:</strong> Tippe oben links auf ⓘ: Im Info-Modus sind erklärbare Elemente gestrichelt markiert – antippen zeigt die Erklärung, statt die Aktion auszuführen. Alternativ einen Knopf gedrückt halten. Die Erklärung bleibt stehen, bis du irgendwo hintippst. Am PC erscheint sie auch beim Darüberfahren.
               </div>
               {[
                 {titel:"Listen (Einstellungen › Listen)", inhalt:[
@@ -143,8 +140,7 @@ export function EinstellungenTab(app) {
                 {titel:"Einstellungen-Tab", inhalt:[
                   {k:"Aufbau", v:"Vier Bereiche, immer nur einer offen: Listen (alle Listen öffnen, „+ Neu“ zum Importieren, darunter die Sicherung), Lernen (Gelernt-Schwelle, Akzente je Sprache), Raster (Plätze für Quiz und Listen) und App (Aktualisieren, Farbschema, Info mit Übersicht, Konzept und Anleitung)."},
                   {k:"Akzente", v:"Je Sprache An oder Aus (Standard: nur Französisch an). Aus: keine Abfrageart „A“ und keine Akzent-Statistik für Listen dieser Sprache, und fehlende Akzente beim Tippen und im Diktat gelten als richtig. An: „A“ steht zur Verfügung, beim Tippen gilt die Regel der Stufe."},
-                  {k:"Oberfläche", v:"Einstellungen › Farben › Oberfläche: Klassisch (wie bisher) oder Nebula (dunkel mit leuchtenden Farbflecken, runde Formen, eigene Symbole). Jede Oberfläche merkt sich ihr eigenes Farbschema – Nebula startet mit der Vorlage „Nebula“, die nur dort in der Liste steht. Nebula wird Bildschirm für Bildschirm ausgebaut."},
-                  {k:"Farbschema", v:"21 Vorlagen: Natur (Standard), Freudig, Pastelle, Mädchen, Jungs, Dunkel, Ozean, Lavendel, Minze, Sand, Beere, Olive, Graphit, Kontrast, Mitternacht, Espresso und die bunten Pastell-Vorlagen Sorbet, Lagune, Blumenwiese, Nordlicht und Sommerfest (mit eigenen Tönen für Kopf, Kopfzeilen, Karten, Knöpfe und Start). „🎲 Zufällige Farben“ erzeugt bei jedem Tipp ein neues stimmiges Pastell-Schema „Zufall“ (zufälliger Grundton, Begleittöne benachbart, als Gegenfarbe oder Dreiklang) – zum Behalten umbenennen oder duplizieren, sonst ersetzt der nächste Tipp es – antippen wählt das Schema, die App färbt sich sofort um. Vorlagen lassen sich nicht ändern, aber duplizieren (lang drücken). Liste & Start (aktuelle Liste oben im Quiz-Tab und Start-Knopf) und ihre Schrift sind eigene Rollen – gewählte Farben gelten immer genau so, es wird nichts automatisch umgestellt. Flächen haben je Funktion eine eigene Rolle: Hintergrund (nur die Seite), App-Kopf (Titel- und Tab-Leiste), Bereichs-Kopfzeilen (z. B. Kopf der Listenauswahl), Karten (Listen, Quiz-Bereiche), Abfrage-Karten, Dialoge, Knöpfe & Felder, Info-Kästen und Ausgewählt – ohne eigenen Wert übernehmen sie die bisherige Farbe, Kopfzeilen und Info-Kästen mit einem Hauch der Hauptfarbe. Das Lang-Druck-Menü fährt als Feld von unten herein: oben ‹ zurück, 🎨 und ✕ (schließt, ohne etwas zu tun), darunter die Knöpfe zu zweit nebeneinander, Löschen (rot) zuletzt. „🎨“ im Lang-Druck-Menü (abschaltbar unter Farbschema) startet den Farbmodus direkt für diese Stelle. Das Farbfeld öffnet sich auf der Seite gegenüber der angetippten Stelle, das Element bleibt sichtbar und markiert. Jede Zeile nennt zuerst Element und Teil (z. B. „Start-Knopf · Text groß“, „Start-Knopf · Text klein“, „Start-Knopf · Hintergrund“), darunter klein die Rolle („gilt auch für: …“). Jeder Teil hat zwei Wege: „Alle Stellen“ ändert die Rolle (überall, wo sie vorkommt), „Nur dieses Element“ gibt nur dieser Element-Art eine eigene Farbe (z. B. nur dem Start-Knopf – alle gleichartigen Stellen, die Rolle bleibt); „↺ Rolle“ nimmt die eigene Farbe zurück. Eigene Element-Farben gehören zum Schema und stehen in dessen Bearbeiten-Ansicht (✕ entfernt sie). Farbmodus: „🎨 Farbmodus starten“, dann normal durch die App gehen und lang auf ein Element drücken – das Farbfeld zeigt die Farben dieser Stelle (auch kleiner Teile im Umkreis, z. B. Ring und Buchstabe der Mini-Kreise); antippen hebt das Element hervor und öffnet den Farbwähler: großer Farbkreis (außen kräftig, zur Mitte weniger gesättigt), Regler für Helligkeit und Sättigung, Hex-Feld, „Zuletzt verwendet“ (10 Farben) und „In diesem Schema“ (alle Farben des gerade bearbeiteten Schemas, ohne Doppelte – antippen übernimmt sie); die App färbt sich beim Ziehen sofort um, „Anwenden“ übernimmt, „Abbrechen“ stellt die alte Farbe wieder her. Unten rechts: „Zurücksetzen“ verwirft alles und beendet, „Farben übernehmen“ speichert (bei einer Vorlage als neues eigenes Schema) und beendet. Eigene Schemata: lang drücken → Bearbeiten (Farbwähler je Rolle: Hauptfarbe, Hintergrund, Text, Richtig/Falsch, Statistik-Farben …, Änderungen sofort sichtbar und gespeichert; „Zurücksetzen“ holt die Farben der Vorlage zurück), Duplizieren, Umbenennen, Löschen."},
+                  {k:"Farbschema", v:"Vorlagen: Nebula (Standard, dunkel mit leuchtenden Farbflecken), Natur, Freudig, Pastelle, Mädchen, Jungs, Dunkel, Ozean, Lavendel, Minze, Sand, Beere, Olive, Graphit, Kontrast, Mitternacht, Espresso und die bunten Pastell-Vorlagen Sorbet, Lagune, Blumenwiese, Nordlicht und Sommerfest (mit eigenen Tönen für Kopf, Kopfzeilen, Karten, Knöpfe und Start). „🎲 Zufällige Farben“ erzeugt bei jedem Tipp ein neues stimmiges Pastell-Schema „Zufall“ (zufälliger Grundton, Begleittöne benachbart, als Gegenfarbe oder Dreiklang) – zum Behalten umbenennen oder duplizieren, sonst ersetzt der nächste Tipp es – antippen wählt das Schema, die App färbt sich sofort um. Vorlagen lassen sich nicht ändern, aber duplizieren (lang drücken). Liste & Start (aktuelle Liste oben im Quiz-Tab und Start-Knopf) und ihre Schrift sind eigene Rollen – gewählte Farben gelten immer genau so, es wird nichts automatisch umgestellt. Flächen haben je Funktion eine eigene Rolle: Hintergrund (nur die Seite), App-Kopf (Titel- und Tab-Leiste), Bereichs-Kopfzeilen (z. B. Kopf der Listenauswahl), Karten (Listen, Quiz-Bereiche), Abfrage-Karten, Dialoge, Knöpfe & Felder, Info-Kästen und Ausgewählt – ohne eigenen Wert übernehmen sie die bisherige Farbe, Kopfzeilen und Info-Kästen mit einem Hauch der Hauptfarbe. Das Lang-Druck-Menü fährt als Feld von unten herein: oben ‹ zurück, 🎨 und ✕ (schließt, ohne etwas zu tun), darunter die Knöpfe zu zweit nebeneinander, Löschen (rot) zuletzt. „🎨“ im Lang-Druck-Menü (abschaltbar unter Farbschema) startet den Farbmodus direkt für diese Stelle. Das Farbfeld öffnet sich auf der Seite gegenüber der angetippten Stelle, das Element bleibt sichtbar und markiert. Jede Zeile nennt zuerst Element und Teil (z. B. „Start-Knopf · Text groß“, „Start-Knopf · Text klein“, „Start-Knopf · Hintergrund“), darunter klein die Rolle („gilt auch für: …“). Jeder Teil hat zwei Wege: „Alle Stellen“ ändert die Rolle (überall, wo sie vorkommt), „Nur dieses Element“ gibt nur dieser Element-Art eine eigene Farbe (z. B. nur dem Start-Knopf – alle gleichartigen Stellen, die Rolle bleibt); „↺ Rolle“ nimmt die eigene Farbe zurück. Eigene Element-Farben gehören zum Schema und stehen in dessen Bearbeiten-Ansicht (✕ entfernt sie). Farbmodus: „🎨 Farbmodus starten“, dann normal durch die App gehen und lang auf ein Element drücken – das Farbfeld zeigt die Farben dieser Stelle (auch kleiner Teile im Umkreis, z. B. Ring und Buchstabe der Mini-Kreise); antippen hebt das Element hervor und öffnet den Farbwähler: großer Farbkreis (außen kräftig, zur Mitte weniger gesättigt), Regler für Helligkeit und Sättigung, Hex-Feld, „Zuletzt verwendet“ (10 Farben) und „In diesem Schema“ (alle Farben des gerade bearbeiteten Schemas, ohne Doppelte – antippen übernimmt sie); die App färbt sich beim Ziehen sofort um, „Anwenden“ übernimmt, „Abbrechen“ stellt die alte Farbe wieder her. Unten rechts: „Zurücksetzen“ verwirft alles und beendet, „Farben übernehmen“ speichert (bei einer Vorlage als neues eigenes Schema) und beendet. Eigene Schemata: lang drücken → Bearbeiten (Farbwähler je Rolle: Hauptfarbe, Hintergrund, Text, Richtig/Falsch, Statistik-Farben …, Änderungen sofort sichtbar und gespeichert; „Zurücksetzen“ holt die Farben der Vorlage zurück), Duplizieren, Umbenennen, Löschen."},
                   {k:"App aktualisieren", v:"„Prüfen“ sucht nach einer neuen App-Version. Wird eine gefunden, erscheint unten der Hinweis „Neue Version verfügbar“ – mit „Aktualisieren“ wird sie aktiv. Die App funktioniert auch offline."},
                   {k:"Gespeicherte Listen", v:"Zeigt, wie viele Listen aktuell auf diesem Gerät gespeichert sind."},
                 ]},
@@ -374,7 +370,7 @@ export function EinstellungenTab(app) {
                       [true, "Gemischt", "aus allen noch neuen Wörtern gemischt (je Schulordner feste Mischung)"]],
                       "Welche neuen Wörter der Tagesplan im Schulordner zuerst nimmt")}
                     {zeile("reise", "Tagesplan als Reise", anAus("die Wörter von heute in einer Runde",
-                      "Abschnitte nach Antwortart als Planeten, dazwischen fliegt die Rakete (nur Nebula, Test)"),
+                      "Abschnitte nach Antwortart als Planeten, dazwischen fliegt die Rakete (Test)"),
                       "„Weiter ▶“ im Schulordner startet eine Weltraum-Reise: je Antwortart ein Planet; Falsches kommt im nächsten Abschnitt wieder")}
                     {r.reise && zeile("reiseRampe", "Reise: Startbildschirm", [[true, "Startrampe", "Rakete, Katze und Sternbild; unten die Tage"], [false, "Karte", "die Karte „Heute“ mit Balken und Knopf"]],
                       "Wie der Schulordner aussieht, bevor die Reise losgeht")}
@@ -416,17 +412,9 @@ export function EinstellungenTab(app) {
               {(vorhandeneSprachen.length ? vorhandeneSprachen : SPRACHEN.filter(x => x.code === "fr")).map((sp, i) => (
                 <div key={sp.code} className="toggle-row" style={i ? {borderTop:"1px solid var(--rahmen)"} : undefined}>
                   <div className="toggle-label">{sp.flagge} {sp.name}</div>
-                  {istNebula(einstellungen) ? <Schalter an={akzenteAn(sp.code)} data-akzent-schalter={sp.code}
+                  <Schalter an={akzenteAn(sp.code)} data-akzent-schalter={sp.code}
                     onClick={() => speichereEinst({ ...einstellungen, akzenteSprachen: { ...(einstellungen.akzenteSprachen || {}), [sp.code]: !akzenteAn(sp.code) } })}
-                    {...tt(`Akzente für ${sp.name}: ${akzenteAn(sp.code) ? "an – antippen schaltet aus (keine Abfrageart „A“, fehlende Akzente gelten als richtig)" : "aus – antippen schaltet ein (Abfrageart „A“, Akzent-Statistik, Akzente müssen stimmen)"}`)}/> :
-                  <div className="toggle-btn">
-                    <button className={`toggle-opt${akzenteAn(sp.code) ? " aktiv" : ""}`} data-akzent-sprache={`${sp.code}:an`}
-                      onClick={() => speichereEinst({ ...einstellungen, akzenteSprachen: { ...(einstellungen.akzenteSprachen || {}), [sp.code]: true } })}
-                      {...tt(`Akzente für ${sp.name} einschalten: Abfrageart „A“, Akzent-Statistik, Akzente müssen beim Tippen stimmen`)}>An</button>
-                    <button className={`toggle-opt${!akzenteAn(sp.code) ? " aktiv" : ""}`} data-akzent-sprache={`${sp.code}:aus`}
-                      onClick={() => speichereEinst({ ...einstellungen, akzenteSprachen: { ...(einstellungen.akzenteSprachen || {}), [sp.code]: false } })}
-                      {...tt(`Akzente für ${sp.name} ausschalten: keine Abfrageart „A“, fehlende Akzente beim Tippen gelten als richtig`)}>Aus</button>
-                  </div>}
+                    {...tt(`Akzente für ${sp.name}: ${akzenteAn(sp.code) ? "an – antippen schaltet aus (keine Abfrageart „A“, fehlende Akzente gelten als richtig)" : "aus – antippen schaltet ein (Abfrageart „A“, Akzent-Statistik, Akzente müssen stimmen)"}`)}/>
                 </div>
               ))}
             </div>)}
@@ -525,23 +513,8 @@ export function EinstellungenTab(app) {
               </>);
             })()}
             </div>)}
-            {einstKopf("farben", "Farben", "Oberfläche, Vorlagen, eigene Schemata, Farbmodus")}
+            {einstKopf("farben", "Farben", "Vorlagen, eigene Schemata, Farbmodus")}
             {einstBereich === "farben" && (<div className="einst-inhalt" data-farben-einst>
-            {/* 467: Oberfläche Klassisch / Nebula – jede merkt sich ihr eigenes Farbschema */}
-            {einstZeile([{ k: "oberflaeche", label: "Oberfläche", text: einstellungen.oberflaeche === "nebula" ? "Nebula" : "Klassisch", wahl: true, attrs: { "data-oberflaeche-knopf": true },
-              hilfe: "Aussehen der App: Klassisch (wie bisher) oder Nebula (dunkel, leuchtend, runde Formen, eigene Symbole) – jede Oberfläche behält ihr eigenes Farbschema" }],
-              einstUnter, undefined, { style: { marginBottom: 12 } })}
-            {einstUnter === "oberflaeche" && (
-              <div className="karte" data-oberflaeche-wahl style={{padding:"10px 16px"}}>
-                <div style={{display:"flex", gap:5, flexWrap:"wrap"}} data-wahl-bereich>
-                  {[["klassisch", "Klassisch", "wie bisher"], ["nebula", "Nebula", "dunkel, leuchtend, runde Formen"]].map(([k, name, wie]) => (
-                    <button key={k} className={`toggle-opt${(einstellungen.oberflaeche || "klassisch") === k ? " aktiv" : ""}`} data-oberflaeche={k} style={{padding:"6px 10px"}}
-                      onClick={() => einstWahl("oberflaeche", () => speichereEinst({ ...einstellungen, oberflaeche: k }))}
-                      {...tt(`${name} – ${wie}`)}>{name}</button>
-                  ))}
-                </div>
-              </div>
-            )}
             {renderFarbschemata()}
             </div>)}
             {einstKopf("app", "App", "Aktualisieren, Info, Speicher")}

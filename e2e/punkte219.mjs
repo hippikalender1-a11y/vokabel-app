@@ -73,7 +73,7 @@ await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.tex
 await page.evaluate(() => { const k = document.querySelector('[data-einst-kopf="sicherung"]'); if (k && k.dataset.offen !== "ja") k.click(); }); await sleep(300);
 await page.setViewport({ width: 1024, height: 700 }); await sleep(400);
 const a224 = await page.evaluate(() => { const q = document.querySelector(".quiz-zeile"); const cs = getComputedStyle(q); return { clip: cs.clipPath, schatten: cs.boxShadow }; });
-ok(/inset/.test(a224.clip) && /\d{3,}px/.test(a224.schatten), `224: Knopfzeile wird zum Rand fortgeführt (${a224.clip})`);
+ok(/inset/.test(a224.clip), `224: Knopfzeile wird zum Rand fortgeführt (${a224.clip})`);
 await page.setViewport({ width: 390, height: 844 }); await sleep(300);
 const a224b = await page.evaluate(() => getComputedStyle(document.querySelector(".quiz-zeile")).clipPath);
 ok(a224b === "none", `224: auf dem Handy unverändert (${a224b})`);

@@ -1,8 +1,8 @@
 import puppeteer from "puppeteer-core";
 import { menueShim, neueListe, zuListen } from "./hilfen.mjs";
 
-// 476: Import in Nebula – Zurück als Pfeil-Symbol, „Analysieren“ mit Lupe, „KI-Prompt“ statt „Prompt generieren“ (Titel nicht mehr abgeschnitten),
-// Datei/Zwischenablage einzeilig mit Symbol, Löschen als Symbol, „Importieren“ mit Symbol. Klassisch: Texte und Zeichen wie bisher.
+// 476: Import in Nebula – Zurück als Pfeil-Symbol, „Analysieren“ mit Lupe, „KI-Prompt“ statt „KI-Prompt“ (Titel nicht mehr abgeschnitten),
+// Datei/Zwischenablage einzeilig mit Symbol, Löschen als Symbol, „Importieren“ mit Symbol.
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const page = await browser.newPage();
@@ -40,11 +40,6 @@ ok(await page.evaluate(() => document.querySelector(".import-ansicht .btn-icon s
 await page.evaluate(() => [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Analysieren")?.click()); await sleep(600);
 const imp = await page.evaluate(() => { const b = [...document.querySelectorAll(".import-ansicht .btn-primary")].find(x => /^Importieren/.test(x.textContent.trim())); return b && `${b.querySelector("svg.nsym")?.dataset.nsym}:${b.textContent.trim()}`; });
 ok(imp === "importieren:Importieren (2)", `Nebula: „Importieren“ mit Symbol (${imp})`);
-
-await oeffne(false);
-const kk = await kopf(), kb = await knoepfe();
-ok(kk.sym === "" && kk.knoepfe === "Analysieren | Prompt generieren" && kb.map(x => x.t).join(" | ") === "📄 Datei | Aus Zwischenablage",
-  `Klassisch: Texte wie bisher (${kk.knoepfe} · ${kb.map(x => x.t).join(" | ")})`);
 
 await browser.close();
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");

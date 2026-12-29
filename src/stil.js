@@ -19,8 +19,6 @@ export const CSS_BASIS = `
   .topbar .tab.kopf-bereich{flex:none;display:inline-flex;align-items:center;justify-content:center;width:38px;height:34px;padding:0;border-radius:17px;background:transparent;color:var(--app-kopf-schrift);}
   .topbar .tab.kopf-bereich.aktiv{background:var(--tab-aktiv-flaeche);color:var(--tab-aktiv);box-shadow:inset 0 0 0 1.5px var(--tab-flaeche);}
   .topbar .tab.kopf-bereich svg.nsym{width:20px;height:20px;}
-  .topbar .tab.kopf-bereich .bereich-emoji{font-size:18px;line-height:1;}
-  .topbar .tab.kopf-bereich .bereich-emoji::before{content:attr(data-emoji);}
   .topbar .tab.kopf-bereich .bereich-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
   .tab.bereich-knopf .bereich-flagge{font-size:15px;line-height:1;margin-left:-1px;}   /* 583: gesetzter Sprachfilter */
   .klammer-hinweis{font-size:0.7em;font-weight:500;color:var(--text3);}
@@ -65,8 +63,6 @@ export const CSS_BASIS = `
   .bereich-reihe.ohne-gleiten{transition:none;}
   .tab.bereich-knopf{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:40px;height:36px;padding:0;border-radius:18px;white-space:nowrap;}
   .tab.bereich-knopf svg.nsym{width:20px;height:20px;flex-shrink:0;}
-  .tab.bereich-knopf .bereich-emoji{font-size:18px;line-height:1;flex-shrink:0;}
-  .tab.bereich-knopf .bereich-emoji::before{content:attr(data-emoji);}
   .tab.bereich-knopf .bereich-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
   .tab.bereich-knopf.aktiv{width:auto;padding:0 18px 0 14px;box-shadow:inset 0 0 0 1.5px var(--tab-flaeche);}
   .tab.bereich-knopf.aktiv .bereich-name{position:static;width:auto;height:auto;overflow:visible;clip-path:none;}
@@ -624,10 +620,10 @@ export const CSS_BASIS = `
   .ta-planet .ta-rakete{top:auto;transform:translateX(-50%);line-height:0;}.rakete-klein{display:block;overflow:visible;}@keyframes feuer{50%{transform:scaleY(.72)}}.rakete-klein .feuer{animation:feuer .22s ease-in-out infinite;transform-origin:0 0;}
   .planet-halter{width:0;height:0;}.planet-live{pointer-events:none;position:absolute;left:0;top:0;transform:translate(-50%,-50%);max-width:none;display:block;}
   .ta-hinweis{position:absolute;left:0;right:0;text-align:center;font-size:15px;color:#d5dcfa;transform:translateY(-50%);}
-  .ta-misch{position:absolute;left:11%;right:11%;transform:translateY(-50%);min-height:44px;display:flex;align-items:center;justify-content:space-evenly;border:none;border-radius:16px;background:color-mix(in srgb,var(--text-stark) 9%,transparent);color:var(--text-stark);font:500 clamp(13px,3.7vw,16px) system-ui,sans-serif;}.ta-misch:disabled{opacity:1;color:var(--text-stark);}
+  .ta-misch{flex:1;min-width:0;min-height:46px;padding:0 6px;display:flex;align-items:center;justify-content:space-evenly;white-space:nowrap;border:none;border-radius:16px;background:color-mix(in srgb,var(--text-stark) 9%,transparent);color:var(--text-stark);font:500 clamp(13px,3.7vw,16px) system-ui,sans-serif;}.ta-misch:disabled{opacity:1;color:var(--text-stark);}
   .ta-misch span{display:flex;align-items:center;gap:7px;}.ta-misch b{font-size:1.5em;line-height:1;font-weight:800;}.ta-misch .neu{color:var(--arbeit);}.ta-misch .wdh{color:var(--langzeit);}
-  .ta-fuss{position:absolute;left:11%;right:11%;transform:translateY(-50%);min-height:46px;display:flex;gap:10px;justify-content:flex-end;}
-  .ta-worte,.ta-termin,.ta-ok{border:none;border-radius:16px;font:650 clamp(13px,3.7vw,16px)/1.15 system-ui,sans-serif;min-height:46px;padding:0 12px;}.ta-worte,.ta-termin{flex:1;min-width:0;background:color-mix(in srgb,var(--haupt-hell) 26%,var(--flaeche));color:var(--text-stark);}.ta-termin{background:color-mix(in srgb,var(--gelb) 22%,var(--flaeche));}
+  .ta-buch{position:absolute;right:3.5%;margin-top:-12px;}.ta-fuss{position:absolute;left:7%;right:7%;transform:translateY(-50%);min-height:46px;display:flex;gap:10px;justify-content:flex-end;}
+  .ta-worte,.ta-termin,.ta-ok{border:none;border-radius:16px;font:650 clamp(13px,3.7vw,16px)/1.15 system-ui,sans-serif;min-height:46px;padding:0 12px;}.ta-worte,.ta-termin{flex:1;min-width:0;background:color-mix(in srgb,var(--haupt-hell) 26%,var(--flaeche));color:var(--text-stark);}.ta-termin{position:absolute;left:7%;right:7%;transform:translateY(-50%);background:color-mix(in srgb,var(--gelb) 22%,var(--flaeche));}
   .ta-ok{flex:none;min-width:76px;background:#e4e8ff;color:#141b45;font-weight:800;}
   .ta-liste{position:absolute;inset:0;z-index:9;display:grid;place-items:center;padding:20px;background:rgba(4,5,24,.66);}.ta-liste>div{width:min(100%,440px);max-height:78%;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:24px;background:var(--karte);}.ta-liste h2{margin:0;font-size:20px;}.ta-liste>div>div{overflow:auto;touch-action:pan-y;}
   .ta-liste p{margin:0;padding:9px 2px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--rahmen);font-size:15px;}.ta-liste p span{display:grid;}.ta-liste p b{font-weight:700;}.ta-liste em{font-style:normal;font-size:13px;color:var(--text2);white-space:nowrap;}.ta-liste em.gut{color:var(--gelernt);}.ta-liste em.schwer{color:var(--falsch);}
@@ -793,7 +789,7 @@ export const CSS_BASIS = `
   .kachel-balken{flex:1;height:6px;border-radius:3px;background:var(--rahmen);overflow:hidden;}
   .kachel-balken > span{display:block;height:100%;background:var(--haupt);border-radius:3px;}   /* 181: Fortschritt immer dunkel */
   .kachel-balken.voll > span:not(.kachel-faellig){background:var(--gelernt);}   /* 565: Fällige bleiben sichtbar */
-  .kachel-balken > .kachel-faellig{display:none;}   /* 491: nur Nebula (Klassisch: hohl per Maske) */
+  .kachel-balken > .kachel-faellig{display:none;}   /* 491: sichtbar über die Nebula-Regeln */
   .kachel-voll{font-size:0.7rem;font-weight:900;color:var(--auf-gelernt);background:var(--gelernt);border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
   [data-kachel-geste="liste"]{--heute-farbe:color-mix(in srgb, var(--haupt) 26%, transparent);}   /* 412: Listen-Kacheln wie die Quiz */
   .raster-chip{--heute-farbe:color-mix(in srgb, var(--haupt) 26%, transparent);}   /* 181/183: heute geübt – abgeschwächte Füllung */
@@ -1097,7 +1093,7 @@ export const CSS_BASIS = `
 `;
 
 // ── 467: Oberfläche Nebula ─────────────────────────────────────────────────
-// Wird NUR bei Oberfläche „Nebula“ an CSS_BASIS angehängt – Klassisch bleibt Zeichen für Zeichen gleich.
+// 701: einzige Oberfläche – liegt immer über CSS_BASIS; die Klasse .ober-nebula steht fest am <body> (index.html), sie hält den Vorrang vor den Grundregeln.
 // Feste Stufen (Entscheidungen im Konzept): drei Rundungen (Listen eckig · Knöpfe/Kacheln · kreisrund),
 // fünf Schriftgrößen (klein · normal · Knopf · Titel · Abfrage-Wort). Farben nur über Rollen.
 export const CSS_NEBULA = `
@@ -1121,7 +1117,7 @@ export const CSS_NEBULA = `
   .ober-nebula .karte-zeile-sub,.ober-nebula .sektion-label{font-size:var(--schrift-klein);}
   .ober-nebula .quiz-zeile-knopf{font-size:var(--schrift-knopf);}
   .ober-nebula .eckig{border-radius:var(--liste-ecke) !important;}
-  /* Symbole (Nebula-Satz): zarte Füllung kräftiger als in Klassisch, Zeichen auf Plaketten in der Schrift auf Hauptfarbe */
+  /* Symbole (Nebula-Satz): Zeichen auf Plaketten in der Schrift auf Hauptfarbe */
   svg.nsym{flex-shrink:0;vertical-align:-0.15em;transition:transform .25s ease;}
   svg.nsym .d{fill:currentColor;stroke:none;opacity:.34;}
   svg.nsym .v{fill:currentColor;stroke:none;}

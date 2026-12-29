@@ -65,7 +65,7 @@ const aufgegeben = async () => {
   return z;
 };
 
-for (const neb of [false, true]) {
+for (const neb of [true]) {
   const wo = neb ? "Nebula" : "Klassisch";
   await lade(neb);
   ok(await menue('[data-ordner-id="o1"]', "🎓 Schulordner"), `${wo}: Ordner-Menü hat „🎓 Schulordner“`);
