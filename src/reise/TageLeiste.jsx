@@ -16,8 +16,9 @@ export function Ring({ teile, r, dick, luecke = 0, klasse = "" }) {
 export const TagRing = ({ teile, r, dick }) => { const l = teile.filter(([k, n]) => n > 0 && FARBE[k]), s = l.reduce((a, [, n]) => a + n, 0); return s ? <Ring teile={["neu", "ueben", "wdh"].flatMap(k => l.filter(x => x[0] === k)).map(([k, n]) => [k, n / s])} r={r - dick / 2} dick={dick}/> : null; };
 
 export const RaketenZeichen = ({ g }) => <svg width={g} height={g} viewBox="0 0 24 24" className="raketen-zeichen" data-rakete-zeichen aria-hidden="true"><path fill="#fff" fillRule="evenodd" d="M12 .5c4 3 5.600 7.300 5 12.300l3.500 3.700v5.500l-5-2.500h-7l-5 2.500v-5.500l3.500-3.700C6.400 7.800 8 3.500 12 .5zM12 7a2.400 2.400 0 1 0 0 4.800A2.400 2.400 0 0 0 12 7z"/><path fill="#fff" d="M9.300 20.800h5.400L12 24z"/></svg>;
-/** etwas kreist um die Mitte; die Phase hängt an der Uhr, damit es beim Neuzeichnen nicht springt */
-export const Umlauf = ({ r, children }) => <span className="umlauf" data-umlauf style={{ animationDelay: `${-(performance.now() / 1000 % 18)}s` }}><i style={{ transform: `translateY(${-r}px) rotate(90deg)` }}>{children}</i></span>;
+/** 703: etwas fliegt auf einer schrägen Bahn um den Planeten – vorn an ihm vorbei, hinten verschwindet es hinter ihm (Bahn: UMLAUFBAHN in stil.js). a = halbe Länge der Bahn;
+ *  die Phase hängt an der Uhr, damit es beim Neuzeichnen nicht springt */
+export const Umlauf = ({ a, children }) => <span className="umlauf" data-umlauf><i style={{ "--a": `${a.toFixed(1)}px`, animationDelay: `${-(performance.now() / 1000 % 15)}s` }}>{children}</i></span>;
 
 // kleine Planeten werden nacheinander gemalt, höchstens einer je Bild
 const warten = []; let laeuft = 0;
@@ -57,6 +58,6 @@ function Tag({ x, g, ordnerId, rakete, kreist }) {
     {!fertig && <Ring teile={ringTeile(x)} r={(g - dick) / 2} dick={dick}/>}
     {p > 0 ? <PlanetKlein ordnerId={ordnerId} datum={x.datum} n={x.richtig} d={p}/> : null}
     {!x.richtig && <em style={{ fontSize: g * (kommt ? .32 : .27), fontWeight: kommt ? 500 : 800 }}>{x.zahl ?? x.ziel}</em>}
-    {kreist ? <Umlauf r={g * .5}><RaketenZeichen g={g * .46}/></Umlauf> : rakete ? <span className="tl-rakete"><RaketenZeichen g={Math.max(p * .62, g * .4)}/></span> : null}
+    {kreist ? <Umlauf a={p ? Math.max(p * .8, g * .52) : g * .5}><RaketenZeichen g={g * .4}/></Umlauf> : rakete ? <span className="tl-rakete"><RaketenZeichen g={Math.max(p * .62, g * .4)}/></span> : null}
   </>);
 }

@@ -73,7 +73,7 @@ export function TagAnsicht({ app, ordnerId, tag, mass, ziel, frage, rakete, unte
           {d > 0 && <PlanetLive ordnerId={ordnerId} datum={tag.datum} n={tag.richtig} d={d} dreher={dreher}/>}
           {frage && !d && <><span className="ta-frage" style={{ bottom: `calc(100% + ${2 * R < 110 ? -(110 - 2 * R) / 2 + 10 : 10}px)` }}>Wohin fliegen wir?</span><b className="ta-raetsel" style={{ fontSize: klemm(2 * R * .42, 26, 120) }}>?</b></>}
           {!tag.ziel && <span className="ta-leer">{tag.leer}</span>}
-          {unterwegs ? <Umlauf r={Math.min(R + 17, g / 2 + 9)}><RaketeKlein h={klemm(R * .6, 32, 52)} fliegt/></Umlauf> : rakete && d > 0 ? <span className="ta-rakete" style={{ bottom: `calc(50% + ${d / 2 - klemm(d * .05, 2, 7)}px)` }}><RaketeKlein h={hoch}/></span> : null}
+          {unterwegs ? <Umlauf a={Math.min(b * .43, d ? Math.max(d * .78, d / 2 + 34) : R + 12)}><RaketeKlein h={klemm(d * .3, 30, 48)} fliegt/></Umlauf> : rakete && d > 0 ? <span className="ta-rakete" style={{ bottom: `calc(50% + ${d / 2 - klemm(d * .05, 2, 7)}px)` }}><RaketeKlein h={hoch}/></span> : null}
         </button>
         {hinweis && <span className="ta-hinweis" style={{ top: h * .72 }}>{hinweis}</span>}
         {test && tag.art !== "war" && <button className="ta-termin" data-tag-termin={test.termin} style={{ top: h * .768, height: h * .06 }} onClick={e => { e.stopPropagation(); onFeld(feld?.art === "test" ? null : { art: "test" }); }} {...tt("Stand für die Schulaufgabe und ob andere fällige Wörter solange warten")}>Nächster Termin: {test.kurz}</button>}

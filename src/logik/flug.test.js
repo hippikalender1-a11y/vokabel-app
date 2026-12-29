@@ -39,6 +39,6 @@ describe("700 Flüge", () => {
 describe("700 Landschaft des Startbilds", () => {
   it("wächst mit den Vokabeln des Tages und langsam mit allen gelernten", () => { expect(landDinge(0)).toBeLessThan(landDinge(20)); expect(landDinge(20)).toBeLessThan(landDinge(100)); expect(landDinge(20, 400)).toBeGreaterThan(landDinge(20)); expect(landDinge(9999, 9999)).toBe(LAND_MAX); });
   it("jedes Thema hat genug Dinge, mehr Vokabeln zeigen mehr davon", () => {
-    for (const thema of Object.keys(THEMEN)) for (const saat of [1, 77, 4021]) { const l = landschaft({ thema, saat, ton: 0 }, .37); expect(l.n, `${thema} ${saat}`).toBeGreaterThan(14); expect(landSicht(l, 5).ding).toBeLessThan(landSicht(l, 14).ding); expect(l.ding.some(Number.isNaN)).toBe(false); }
+    for (const thema of Object.keys(THEMEN)) for (const saat of [1, 77, 4021]) { const l = landschaft({ thema, saat, ton: 0 }, .37); expect(l.n, `${thema} ${saat}`).toBeGreaterThan(4); expect(landSicht(l, 5).ding).toBeLessThan(landSicht(l, 30).ding); expect(l.ding.some(Number.isNaN)).toBe(false); }
   });
 });

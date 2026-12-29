@@ -3,6 +3,16 @@ import { umbruch } from "./quiz.jsx";
 import { AUSBLEND_MS } from "./speicher.js";
 
 
+// 703: Umlaufbahn der Rakete um einen Planeten – schräge Ellipse; untere Hälfte vorn (größer), obere hinten (kleiner, z-index hinter dem Planeten). --a = halbe Länge
+const UMLAUFBAHN = (() => {
+  const B = .3, N = 32, T = -.3, z = v => v.toFixed(3); let k = "", alt = null;
+  for (let i = 0; i <= N; i++) {
+    const w = i / N * 2 * Math.PI, dreh = (x, y) => [x * Math.cos(T) - y * Math.sin(T), x * Math.sin(T) + y * Math.cos(T)], [x, y] = dreh(Math.cos(w), B * Math.sin(w)), [vx, vy] = dreh(-Math.sin(w), B * Math.cos(w));
+    let r = Math.atan2(vy, vx) * 180 / Math.PI + 90; while (alt !== null && r < alt - 180) r += 360; alt = r;
+    k += `${z(i / N * 100)}%{transform:translate(calc(var(--a)*${z(x)}),calc(var(--a)*${z(y)})) rotate(${r.toFixed(1)}deg) scale(${z(.92 + .2 * Math.sin(w))});z-index:${Math.sin(w) >= -1e-6 ? 2 : 0};}`;
+  }
+  return `@keyframes umlaufen{${k}}`;
+})();
 export let CSS = "";
 export function setzeCSS(wert) { CSS = wert; }   // die Komponente setzt den Wert neu
 export const CSS_BASIS = `
@@ -588,7 +598,7 @@ export const CSS_BASIS = `
   .rampe-rede>span:first-child{font-weight:800;}
   .rampe-rede::after{content:"";position:absolute;left:var(--spitze,40px);bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top:11px solid color-mix(in srgb,var(--text-stark) 94%,transparent);}
   .rampe-rede button{border:none;border-radius:16px;background:var(--haupt);color:var(--auf-haupt);font:750 .95em/1.15 system-ui,sans-serif;padding:.6em .5em;margin-top:.15em;min-height:38px;}
-  .rampe-feld{position:absolute;z-index:1;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;border:none;border-radius:24px;padding:0;background:radial-gradient(circle at 50% 42%,rgba(120,140,255,.17),rgba(90,100,220,.06) 70%);color:var(--text-stark);font:650 14px system-ui,sans-serif;overflow:hidden;}
+  .rampe-feld{position:absolute;z-index:1;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;border:none;padding:0;background:none;color:var(--text-stark);font:650 14px system-ui,sans-serif;}
   .rampe-feld>span{position:relative;display:grid;place-items:center;flex:none;}.rampe-feld>span>*{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}
   .rampe-feld b{max-width:94%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;color:#d3dbff;}
   .rampe-leiste{position:absolute;left:0;right:0;bottom:0;z-index:5;box-sizing:content-box;padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;border-radius:24px 24px 0 0;background:color-mix(in srgb,var(--hintergrund) 78%,transparent);transition:height .35s,background .35s,opacity .25s;}
@@ -605,8 +615,8 @@ export const CSS_BASIS = `
   .tl-punkt{border-radius:50%;background:color-mix(in srgb,var(--text-stark) 22%,transparent);}
   .tl-termin{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font-style:normal;line-height:1;background:color-mix(in srgb,var(--text-stark) 14%,transparent);}.tl-termin.test{background:var(--gelb);color:var(--auf-gelb,#2a1800);}
   .tl-rakete{line-height:0;}.raketen-zeichen{display:block;filter:drop-shadow(0 0 2px rgba(10,12,60,.85));}.tl-rakete .raketen-zeichen{transform:rotate(90deg);}
-  @keyframes umlaufen{to{transform:rotate(360deg)}}
-  .umlauf{position:absolute;left:50%;top:50%;width:0;height:0;transform:none!important;pointer-events:none;animation:umlaufen 18s linear infinite;}.umlauf>i{position:absolute;display:block;width:0;height:0;}.umlauf>i>*{position:absolute;transform:translate(-50%,-50%);}
+  ${UMLAUFBAHN}
+  .tl-ding>.umlauf,.ta-planet>.umlauf{position:absolute;left:50%;top:50%;width:0;height:0;transform:none;pointer-events:none;}.umlauf>i{position:absolute;display:block;width:0;height:0;animation:umlaufen 15s linear infinite;}.tl-ding{z-index:0;}.planet-klein,.planet-halter{z-index:1;}.umlauf>i>*{position:absolute;transform:translate(-50%,-50%);}
   .ta{position:absolute;inset:0;overflow:hidden;touch-action:none;background:radial-gradient(420px 340px at 12% 4%,color-mix(in srgb,var(--verlauf-1) 34%,transparent),transparent),radial-gradient(460px 420px at 100% 82%,color-mix(in srgb,var(--verlauf-2) 30%,transparent),transparent),var(--hintergrund);color:var(--text-stark);}
   .ta-sterne{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
   .ta-mitte{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);}
@@ -638,7 +648,7 @@ export const CSS_BASIS = `
   @keyframes blinken{0%,19%,100%{opacity:.42;transform:none}6%{opacity:1;transform:scale(1.75)}}@keyframes gleiten{0%{transform:translateY(calc(var(--r)*-.25)) rotate(-17deg)}38%,100%{transform:translateY(calc(var(--r)*1.25)) rotate(-17deg)}}
   .ahnung circle{fill:#e8fbff;opacity:.42;animation:blinken 9s infinite ease-in-out;transform-box:fill-box;transform-origin:center;}
   .glas{overflow:hidden;}.glas b{position:absolute;left:-50%;width:200%;top:calc(var(--r)*-.24);height:calc(var(--r)*.48);background:linear-gradient(180deg,#d8fffb00,#d8fffb14 25%,#e6fffc78 50%,#d8fffb14 75%,#d8fffb00);transform:translateY(calc(var(--r)*1.25)) rotate(-17deg);animation:gleiten 16s infinite linear;}
-  @media (prefers-reduced-motion:reduce){.ahnung circle{animation:none;opacity:.7;}.glas b,.rakete-klein .feuer{animation:none;}.umlauf{animation:none;transform:rotate(50deg)!important;}.rampe-tag,.rampe-name,.rampe-leiste{transition:none;}}
+  @media (prefers-reduced-motion:reduce){.ahnung circle{animation:none;opacity:.7;}.glas b,.rakete-klein .feuer{animation:none;}.umlauf>i{animation:none;transform:translate(calc(var(--a)*.8),calc(var(--a)*-.02)) rotate(-40deg);z-index:2;}.rampe-tag,.rampe-name,.rampe-leiste{transition:none;}}
   .rampe-schleier{position:absolute;inset:0;z-index:5;background:rgba(4,5,24,.6);}
   .rampe-blatt{position:absolute;left:0;right:0;bottom:0;z-index:6;max-width:560px;max-height:76%;margin:auto;box-sizing:border-box;overflow:auto;touch-action:pan-y;padding:16px 18px calc(24px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:var(--karte);animation:reiseZielAuf .3s ease-out both;}
   .rampe-blatt h2{margin:4px 0 14px;font-size:23px;color:var(--text-stark);}

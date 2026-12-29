@@ -31,14 +31,15 @@ export function weltBild(ordnerId, { datum, n, mehr = 0 }, px, weit = 1.42) {
 }
 export const LAND_OBEN = 214;   // so viel Himmel gehört zum Bild der Landschaft (hohe Berge und Türme)
 /**
- * Landschaft des Startbilds: der Horizont des Planeten, auf dem die Rakete steht, von ganz nah. b = Breite und R = Kugelradius in Einheiten, dpr = Bildpunkte je Einheit.
+ * Landschaft des Startbilds: der Horizont des Planeten, auf dem die Rakete steht, von ganz nah. b = Breite und R = Kugelradius in Einheiten, dpr = Bildpunkte je Einheit, frei = { x, halb } der Rakete (dort steht nichts).
  * → { cv, luft, boden, dinge } – cv ist b × b Einheiten groß und beginnt LAND_OBEN über dem Horizont; null ohne WebGL
  */
-export function landBild(ordnerId, datum, tag, alle, b, R, dpr) {
+export function landBild(ordnerId, datum, tag, alle, b, R, dpr, frei) {
   const plan = weltVon(ordnerId, datum), P = palette(plan.thema, plan.ton), n = landDinge(tag, alle), farben = { luft: hex(P.luft), boden: P.boden.map(hex), thema: plan.thema, dinge: n };
-  const px = Math.min(1600, Math.round(b * dpr)), key = `land|${ordnerId}|${datum}|${n}|${px}|${Math.round(R)}`, alt = bilder.get(key); if (alt) return alt;
+  const px = Math.min(1600, Math.round(b * dpr)), key = `land|${ordnerId}|${datum}|${n}|${px}|${Math.round(R)}|${frei ? Math.round(frei.halb * 999) : 0}`, alt = bilder.get(key); if (alt) return alt;
   const m = holeMaler(); if (!m) return { cv: null, ...farben };
-  const weit = b / 2 / R, l = landschaft(plan, weit, n), w = m.lade(l), cv = document.createElement("canvas"); cv.width = cv.height = px; m.male(w, px, weit, l.M, () => null, landSicht(l, n), [0, 1 - weit + LAND_OBEN / R]); const g = cv.getContext("2d"); g.drawImage(m.cv, 0, 0); m.wirfWeg(w);
-  g.globalCompositeOperation = "source-atop"; const d = g.createLinearGradient(0, 0, 0, px * .75); d.addColorStop(0, "rgba(52,34,132,.42)"); d.addColorStop(1, "rgba(52,34,132,.1)"); g.fillStyle = d; g.fillRect(0, 0, px, px);   // Abendluft: die Ferne tritt zurück, Rakete und Katze stehen davor
+  const weit = b / 2 / R, l = landschaft(plan, weit, n, frei), w = m.lade(l), cv = document.createElement("canvas"); cv.width = cv.height = px; m.male(w, px, weit, l.M, () => null, landSicht(l, n), [0, 1 - weit + LAND_OBEN / R]); const g = cv.getContext("2d"); g.drawImage(m.cv, 0, 0); m.wirfWeg(w);
+  g.globalCompositeOperation = "source-atop"; const d = g.createLinearGradient(0, 0, 0, px * .75); d.addColorStop(0, "rgba(58,40,140,.5)"); d.addColorStop(.62, "rgba(58,40,140,.3)"); d.addColorStop(1, "rgba(52,34,132,.12)"); g.fillStyle = d; g.fillRect(0, 0, px, px);   // Abendluft: die Ferne tritt zurück, Rakete und Katze stehen davor
+  g.globalCompositeOperation = "destination-out"; const u = g.createLinearGradient(0, px * .7, 0, px * .99); u.addColorStop(0, "rgba(0,0,0,0)"); u.addColorStop(1, "rgba(0,0,0,1)"); g.fillStyle = u; g.fillRect(0, px * .7, px, px * .3 + 1);   // 703: läuft nach unten in den gemalten Boden aus
   return merke(key, { cv, ...farben });
 }
