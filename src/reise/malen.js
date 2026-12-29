@@ -72,9 +72,9 @@ export function starteMalen(cv, cb = {}) {
     }
     // Verwandeln: Striche verblassen, Sterne steigen an ihren Platz am Himmel, Linien verschwinden (sie zeigen sich erst am Tagesziel)
     wandel.t += dt; const t = wandel.t, m = ease(clamp((t - .45) / 1.1)), v = wandel.v, b = wandel.bild;
-    const pos = v.pkt.map(schirm).map((p, i) => { const h = himmelPos(b.S[i], 1, 0, W / 2); return [lerp(p[0], h[0], m), lerp(p[1], h[1], m)]; });
+    const pos = v.pkt.map(schirm).map((p, i) => { const h = wandel.ziel ? [wandel.ziel[i][0] / S, wandel.ziel[i][1] / S] : himmelPos(b.S[i], 1, 0, W / 2); return [lerp(p[0], h[0], m), lerp(p[1], h[1], m)]; });
     striche(1 - clamp((t - .15) / .6));
-    sterne(pos, v.lin, .45 * (1 - clamp((t - 1.4) / .5)), () => 1 - .8 * clamp((t - 1.8) / .5), b.GR.map(k => k / .85 * lerp(.85, 1, m)));
+    sterne(pos, v.lin, .45 * (1 - clamp((t - 1.4) / .5)), () => 1 - .8 * clamp((t - 1.8) / .5), b.GR.map(k => k / .85 * lerp(.85, wandel.ziel ? .42 : 1, m)));
     if (t >= 2.45 && !wandel.fertig) { wandel.fertig = true; wandel.cb?.(); }
   }
   let vorher = performance.now(), id = 0;
@@ -144,11 +144,12 @@ export function starteMalen(cv, cb = {}) {
     einsZuEins() { ansichtSetzen(1, 0, 0); },
     teile: () => teile.map(t => ({ ...t })),
     setzeTeile(neu) { teile = kopie(neu); verlauf = []; wahl = -1; neuVorschau(); },   // 700: weiterzeichnen; für Tests
+    wandelt: () => wandel && { t: wandel.t, ziel: wandel.ziel },   // für Tests
     vorschau: () => vorschau && kopie(vorschau),   // für Tests
     zustand: () => ({ leer, wahl, schritte: verlauf.length }),   // für Tests
     /** für Tests: Weltpunkt -> Bildschirm (CSS-Pixel relativ zur Malfläche) */
     aufSchirm: p => schirm(p).map(v => v * S),
-    /** bild = bildAus(teile): Sterne fliegen an ihren Platz; danach fertig() */
-    wandeln(bild, fertig) { const v = vereinfache(teile); if (!v) { fertig?.(); return; } wandel = { t: 0, v, bild, cb: fertig }; },
+    /** bild = bildAus(teile): Sterne fliegen an ihren Platz (ziel = Orte auf der Seite in CSS-Pixeln, sonst an den Himmel der Reise); danach fertig() */
+    wandeln(bild, fertig, ziel = null) { const v = vereinfache(teile); if (!v) { fertig?.(); return; } wandel = { t: 0, v, bild, cb: fertig, ziel }; },
   };
 }

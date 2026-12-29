@@ -57,9 +57,9 @@ function Kopf({ onZurueck, tt, rechts, zurueckTipp }) {
   );
 }
 
-/** 700: Ziel schon vor dem Start malen (von der Tagesansicht); teile = zuletzt gemalt, zum Weiterzeichnen. onBild(bild, teile | null = Überraschung) */
-export const MalAnsicht = ({ ordnerId, teile = null, fertigText, onBild, onZurueck, tt }) => <Malen reise={{ ordnerId }} teile={teile} fertigText={fertigText} onBild={onBild} onZurueck={onZurueck} tt={tt}/>;
-function Malen({ reise, teile = null, fertigText, onBild, onZurueck, tt }) {
+/** 700: Ziel schon vor dem Start malen (von der Tagesansicht); teile = zuletzt gemalt, zum Weiterzeichnen; platz(S) = Orte der Sterne auf der Seite, an die das fertige Bild schrumpft. onBild(bild, teile | null = Überraschung) */
+export const MalAnsicht = ({ ordnerId, teile = null, fertigText, platz, onBild, onZurueck, tt }) => <Malen reise={{ ordnerId }} teile={teile} fertigText={fertigText} platz={platz} onBild={onBild} onZurueck={onZurueck} tt={tt}/>;
+function Malen({ reise, teile = null, fertigText, platz = null, onBild, onZurueck, tt }) {
   const ref = useRef(null), mRef = useRef(null), fussRef = useRef(null), kopfRef = useRef(null);
   const [st, setSt] = useState({ n: 0, teile: 0, zoom: 1 }), [wandelt, setWandelt] = useState(false), [name, setName] = useState(teile?.name || "");   // 619: Name des Bildes (freiwillig)
   useEffect(() => {
@@ -68,7 +68,7 @@ function Malen({ reise, teile = null, fertigText, onBild, onZurueck, tt }) {
     if (teile?.liste?.length) m.setzeTeile(teile.liste);
     return () => { m.stop(); if (window.__reiseMalen === m) window.__reiseMalen = null; };
   }, []);
-  const los = () => { const m = mRef.current; if (!m || !st.teile) return; const titel = name.trim(), bild = { ...bildAus(m.teile()), ...(titel ? { titel } : {}) }; setWandelt(true); const liste = m.teile(); m.wandeln(bild, () => onBild(bild, { liste, name: titel })); };
+  const los = () => { const m = mRef.current; if (!m || !st.teile) return; const titel = name.trim(), bild = { ...bildAus(m.teile()), ...(titel ? { titel } : {}) }; setWandelt(true); const liste = m.teile(); m.wandeln(bild, () => onBild(bild, { liste, name: titel }), platz?.(bild.S)); };
   return (
     <div className="reise" data-reise data-reise-malen data-reise-sterne-neu={st.n}>
       <canvas ref={ref} className="reise-buehne reise-malflaeche" data-reise-buehne onPointerDown={() => document.activeElement?.blur?.()}/>

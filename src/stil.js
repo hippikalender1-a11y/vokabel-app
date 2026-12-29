@@ -616,7 +616,7 @@ export const CSS_BASIS = `
   .tl-termin{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font-style:normal;line-height:1;background:color-mix(in srgb,var(--text-stark) 14%,transparent);}.tl-termin.test{background:var(--gelb);color:var(--auf-gelb,#2a1800);}
   .tl-rakete{line-height:0;}.raketen-zeichen{display:block;filter:drop-shadow(0 0 2px rgba(10,12,60,.85));}.tl-rakete .raketen-zeichen{transform:rotate(90deg);}
   ${UMLAUFBAHN}
-  .tl-ding>.umlauf,.ta-planet>.umlauf{position:absolute;left:50%;top:50%;width:0;height:0;transform:none;pointer-events:none;}.umlauf>i{position:absolute;display:block;width:0;height:0;animation:umlaufen 15s linear infinite;}.tl-ding{z-index:0;}.planet-klein,.planet-halter{z-index:1;}.umlauf>i>*{position:absolute;transform:translate(-50%,-50%);}
+  .tl-ding>.umlauf,.ta-planet>.umlauf{position:absolute;left:50%;top:50%;width:0;height:0;transform:none;pointer-events:none;}.umlauf>i{position:absolute;display:block;width:0;height:0;animation:umlaufen 15s linear infinite;}.tl-ding{z-index:0;}.planet-klein,.planet-halter{z-index:1;}.tl-rakete,.ta-rakete{z-index:2;}.umlauf>i>*{position:absolute;transform:translate(-50%,-50%);}
   .ta{position:absolute;inset:0;overflow:hidden;touch-action:none;background:radial-gradient(420px 340px at 12% 4%,color-mix(in srgb,var(--verlauf-1) 34%,transparent),transparent),radial-gradient(460px 420px at 100% 82%,color-mix(in srgb,var(--verlauf-2) 30%,transparent),transparent),var(--hintergrund);color:var(--text-stark);}
   .ta-sterne{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
   .ta-mitte{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);}

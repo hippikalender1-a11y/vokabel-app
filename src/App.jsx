@@ -1413,15 +1413,19 @@ export default function VokabelApp() {
     const p = pruefeStrecke(r, wortGeht()); if (!p.abschnitte.length && !p.miniTore?.length && !Object.keys(p.erst || {}).length) return null; return p !== r && p.start?.modus === "warten" ? { ...p, start: reiseStart(p) } : p;
   }
   const zielVonHeute = ordnerId => { const z = lsGet(SK.rampe(ordnerId), null)?.ziel; return z?.datum === tagIso() && z.bild?.S?.length ? z.bild : null; };   // 700: auf der Tagesansicht gemalt (RampeAnsicht)
+  // 698/704: das Sternbild von heute, wenn es schon eines gibt – dann wird nie noch einmal gemalt
+  const bildVonHeute = ordnerId => { const b = himmelBilder(ordnerId).filter(b => b.d === tagIso() && b.S?.length).pop(); return b ? { dazu: bildKennung(b), bild: { S: b.S, L: b.L, GR: b.G || b.S.map(() => 1), titel: b.n, eigen: true } } : null; };
+  // 704: eine Reise, die noch beim Malen stand (Seite verlassen, App beendet), obwohl das Bild von heute schon da ist: gleich damit losfliegen
+  useEffect(() => { const v = reise?.sichtbar && reise.phase === "malen" && !reise.fertig && reise.datum === tagIso() ? bildVonHeute(reise.ordnerId) : null; if (v) { setReise(r => r && { ...r, id: v.dazu, dazu: true }); reiseBild(v.bild); } }, [reise?.id, reise?.phase, reise?.sichtbar]);   // eslint-disable-line react-hooks/exhaustive-deps
   function starteReise(ordnerId, keys, opt = {}) {
     const r = heileReise(reise);
-    if (r && r.ordnerId === ordnerId && r.datum === tagIso() && !r.fertig && !r.ziel) {   // laufende Reise von heute: weiter, wo die Rakete steht
+    if (r && r.ordnerId === ordnerId && r.datum === tagIso() && !r.fertig && !r.ziel && r.phase !== "malen") {   // laufende Reise von heute: weiter, wo die Rakete steht
       setReise({ ...r, sichtbar: true, startNr: (r.startNr || 0) + 1, start: reiseStart(r), unterwegs: [], einblenden: false, spiel: null });
       return;
     }
     // 698: je Tag ein Sternbild – eine weitere Runde fliegt zum selben Bild (nichts zu malen) und ergänzt es (702: auch wenn die gelandete Reise noch gespeichert ist)
-    const vomTag = himmelBilder(ordnerId).filter(b => b.d === tagIso() && b.S?.length).pop();
-    reiseStartRef.current = vomTag ? { ordnerId, keys, dazu: bildKennung(vomTag), bild: { S: vomTag.S, L: vomTag.L, GR: vomTag.G || vomTag.S.map(() => 1), titel: vomTag.n, eigen: true } } : { ordnerId, keys, bild: reise && !reise.fertig && !reise.ziel && reise.ordnerId === ordnerId && reise.datum === tagIso() && reise.bild ? reise.bild : zielVonHeute(ordnerId) };   // das schon gemalte Bild bleibt; 700: das Ziel kann schon vor dem Start gemalt sein
+    const vomTag = bildVonHeute(ordnerId);
+    reiseStartRef.current = { ordnerId, keys, ...(vomTag || { bild: reise && !reise.fertig && !reise.ziel && reise.ordnerId === ordnerId && reise.datum === tagIso() && reise.bild ? reise.bild : zielVonHeute(ordnerId) }) };   // das schon gemalte Bild bleibt; 700: das Ziel kann schon vor dem Start gemalt sein
     startePlanRunde(keys, opt);
   }
   // die Spalten der Runde stehen erst nach dem Umstellen des Quiz-Tabs fest – deshalb hier (aus dem Start-Effekt)

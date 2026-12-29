@@ -43,9 +43,11 @@ export function ReglerFeld({ titel, text, wert, von, bis, schritt, onEntwurf, on
  * tag: Eintrag der Leiste (gewählter Tag) mit geuebt = Text unter dem Namen, gross = { zahl, gruen, tipp }, neu / wdh; mass = { b, h };
  * ziel = { S, L } gemaltes Bild von heute (null = noch keines), frage = „Wohin fliegen wir?“ zeigen, rakete = steht hier, unterwegs = kreist
  */
+/** Maße der Tagesansicht: b = Breite des Inhalts, g = größter Planet, d / ring = Planet und Ring, R = Halbmesser des Kreises, x / y = seine Mitte auf der Seite */
+export function tagMasse(tag, mass) { const b = Math.min(mass.b, 560), h = mass.h, g = Math.min(b * .8, h * .42), { d, ring } = planetMasse(tag, g); return { b, h, g, d, ring, R: Math.max(d, ring + 3.5, 60) / 2, x: mass.b / 2, y: h * .488 }; }
 export function TagAnsicht({ app, ordnerId, tag, mass, ziel, frage, rakete, unterwegs, galaxie, test, feld, onFeld, onPlanet, onOrdner, onStatistik, onVerlassen, onZu, onWisch, hinweis }) {
-  const { tt } = app, b = Math.min(mass.b, 560), h = mass.h, g = Math.min(b * .8, h * .42), { d, ring } = planetMasse(tag, g), dreher = useRef({ dreh: 0, schwung: 0, dran: false }), z = useRef(null), [worte, setWorte] = useState(false);
-  const R = Math.max(d, ring + 3.5, 60) / 2, teile = ringTeile(tag), hoch = klemm(d * .46, 34, g * .19);
+  const { tt } = app, { b, h, g, d, ring, R } = tagMasse(tag, mass), dreher = useRef({ dreh: 0, schwung: 0, dran: false }), z = useRef(null), [worte, setWorte] = useState(false);
+  const teile = ringTeile(tag), hoch = klemm(d * .46, 34, g * .19);
   const zeiger = {   // auf dem Planeten dreht der Finger ihn, daneben wechselt Wischen den Tag, nach unten wischen schließt
     onPointerDown: e => { if (e.target.closest("button:not([data-planet-knopf]),input,.flug-feld")) return; z.current = { x: e.clientX, y: e.clientY, x0: e.clientX, t: e.timeStamp, planet: !!e.target.closest("[data-planet-knopf]") && d > 40, zug: false }; dreher.current.schwung = 0; },
     onPointerMove: e => { const q = z.current; if (!q) return; const dx = e.clientX - q.x; if (!q.zug && Math.hypot(e.clientX - q.x0, e.clientY - q.y) > 9) { q.zug = true; if (q.planet) dreher.current.dran = true; } if (q.zug && q.planet) { const k = 2 / d, dt = Math.max(1, e.timeStamp - q.t) / 1000; dreher.current.dreh += dx * k; dreher.current.schwung = dreher.current.schwung * .6 + dx * k / dt * .4; } q.x = e.clientX; q.t = e.timeStamp; },

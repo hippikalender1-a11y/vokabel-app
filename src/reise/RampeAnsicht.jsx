@@ -10,8 +10,8 @@ import { SK, lsGet, lsLesen, lsSet } from "../speicher.js";
 import { landBild } from "../welt/bilder.js";
 import { galaxieBild, rampeMasse, starteRampe } from "./rampeBuehne.js";
 import { MalAnsicht } from "./ReiseAnsicht.jsx";
-import { SternAhnung, Staub, bildOrte } from "./SternAhnung.jsx";
-import { ReglerFeld, TagAnsicht } from "./TagAnsicht.jsx";
+import { SternAhnung, Staub, ahnungG, bildOrte } from "./SternAhnung.jsx";
+import { ReglerFeld, TagAnsicht, tagMasse } from "./TagAnsicht.jsx";
 import { TageLeiste } from "./TageLeiste.jsx";
 import { TagesStatistik } from "./TagesStatistik.jsx";
 
@@ -115,8 +115,11 @@ export function RampeAnsicht({ app, ordner }) {
   const zielFertig = (bild, teile) => { merkRef.current.ziel = { datum: heute, bild, ...(teile ? { teile } : { ueb: true }) }; merke(); setMalt(null); neuZeichnen(x => x + 1); };
   const planetTipp = () => { if (tag.art === "war") { if (tag.bild?.S) zeigeBild(tag.datum); return; } if (tag.art !== "heute") return; if (bildHeute) zeigeBild(heute); else if (meine) setHinweis(meine.bild?.titel && meine.bild.eigen ? `Wir sind noch unterwegs zu „${meine.bild.titel}“.` : "Wir sind noch unterwegs dorthin."); else if (hat) malen(); else buchTipp(); };
 
+  // 704: nach dem Malen schrumpft das Bild genau an seinen Platz im Kreis von heute
+  const zielPlatz = S => { const { x, y, R } = tagMasse(HEUTE, mass), q = ahnungG(R); return bildOrte(S).map(([u, v]) => [x + (u - .5) * q, y + (v - .5) * q]); };
+
   if (statistik) return <TagesStatistik app={app} ordner={ordner} reihe={reihe} tage={statistikTage(vergangen, reihe, HEUTE, erg, heute, h, fVon, hz)} menge={erg?.menge || null} onZurueck={() => setStatistik(false)}/>;
-  if (malt) return <MalAnsicht ordnerId={ordner.id} teile={malt.teile} fertigText="Fertig" onBild={zielFertig} onZurueck={() => setMalt(null)} tt={tt}/>;
+  if (malt) return <MalAnsicht ordnerId={ordner.id} teile={malt.teile} fertigText="Fertig" platz={zielPlatz} onBild={zielFertig} onZurueck={() => setMalt(null)} tt={tt}/>;
 
   const leisteH = m.leiste * S, leisteAuf = clamp(mass.h * .078, 52, 74), nameH = clamp(leisteH * .24, 18, 30), hoehe = offenerTag ? leisteAuf : leisteH - nameH, frage = !ziel && hat && !getan;
   const ort = (x, y, b, k) => ({ left: x * S, top: y * S, width: b * S, height: k * S }), spalte = Math.min(mass.b, 460 * Math.max(1, S)), sx = f => mass.b / 2 + (f - .5) * spalte, feldB = Math.min(330, mass.b - 24);
