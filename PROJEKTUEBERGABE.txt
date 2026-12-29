@@ -5778,3 +5778,35 @@ ENTSCHIEDEN Nutzer (26.12.): alle SECHS Vorschlaege zur Vereinheitlichung passen
   D1 plan.neuAnteil (10-100, sonst Auto) je Schulordner, Tankblase und Plan-Karte; ohneTag/neuHeute: schon abgefragte neue zaehlen beim Umstellen mit; mitGeuebtem nimmt zuerst Wiederholungen heraus.
   TESTS: anteil697.test.js, antworten.test.js, e2e/neu697.mjs.
   LIVE: echte App und Testversion auf 697 seit 28.12.2026 nachts (Freigabe des Nutzers: "aktualisiere die richtige App und veroeffentliche anschliessend automatisch"; Quelle 8620a7b). Rueckkehrpunkte backup-vor-697, backup-vor-697-pages. Geprueft: 341 Rechentests, alle 202 Browsertests (3 Erwartungen angepasst), Uebernahme 696->697 samt Rueckweg, live 16 Dateien inhaltsgleich, neu697/lueckensatz693/speichervoll692 live OK. Echtes Handy: Nutzer.
+
+698 RUECKMELDERUNDE (ab 29.12.2026, zu 697): NUR SAMMELN, noch nichts aendern (Nutzer). Bilder: concept/rueckmeldung698/.
+  A STARTBILD (01_startbild.png, rote Kreise = Duese und Schlauchknick)
+    A1 Sprechblase ueberlappt die Rakete ("Alle 100 geschafft! Moechtest du noch weiter ueben?") - nach Moeglichkeit verhindern. IDEE: Breite auf den Platz bis zur Rakete begrenzen, Text umbrechen, nach oben wachsen.
+    A2 Symbole oben (Verlassen, Statistik, Einstellungen) weiter in den Hintergrund: Blau-Lila aus der mittleren bis unteren Haelfte des Hintergrunds statt Tuerkis.
+    A3 Sternbild ein kleines Stueck nach unten und TUERKIS zeichnen (statt weiss aus 697).
+    A4 Tuerkise Flaeche an der Duese widerspricht der Perspektive: hinter das Raketenelement zeichnen, nur unten etwas hervorschauen lassen.
+    A5 Schlauch: der linke Knick soll mehr Abstand vom Fluegel halten.
+  B STATISTIK
+    B1 Oberes Element ersetzen: nur die Balken wie aktuell auf dem Startbild, auch mit den zukuenftigen Vokabeln. (Die Balken ziehen also vom Startbild in die Statistik um.)
+  C TAGE ALS PLANETEN (grosse Idee des Nutzers)
+    PROBLEM: ein Tag mit sehr vielen Woertern (552) macht alle anderen Balken winzig.
+    C1 Jeder Tag = ein Kreis/Planet unten in der Tagesreihe; je mehr Woerter, desto groesser und schoener: vom kleinen weissen Kreis bis zum Planeten mit Textur und Elementen; sehr viele Variationen durch Kombinieren von Elementen und Farben.
+    C2 Zukuenftige Tage = Kreisdiagramme (neu / ueben / wiederholen).
+    C3 Sinnzusammenhang: nur noch EIN Sternbild pro Tag. Weitere Runden am selben Tag gehoeren zum selben Sternbild.
+    C4 Pensum = eingestellte Tageszahl. Danach waehlt man selbst, WIE VIELE Woerter man dazunimmt (bisher: immer der ganze naechste Tag).
+    MEINE ANREGUNGEN (noch nicht bestaetigt): Groesse ueber die Flaeche mit festem Massstab (nicht relativ zum groessten Tag), ab etwa 200 Woertern waechst nur noch die Pracht; heute = Kreisdiagramm, das sich beim Ueben Stueck fuer Stueck in den Planeten verwandelt (ersetzt den blauen Strich); Ring = Tagesziel geschafft, Monde = zusaetzliche Woerter; Planet steht im Himmel neben dem Sternbild des Tages; Woerter = Sternenstaub, aus dem der Planet entsteht; gemalt wird nur bei der ersten Reise des Tages, weitere Runden schliessen zuerst Luecken und lassen das Bild dann staerker leuchten; Planet oben rechts (Schulordner) braucht dann eine andere Gestalt (Galaxie), sonst bedeuten Planeten dreierlei; alte Tage bekommen nachtraeglich Planeten aus dem Tagebuch.
+    OFFENE FRAGEN: F1 was bewirken weitere Runden am fertigen Sternbild? F2 Schulordner als Galaxie statt Planet?
+    ENTSCHIEDEN (29.12.): F1 Woerter weiterer Runden, die nicht gewusst wurden, erscheinen wieder als Luecken am selben Sternbild und lassen es sich per Wiederholung (Sternbild antippen, gefaellt dem Nutzer) erneut vervollstaendigen. KEINE Information ueber Helligkeit des Leuchtens (schwer zu lesen). F2 Schulordner wird Galaxie: ja.
+    NAECHSTER SCHRITT: Entwuerfe fuer den unteren Bereich und die Planeten (concept/entwurf698_quelle/), auf dem echten Startbild.
+    ENTWUERFE gezeigt (29.12.): concept/entwurf698/ (1 Planeten, 2 unterer Bereich A/A2/B/C, 3 ganzes Startbild); Quelle entwurf698_quelle/tagesplanet.js (Kugel je Bildpunkt gerechnet, einmal vorgemalt), unten.js; Bilder ueber e2e/_e698.mjs galerie und e2e/_unten698.mjs. Meine Empfehlung: B.
+    WUNSCH (29.12.): in hoeheren Ausbaustufen bildliche Elemente auf den Planeten (Haeuser, Felsen, Berge, Krater ...) in stimmiger Farbwelt; durch Rotation aendern sich Anordnung und Zahl der sichtbaren Elemente. Schwebende Monde: super Idee. Satelliten und Hightech/Science-Fiction-Elemente dazu.
+    -> Entwurf 2: entwurf698_quelle/welten.js, dinge.js, galerie2.js
+    PERSPEKTIVE (29.12., Nutzer): wie weit man ein Ding von oben sieht, haengt nur vom Abstand zur Planetenmitte ab (Rand = von der Seite, Mitte = von oben); auf einem Kreis um die Mitte bleibt die Ansicht gleich. Er schlug 3 Zwischenstufen vor; umgesetzt im Entwurf 3 mit raeumlichen Modellen (netz.js, modelle.js, welten3.js) = alle Stufen.
+    WUNSCH (29.12.): Dinge auch skalieren und um sich selbst drehen (mit Modellen moeglich, Entwurf 8_groesse_und_drehung).
+    Entwuerfe 4 bis 8 in concept/entwurf698/ (Perspektive, Welten, unterer Bereich, Drehen als GIF, Vielfalt). RECHENZEIT am PC etwa 0,15 s je Welt: in der App einmal vormalen; laufendes Drehen nur nach Umbau (Grafikkarte/WebGL) und Messung am Handy.
+    WUNSCH (29.12.): auf Planeten mit Wasser stehen Landdinge nur an Land (im Entwurf umgesetzt: ganze Standflaeche geprueft; Boote nur im Wasser).
+    ENTSCHIEDEN (29.12.): unterer Bereich = Variante B (gewaehlter Tag gross in der Mitte, Ring unterwegs, kein Ring nach dem Tagesziel). Thema jeden Tag eine Ueberraschung, moeglichst viele Varianten; die Welten gefallen sehr gut.
+    SPAETER: Themenbereiche miteinander mischen; ob rein zufaellig oder gesteuert, ist noch herauszufinden. Mein Vorschlag: gesteuert - ein Hauptthema gibt Boden und Farben vor, ein zweites bringt einige Gaeste mit (in den Farben des Hauptthemas).
+    NOCH OFFEN: Drehen am Handy messen (Testversion), Galaxie als Schulordner entwerfen, Fenster "wie viele Woerter dazu". Weiter nur sammeln bis zum Startzeichen.
+    VORBEREITET (29.12.): (1) Galaxien fuer Schulordner: src/reise/galaxie.js (fuenf Formen, Farbton je Ordner; noch NICHT eingehaengt), Bild 9. (2) "Wie viele Woerter dazu": Bild 10, A Sprechblase / B unten um die Welt; Empfehlung B (Blase verdeckt sonst die Rakete, siehe A1). (3) Drehprobe: Testversion .../vokabel-app-test/#spiel=welten (src/welt/: rauschen, themen, netz, modelle, welt, maler = WebGL 2; Seite src/reise/Weltenprobe.jsx, nur Testversion). PC 56 Bilder/s, auch mit 6-fach gebremstem Prozessor; Aufbau 30-130 ms. HANDY: Messwert vom Nutzer steht aus.
+    Echte App unveraendert (697).

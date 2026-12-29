@@ -7,6 +7,7 @@ import { SPIEL_ARTEN } from "../logik/strecke.js";
 import { planWoerter } from "../bereiche/SchulPlan.jsx";
 import { SPIELE, SpielStation } from "./ReiseAnsicht.jsx";
 import { Sprechprobe } from "./Sprechprobe.jsx";
+import { Weltenprobe } from "./Weltenprobe.jsx";
 import { Rund } from "./Knoepfe.jsx";
 
 // 649 Spielhalle: nur in der Testversion (aufgerufen von TestLeiste.jsx). Alle Minispiele direkt antippen oder der Reihe nach spielen, mit den eigenen
@@ -37,8 +38,9 @@ export function Spielhalle({ onZu }) {
   const alle = () => { const [a, ...r] = mische([...ALLE]); starte(a, r); };
   const weiter = e => { const { spiel, reihe } = lauf; setErg(x => ({ ...x, [spiel]: e ? (e.sterne ?? null) : "übersprungen" })); if (reihe?.length) starte(reihe[0], reihe.slice(1)); else setLauf(null); };
   // 672 Direktlink: #spiel=<name> startet das Spiel; beim Verlassen verschwindet der Zusatz, damit die App danach wieder normal öffnet
-  useEffect(() => { const f = () => { const s = (location.hash.match(/^#spiel=(\w+)$/) || [])[1]; if (s && Object.hasOwn(SPIELE, s)) starte(s); }; f(); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const f = () => { const s = (location.hash.match(/^#spiel=(\w+)$/) || [])[1]; if (s === "welten") setLauf({ spiel: "welten", nr: 0 }); else if (s && Object.hasOwn(SPIELE, s)) starte(s); }; f(); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const ohneLink = () => { if (location.hash) history.replaceState(history.state, "", location.pathname + location.search); };
+  if (lauf?.spiel === "welten") return <Weltenprobe onZu={() => { ohneLink(); setLauf(null); }}/>;
   if (lauf?.spiel === "sprechen") return <Sprechprobe woerter={quelle.woerter} onZu={() => setLauf(null)}/>;
   if (lauf) return <SpielStation key={lauf.nr} reise={{ datum: tagIso(), erst: {}, spiel: { i: 0 }, abschnitte: [{ art: "spiel", keys: [], spiel: lauf.spiel, vorrat }] }} onFertig={e => { ohneLink(); weiter(e); }} onZurueck={() => { ohneLink(); setLauf(null); }}/>;
   return (
@@ -48,6 +50,7 @@ export function Spielhalle({ onZu }) {
       <div className="halle-spiele">
         {ALLE.map(s => <button key={s} data-halle-spiel={s} disabled={!geht.has(s) && quelle.woerter.length < 12} onClick={() => starte(s)}><i style={{ background: `radial-gradient(circle at 32% 28%, hsl(${SPIELE[s].h + 14} 85% 80%), hsl(${SPIELE[s].h} 70% 56%) 42%, hsl(${SPIELE[s].h - 14} 70% 24%))` }}/><b>{SPIELE[s].name}</b><small>{erg[s] == null ? "" : typeof erg[s] === "number" ? `★ ${erg[s]}` : erg[s]}</small></button>)}
         <button data-halle-spiel="sprechen" onClick={() => setLauf({ spiel: "sprechen", nr: 0 })}><i style={{ background: "radial-gradient(circle at 32% 28%, #fff, #ff9fb0 42%, #7a2340)" }}/><b>Sprechen</b><small>Versuch</small></button>
+        <button data-halle-spiel="welten" onClick={() => setLauf({ spiel: "welten", nr: 0 })}><i style={{ background: "radial-gradient(circle at 32% 28%, #d8fff0, #4fb3ff 42%, #123a7a)" }}/><b>Kleine Welten</b><small>Versuch</small></button>
       </div>
     </div>
   );
