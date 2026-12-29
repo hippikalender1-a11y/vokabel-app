@@ -27,7 +27,7 @@ const ALTE_VORGABE = `(() => {
 // tippen sofort nach dem Öffnen der Auswahl weiter – für sie gilt „weniger Bewegung“: die Auswahl wechselt ohne die Nebula-Breitenbewegung davor.
 const OHNE_BEWEGUNG = `(() => {
   try {
-    const e = JSON.parse(localStorage.getItem("vokabel_einstellungen") || "{}") || {}; if (e.oberflaeche === "nebula" || localStorage.getItem("e2e_vorgabe") === "echt") return;
+    const e = JSON.parse(localStorage.getItem("vokabel_einstellungen") || "{}") || {}; if (location.pathname.includes("-test/") || e.oberflaeche === "nebula" || localStorage.getItem("e2e_vorgabe") === "echt") return;
     const alt = window.matchMedia.bind(window); window.matchMedia = q => /prefers-reduced-motion/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } : alt(q);
     // Umschalter Quiz · Listen · Sammlungen: diese Tests klicken ihn als Ganzes an (= weiter zum nächsten); in Nebula schalten nur die Wörter
     let ziel = null;
