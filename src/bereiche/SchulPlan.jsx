@@ -30,7 +30,9 @@ export function planFuer(app, ordner, plan = ordner?.plan || {}, bis = null) {
   let woerter = planWoerter(gespeichert, ordner.id);
   if (lernRegeln(app.einstellungen).planNeuZufall) woerter = gemischt(woerter, ordner.id);   // 511
   const tests = kommendeTests(gespeichert, ordner.id, heute);
-  const erg = woerter.length ? planBerechnen({ woerter, heute, plan, tests, bis, regeln: planRegeln(app.einstellungen) }) : null;
+  // 700: „übrige fällige warten“ – bis zur Schulaufgabe kommen nur ihre Wörter dran
+  const nur = plan.nurTest && tests[0]?.keys.length ? new Set(tests[0].keys) : null, dran = nur ? woerter.filter(w => nur.has(w.key)) : woerter;
+  const erg = dran.length ? planBerechnen({ woerter: dran, heute, plan, tests, bis, regeln: planRegeln(app.einstellungen) }) : null;
   return { heute, woerter, tests, plan, erg };
 }
 export function speicherePlan(app, ordnerId, plan) {
@@ -233,12 +235,13 @@ export function planHandlungen(app, ordner, { heute, woerter, plan, erg, fVon })
   const zieheVor = () => speicherePlan(app, ordner.id, { ...plan, tag: vorziehen(erg, woerter, tagJetzt(), heute) });
   // 698: selbst gewählte Zahl dazunehmen (Startrampe); mehr(n) rechnet nur vor, nimmMehr(n) legt sie in die heutige Aufgabe
   const anteil = plan.neuAnteil ? plan.neuAnteil / 100 : null, mehr = n => mehrWahl(erg, woerter, tag || tagJetzt(), n, heute, anteil), nimmMehr = n => speicherePlan(app, ordner.id, { ...plan, tag: mehrNehmen(erg, woerter, tagJetzt(), n, heute, anteil) });
+  const mehrStarten = n => starte(mehrNehmen(erg, woerter, tagJetzt(), n, heute, anteil));   // 700: noch ein Flug mit n Wörtern – dazunehmen und gleich los
   // 571: Tag abschließen – Offenes wird auf die kommenden Tage zurückgerechnet; gesperrt wird nichts
   const fertigMachen = () => speicherePlan(app, ordner.id, { ...plan, tag: { ...tagJetzt(), fertig: true } });
   // 696: trotzdem wiederholen – die unsichersten zuerst, bei gleichem Stand die am längsten nicht geübten, je Runde WDH_RUNDE
   const wdhKeys = woerter.map(w => [w.f?.score ?? -9, w.f?.letzteAbfrage || "", w.key]).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1])).slice(0, WDH_RUNDE).map(x => x[2]);
   const wiederhole = () => { const opt = { heute: true }; if (istNebula(app.einstellungen) && lernRegeln(app.einstellungen).reise) app.starteReise(ordner.id, wdhKeys, opt); else app.startePlanRunde(wdhKeys, opt); };
-  return { tag, ziel, vorN, zielName, weiter, heuteKeys, lernNeu, lerne, zieheVor, mehr, nimmMehr, fertigMachen, wdhKeys, wiederhole };
+  return { tag, ziel, vorN, zielName, weiter, heuteKeys, lernNeu, lerne, zieheVor, mehr, nimmMehr, mehrStarten, fertigMachen, wdhKeys, wiederhole };
 }
 
 // Heute-Karte samt Säulen (544): Zeile 1 Tag + Wörter pro Tag, Zeile 2 Phase bzw. Aufteilung + nächste Schulaufgabe,

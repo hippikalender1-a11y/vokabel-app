@@ -35,12 +35,12 @@ export function MalKopf({ kopfRef, gemalt, name, onName, tt }) {
   );
 }
 /** darunter: links Zurück, rechts die Überraschung („oder“, solange nichts gemalt ist), sonst „Los“ */
-export function MalFuss({ fussRef, gemalt, onZurueck, onLos, onUeberraschung, tt }) {
+export function MalFuss({ fussRef, gemalt, onZurueck, onLos, onUeberraschung, text = "Los", tt }) {
   return (
     <div ref={fussRef} className="mal-fuss" data-mal-fuss>
       <div className="mal-knoepfe">
         <Rund art="zurueck" data-reise-zurueck onClick={onZurueck} aria-label="Zurück" {...tt("Zurück zum Schulordner – die Reise bleibt stehen und geht mit „Weiter ▶“ weiter")}/>
-        {gemalt ? <button key="los" className="app-weiter" data-reise-los onClick={onLos} {...tt("Das Bild wird zum Sternbild des Tages")}>Los</button>
+        {gemalt ? <button key="los" className="app-weiter" data-reise-los onClick={onLos} {...tt("Das Bild wird zum Sternbild des Tages")}>{text}</button>
           : <><span className="mal-oder">oder</span><button key="ueb" className="app-weiter bunt" data-reise-ueberraschung onClick={onUeberraschung} {...tt("Ohne Malen: ein Überraschungsbild")}><Raetselplanet/>Überrasch mich!</button></>}
       </div>
     </div>

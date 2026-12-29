@@ -68,7 +68,7 @@ const HINTER = [], MILCH = [], MILCH_GLANZ = [];
 
 /**
  * daten: { bilder: [{ S, L, G, z }] (neuestes zuerst), start: Index, neu: true = Tagesende für Bild 0, einst: { milch, schnuppe } }
- * cb: { fokus(i | null), lang(i) }
+ * cb: { fokus(i | null), lang(i), nochmal(i) = das Bild in der Mitte angetippt (700) }
  */
 export function starteHimmel(cv, daten, cb = {}) {
   const g = cv.getContext("2d");
@@ -147,7 +147,7 @@ export function starteHimmel(cv, daten, cb = {}) {
     if (!zug || zeiger.size) { zug = null; return; }
     const dt = performance.now() - zug.t0, dx = zug.x - zug.x0, dy = zug.y - zug.y0;
     if (!quiz) {
-      if (zug.weg < 10 && dt < 400) { const t = trefferBei(zug.x, zug.y); if (t) geheZu(t.i); }
+      if (zug.weg < 10 && dt < 400) { const t = trefferBei(zug.x, zug.y); if (t && t.i === fokusAlt && cb.nochmal) cb.nochmal(t.i); else if (t) geheZu(t.i); }
       else if (dt < 320 && Math.hypot(dx, dy) > 35) { const j = Math.abs(dx) >= Math.abs(dy) ? nachbarSeitlich(dx < 0 ? 1 : -1) : nachbarRing(dy > 0 ? 1 : -1); if (j >= 0) geheZu(j); }
     }
     zug = null;

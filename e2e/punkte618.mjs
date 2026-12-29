@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { menueShim } from "./hilfen.mjs";
+import { menueShim, zumHimmel } from "./hilfen.mjs";
 // 618: Wischen im Himmel (drehen) wechselt dahinter nicht den Bereich – ‹ führt in den Schulordner
 // 619: eigenes Sternbild benennen – beim Malen, auf der Karte „Tagesziel erreicht“, im Himmel
 // 620: keine Satz-Frage ohne Beispielsatz (Planet mit fester Satz-Art, Wort vom Planeten davor)
@@ -60,11 +60,11 @@ const himmelLs = () => page.evaluate(() => JSON.parse(localStorage.getItem("voka
 // ── 618: Himmel drehen, Lücken schließen, zurück ──
 await lade({ himmel: true }); await imOrdner();
 ok(!!(await page.$("[data-plan-heute]")), "Schulordner offen");
-await klick("[data-plan-himmel]"); await warteAuf(() => page.$("[data-himmel-schild]")); await sleep(500);
+await zumHimmel(page); await warteAuf(() => page.$("[data-himmel-schild]")); await sleep(500);
 await wische(-200); await wische(-200); await wische(200);
 ok(!!(await page.$("[data-himmel]")), "Wischen dreht den Himmel, er bleibt offen");
 await klick("[data-himmel-zurueck]"); await sleep(900);
-ok(!!(await page.$("[data-plan-heute]")), "nach dem Wischen: ‹ führt zurück in den Schulordner");
+ok(!!(await page.$("[data-plan-heute]")), "nach dem Wischen: ‹ führt zurück in den Schulordner"); await klick("[data-tag-ok]"); await sleep(500);
 await wische(-200);
 ok(!(await page.$("[data-plan-heute]")), "ohne Himmel wechselt Wischen weiterhin den Bereich");
 

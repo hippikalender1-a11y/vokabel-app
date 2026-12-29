@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { menueShim } from "./hilfen.mjs";
+import { menueShim, zumHimmel } from "./hilfen.mjs";
 
 // 591: Sternenhimmel – Reise wie in reise587 bis zum Tagesziel (2 nachgeholt, 1 Wiederholung im Minispiel falsch), dann:
 // Sternbild im Archiv des Schulordners, nach „Fertig“ der Himmel mit dem neuen Bild, Lücken schließen (zählt nicht im Lernstand),
@@ -169,9 +169,9 @@ await page.evaluate(() => document.querySelector("[data-himmel-milch]").click())
 ok(await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_himmel591_einst") || "{}").milch === false), "Milchstraße ausschalten wird gemerkt");
 await page.evaluate(() => document.querySelector("[data-himmel-zurueck]").click()); await sleep(600);
 ok(!(await page.$("[data-himmel]")) && !!(await page.$("[data-plan-heute]")), "‹ zurück in den Schulordner");
-ok(await page.evaluate(() => document.querySelector("[data-plan-himmel]")?.dataset.planHimmel) === "1", "Tagesansicht: Sternsymbol (1 Sternbild)");
-await page.evaluate(() => document.querySelector("[data-plan-himmel]").click());
-ok(!!(await warteAuf(() => page.$("[data-himmel-schild]"), 3000)) && !(await page.evaluate(() => window.__himmel?.zustand().ende)), "Sternsymbol öffnet den Himmel (ohne Tagesende), das Bild steht vorne");
+ok(await page.evaluate(() => document.querySelector("[data-rampe-feld]")?.dataset.rampeFeld) === "bild", "Startbild: das Sternbild von heute");
+await zumHimmel(page);
+ok(!!(await warteAuf(() => page.$("[data-himmel-schild]"), 3000)) && !(await page.evaluate(() => window.__himmel?.zustand().ende)), "der Planet von heute öffnet den Himmel (ohne Tagesende), das Bild steht vorne");
 ok(await page.evaluate(() => document.querySelector("[data-himmel-name]")?.textContent) === "Mein Dreieck" && await page.evaluate(() => document.querySelector("[data-himmel-milch]")?.dataset.himmelMilch) === "aus", "Name und Schalter bleiben");
 // langer Druck = Auswertung des Tages
 await sleep(800);

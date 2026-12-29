@@ -1,6 +1,6 @@
 import puppeteer from "puppeteer-core";
-import { menueShim } from "./hilfen.mjs";
-// 630/631: Startrampe statt der Plan-Karte (Fenster = Los, Tank = Wörter pro Tag, Katze je nach Aussage, Buch, Sternbild, Planet, Tage), neue Wörter im Schlauch, Tagebuch und Tages-Statistik
+import { menueShim, tagAuf } from "./hilfen.mjs";
+// 630/631 (700: Tage, Tank, Tagesansicht und Ziel stehen in neu700.mjs): Startrampe statt der Plan-Karte (Fenster = Los, Tank = Wörter pro Tag, Katze je nach Aussage, Buch, Sternbild, Planet, Tage), neue Wörter im Schlauch, Tagebuch und Tages-Statistik
 const URL = process.env.URL || "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -66,44 +66,23 @@ const frei = sel => page.evaluate(s => { const e = document.querySelector(s); if
 // ── Rampe statt Karte ──
 await lade({ himmel: true }); await imOrdner(); await sleep(500); await foto("a_morgens");
 ok(!!(await page.$("[data-rampe='o1']")) && !(await page.$(".plan-karte")), "Schulordner zeigt die Startrampe statt der Karte");
-ok(/16 Wörter an Bord/.test(await text("[data-rampe-rede]")), "die Katze nennt die Wörter von heute");
-for (const s of ["[data-plan-himmel]", "[data-rampe-planet]", "[data-plan-weiter]", "[data-rampe-tank]", "[data-rampe-buch]", "[data-rampe-katze]", "[data-rampe-statistik]", "[data-rampe-einstellungen]", "[data-rampe-zurueck]"]) ok(await frei(s), `frei antippbar: ${s}`);
-{ const r = await page.evaluate(s => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? [Math.round(r.left), Math.round(innerHeight - r.bottom), Math.round(r.width)] : null; }, "[data-rampe-zurueck]"); ok(r && r[0] < 30 && r[1] > 700 && r[2] >= 40, `696: Schulmodus verlassen oben links (${r})`); }
-ok(await page.evaluate(() => { const f = document.querySelector(".rampe-heute-platz").getBoundingClientRect(), t = document.querySelector("[data-plan-tage]").getBoundingClientRect(); return f.left < 40 && f.width >= 80 && f.top >= t.bottom - 1 && f.bottom <= innerHeight; }), "unten links unter den Balken ist Platz für „Heute“");
-ok(!/Sternbilder|Vokabeln|Englisch/.test(await page.evaluate(() => document.querySelector("[data-rampe]").innerText)), "keine Beschriftungen an Sternbild, Planet und Buch");
+ok(/16 Vokabeln im Tank/.test(await text("[data-rampe-rede]")), `die Katze nennt die Vokabeln von heute (${await text("[data-rampe-rede]")})`);
+for (const s of ["[data-rampe-feld]", "[data-plan-weiter]", "[data-rampe-tank]", "[data-rampe-buch]", "[data-rampe-katze]", "[data-plan-art=heute]"]) ok(await frei(s), `frei antippbar: ${s}`);
+await tagAuf(page); for (const s of ["[data-rampe-zurueck]", "[data-rampe-planet]", "[data-rampe-statistik]", "[data-rampe-einstellungen]", "[data-tag-zahl]", "[data-planet-knopf]", "[data-tag-misch]", "[data-tag-ok]"]) ok(await frei(s), `Tagesansicht, frei antippbar: ${s}`); await klick("[data-tag-ok]"); await sleep(500);
+// ── neue Wörter ansehen ──
+await klick("[data-rampe-neue-ansehen]"); await sleep(900); ok(!(await page.$("[data-rampe]")), "„neue ansehen“ öffnet das Ansehen der neuen Wörter"); await page.reload(); await sleep(1000); if (!(await page.$("[data-rampe]"))) await imOrdner();
+ok(!!(await warteAuf(() => page.$("[data-rampe-katze='bereit']"), 3000)) && !(await page.$("[data-rampe-neue-ansehen]")) && /Bist du bereit/.test(await text("[data-rampe-rede]")), "angesehen: sie fragt nur noch, ob du bereit bist"); ok(!(await page.evaluate(() => window.__rampe.strom())), "ohne neue Wörter strömt nichts");
 
-// ── Tank: Wörter pro Tag ──
-await page.tap("[data-rampe-tank]"); await sleep(200); await klick("[data-plan-menge-schritt='+1']"); await sleep(300);
-ok(!(await page.evaluate(() => window.__rampe.fliegt())), "Tank antippen startet nicht");
-ok((await text("[data-plan-menge]")) === "20" && (await page.$eval(`[data-plan-tag='${HEUTE}']`, e => e.dataset.planGesamt)) === "20", "Tank: 16 → 20 am Tag, der Balken folgt"); ok(await page.evaluate(() => window.__rampe.strom()), "mehr Wörter pro Tag strömen durch den Schlauch");
-ok((await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_slots")).ordner[0].plan.menge)) === 20, "die Menge ist gespeichert"); ok(/Schön ruhig/.test(await text("[data-rampe-rede]")), "die Katze sagt etwas dazu"); await foto("b_tank");
-await page.tap("[data-rampe-tank]"); await sleep(3500); ok(!(await page.$("[data-plan-menge]")) && /20 Wörter an Bord, 20 davon neu|20 Wörter an Bord, alle neu/.test(await text("[data-rampe-rede]")), `nochmal antippen schließt (${await text("[data-rampe-rede]")})`);
-
-// ── Katze: neue Wörter ansehen, danach „Bist du bereit?“ ──
-ok((await page.$eval("[data-rampe-katze]", e => e.dataset.rampeKatze)) === "neu" && !(await page.$("[data-plan-lernen]")), "Katze: neue Wörter, kein Knopf „neu“ mehr unten");
-await page.tap("[data-rampe-katze]"); await sleep(900); ok(!(await page.$("[data-rampe]")), "Antippen öffnet das Ansehen der neuen Wörter"); await foto("b_lernen"); await page.reload(); await sleep(1000); if (!(await page.$("[data-rampe]"))) await imOrdner();
-ok(!!(await warteAuf(() => page.$("[data-rampe-katze='bereit']"), 3000)) && /Bist du bereit/.test(await text("[data-rampe-rede]")), "angesehen: sie fragt, ob du bereit bist"); ok(!(await page.evaluate(() => window.__rampe.strom())), "ohne neue Wörter strömt nichts");
-
-// ── Tage: frei nehmen, zurück zu heute ──
-await klick(`[data-plan-tag='${tagV(1)}']`); await sleep(200); await klick("[data-rampe-frei]"); await sleep(300);
-ok((await page.$eval(`[data-plan-tag='${tagV(1)}']`, e => "planFrei" in e.dataset)), "ein kommender Tag lässt sich frei nehmen"); await klick("[data-rampe-frei]"); await sleep(300);
-ok(!(await page.$eval(`[data-plan-tag='${tagV(1)}']`, e => "planFrei" in e.dataset)), "und wieder zum Lerntag machen");
-await wische(-200, 650); await sleep(300); ok(await frei("[data-plan-zu-heute]") && (await text("[data-plan-zu-heute]")) === "‹ Heute", "weggerollt: „‹ Heute“ erscheint");
-await page.tap("[data-plan-zu-heute]"); await sleep(900); ok((await page.$eval("[data-plan-zu-heute]", e => e.dataset.planZuHeute)) === "da", "führt zurück zu heute");
-ok(!(await page.$("[data-rampe-frei]")), "ohne angetippten Tag kein Frei-Knopf"); await page.tap(`[data-plan-tag='${HEUTE}'] .tw-ding`); await sleep(200); ok(!!(await page.$("[data-rampe-frei='nein']")), "heute antippen: Frei erscheint"); await klick("[data-rampe-frei]"); await sleep(400);
-ok(/Heute ist Pause/.test(await text("[data-rampe-rede]")), "heute frei: die Katze schläft"); await foto("c_pause"); await page.tap("[data-rampe-katze]"); await sleep(200); await klick("[data-rampe-wecken]"); await sleep(400); ok((await page.$eval("[data-rampe]", e => e.dataset.planHeute)) === "offen", "Katze wecken: heute ist wieder Lerntag");
-
-// ── Himmel, Buch, Planet ──
-await page.tap("[data-plan-himmel]"); ok(!!(await warteAuf(() => page.$("[data-himmel]"))), "Sternbild öffnet den Himmel"); await klick("[data-himmel-zurueck]"); await sleep(400); ok(!!(await page.$("[data-rampe]")), "zurück: wieder die Rampe");
-await page.tap("[data-rampe-buch]"); await sleep(500); ok(!!(await page.$("[data-schul-neu='aufgabe']")), "Buch öffnet die Aufgabenliste"); await foto("c_liste"); await klick("[data-schul-rampe]"); await sleep(400); ok(!!(await page.$("[data-rampe]")), "‹ führt zur Rampe zurück");
-await page.tap("[data-rampe-planet]"); await sleep(500); await foto("d_planeten"); ok((await text("[data-rampe-ordner] h2")) === "Was üben wir heute?", "678: Ordnerwahl fragt „Was üben wir heute?“"); await wische(-200, 640); ok(!!(await page.$("[data-rampe-ordner]")), "Wischen im Blatt wechselt nicht den Bereich");
-await klick("[data-rampe-welt='o2']"); await sleep(500); ok(!!(await page.$("[data-rampe='o2']")) && /Noch keine Wörter/.test(await text("[data-rampe-rede]")), "Planet wechselt den Schulordner, leerer Ordner: Hinweis der Katze"); await foto("e_leer"); await page.tap("[data-rampe-katze]"); await sleep(400); ok(!!(await page.$("[data-schul-neu='aufgabe']")), "leerer Ordner: die Katze führt zum Buch"); await klick("[data-schul-rampe]"); await sleep(400);
-await page.tap("[data-rampe-planet]"); await sleep(400); await klick("[data-rampe-welt='o1']"); await sleep(400);
+// ── Buch, Schulordner ──
+await page.tap("[data-rampe-buch]"); await sleep(500); ok(!!(await page.$("[data-schul-neu='aufgabe']")), "Buch öffnet die Aufgabenliste"); await foto("c_liste"); await klick("[data-schul-rampe]"); await sleep(400); ok(!!(await page.$("[data-rampe]")), "‹ führt zurück zur Rampe");
+await tagAuf(page); await page.tap("[data-rampe-planet]"); await sleep(500); await foto("d_planeten"); ok((await text("[data-rampe-ordner] h2")) === "Was üben wir heute?", "die Galaxie öffnet die Ordnerwahl"); await wische(-200, 640); ok(!!(await page.$("[data-rampe-ordner]")), "Wischen darin wechselt nichts");
+await klick("[data-rampe-welt='o2']"); await sleep(600); await klick("[data-tag-ok]"); await sleep(500); ok(!!(await page.$("[data-rampe='o2']")) && /noch nichts drin/.test(await text("[data-rampe-rede]")) && (await text("[data-rampe-name]")) === "Französisch", "wechselt den Schulordner, leerer Ordner: Hinweis der Katze"); await foto("e_leer");
+await tagAuf(page); await klick("[data-rampe-planet]"); await sleep(400); await klick("[data-rampe-welt='o1']"); await sleep(400);
 
 // ── Zahnrad und ‹ ──
-await page.tap("[data-rampe-einstellungen]"); await sleep(500); ok(!!(await page.$("[data-einst-bereiche]")) && !(await page.$("[data-rampe]")), "Zahnrad öffnet die Einstellungen");
+await tagAuf(page); await page.tap("[data-rampe-einstellungen]"); await sleep(500); ok(!!(await page.$("[data-einst-bereiche]")) && !(await page.$("[data-rampe]")), "Zahnrad öffnet die Einstellungen");
 await klick("[data-bereich='schule']"); await sleep(600); ok(!!(await page.$("[data-rampe]")), "Schule führt zurück zur Rampe");
-await page.tap("[data-rampe-zurueck]"); await sleep(500); ok(!(await page.$("[data-rampe]")) && !!(await page.$("[data-bereich='listen']")), "‹ führt zu Quiz, Sammlungen und Listen"); await klick("[data-bereich='schule']"); await sleep(600);
+await tagAuf(page); await page.tap("[data-rampe-zurueck]"); await sleep(500); ok(!(await page.$("[data-rampe]")) && !!(await page.$("[data-bereich='listen']")), "‹ führt zu Quiz, Sammlungen und Listen"); await klick("[data-bereich='schule']"); await sleep(600);
 
 // ── Start: vier Arten einzusteigen, zufällig, nie zweimal dieselbe ──
 await page.evaluate(() => { document.querySelector(".rampe").classList.add("flug"); }); if (SHOT) for (const [a, z] of [["laufen", 1], ["beamen", .9], ["buchstaben", 1], ["aufzug", .8]]) { await page.evaluate((a, z) => { const R = window.__rampe; R.starte(false, a); R.setzeZeit(z, a); }, a, z); await sleep(150); await foto("f_" + a); }
@@ -120,27 +99,17 @@ await lade({ himmel: true, extra: { fort, plan: { verlauf: { [tagV(-3)]: 12 } },
 await imOrdner(); await sleep(600); await foto("g_unterwegs");
 const heuteB = await page.evaluate(h => JSON.parse(localStorage.getItem("vokabel_tagebuch630_o1")).tage[h], HEUTE);
 ok(heuteB?.n === 10 && heuteB.neu === 5 && heuteB.ueb === 3 && heuteB.wdh === 2 && heuteB.gel === 3, `Tagebuch von heute: ${JSON.stringify({ ...heuteB, k: undefined })}`);
-ok((await page.$eval(`[data-plan-tag='${tagV(-1)}'] canvas`, e => e.width > 0 && !!e.dataset.bild)), "698: gestern ist eine kleine Welt"); await klick(`[data-plan-tag='${tagV(-1)}']`); await sleep(200); ok(/14 Wörter 4 neu 8 geübt 2 wiederholt/.test(await text("[data-rampe-tag]")), "Antippen nennt die Aufteilung");
+await klick(`[data-plan-tag='${tagV(-1)}']`); await sleep(500); ok((await text("[data-tag-zahl]")) === "14" && /4 neue 10 Wiederholungen/.test(await text("[data-tag-misch]")), `gestern: Zahl und Aufteilung (${await text("[data-tag-misch]")})`); await klick("[data-tag-worte]"); await sleep(200); ok(/word11/.test(await text("[data-tag-liste]")) && /gelernt/.test(await text("[data-tag-liste]")), "„Wörter dieses Tages ansehen“"); await klick("[data-tag-liste] .ta-ok"); await sleep(200);
 await page.tap("[data-rampe-statistik]"); await sleep(500); ok((await page.$eval("[data-ts-karte]", e => e.dataset.tsKarte)) === HEUTE && /10 Wörter/.test(await text("[data-ts-karte]")) && /3 neu gelernt/.test(await text("[data-ts-karte]")), "Statistik öffnet mit heute"); await foto("h_statistik");
 await page.evaluate(() => document.querySelectorAll("[data-ts-karte] .ts-blaettern button")[0].click()); await sleep(200); ok(/Gestern/.test(await text("[data-ts-karte]")) && /9 Min\./.test(await text("[data-ts-karte]")), "‹ zeigt gestern mit Lernzeit"); await klick("[data-ts-liste]"); await sleep(200); ok(/word11/.test(await text("[data-ts-karte]")) && /gelernt/.test(await text(".ts-woerter")), "Wörter des Tages"); await foto("i_gestern");
-ok((await page.$eval(`[data-ts-tag='${tagV(-1)}']`, e => e.querySelectorAll("u").length === 1 && !!e.querySelector("u.rt-nur"))) && !!(await page.$(`[data-ts-tag='${tagV(2)}']`)), "698: oben die Balken, gestern blau, auch kommende Tage"); await klick(`[data-ts-tag='${tagV(1)}']`); await sleep(250); ok(/Morgen/.test(await text("[data-ts-karte]")) && /geplant/.test(await text("[data-ts-karte]")), `morgen: was geplant ist (${await text("[data-ts-karte]")})`); await foto("j_morgen");
+await sleep(50); ok((await page.$eval(`[data-ts-tag='${tagV(-1)}']`, e => e.querySelectorAll("u").length === 1 && !!e.querySelector("u.rt-nur"))) && !!(await page.$(`[data-ts-tag='${tagV(2)}']`)), "698: oben die Balken, gestern blau, auch kommende Tage"); await klick(`[data-ts-tag='${tagV(1)}']`); await sleep(250); ok(/Morgen/.test(await text("[data-ts-karte]")) && /geplant/.test(await text("[data-ts-karte]")), `morgen: was geplant ist (${await text("[data-ts-karte]")})`); await foto("j_morgen");
 await wische(-200, 420); ok(!!(await page.$("[data-tages-statistik]")), "Wischen verlässt die Statistik nicht"); await klick("[data-ts-zurueck]"); await sleep(500); ok(!!(await page.$("[data-rampe] canvas")) && !!(await page.evaluate(() => window.__rampe)), "zurück zur Rampe, die Bühne läuft wieder");
 
-// ── geschafft und vorziehen ──
-await lade({ extra: { fort: W.map((_, i) => i < 5 ? am(0, 1) : null), plan: { menge: 5, tag: { datum: HEUTE, keys: W.slice(0, 5).map((_, i) => `l_en__${i + 1}`), neu: W.slice(0, 5).map((_, i) => `l_en__${i + 1}`) } } } }); await imOrdner(); await sleep(500); await foto("k_geschafft");
-ok(/Alle 5 geschafft/.test(await text("[data-rampe-rede]")), "alles geschafft: die Katze freut sich"); await page.tap("[data-rampe-katze]"); await sleep(300); await foto("l_mehr"); ok(!!(await page.$("[data-mehr-ueben]")) && !(await page.evaluate(() => window.__rampe.fliegt())), "698: Katze antippen: wie viele Wörter dazu?"); await page.tap("[data-rampe-katze]"); await sleep(200); await page.tap("[data-plan-weiter]"); await sleep(200); ok(!!(await page.$("[data-mehr-ueben]")), "auch über die Rakete");
-await klick("[data-mehr-einladen]"); await sleep(400); ok(Number(await page.$eval("[data-plan-weiter]", e => e.dataset.planOffen)) > 0, "vorgezogene Wörter sind an Bord"); ok((await page.evaluate(() => window.__rampe.strom())) && /an Bord/.test(await text("[data-rampe-rede]")), `Dazugenommenes strömt durch den Schlauch (${await text("[data-rampe-rede]")})`);
-
-// ── neue Wörter: Schwall, Katze nennt die Zahl, Balken wachsen; Schulaufgabe ──
-await lade({ himmel: true, extra: { rampe: { n: 18, tage: { [HEUTE]: 16, [tagV(1)]: 2 } } } }); await imOrdner(); await sleep(300);  await sleep(700); await foto("n_schwall");
-ok(/\+12 neue Wörter/.test(await text("[data-rampe-rede]")) && (await page.evaluate(() => window.__rampe.strom())), "12 Wörter dazugekommen: Schwall, die Katze nennt die Zahl"); await sleep(3800);  ok(!(await page.evaluate(() => window.__rampe.strom())), "danach fließt es wieder ruhig");
-await lade({ himmel: true, extra: { rampe: { n: 18, tage: {} } } }); await imOrdner(); await sleep(400); await page.touchscreen.tap(30, 240); await sleep(200); ok(!(await page.evaluate(() => window.__rampe.strom())) && !(await page.evaluate(() => window.__rampe.fliegt())), "Antippen überspringt den Schwall");
-await lade({ extra: { test: tagV(3), fort: W.map((_, i) => i < 4 ? am(-1, 3) : i < 12 ? am(-1, 1) : null), rampe: { n: 30, tage: {}, angesehen: { datum: HEUTE, n: 30 } } } }); await imOrdner(); await sleep(400);
-ok(/Noch 3 Tage bis/.test(await text("[data-rampe-rede]")), `Schulaufgabe: ${await text("[data-rampe-rede]")}`); await page.tap("[data-rampe-katze]"); await sleep(300); await foto("o_test"); ok((await page.$eval("[data-rampe-test]", e => e.dataset.rampeTest)) === "4/12", "Katze zeigt, was noch fehlt"); await klick("[data-rampe-test-liste]"); await sleep(400); ok(!!(await page.$("[data-schul-neu='aufgabe']")), "Ansehen führt zur Aufgabenliste");
+// ── neue Wörter strömen durch den Schlauch ──
+await lade({ himmel: true, extra: { rampe: { n: 18 } } }); await imOrdner(); await sleep(400); ok(await page.evaluate(() => window.__rampe.strom()), "12 Wörter dazugekommen: sie strömen in den Tank"); await sleep(4200); ok(!(await page.evaluate(() => window.__rampe.strom())), "danach fließt es wieder ruhig");
 
 // ── Größen, Schalter ──
 await lade({ himmel: true }); await imOrdner();
-for (const [w, h] of [[360, 640], [820, 1180], [1180, 820]]) { await page.setViewport({ width: w, height: h }); await sleep(600); await foto(`m_${w}`); ok(await page.evaluate(() => [...document.querySelectorAll(".rampe-rede,.rampe-zeile>*,.rampe-fuss button")].every(e => { const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1; })), `${w}×${h}: nichts ragt heraus`); }
 await lade({ extra: { regeln: { reiseRampe: false } } }); await imOrdner(); ok(!!(await page.$(".plan-karte")) && !(await page.$("[data-rampe]")), "Einstellung „Karte“: wie bisher");
 ok(fehlerSeite.length === 0, `keine Seitenfehler ${fehlerSeite.join(" | ")}`);
 console.log(fehler ? `\n${fehler} FEHLER` : "\nalles OK"); await browser.close(); process.exit(fehler ? 1 : 0);

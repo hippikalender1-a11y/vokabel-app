@@ -13,14 +13,15 @@ const mischen = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) 
 
 /** 696: vollständig = keine Lücke mehr offen (schwächere Sterne aus Spielen zählen als geschafft) */
 const Haken = () => <span className="himmel-haken" data-himmel-voll><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span>;
-export function HimmelAnsicht({ bilder: gespeichert, neu = false, einst: einst0, onEinst, onZurueck, onUmbenennen, onLuecke, tt = () => ({}) }) {
+export function HimmelAnsicht({ bilder: gespeichert, neu = false, ab = null, einst: einst0, onEinst, onZurueck, onUmbenennen, onLuecke, tt = () => ({}) }) {
   const ref = useRef(null), bRef = useRef(null);
+  const zurueckRef = useRef(null); zurueckRef.current = onZurueck;   // 700: von einem Planeten geöffnet (ab = sein Datum) – Tipp auf das Bild führt direkt zurück (kurz verzögert, sonst träfe derselbe Tipp gleich wieder den Planeten)
   const [bilder, setBilder] = useState(() => [...(gespeichert || [])].reverse());   // neuestes zuerst (wie am Himmel)
   const [fokus, setFokus] = useState(null), [karte, setKarte] = useState(null);
   const [einst, setEinst] = useState(() => ({ milch: true, schnuppe: true, ...(einst0 || {}) }));
   const [quiz, setQuiz] = useState(null);   // { i, fragen, k, wahl, ok }
   useEffect(() => {
-    const b = starteHimmel(ref.current, { bilder, neu, einst, start: 0 }, { fokus: setFokus, lang: i => setKarte(i) });
+    const b = starteHimmel(ref.current, { bilder, neu, einst, start: Math.max(0, bilder.findIndex(x => x.d === ab)) }, { fokus: setFokus, lang: i => setKarte(i), ...(ab ? { nochmal: () => setTimeout(() => zurueckRef.current?.(), 140) } : {}) });
     bRef.current = b; window.__himmel = b;   // für Tests
     return () => { b.stop(); if (window.__himmel === b) window.__himmel = null; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps

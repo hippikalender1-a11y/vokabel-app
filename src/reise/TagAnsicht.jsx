@@ -1,0 +1,88 @@
+import { useRef, useState } from "react";
+import { NSym } from "../symbole.jsx";
+import { SK, lsLesen } from "../speicher.js";
+import { planetMasse, ringTeile } from "../logik/flug.js";
+import { Symbol } from "./Knoepfe.jsx";
+import { PlanetLive } from "./PlanetLive.jsx";
+import { Staub, SternAhnung } from "./SternAhnung.jsx";
+import { Ring, Umlauf } from "./TageLeiste.jsx";
+import { galaxieBild } from "./rampeBuehne.js";
+
+// 700 Der Tag im Großen (ganzer Bildschirm, klappt aus der Leiste auf): oben die Steuerung, in der Mitte der Planet mit seinem Ring – der Ring zeigt, wie groß er wird,
+// wenn alles gewusst ist –, darunter die Aufteilung und der nächste Termin. Tipp auf den Planeten: sein Sternbild (vor dem Flug: malen, wohin es geht).
+const STERNE = (() => { const z = n => { const x = Math.sin(n * 127.1 + 31.7) * 43758.5453; return x - Math.floor(x); }; return Array.from({ length: 60 }, (_, k) => [z(k + 700), .02 + z(k + 800) * .7, .6 + z(k + 900) * .6, .2 + z(k + 950) * .35]).filter(([x, y]) => y > .28 || (x > .74 && y > .13)).slice(0, 34); })();
+export const Himmelspunkte = () => <svg className="ta-sterne" aria-hidden="true">{STERNE.map(([x, y, r, o], i) => <circle key={i} cx={`${(x * 100).toFixed(1)}%`} cy={`${(y * 100).toFixed(1)}%`} r={r} fill="#fff" opacity={o}/>)}</svg>;
+
+/** kleine gezeichnete Rakete: steht auf dem Planeten oder fliegt (dann mit Feuer) */
+export const RaketeKlein = ({ h, fliegt }) => (
+  <svg className={`rakete-klein${fliegt ? " fliegt" : ""}`} data-rakete-klein={fliegt ? "fliegt" : "steht"} width={h * .72} height={h} viewBox="-36 -100 72 100" aria-hidden="true">
+    <defs><linearGradient id="rkR" x1="0" x2="1"><stop offset="0" stopColor="#dbe3ff"/><stop offset=".35" stopColor="#fff"/><stop offset=".7" stopColor="#c4cff2"/><stop offset="1" stopColor="#6675b8"/></linearGradient><linearGradient id="rkS" x1="0" x2="1"><stop offset="0" stopColor="#5b6dd0"/><stop offset=".6" stopColor="#2f3c90"/><stop offset="1" stopColor="#181f58"/></linearGradient><linearGradient id="rkT" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#4ff5ea"/><stop offset="1" stopColor="#067c84"/></linearGradient></defs>
+    {fliegt ? <path className="feuer" d="M-9-6Q-7 18 0 34Q7 18 9-6z" fill="#7fe9ff"/> : <ellipse cx="0" cy="-1" rx="31" ry="4.500" fill="#080622" opacity=".35"/>}
+    {[-1, 1].map(s => <path key={s} transform={`scale(${s} 1)`} d="M15-46C24-39 35-22 34 1Q32 3.400 29.500.6C26-9 19-12.500 11-13.500z" fill={s < 0 ? "#5a6cc4" : "#3a4798"}/>)}
+    <path d="M-11-13L-13-4.400Q0 .4 13-4.400L11-13z" fill="#39447f"/><path d="M-14-11C-22-32-22-62-12-83C-8-91-4-97 0-100C4-97 8-91 12-83C22-62 22-32 14-11Q0-7-14-11z" fill="url(#rkR)"/><path d="M-13.200-80Q0-85.600 13.200-80C9-90 4-97 0-100C-4-97-9-90-13.200-80z" fill="url(#rkS)"/><path d="M-13.200-79.600Q0-85.200 13.200-79.600" fill="none" stroke="#19e6d8" strokeWidth="1.400"/>
+    <path d="M-19.300-44.600Q0-41.600 19.300-44.600C19-33 17-21 14.600-12.600Q0-9.600-14.600-12.600C-17-21-19-33-19.300-44.600z" fill="#18215f"/><path d="M-18.900-36Q0-33 18.900-36C18-27 16.500-19 14.600-12.600Q0-9.600-14.600-12.600C-16.500-19-18-27-18.900-36z" fill="url(#rkT)"/>
+    <circle cx="0" cy="-61.400" r="12.500" fill="#aeb9e4"/><circle cx="0" cy="-61.400" r="9.800" fill="#1a2468"/><path d="M-5.500-65a7 7 0 0 1 5-3.600" stroke="#fff" strokeWidth="1.600" strokeLinecap="round" fill="none" opacity=".8"/>
+  </svg>);
+
+function Galaxie({ h, nr }) { const zeig = el => { if (el && el.dataset.nr !== `${nr}`) { el.dataset.nr = nr; galaxieBild(el, h, nr); } }; return <canvas ref={zeig} width={220} height={176}/>; }
+
+/** Einstellfeld: Regler mit − und +; während des Ziehens nur ein Entwurf, gespeichert wird beim Loslassen */
+export function ReglerFeld({ titel, text, wert, von, bis, schritt, onEntwurf, onWert, fuss, style, name, tt = () => ({}) }) {
+  const rund = v => v >= bis ? bis : Math.max(von, Math.round(v / schritt) * schritt), stufe = s => onWert(Math.max(von, Math.min(bis, s > 0 ? Math.floor(wert / schritt) * schritt + schritt : Math.ceil(wert / schritt) * schritt - schritt)));
+  return (
+    <div className="flug-feld" data-flug-feld={name} style={style} onPointerDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
+      <p><span>{titel}</span><b data-flug-wert={wert}>{text(wert)}</b></p>
+      <div><button data-flug-schritt="-1" disabled={wert <= von} onClick={() => stufe(-1)} aria-label="weniger" {...tt("weniger")}>−</button>
+        <input type="range" min={von} max={Math.max(von, bis)} step={1} value={wert} aria-label={titel} onChange={e => onEntwurf(rund(+e.target.value))} onPointerUp={e => onWert(rund(+e.currentTarget.value))} onKeyUp={e => onWert(rund(+e.currentTarget.value))} onTouchEnd={e => onWert(rund(+e.currentTarget.value))}/>
+        <button data-flug-schritt="+1" disabled={wert >= bis} onClick={() => stufe(1)} aria-label="mehr" {...tt("mehr")}>+</button></div>
+      {fuss}
+    </div>);
+}
+
+/**
+ * tag: Eintrag der Leiste (gewählter Tag) mit geuebt = Text unter dem Namen, gross = { zahl, gruen, tipp }, neu / wdh; mass = { b, h };
+ * ziel = { S, L } gemaltes Bild von heute (null = noch keines), frage = „Wohin fliegen wir?“ zeigen, rakete = steht hier, unterwegs = kreist
+ */
+export function TagAnsicht({ app, ordnerId, tag, mass, ziel, frage, rakete, unterwegs, galaxie, test, feld, onFeld, onPlanet, onOrdner, onStatistik, onVerlassen, onZu, onWisch, hinweis }) {
+  const { tt } = app, b = Math.min(mass.b, 560), h = mass.h, g = Math.min(b * .8, h * .42), { d, ring } = planetMasse(tag, g), dreher = useRef({ dreh: 0, schwung: 0, dran: false }), z = useRef(null), [worte, setWorte] = useState(false);
+  const R = Math.max(d, ring + 3.5, 60) / 2, teile = ringTeile(tag), hoch = klemm(d * .46, 34, g * .19);
+  const zeiger = {   // auf dem Planeten dreht der Finger ihn, daneben wechselt Wischen den Tag, nach unten wischen schließt
+    onPointerDown: e => { if (e.target.closest("button:not([data-planet-knopf]),input,.flug-feld")) return; z.current = { x: e.clientX, y: e.clientY, x0: e.clientX, t: e.timeStamp, planet: !!e.target.closest("[data-planet-knopf]") && d > 40, zug: false }; dreher.current.schwung = 0; },
+    onPointerMove: e => { const q = z.current; if (!q) return; const dx = e.clientX - q.x; if (!q.zug && Math.hypot(e.clientX - q.x0, e.clientY - q.y) > 9) { q.zug = true; if (q.planet) dreher.current.dran = true; } if (q.zug && q.planet) { const k = 2 / d, dt = Math.max(1, e.timeStamp - q.t) / 1000; dreher.current.dreh += dx * k; dreher.current.schwung = dreher.current.schwung * .6 + dx * k / dt * .4; } q.x = e.clientX; q.t = e.timeStamp; },
+    onPointerUp: e => { const q = z.current; z.current = null; dreher.current.dran = false; if (!q?.zug) return; dreher.current.zug = Date.now(); const dx = e.clientX - q.x0, dy = e.clientY - q.y; if (q.planet) return; if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) onWisch(dx < 0 ? 1 : -1); else if (dy > 90 && dy > 2 * Math.abs(dx)) onZu(); },
+    onPointerCancel: () => { z.current = null; dreher.current.dran = false; },
+  };
+  const wort = key => { const [lid, vid] = key.split("__"), v = lsLesen(SK.liste(lid))?.vokabeln?.find(y => String(y.id) === vid); return v ? [v.E1?.wert, v.D1?.wert].filter(Boolean) : null; }, keys = tag.keys || [];
+  return (
+    <div className="ta" data-tag-ansicht={tag.datum} data-wisch-aus {...zeiger} onClick={() => feld && onFeld(null)}>
+      <Himmelspunkte/>
+      <div className="ta-mitte" style={{ width: b }}>
+        <div className="ta-kopf" style={{ top: h * .05 }}>
+          <button className="ta-rund" data-rampe-zurueck onClick={onVerlassen} aria-label="Schulmodus verlassen" {...tt("Schulmodus verlassen – zu den Quiz, Sammlungen und Listen")}><Symbol art="verlassen" g={25} w={2.1}/></button>
+          <button className="ta-rund" data-rampe-planet onClick={onOrdner} aria-label="Schulordner wechseln" {...tt("Zu einem anderen Schulordner fliegen")}><Galaxie {...galaxie}/></button>
+          <span/>
+          <button className="ta-rund" data-rampe-statistik onClick={onStatistik} {...tt("Statistik: was du an welchem Tag gelernt hast")}><NSym name="statistik" groesse="1.5rem"/></button>
+          <button className="ta-rund" data-rampe-einstellungen onClick={() => app.geheZuBereich("einstellungen")} {...tt("Einstellungen")}><NSym name="einstellungen" groesse="1.5rem"/></button>
+        </div>
+        <div className="ta-titel" style={{ top: h * .125 }}><b>{tag.name}</b>{tag.geuebt && <span data-tag-geuebt><i>{tag.geuebt[0]}</i>{tag.geuebt[1]}</span>}</div>
+        {tag.gross && <button className={`ta-zahl${tag.gross.gruen ? " gruen" : ""}`} data-tag-zahl={tag.gross.zahl} disabled={!tag.gross.tipp} style={{ top: h * .125, fontSize: klemm(h * .072, 34, 62) * (tag.gross.gruen ? .8 : 1) }} onClick={e => { e.stopPropagation(); onFeld(feld?.art === "zahl" ? null : { art: "zahl" }); }} {...tt(tag.gross.tipp || "")}>{tag.gross.zahl}</button>}
+        <button className="ta-planet" data-planet-knopf data-planet-d={Math.round(d)} data-planet-ring={Math.round(ring)} style={{ top: h * .488, width: Math.max(2 * R, 110), height: Math.max(2 * R, 110) }} onClick={e => { e.stopPropagation(); if (Date.now() - (dreher.current.zug || 0) < 250) return; if (feld) { onFeld(null); return; } onPlanet(); }} aria-label={frage ? "Wohin fliegen wir?" : "Sternbild"} {...tt(tag.planetTipp || "")}>
+          {!d && tag.ziel > 0 && <Staub r={R}/>}{!d && ziel?.S && <SternAhnung bild={ziel} r={R}/>}
+          {ring > 0 && <Ring teile={teile} r={ring / 2} dick={3.5} luecke={9}/>}
+          {d > 0 && <PlanetLive ordnerId={ordnerId} datum={tag.datum} n={tag.richtig} d={d} dreher={dreher}/>}
+          {frage && !d && <><span className="ta-frage" style={{ bottom: `calc(100% + ${2 * R < 110 ? -(110 - 2 * R) / 2 + 10 : 10}px)` }}>Wohin fliegen wir?</span><b className="ta-raetsel" style={{ fontSize: klemm(2 * R * .42, 26, 120) }}>?</b></>}
+          {!tag.ziel && <span className="ta-leer">{tag.leer}</span>}
+          {unterwegs ? <Umlauf r={Math.min(R + 17, g / 2 + 9)}><RaketeKlein h={klemm(R * .6, 32, 52)} fliegt/></Umlauf> : rakete && d > 0 ? <span className="ta-rakete" style={{ bottom: `calc(50% + ${d / 2 - klemm(d * .05, 2, 7)}px)` }}><RaketeKlein h={hoch}/></span> : null}
+        </button>
+        {hinweis && <span className="ta-hinweis" style={{ top: h * .72 }}>{hinweis}</span>}
+        {tag.ziel > 0 && !tag.nur && <button className="ta-misch" data-tag-misch={`${tag.neuZeig ?? tag.neu}/${tag.wdhZeig ?? tag.wdh}`} disabled={tag.art !== "heute" || !tag.mischTipp} style={{ top: h * .77, height: h * .063 }} onClick={e => { e.stopPropagation(); onFeld(feld?.art === "neu" ? null : { art: "neu" }); }} {...tt(tag.mischTipp || "")}><span><b className="neu">{tag.neuZeig ?? tag.neu}</b>neue</span><span><b className="wdh">{tag.wdhZeig ?? tag.wdh}</b>{(tag.wdhZeig ?? tag.wdh) === 1 ? "Wiederholung" : "Wiederholungen"}</span></button>}
+        <div className="ta-fuss" style={{ top: h * .855, height: h * .065 }}>
+          {tag.art === "war" ? keys.length > 0 && <button className="ta-worte" data-tag-worte onClick={e => { e.stopPropagation(); setWorte(true); }}>Wörter dieses Tages ansehen</button>
+            : test && <button className="ta-termin" data-tag-termin={test.termin} onClick={e => { e.stopPropagation(); onFeld(feld?.art === "test" ? null : { art: "test" }); }} {...tt("Stand für die Schulaufgabe und ob andere fällige Wörter solange warten")}>Nächster Termin: {test.kurz}</button>}
+          <button className="ta-ok" data-tag-ok onClick={onZu} {...tt("Zurück zum Startbild")}>OK</button>
+        </div>
+      </div>
+      {worte && <div className="ta-liste" data-tag-liste onClick={e => { e.stopPropagation(); setWorte(false); }}><div onClick={e => e.stopPropagation()}><h2>{tag.name}</h2><div>{keys.map(([k, a]) => { const v = wort(k); return v && <p key={k}><span><b>{v[0]}</b>{v[1]}</span><em className={a.includes("+") ? "gut" : a.includes("-") ? "schwer" : ""}>{a.includes("+") ? "★ gelernt" : a.includes("-") ? "noch schwierig" : { n: "neu", u: "geübt", w: "wiederholt" }[a[0]]}</em></p>; })}</div><button className="ta-ok" onClick={() => setWorte(false)}>OK</button></div></div>}
+    </div>);
+}
+const klemm = (v, a, b) => Math.max(a, Math.min(b, v));

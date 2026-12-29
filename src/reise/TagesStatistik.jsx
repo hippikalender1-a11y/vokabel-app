@@ -6,7 +6,9 @@ import { tagZahl } from "../logik/tagebuch.js";
 import { NAMEN, weltVon } from "../welt/tag.js";
 import { sternbildBild } from "./rampeBuehne.js";
 import { TageBalken } from "./TageBalken.jsx";
-import { TagRing, weltBild } from "./TageWelten.jsx";
+import { TagRing } from "./TageLeiste.jsx";
+import { weltBild } from "../welt/bilder.js";
+import { VOLL } from "../logik/flug.js";
 import { FELLE, kopfMalen } from "./weltraumkatze.js";
 import { Rund } from "./Knoepfe.jsx";
 
@@ -34,7 +36,7 @@ export function TagesStatistik({ app, ordner, reihe: roh, tage, menge, onZurueck
         {blaettern(x.datum > erste && (() => geh(tagVerschieben(x.datum, -1))), x.datum < letzte && (() => geh(tagVerschieben(x.datum, 1))), <b>{name}, {d.getDate()}. {MONAT[d.getMonth()]}</b>)}
         {x.n ? (<>
           <div className="ts-held"><div><strong>{x.n}</strong><span>{x.n === 1 ? "Wort" : "Wörter"}{ziel && Math.max(x.eigen, x.p || 0) >= ziel ? <em>Tagesziel geschafft</em> : null}</span></div></div>
-          <div className="ts-schaetze"><figure><Welt ordnerId={ordner.id} x={{ datum: x.datum, n: x.n, ziel }}/><figcaption>{NAMEN[weltVon(ordner.id, x.datum).thema]}</figcaption></figure>{bild?.S && <figure><Bild bild={bild}/><figcaption>{bild.n || "Sternbild"}</figcaption></figure>}</div>
+          <div className="ts-schaetze"><figure><Welt ordnerId={ordner.id} x={{ datum: x.datum, n: x.n }}/><figcaption>{NAMEN[weltVon(ordner.id, x.datum).thema]}</figcaption></figure>{bild?.S && <figure><Bild bild={bild}/><figcaption>{bild.n || "Sternbild"}</figcaption></figure>}</div>
           {!x.nur && <><div className="ts-teil">{[...ART, ["mehr", "Andere", "nur"], ["doppelt", "Zweimal geübt", "doppelt"]].filter(([k]) => x[k]).map(([k, n, c]) => <u key={k} className={`rt-${c}`} style={{ flex: x[k] }} title={`${n}: ${x[k]}`}>{x[k] / x.n > .1 ? x[k] : ""}</u>)}</div>{legende(x.mehr)}</>}
           {(!x.nur || x.anhieb != null) && <div className="ts-kacheln">{!x.nur && <div><b>★ {x.gel}</b><span>neu gelernt</span></div>}{x.anhieb != null && <div><b>{x.anhieb}</b><span>auf Anhieb</span></div>}{min && <div><b>{min} Min.</b><span>Lernzeit</span></div>}</div>}
           {keys.length > 0 && <button className="ts-mehr" data-ts-liste onClick={() => setListe(v => !v)}>Wörter dieses Tages <NSym name="klappe" offen={liste}/></button>}
@@ -49,4 +51,4 @@ function Kopf({ froh }) {
   return <canvas ref={ref} width={120} height={104} className="ts-katze"/>;
 }
 function Bild({ bild }) { const ref = useRef(null); useEffect(() => { sternbildBild(ref.current, bild); }, [bild]); return <canvas ref={ref} width={264} height={212} className="ts-bild"/>; }
-function Welt({ ordnerId, x }) { const ref = useRef(null), { datum, n, ziel } = x; useEffect(() => { const c = weltBild(ordnerId, { datum, n, ziel }, 330); ref.current.width = ref.current.height = 330; ref.current.getContext("2d").drawImage(c, 0, 0); }, [ordnerId, datum, n, ziel]); return <span className="ts-welt"><canvas ref={ref}/></span>; }
+function Welt({ ordnerId, x }) { const ref = useRef(null), { datum, n } = x; useEffect(() => { const c = weltBild(ordnerId, { datum, n, mehr: Math.max(0, n - VOLL) }, 330, n - VOLL >= 20 ? 2.05 : 1.42); ref.current.width = ref.current.height = 330; ref.current.getContext("2d").drawImage(c, 0, 0); }, [ordnerId, datum, n]); return <span className="ts-welt"><canvas ref={ref}/></span>; }

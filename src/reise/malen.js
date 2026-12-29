@@ -143,7 +143,7 @@ export function starteMalen(cv, cb = {}) {
     leeren() { if (teile.length) merke(); teile = []; wahl = -1; neuVorschau(); },
     einsZuEins() { ansichtSetzen(1, 0, 0); },
     teile: () => teile.map(t => ({ ...t })),
-    setzeTeile(neu) { teile = kopie(neu); verlauf = []; wahl = -1; neuVorschau(); },   // für Tests
+    setzeTeile(neu) { teile = kopie(neu); verlauf = []; wahl = -1; neuVorschau(); },   // 700: weiterzeichnen; für Tests
     vorschau: () => vorschau && kopie(vorschau),   // für Tests
     zustand: () => ({ leer, wahl, schritte: verlauf.length }),   // für Tests
     /** für Tests: Weltpunkt -> Bildschirm (CSS-Pixel relativ zur Malfläche) */

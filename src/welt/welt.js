@@ -18,9 +18,9 @@ const gepackt = new WeakMap(), packe = netz => {
   let a = gepackt.get(netz); if (a) return a; a = new Float32Array(netz.t.length * 30); let o = 0;
   for (const t of netz.t) { const f = farbe(t.f); for (let k = 0; k < 3; k++) { a.set(t.P[k], o); a.set(t.N[k], o + 3); a.set(f, o + 6); a[o + 9] = t.gl; o += 10; } } gepackt.set(netz, a); return a;
 };
-const fuege = (l, n) => { const a = new Float32Array(n); let o = 0; for (const x of l) { a.set(x, o); o += x.length; } return a; };
+export const fuege = (l, n) => { const a = new Float32Array(n); let o = 0; for (const x of l) { a.set(x, o); o += x.length; } return a; };
 /** Modell auf die Kugel stellen: aus dem flachen Boden wird die Wölbung der Kugel */
-function stelle(teile, scheine, netz, [px, py, pz], s, gier) {
+export function stelle(teile, scheine, netz, [px, py, pz], s, gier) {
   const [ax, ay, az] = norm(kreuz(Math.abs(py) > .98 ? [1, 0, 0] : [0, 1, 0], [px, py, pz])), [bx, by, bz] = kreuz([px, py, pz], [ax, ay, az]), c = Math.cos(gier), d = Math.sin(gier), X0 = ax * c + bx * d, X1 = ay * c + by * d, X2 = az * c + bz * d, Z0 = ax * d - bx * c, Z1 = ay * d - by * c, Z2 = az * d - bz * c;
   const punkt = (a, o, x, y, z) => { x *= s; z *= s; const u = px + X0 * x + Z0 * z, v = py + X1 * x + Z1 * z, w = pz + X2 * x + Z2 * z, h = (.99 + y * s) / Math.sqrt(u * u + v * v + w * w); a[o] = u * h; a[o + 1] = v * h; a[o + 2] = w * h; };
   const q = packe(netz), a = new Float32Array(q.length);

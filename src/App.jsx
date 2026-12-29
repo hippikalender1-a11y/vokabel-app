@@ -1416,6 +1416,7 @@ export default function VokabelApp() {
     if (r.zwischen) { const { zwischen: z, ...ohne } = r; r = z.i === r.idx && Object.keys(z.erg || {}).length ? verrechneRunde(ohne, z.erg) : ohne; }
     const p = pruefeStrecke(r, wortGeht()); if (!p.abschnitte.length && !p.miniTore?.length && !Object.keys(p.erst || {}).length) return null; return p !== r && p.start?.modus === "warten" ? { ...p, start: reiseStart(p) } : p;
   }
+  const zielVonHeute = ordnerId => { const z = lsGet(SK.rampe(ordnerId), null)?.ziel; return z?.datum === tagIso() && z.bild?.S?.length ? z.bild : null; };   // 700: auf der Tagesansicht gemalt (RampeAnsicht)
   function starteReise(ordnerId, keys, opt = {}) {
     const r = heileReise(reise);
     if (r && r.ordnerId === ordnerId && r.datum === tagIso() && !r.fertig) {   // laufende Reise von heute: weiter, wo die Rakete steht
@@ -1424,7 +1425,7 @@ export default function VokabelApp() {
     }
     // 698: je Tag ein Sternbild – eine weitere Runde fliegt zum selben Bild (nichts zu malen) und ergänzt es
     const vomTag = !r && himmelBilder(ordnerId).filter(b => b.d === tagIso() && b.S?.length).pop();
-    reiseStartRef.current = vomTag ? { ordnerId, keys, dazu: bildKennung(vomTag), bild: { S: vomTag.S, L: vomTag.L, GR: vomTag.G || vomTag.S.map(() => 1), titel: vomTag.n, eigen: true } } : { ordnerId, keys, bild: !r && reise && !reise.fertig && reise.ordnerId === ordnerId && reise.datum === tagIso() ? reise.bild : null };   // das schon gemalte Bild bleibt
+    reiseStartRef.current = vomTag ? { ordnerId, keys, dazu: bildKennung(vomTag), bild: { S: vomTag.S, L: vomTag.L, GR: vomTag.G || vomTag.S.map(() => 1), titel: vomTag.n, eigen: true } } : { ordnerId, keys, bild: !r && reise && !reise.fertig && reise.ordnerId === ordnerId && reise.datum === tagIso() && reise.bild ? reise.bild : zielVonHeute(ordnerId) };   // das schon gemalte Bild bleibt; 700: das Ziel kann schon vor dem Start gemalt sein
     startePlanRunde(keys, opt);
   }
   // die Spalten der Runde stehen erst nach dem Umstellen des Quiz-Tabs fest – deshalb hier (aus dem Start-Effekt)
@@ -1530,7 +1531,7 @@ export default function VokabelApp() {
   }, []);
   const kombiRef = useRef(null);   // 591: Wortliste des Quiz-Tabs aus dem letzten vollen Zeichnen (die Reise kehrt vorher zurück)
   const himmelBilder = id => (lsLesen(SK.himmel(id), null)?.bilder || []).map(b => b.z?.includes("s") ? { ...b, z: b.z.replaceAll("s", "h") } : b);   // 698: kein schwächeres Leuchten mehr
-  const oeffneHimmel = (ordnerId, neu = false) => setHimmel({ ordnerId, neu, nr: Date.now() });
+  const oeffneHimmel = (ordnerId, neu = false, ab = null) => setHimmel({ ordnerId, neu, ab, nr: Date.now() });
   function aendereHimmelBild(ordnerId, kennung, f) {
     const alt = lsGet(SK.himmel(ordnerId), null); if (!alt?.bilder) return;
     lsSet(SK.himmel(ordnerId), { ...alt, bilder: alt.bilder.map(b => bildKennung(b) === kennung ? f(b) : b) });
@@ -2949,7 +2950,7 @@ export default function VokabelApp() {
     return LernenAnsicht({ beendeLernen, farbModusUI, farbRadUI, lernEinstellungen, lernPause, lernen, lernenVor, lernenWeiter, lernenZurueck, naechstesLernPaket, setLernen, setzeLernEinst, starteLernQuiz, tt, ttFeld, vokLang, wechsleStimme });
   }
 
-  if (himmel) return <><style>{CSS}</style><HimmelAnsicht key={himmel.nr} bilder={himmelBilder(himmel.ordnerId)} neu={himmel.neu} tt={tt}
+  if (himmel) return <><style>{CSS}</style><HimmelAnsicht key={himmel.nr} bilder={himmelBilder(himmel.ordnerId)} neu={himmel.neu} ab={himmel.ab} tt={tt}
     einst={lsGet(SK.himmelEinst, null)} onEinst={e => lsSet(SK.himmelEinst, e)}
     onZurueck={() => setHimmel(null)} onUmbenennen={(d, n) => aendereHimmelBild(himmel.ordnerId, d, b => ({ ...b, n }))}
     onLuecke={(d, k) => aendereHimmelBild(himmel.ordnerId, d, b => schliesseLuecke(b, k))}/></>;   // 591

@@ -127,6 +127,8 @@ export async function listeBereich(page, k) {
 // Einstellungen: Bereich (listen | lernen | stimmen | raster | farben | app) öffnen und darin den Knopf der Knopfzeile (k) aufklappen
 export async function einstUnter(page, bereich, k) {
   const warte = ms => new Promise(r => setTimeout(r, ms));
+  // 700: auf der Startrampe stehen die Knöpfe in der Tagesansicht
+  if (await page.evaluate(() => { const l = document.querySelector("[data-rampe]:not(.auf) [data-plan-art=heute]"); l?.click(); return !!l; })) await warte(500);
   await page.evaluate(() => { const t = [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Einstellungen")) || document.querySelector("[data-rampe-einstellungen]"); if (!t.classList.contains("aktiv") || !document.querySelector("[data-einst-bereiche]")) t.click(); });
   await warte(250);
   await page.evaluate(b => { const k = document.querySelector(`[data-einst-kopf="${b}"]`); if (k && k.dataset.offen !== "ja") k.click(); }, bereich);
@@ -297,3 +299,6 @@ export async function infoStand(page) {
     gelernt: document.querySelector('[data-slot-info] [data-gruppe-text="gelernt"]')?.textContent.trim() || "",
     text: (document.querySelector("[data-slot-info]")?.innerText || "").replace(/\s+/g, " ").trim() }));
 }
+// 700: Startrampe – die Tagesansicht von heute öffnen (Steuerknöpfe, Planet, Ordnerwahl); von dort über den Planeten zum Sternbild
+export const tagAuf = async page => { await page.evaluate(() => document.querySelector("[data-rampe]:not(.auf) [data-plan-art=heute]")?.click()); await new Promise(r => setTimeout(r, 550)); };
+export const zumHimmel = async page => { await tagAuf(page); await page.evaluate(() => document.querySelector("[data-planet-knopf]")?.click()); };

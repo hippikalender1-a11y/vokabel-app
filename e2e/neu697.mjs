@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { menueShim } from "./hilfen.mjs";
+import { menueShim, tagAuf } from "./hilfen.mjs";
 // 697: Anteil neuer Wörter am Tank, Raketenflug nur mit kurzen Wörtern, falsche Antworten stimmen nie auch, keine verräterischen Klammern,
 // Grundform im Lückensatz ist erst ein Hinweis, größere eigene Tastatur
 const URL = process.env.URL || "http://localhost:4199/vokabel-app/", SHOT = process.env.SHOT, sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -28,11 +28,11 @@ const los = async () => { await klick("[data-plan-weiter]"); await warteAuf(() =
 
 // ── Tank: davon neue ──
 const viele = Array.from({ length: 200 }, (_, i) => [`Nomen${i + 1}`, `noun${i + 1}`]);
-await lade(["karte"], { wb: viele, plan: { menge: 30 }, fort: viele.map((_, i) => i < 120 ? am(2, 1) : null) }); const plan = async () => (await ls("vokabel_slots")).ordner[0].plan, neuHeute = () => page.evaluate(() => +(document.querySelector("[data-rampe-tag]").innerText.match(/(\d+) neu/)?.[1] || 0));
-ok(await neuHeute() === 12, `ohne Anteil gemischt wie bisher (${await neuHeute()} von 30 neu)`); await klick("[data-rampe-tank]"); await sleep(200); ok(await text("[data-plan-neu-anteil]") === "Auto" && await page.$eval("[data-plan-anteil-schritt='-1']", e => e.disabled), "steht auf Auto");
-for (let i = 0; i < 6; i++) { await klick("[data-plan-anteil-schritt='+1']"); await sleep(150); } await sleep(300); ok(await text("[data-plan-neu-anteil]") === "60 %" && (await plan()).neuAnteil === 60 && await neuHeute() === 18, `60 %: ${await neuHeute()} von 30 neu`); await foto("anteil");
-{ const r = await page.evaluate(() => { const q = document.querySelector(".rampe-tankblase").getBoundingClientRect(); return [q.left, q.top, q.right]; }); ok(r[0] >= 0 && r[1] > 60 && r[2] <= 390, "die Blase passt ins Bild"); }
-for (let i = 0; i < 6; i++) { await klick("[data-plan-anteil-schritt='-1']"); await sleep(150); } await sleep(300); ok(!("neuAnteil" in await plan()) && await neuHeute() === 12, "zurück auf Auto");
+await lade(["karte"], { wb: viele, plan: { menge: 30 }, fort: viele.map((_, i) => i < 120 ? am(2, 1) : null) }); await tagAuf(page); const plan = async () => (await ls("vokabel_slots")).ordner[0].plan, neuHeute = async () => +(await page.$eval("[data-tag-misch]", e => e.dataset.tagMisch)).split("/")[0];
+ok(await neuHeute() === 12, `ohne Anteil gemischt wie bisher (${await neuHeute()} von 30 neu)`); await klick("[data-tag-misch]"); await sleep(200); ok(/Auto/.test(await text("[data-flug-feld=neu]")) && await page.$eval("[data-flug-schritt='-1']", e => e.disabled), "steht auf Auto");
+for (let i = 0; i < 6; i++) { await klick("[data-flug-schritt='+1']"); await sleep(200); } await sleep(300); ok(/60 %/.test(await text("[data-flug-feld=neu]")) && (await plan()).neuAnteil === 60 && await neuHeute() === 18, `60 %: ${await neuHeute()} von 30 neu`); await foto("anteil");
+{ const r = await page.evaluate(() => { const q = document.querySelector("[data-flug-feld]").getBoundingClientRect(); return [q.left, q.top, q.right]; }); ok(r[0] >= 0 && r[1] > 60 && r[2] <= 390, "das Feld passt ins Bild"); }
+for (let i = 0; i < 6; i++) { await klick("[data-flug-schritt='-1']"); await sleep(200); } await sleep(300); ok(!("neuAnteil" in await plan()) && await neuHeute() === 12, "zurück auf Auto");
 // ── Raketenflug: nur kurze Wörter, nur eine richtige Antwort, keine Klammern ──
 { const lang = [["Könntest du mir bitte helfen?", "Could you please help me with this?"], ["öffentliche Verkehrsmittel benutzen", "to use public transport every day"], ["eine Reise durch ganz Europa machen", "to go on a trip through Europe"]], paar = [["sich schlecht fühlen", "to feel bad/sick (sich schlecht fühlen)"], ["Übelkeit verspüren; sich schlecht fühlen", "to feel sick"], ["sich gut fühlen", "to feel well"], ["füttern (to feed)", "to feed"]], wb = [...lang, ...paar, ...W, ...viele.slice(0, 12)];
   await lade(["karte"], { wb, plan: {}, fort: wb.map(() => am(80, 3)) }); await los(); await ueberraschung(); const r = await ls("vokabel_reise587"), T = r.miniTore, im = new Set(T.map(t => t.key)), auf = r.abschnitte.filter(a => a.spiel !== "flug").flatMap(a => a.keys || []);

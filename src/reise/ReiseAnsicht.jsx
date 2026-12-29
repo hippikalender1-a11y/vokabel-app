@@ -57,15 +57,18 @@ function Kopf({ onZurueck, tt, rechts, zurueckTipp }) {
   );
 }
 
-function Malen({ reise, onBild, onZurueck, tt }) {
+/** 700: Ziel schon vor dem Start malen (von der Tagesansicht); teile = zuletzt gemalt, zum Weiterzeichnen. onBild(bild, teile | null = Überraschung) */
+export const MalAnsicht = ({ ordnerId, teile = null, fertigText, onBild, onZurueck, tt }) => <Malen reise={{ ordnerId }} teile={teile} fertigText={fertigText} onBild={onBild} onZurueck={onZurueck} tt={tt}/>;
+function Malen({ reise, teile = null, fertigText, onBild, onZurueck, tt }) {
   const ref = useRef(null), mRef = useRef(null), fussRef = useRef(null), kopfRef = useRef(null);
-  const [st, setSt] = useState({ n: 0, teile: 0, zoom: 1 }), [wandelt, setWandelt] = useState(false), [name, setName] = useState("");   // 619: Name des Bildes (freiwillig)
+  const [st, setSt] = useState({ n: 0, teile: 0, zoom: 1 }), [wandelt, setWandelt] = useState(false), [name, setName] = useState(teile?.name || "");   // 619: Name des Bildes (freiwillig)
   useEffect(() => {
     const m = starteMalen(ref.current, { aenderung: setSt, platz: () => ({ oben: (kopfRef.current?.offsetHeight || 130) + 10, unten: (fussRef.current?.offsetHeight || 90) + 12 }) });
     mRef.current = m; window.__reiseMalen = m;   // für Tests
+    if (teile?.liste?.length) m.setzeTeile(teile.liste);
     return () => { m.stop(); if (window.__reiseMalen === m) window.__reiseMalen = null; };
   }, []);
-  const los = () => { const m = mRef.current; if (!m || !st.teile) return; const titel = name.trim(), bild = { ...bildAus(m.teile()), ...(titel ? { titel } : {}) }; setWandelt(true); m.wandeln(bild, () => onBild(bild)); };
+  const los = () => { const m = mRef.current; if (!m || !st.teile) return; const titel = name.trim(), bild = { ...bildAus(m.teile()), ...(titel ? { titel } : {}) }; setWandelt(true); const liste = m.teile(); m.wandeln(bild, () => onBild(bild, { liste, name: titel })); };
   return (
     <div className="reise" data-reise data-reise-malen data-reise-sterne-neu={st.n}>
       <canvas ref={ref} className="reise-buehne reise-malflaeche" data-reise-buehne onPointerDown={() => document.activeElement?.blur?.()}/>
@@ -76,8 +79,8 @@ function Malen({ reise, onBild, onZurueck, tt }) {
           <button className="app-rund" data-reise-rueckgaengig disabled={!st.schritte && !st.teile} onClick={() => mRef.current?.rueckgaengig()} aria-label="Rückgängig" {...tt("Letzten Schritt zurücknehmen")}><SymRueckgaengig/></button>
           <button className="app-rund" data-reise-leeren disabled={!st.teile} onClick={() => mRef.current?.leeren()} aria-label="Alles löschen" {...tt("Alles löschen")}><SymLoeschen/></button>
         </div>}
-        <MalFuss fussRef={fussRef} gemalt={st.teile > 0} onZurueck={onZurueck} onLos={los} tt={tt}
-          onUeberraschung={() => onBild(waehleMotiv((lsGet(SK.himmel(reise.ordnerId), null)?.bilder || []).map(b => b.n)))}/>
+        <MalFuss fussRef={fussRef} gemalt={st.teile > 0} onZurueck={onZurueck} onLos={los} text={fertigText} tt={tt}
+          onUeberraschung={() => onBild(waehleMotiv((lsGet(SK.himmel(reise.ordnerId), null)?.bilder || []).map(b => b.n)), null)}/>
       </>}
     </div>
   );

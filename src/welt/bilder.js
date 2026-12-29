@@ -1,0 +1,44 @@
+// 700 Bilder der kleinen Welten: eine Zeichenfläche der Grafikkarte für die ganze Laufzeit (das Einrichten kostet Zeit). Kleine Planeten und die Landschaft des
+// Startbilds werden einmal gemalt und gemerkt; nur der große Planet der Tagesansicht läuft live (PlanetLive.jsx).
+import { landDinge, landSicht, landschaft } from "./landschaft.js";
+import { baueMaler } from "./maler.js";
+import { hex } from "./rauschen.js";
+import { weltVon } from "./tag.js";
+import { palette } from "./themen.js";
+import { bauplan, dinge, flugLage, kreist, lage, sichtbar } from "./welt.js";
+
+let MALER = null, versucht = 0; const bilder = new Map();
+/** null, wenn das Gerät kein WebGL 2 kann */
+export function holeMaler() {
+  if (MALER || versucht > 2) return MALER; versucht++;
+  try { MALER = baueMaler(); } catch (e) { console.warn("Welten ohne WebGL:", e); MALER = null; versucht = 9; }
+  MALER?.cv.addEventListener("webglcontextlost", e => { e.preventDefault(); MALER?.cv.remove(); MALER = null; });
+  return MALER;
+}
+const merke = (key, c) => { if (bilder.size > 90) bilder.clear(); bilder.set(key, c); return c; };
+/** einfache Kugel für Geräte ohne WebGL 2: ruhig, aber in den Farben der Welt */
+export function malEinfach(cv, px, weit, plan, n, monde = 0) {
+  const P = palette(plan.thema, plan.ton), g = cv.getContext("2d"), r = px / 2 / weit, m = px / 2; cv.width = cv.height = px; const v = g.createRadialGradient(m - r * .4, m - r * .45, r * .1, m, m, r * 1.05), [a, b, c] = P.boden; v.addColorStop(0, n < 3 ? "#ffffff" : c); v.addColorStop(.5, n < 3 ? "#dfe4ff" : b); v.addColorStop(1, n < 3 ? "#7c84c4" : a); g.fillStyle = v; g.beginPath(); g.arc(m, m, r, 0, 7); g.fill();
+  if (n >= 6) { g.save(); g.clip(); g.fillStyle = `rgba(${hex(P.natur)},.55)`; for (let i = 0; i < dinge(n); i++) { const w = i * 2.4 + plan.saat, d = Math.sqrt((i + .5) / 26) * r; g.beginPath(); g.ellipse(m + Math.cos(w) * d, m + Math.sin(w) * d, r * .16, r * .1, w, 0, 7); g.fill(); } g.restore(); }
+  for (let i = 0; i < monde; i++) { const w = plan.saat + i * 2.4; g.fillStyle = "#dfe4ff"; g.beginPath(); g.arc(m + Math.cos(w) * r * 1.6, m + Math.sin(w) * r * .6, r * .12, 0, 7); g.fill(); }
+}
+/** Planet eines Tages als stehendes Bild: n = Vokabeln (so viel wächst darauf), px = Kantenlänge, weit = halbe Bildbreite in Planetenradien, mehr = Vokabeln über das Wachsen hinaus (Monde) */
+export function weltBild(ordnerId, { datum, n, mehr = 0 }, px, weit = 1.42) {
+  const key = `${ordnerId}|${datum}|${n}|${mehr}|${px}|${weit}`, alt = bilder.get(key); if (alt) return alt;
+  const c = document.createElement("canvas"), plan = weltVon(ordnerId, datum), m = holeMaler(); c.width = c.height = px;
+  if (m) { const b = bauplan(plan, dinge(n), kreist(mehr)), w = m.lade(b); m.male(w, px, weit, lage(b.start), q => flugLage(q, 0), sichtbar(b, n, mehr)); c.getContext("2d").drawImage(m.cv, 0, 0); m.wirfWeg(w); } else malEinfach(c, px, weit, plan, n, kreist(mehr));
+  return merke(key, c);
+}
+export const LAND_OBEN = 214;   // so viel Himmel gehört zum Bild der Landschaft (hohe Berge und Türme)
+/**
+ * Landschaft des Startbilds: der Horizont des Planeten, auf dem die Rakete steht, von ganz nah. b = Breite und R = Kugelradius in Einheiten, dpr = Bildpunkte je Einheit.
+ * → { cv, luft, boden, dinge } – cv ist b × b Einheiten groß und beginnt LAND_OBEN über dem Horizont; null ohne WebGL
+ */
+export function landBild(ordnerId, datum, tag, alle, b, R, dpr) {
+  const plan = weltVon(ordnerId, datum), P = palette(plan.thema, plan.ton), n = landDinge(tag, alle), farben = { luft: hex(P.luft), boden: P.boden.map(hex), thema: plan.thema, dinge: n };
+  const px = Math.min(1600, Math.round(b * dpr)), key = `land|${ordnerId}|${datum}|${n}|${px}|${Math.round(R)}`, alt = bilder.get(key); if (alt) return alt;
+  const m = holeMaler(); if (!m) return { cv: null, ...farben };
+  const weit = b / 2 / R, l = landschaft(plan, weit, n), w = m.lade(l), cv = document.createElement("canvas"); cv.width = cv.height = px; m.male(w, px, weit, l.M, () => null, landSicht(l, n), [0, 1 - weit + LAND_OBEN / R]); const g = cv.getContext("2d"); g.drawImage(m.cv, 0, 0); m.wirfWeg(w);
+  g.globalCompositeOperation = "source-atop"; const d = g.createLinearGradient(0, 0, 0, px * .75); d.addColorStop(0, "rgba(52,34,132,.42)"); d.addColorStop(1, "rgba(52,34,132,.1)"); g.fillStyle = d; g.fillRect(0, 0, px, px);   // Abendluft: die Ferne tritt zurück, Rakete und Katze stehen davor
+  return merke(key, { cv, ...farben });
+}

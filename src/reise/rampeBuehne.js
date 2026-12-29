@@ -1,6 +1,7 @@
 // 630 Startrampe: der gezeichnete Startbildschirm des Schulordners (Bedienung in RampeAnsicht.jsx).
 // Rakete mit Startring (Fenster = Startknopf, Gold = geschafft) und gläsernem Tank (Buchstaben im Inneren), daneben das Zauberbuch mit
-// dem Schlauch (631: darin laufen die Wörter von heute), die Weltraumkatze, am Himmel das Sternbild und die Galaxie des Ordners.
+// dem Schlauch (631: darin laufen die Wörter von heute) und die Weltraumkatze. 700: sie stehen auf dem Planeten der letzten Landung (Landschaft: welt/landschaft.js).
+import { LAND_OBEN } from "../welt/bilder.js";
 import { FELLE, katzeMalen, kopfMalen } from "./weltraumkatze.js";
 import { SCHRIFT, clamp, hsl, lerp, starteLeinwand } from "./spielbau.js";
 import { zufall } from "./sterne.js";
@@ -13,10 +14,10 @@ let zuletzt = null;
 const BUCH = m => m.h / 330 * .92;   // Größe des Buchs
 const FENSTER = [0, -61.4, 12.2], SW = -.3, STUTZEN = [18 + 9.6 * Math.cos(SW), -48.5 + 9.6 * Math.sin(SW)];   // Ende des Stutzens; SW = seine Neigung, der Schlauch kommt genau in dieser Richtung an (684). Maße an der Rakete (Fuß 0/0, 100 hoch)
 
-/** Anordnung in Einheiten (Breite 390): S = Bildpunkte je Einheit; feld = Höhe der Balken unten */
+/** Anordnung in Einheiten (Breite 390): S = Bildpunkte je Einheit; leiste = Höhe der Planetenleiste, fuss = hier steht die Rakete, boden = Horizont, R = Halbmesser des Bodens, vorn = so weit vor der Rakete stehen Katze und Buch */
 export function rampeMasse(b, h) {
-  const S = Math.max(.6, Math.min(b / 390, h / 640)), W = b / S, H = h / S, feld = clamp(H * .285, 200, 250), fuss = H - feld - 54, rh = clamp((fuss - 172) * .9, 140, 312), rx = W / 2 + Math.min(20, W * .05);   // 696: Rakete etwas kleiner und weiter links, damit das Buch frei steht
-  return { S, W, H, feld, fuss, h: rh, rx, boden: fuss - 46, kx: Math.max(58, rx - rh * .5 - 12), kr: rh * .112, bx: Math.min(W - 40, rx + rh * .62), by: fuss + 27, stern: [98, 122], planet: [W - 66, 116] };
+  const S = Math.max(.6, Math.min(b / 390, h / 640)), W = b / S, H = h / S, leiste = clamp(H * .141, 92, 126), fuss = H - leiste - 24, spalte = Math.min(W, 460), x = f => W / 2 + (f - .5) * spalte, rh = clamp(H * .37, 150, Math.min(320, spalte * .74));
+  return { S, W, H, leiste, fuss, h: rh, rx: x(.55), boden: fuss - 138, R: Math.max(W * 1.25, 520), vorn: 12, kx: x(.158), kr: Math.min(rh * .112, 33), bx: x(.87), by: fuss + 4 };
 }
 
 export function starteRampe(cv, start, cb = {}) {
@@ -29,26 +30,22 @@ export function starteRampe(cv, start, cb = {}) {
   const buchstabe = (x, y, gr, z, farbe, a = 1, dreh = 0) => { g.save(); g.globalAlpha *= a; g.translate(x, y); g.rotate(dreh); g.fillStyle = farbe; g.font = `800 ${gr}px ${SCHRIFT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(z, 0, 0); g.restore(); };
   const STERNE = (() => { const z = zufall(77); return Array.from({ length: 220 }, () => [z(), z(), z(), z()]); })();
 
-  // ── Himmel, Planet, Boden ──
+  // ── Himmel und Boden ──
+  const hexVon = c => "#" + c.map(v => Math.round(clamp(v / 255) * 255).toString(16).padStart(2, "0")).join("");
   function himmel(kam) {
-    const bis0 = H, bis = m.boden + 40 + kam * .6, f = ["#050820", "#12114e", "#33238a", "#6b3f9e"], v = g.createLinearGradient(0, 0, 0, bis); f.forEach((c, i) => v.addColorStop(i / 3, misch(c, "#080a2c", clamp(kam / 900) * (i / 4 + .25)))); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    const bis0 = H, bis = m.boden + 40 + kam * .6, L = Z.land?.luft, f = ["#050820", "#12114e", "#2f2183", L ? hexVon(L.map((v, i) => lerp([96, 58, 160][i], v, .34) * .86)) : "#6b3f9e"], v = g.createLinearGradient(0, 0, 0, bis); f.forEach((c, i) => v.addColorStop(i / 3, misch(c, "#080a2c", clamp(kam / 900) * (i / 4 + .25)))); g.fillStyle = v; g.fillRect(0, 0, W, H);
     for (const [x, y, r, p] of STERNE) { g.globalAlpha = (.25 + .6 * r) * (.65 + .35 * Math.sin(t * (.6 + r) + p * 20)); kreis(x * W, kam ? (y * bis0 + kam * (.1 + .35 * r)) % (H + 10) : y * bis0, .5 + r * r * 1.1, "#fff"); } g.globalAlpha = 1;
     for (const [x, y, r, rgb] of [[W * .84, H * .22, 230, "150,90,255"], [W * .1, H * .38, 200, "80,110,255"]]) schein(x, y + kam * .12, r, rgb, .17);
   }
   const misch = (a, b, u) => { const h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), p = h(a), q = h(b); return `rgb(${p.map((v, i) => Math.round(lerp(v, q[i], u))).join()})`; };
-  function boden(y0) {
-    const h = 268, HB = H + 40, R = Math.max(W * 1.25, 520), cx = W / 2, cy = y0 + R, y = x => cy - Math.sqrt(R * R - (x - cx) ** 2);
-    const sa = g.createRadialGradient(cx, cy, R - 4, cx, cy, R + 60); sa.addColorStop(0, hsl(h, 90, 70, .55)); sa.addColorStop(.25, hsl(h, 90, 60, .22)); sa.addColorStop(1, hsl(h, 90, 60, 0)); g.fillStyle = sa; g.beginPath(); g.arc(cx, cy, R + 60, 0, 7); g.fill();
-    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); const v = g.createLinearGradient(0, y0, 0, Math.max(HB, y0 + 260)); v.addColorStop(0, hsl(h + 8, 58, 62)); v.addColorStop(.16, hsl(h, 55, 47)); v.addColorStop(.6, hsl(h - 10, 56, 27)); v.addColorStop(1, hsl(h - 16, 60, 13)); g.fillStyle = v; g.fillRect(0, y0 - 2, W, HB);
-    const z = zufall(19); for (let i = 0; i < 26; i++) { const x = z() * W, d = Math.pow(z(), 1.25), yy = y(x) + 14 + d * (HB - y0), q = 9 + d * 34 * (.5 + z()); g.fillStyle = hsl(h - 14, 60, 18, .3); g.beginPath(); g.ellipse(x, yy, q, q * .26, 0, 0, 7); g.fill(); g.strokeStyle = hsl(h + 10, 70, 78, .28); g.lineWidth = 1.6; g.beginPath(); g.ellipse(x, yy, q, q * .26, 0, .2, 2.9); g.stroke(); } g.restore();
-  }
-  function galaxie(x, y, r, { h, nr }) { galaxieMalen(g, x, y, r, h, nr, t); }   // 698: steht für den Schulordner (Planeten sind seitdem Tage)
-  // Sternbild: an[i] = Stern leuchtet türkis (698), sonst noch klein und blass mit gestrichelten Linien; ruhig = fertiges Bild von früher
-  function sternbild(y0) {
-    const b = Z.stern; if (!b?.S?.length) return; const [x, y1] = m.stern, y = y1 + y0, r = 50, P = b.S.map(([u, v]) => [x + (u - 108) / 79 * r, y + (v - 105) / 86 * r]); schein(x, y, 92, "110,130,255", .2 + .05 * Math.sin(t * 1.6));
-    for (const [i, j] of b.L || []) { if (!P[i] || !P[j]) continue; const an = b.an?.[i] && b.an?.[j]; g.strokeStyle = an ? "rgba(64,238,224,.95)" : b.ruhig ? "rgba(64,226,216,.8)" : "rgba(160,185,255,.42)"; g.lineWidth = an ? 1.8 : 1.2; g.setLineDash(an || b.ruhig ? [] : [2.5, 4]); g.beginPath(); g.moveTo(...P[i]); g.lineTo(...P[j]); g.stroke(); } g.setLineDash([]);
-    P.forEach(([u, v], i) => { const an = b.an?.[i], f = .75 + .25 * Math.sin(t * 2.4 + i * 1.7); const still = b.ruhig && !an; schein(u, v, an ? 11 : still ? 7 : 5, an ? "25,230,216" : still ? "25,215,205" : "170,195,255", (an ? .95 : still ? .6 : .4) * f); kreis(u, v, an ? 2.7 : still ? 1.8 : 1.4, an ? "#e4fffc" : still ? "#c8fbf5" : "rgba(205,218,255,.75)"); });
-    const u = t % 5 / 1.1; if (u < 1) { const [a, c] = P[Math.floor(t / 5) % P.length], q = Math.sin(u * PI); g.globalAlpha = q; g.fillStyle = "#fff"; g.beginPath(); for (let i = 0; i < 8; i++) { const w = i * PI / 4, d = (i % 2 ? .22 : 1) * 13 * q; g.lineTo(a + Math.cos(w) * d, c + Math.sin(w) * d); } g.fill(); g.globalAlpha = 1; }
+  const rgba = (c, a) => `rgba(${c.map(Math.round).join()},${a})`, dunkler = (c, u, z = [22, 14, 66]) => c.map((v, i) => lerp(v, z[i], u));
+  function boden(y0) {   // 700: Landschaft des Planeten, auf dem wir stehen – ein fertiges Bild; ohne Grafikkarte nur seine Farben
+    const L = Z.land, luft = L?.luft || [180, 140, 255], f = L?.boden || [[90, 60, 170], [130, 95, 215], [170, 140, 240]], HB = H + 40, { R } = m, cx = W / 2, cy = y0 + R;
+    const sa = g.createRadialGradient(cx, cy, R - 4, cx, cy, R + 74); sa.addColorStop(0, rgba(luft, .5)); sa.addColorStop(.3, rgba(luft, .17)); sa.addColorStop(1, rgba(luft, 0)); g.fillStyle = sa; g.beginPath(); g.arc(cx, cy, R + 74, 0, 7); g.fill();
+    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); const v = g.createLinearGradient(0, y0, 0, HB); v.addColorStop(0, rgba(f[2], 1)); v.addColorStop(.3, rgba(f[1], 1)); v.addColorStop(1, rgba(dunkler(f[0], .5), 1)); g.fillStyle = v; g.fillRect(0, y0 - 2, W, HB); g.restore();
+    if (L?.cv) g.drawImage(L.cv, 0, y0 - LAND_OBEN, W, W);
+    // nach unten dunkler, damit Katze, Buch und Leiste ruhig davor stehen
+    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); const s = g.createLinearGradient(0, y0, 0, y0 + 250); s.addColorStop(0, "rgba(24,14,72,0)"); s.addColorStop(.45, "rgba(24,14,72,.16)"); s.addColorStop(1, "rgba(18,12,60,.62)"); g.fillStyle = s; g.fillRect(0, y0 - 2, W, HB); g.restore();
   }
 
   // ── Rakete ──
@@ -75,18 +72,16 @@ export function starteRampe(cv, start, cb = {}) {
     g.save(); g.beginPath(); wel(peg); g.fillStyle = hoch(peg, u0, "#4ff5ea", "#12c4bb", "#067c84"); g.fill(); g.clip(); schein(0, (peg + u0) / 2, hb * 1.3, "150,255,245", .3 + .08 * Math.sin(t * 1.7));
     if (o.anteil > 0) { g.beginPath(); wel(gold); g.fillStyle = hoch(gold, u0, "#ffe9a6", "#ffc13d", "#d88a17"); g.fill(); }
     const z = zufall(57), wo = Z.worte || "", mitZahl = o.zahl !== undefined; let zahlDa = !mitZahl; const zeigeZahl = () => { if (zahlDa) return; zahlDa = true; g.restore(); angabe(o.zahl, o.anteil > .45); g.save(); g.beginPath(); wel(peg); g.clip(); };
-    for (let i = 0; wo && i < n; i++) { const tief = i / n; if (tief > .8) zeigeZahl(); const u = (z() + t * (.025 + .035 * tief)) % 1, x0 = (z() * 2 - 1) * hb * .86, ph = z() * 6, y = u0 + 4 - u * (u0 - peg + 8), x = x0 + Math.sin(t * .8 + ph) * 1.4, gr = lerp(3.2, 6.4, tief), au = y > gold, vorn = tief > .45, davor = !mitZahl || tief <= .8 ? 1 : Math.abs(x) < 16 && y > -25 && y < -15 ? .22 : .7; if (vorn) schein(x, y, gr * .9, au ? "255,240,190" : "190,255,250", .45 * davor); buchstabe(x, y, gr, wo[(i * 7 + Math.floor(z() * 9)) % wo.length], vorn ? "#ffffff" : tief > .2 ? (au ? "#8a5208" : "#054c56") : (au ? "#b97a1c" : "#0a868c"), lerp(.4, 1, tief) * davor, Math.sin(t * .7 + ph) * .5); }
+    for (let i = 0; wo && i < n; i++) { const tief = i / n; if (tief > .8) zeigeZahl(); const u = (z() + t * (.025 + .035 * tief)) % 1, x0 = (z() * 2 - 1) * hb * .86, ph = z() * 6, y = u0 + 4 - u * (u0 - peg + 8), x = x0 + Math.sin(t * .8 + ph) * 1.4, gr = lerp(3.2, 6.4, tief), au = y > gold, vorn = tief > .45, davor = !mitZahl || tief <= .8 ? 1 : Math.abs(x) < 15 && Math.abs(y + 28) < 11 ? .2 : .7; if (vorn) schein(x, y, gr * .9, au ? "255,240,190" : "190,255,250", .45 * davor); buchstabe(x, y, gr, wo[(i * 7 + Math.floor(z() * 9)) % wo.length], vorn ? "#ffffff" : tief > .2 ? (au ? "#8a5208" : "#054c56") : (au ? "#b97a1c" : "#0a868c"), lerp(.4, 1, tief) * davor, Math.sin(t * .7 + ph) * .5); }
     zeigeZahl(); g.restore(); if (peg > o0 + .5) { g.fillStyle = "rgba(200,255,250,.75)"; g.beginPath(); g.ellipse(0, peg, hb * 1.02, 1.5, 0, 0, 7); g.fill(); g.fillStyle = "rgba(25,190,185,.8)"; g.beginPath(); g.ellipse(0, peg + .35, hb * .96, 1, 0, 0, 7); g.fill(); }
   }
-  /** Wörter pro Tag mitten im Tank (null = keine Menge eingestellt: ∞); jedes Zeichen schwimmt für sich in der Flüssigkeit und leuchtet leicht (697: kein dunkler Fleck, kein harter Schatten) */
+  /** Vokabeln dieses Flugs mitten im Tank („+“ = noch eine Reise, „–“ = nichts da); jedes Zeichen schwimmt für sich in der Flüssigkeit und leuchtet leicht (697: kein dunkler Fleck, kein harter Schatten) */
   function angabe(zahl, gold = false) {
-    const reihe = (text, gr, y, a, k) => { g.font = `900 100px ${SCHRIFT}`; const b = [...text].map(z => g.measureText(z).width * gr / 100 + k), sum = b.reduce((s, x) => s + x, 0); let x = -sum / 2;
-      return [...text].map((z, i) => { const p = { z, gr, x: x + b[i] / 2 + Math.sin(t * .75 + i * 1.9 + a) * .055 * gr, y: y + Math.cos(t * .95 + i * 2.4 + a) * .085 * gr, w: Math.sin(t * .65 + i * 1.3 + a) * .11, s: 1 + Math.sin(t * .8 + i * 2.1 + a) * .03 }; x += b[i]; return p; }); };
-    const L = [...(zahl == null ? [{ unendlich: true, gr: 15, x: Math.sin(t * .75) * .8, y: -31.5 + Math.cos(t * .95) * 1.2, w: Math.sin(t * .65) * .1, s: 1 + Math.sin(t * .8) * .03 }] : reihe(String(zahl), 17, -31.5, 0, .3)), ...reihe("pro Tag", 6.9, -20.4, 2, .15)];
+    const text = String(zahl), gr = text.length > 2 ? 17 : 21; g.font = `900 100px ${SCHRIFT}`; const b = [...text].map(z => g.measureText(z).width * gr / 100 + .3); let x = -b.reduce((s, q) => s + q, 0) / 2;
+    const L = [...text].map((z, i) => { const p = { z, gr, x: x + b[i] / 2 + Math.sin(t * .75 + i * 1.9) * .05 * gr, y: -28 + Math.cos(t * .95 + i * 2.4) * .075 * gr, w: Math.sin(t * .65 + i * 1.3) * .1, s: 1 + Math.sin(t * .8 + i * 2.1) * .03 }; x += b[i]; return p; });
     const rand = gold ? "rgba(122,66,4," : "rgba(2,72,88,", licht = gold ? "255,246,205" : "205,255,250";
     for (const p of L) { schein(p.x, p.y, p.gr * .95, licht, .2); g.save(); g.translate(p.x, p.y); g.rotate(p.w); g.scale(p.s, p.s); g.shadowColor = `${rand}${p.gr < 10 ? .95 : .6})`; g.shadowBlur = p.gr < 10 ? 5 : 7;
-      if (p.unendlich) { g.strokeStyle = hoch(-6, 6, "#ffffff", gold ? "#fff3cf" : "#d5fffa"); g.lineWidth = 3; g.lineCap = g.lineJoin = "round"; g.beginPath(); for (let i = 0; i <= 48; i++) { const q = i / 48 * 2 * PI, n = 1 + Math.sin(q) ** 2; g.lineTo(12 * Math.cos(q) / n, 13.5 * Math.sin(q) * Math.cos(q) / n); } g.closePath(); g.stroke(); }
-      else { if (p.gr < 10) { g.font = `900 ${p.gr}px ${SCHRIFT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText(p.z, 0, 0); } g.scale(p.gr / 100, p.gr / 100); g.font = `900 100px ${SCHRIFT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = hoch(-40, 40, "#ffffff", gold ? "#fff0c4" : "#cdfff8"); g.fillText(p.z, 0, 0); } g.restore(); }
+      { if (p.gr < 10) { g.font = `900 ${p.gr}px ${SCHRIFT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText(p.z, 0, 0); } g.scale(p.gr / 100, p.gr / 100); g.font = `900 100px ${SCHRIFT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = hoch(-40, 40, "#ffffff", gold ? "#fff0c4" : "#cdfff8"); g.fillText(p.z, 0, 0); } g.restore(); }
   }
   function tank(o) {
     const o0 = -44.6, u0 = -12.6; g.save(); g.beginPath(); g.rect(-30, o0, 60, u0 - o0); g.clip(); g.fillStyle = quer(-20, 20, "#0a1046", "#24327e", "#2c3c90", "#1a2466", "#070b34"); g.fillRect(-30, o0, 60, u0 - o0); if (!o.leer) fluessig(o, 20.5, o0 + 2.5, u0, 34); else if (o.zahl !== undefined) angabe(o.zahl);
@@ -145,7 +140,7 @@ export function starteRampe(cv, start, cb = {}) {
   const schatten = (x, y, r, a = .5) => { g.save(); g.translate(x, y); g.scale(1, .2); schein(0, 0, r, "8,6,34", a); g.restore(); };
 
   function katzeVorn(u, fuss, k) {   // die Katze draußen: steht und winkt oder steigt gerade ein
-    const r0 = m.kr * .853, fy = fuss + 22, schlaf = Z.laune === "schlaeft", froh = Z.laune === "froh", wi = !Z.laune && t % 5 < 2.4;
+    const r0 = m.kr * .853, fy = fuss + m.vorn, schlaf = Z.laune === "schlaeft", froh = Z.laune === "froh", wi = !Z.laune && t % 5 < 2.4;
     const o = { t, winkt: wi, freut: wi || froh, blinzelt: schlaf || t % 3.7 < .13, blick: [.6, -.3 + Math.sin(t * .5) * .3] };
     if (u < 0) { schatten(m.kx, fy, m.kr * 1.5); g.save(); g.translate(m.kx, fy - 2.9 * r0); katzeMalen(g, r0, FELLE[0], o); g.restore(); return; }
     const sicher = { ...o, winkt: false, freut: true, blinzelt: false };
@@ -181,13 +176,14 @@ export function starteRampe(cv, start, cb = {}) {
     const s = strom.t += dt, d = strom.dauer; schwall = glatt(0, .35, s) * (1 - glatt(d - .7, d, s)); blitz = (.45 + .55 * Math.abs(Math.sin(s * 9))) * glatt(.4, .8, s) * (1 - glatt(d - .6, d - .1, s));
     if (s > d - .5 && !strom.voll) { strom.voll = true; cb.stromVoll?.(); } if (s > d) { strom = null; schwall = blitz = 0; cb.stromEnde?.(); return 1; } return lerp(strom.von, 1, glatt(.6, d - .4, s));
   }
+  let ruhe = 0;
   function zeichne(dt) {
+    ruhe = Z.zu && flug == null ? ruhe + dt : 0; if (ruhe > .6) return;   // 700: die Tagesansicht liegt davor – nichts zu sehen, nichts zu zeichnen
     t += dt; const pegel = rechneStrom(dt); if (flug != null && !steht) flug += dt * tempo; const u = flug ?? -1, fliegt = u >= 0, k = m.h / 100, { fuss } = m, ein = EIN[art], v = u - ein, ende = dauer(); g.save(); g.scale(m.S, m.S);
     // v = Zeit seit dem Einsteigen: Zündung, dann senkrecht nach oben. Nichts wird kleiner, der Planet bleibt zurück.
     const auf = v < .6 ? 0 : 60 * (v - .6) ** 2 + 250 * Math.max(0, v - .85) ** 2.4, kam = Math.max(0, auf - m.h * .22), raus = 1500 * Math.max(0, v - 2.3) ** 2.2, feuer = fliegt ? glatt(0, .5, v) : 0;
     himmel(kam);
     if (v > 1.1) { const z = zufall(5), s = glatt(1.1, 2.3, v); g.lineWidth = 1.4; g.lineCap = "round"; for (let i = 0; i < 38; i++) { const x = z() * W, y = (z() * H * 1.4 + t * (500 + z() * 700)) % (H * 1.4) - H * .2, l = 14 + 74 * s * z(); g.strokeStyle = `rgba(210,225,255,${(.25 + .4 * z()) * s})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + l); g.stroke(); } }
-    g.save(); sternbild(kam * .3); galaxie(m.planet[0], m.planet[1] + kam * .42, 51, Z.planet); g.restore();
     const rauch = (vorn) => { if (feuer <= 0) return; const z = zufall(9); for (let i = 0; i < 26; i++) { const a = z() * 6.28, d = z(), w = clamp((v - .1) / 1.5), r = (14 + 34 * z()) * w * (m.h / 330), x = m.rx + Math.cos(a) * d * 160 * w, y = fuss + 6 + Math.sin(a) * 18 * w - z() * 18 * w; if ((Math.sin(a) > 0) === vorn) schein(x, y, r * 1.6 + 1, "190,225,255", .4 * (1 - glatt(1.3, 2.4, v))); } };
     if (kam < H) { g.save(); g.translate(0, kam); boden(m.boden); if (feuer > 0) schein(m.rx, fuss, m.h * .9, "120,225,255", .35 * feuer * (1 - glatt(60, 420, auf))); platte(m.rx, fuss + 2, m.h * .285, !fliegt); rauch(false); g.restore(); }
     if (v < 0 && (u < 0 || art !== "buchstaben")) katzeVorn(u, fuss, k);
