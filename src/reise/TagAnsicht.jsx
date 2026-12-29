@@ -5,7 +5,7 @@ import { planetMasse, ringTeile } from "../logik/flug.js";
 import { holeMaler } from "../welt/bilder.js";
 import { Symbol } from "./Knoepfe.jsx";
 import { PlanetLive } from "./PlanetLive.jsx";
-import { Staub, SternAhnung } from "./SternAhnung.jsx";
+import { Staub, SternAhnung, bildOrte } from "./SternAhnung.jsx";
 import { Ring, Umlauf } from "./TageLeiste.jsx";
 import { galaxieBild } from "./rampeBuehne.js";
 
@@ -27,6 +27,9 @@ export const RaketeKlein = ({ h, fliegt }) => (
   </svg>);
 
 const BROCKEN = 74;   // so groß schwebt der Gesteinsbrocken eines leeren Tages
+/** 707: das Sternbild des Tages klein oben rechts, direkt am Himmel */
+const Sternbild = ({ bild, g }) => { const q = g * .86, P = bildOrte(bild.S).map(([x, y]) => [(g - q) / 2 + x * q, (g - q) / 2 + y * q]), auf = i => bild.z?.[i] === "o"; return (
+  <svg width={g} height={g} aria-hidden="true">{(bild.L || []).map(([a, b], i) => P[a] && P[b] && <line key={i} x1={P[a][0]} y1={P[a][1]} x2={P[b][0]} y2={P[b][1]} stroke="#7fe3dc" strokeWidth="1.1" strokeLinecap="round" opacity={auf(a) || auf(b) ? .25 : .85}/>)}{P.map(([x, y], i) => <circle key={"s" + i} cx={x} cy={y} r={auf(i) ? 2.2 : 1.6} fill={auf(i) ? "var(--falsch)" : "#fff"}/>)}</svg>); };
 function Galaxie({ h, nr }) { const zeig = el => { if (el && el.dataset.nr !== `${nr}`) { el.dataset.nr = nr; galaxieBild(el, h, nr); } }; return <canvas ref={zeig} width={220} height={176}/>; }
 
 /** Einstellfeld: Regler mit − und +; während des Ziehens nur ein Entwurf, gespeichert wird beim Loslassen */
@@ -47,7 +50,7 @@ export function ReglerFeld({ titel, text, wert, von, bis, schritt, onEntwurf, on
  * ziel = { S, L } gemaltes Bild von heute (null = noch keines), frage = „Wohin fliegen wir?“ zeigen, rakete = steht hier, unterwegs = kreist
  */
 /** Maße der Tagesansicht: b = Breite des Inhalts, g = größter Planet, d / ring = Planet und Ring, R = Halbmesser des Kreises, x / y = seine Mitte auf der Seite */
-export function tagMasse(tag, mass) { const b = Math.min(mass.b, 560), h = mass.h, g = Math.min(b * .66, h * .36), { d, ring } = planetMasse(tag, g); return { b, h, g, d, ring, R: Math.max(d, ring + 3.5, 60) / 2, x: mass.b / 2, y: h * .488 }; }
+export function tagMasse(tag, mass) { const b = Math.min(mass.b, 560), h = mass.h, g = Math.min(b * .66, h * .36), { d, ring } = planetMasse(tag, g); return { b, h, g, d, ring, R: Math.max(d, ring + 3.5, 60) / 2, rakete: g * .2, x: mass.b / 2, y: h * .488 }; }
 export function TagAnsicht({ app, ordnerId, tag, mass, ziel, frage, rakete, unterwegs, galaxie, test, feld, onFeld, onPlanet, onOrdner, onStatistik, onVerlassen, onZu, onWisch, onHeute, onHimmel }) {
   const { tt } = app, { b, h, g, d, ring, R } = tagMasse(tag, mass), dreher = useRef({ dreh: 0, schwung: 0, zx: 0, zy: 0, dran: false }), z = useRef(null), [worte, setWorte] = useState(false);
   const teile = ringTeile(tag), hoch = rakete && !unterwegs && d > 0 ? g * .2 : 0, leer = !tag.ziel, raum = hoch && !!holeMaler();
@@ -71,7 +74,8 @@ export function TagAnsicht({ app, ordnerId, tag, mass, ziel, frage, rakete, unte
         </div>
         <div className="ta-titel" style={{ top: h * .125 }}><b>{tag.name}</b>{tag.geuebt && <span data-tag-geuebt><i>{tag.geuebt[0]}</i>{tag.geuebt[1]}</span>}</div>
         {tag.gross && <button className={`ta-zahl${tag.gross.gruen ? " gruen" : ""}`} data-tag-zahl={tag.gross.zahl} disabled={!tag.gross.tipp} style={{ top: h * .125, fontSize: klemm(h * .072, 34, 62) * (tag.gross.gruen ? .8 : 1) }} onClick={e => { e.stopPropagation(); onFeld(feld?.art === "zahl" ? null : { art: "zahl" }); }} {...tt(tag.gross.tipp || "")}>{tag.gross.zahl}</button>}
-        {keys.length > 0 && <button className="ta-rund ta-buch" data-tag-worte style={{ top: h * .125 }} onClick={e => { e.stopPropagation(); onFeld(null); setWorte(true); }} aria-label="Wörter dieses Tages" {...tt("Wörter dieses Tages ansehen")}><NSym name="vokabeln" groesse="1.5rem"/></button>}
+        {keys.length > 0 && <button className="ta-rund ta-buch" data-tag-worte style={{ top: h * .165 }} onClick={e => { e.stopPropagation(); onFeld(null); setWorte(true); }} aria-label="Wörter dieses Tages" {...tt("Wörter dieses Tages ansehen")}><NSym name="vokabeln" groesse="1.5rem"/></button>}
+        {tag.bild?.S && <button className="ta-bild" data-tag-bild style={{ top: h * .105 }} onClick={e => { e.stopPropagation(); onHimmel(); }} aria-label={tag.bild.n || "Sternbild"} {...tt("Zum Sternbild dieses Tages")}><Sternbild bild={tag.bild} g={klemm(b * .23, 74, 120)}/></button>}
         <button className="ta-planet" data-planet-knopf data-planet-d={Math.round(d)} data-planet-ring={Math.round(ring)} style={{ top: h * .488, width: Math.max(2 * R, 110), height: Math.max(2 * R, 110) }} onClick={e => { e.stopPropagation(); if (Date.now() - (dreher.current.zug || 0) < 250) return; if (feld) { onFeld(null); return; } onPlanet(); }} aria-label={tag.planetTipp || "Planet"} {...tt(tag.planetTipp || "")}>
           {!d && tag.ziel > 0 && <Staub r={R}/>}{!d && ziel?.S && <SternAhnung bild={ziel} r={R}/>}
           {ring > 0 && <Ring teile={teile} r={ring / 2} dick={3.5} luecke={9}/>}

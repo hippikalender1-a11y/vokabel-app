@@ -1,20 +1,18 @@
 import { useEffect, useRef } from "react";
 import { VOLL } from "../logik/flug.js";
-import { brockenVon, holeMaler, malBrocken, malEinfach } from "../welt/bilder.js";
+import { ladeWelt, malBrocken, malEinfach, raketeFuer } from "../welt/bilder.js";
 import { weltVon } from "../welt/tag.js";
-import { BROCKEN_SICHT, aufPol, bauplan, brocken, flugLage, kreist, lage, mal, raketenNetz, sichtbar, um, weitVon, wende, zerlege } from "../welt/welt.js";
+import { BROCKEN_SICHT, aufPol, flugLage, kreist, lage, mal, sichtbar, um, weitVon, wende, zerlege } from "../welt/welt.js";
 
 // 700 Der große Planet der Tagesansicht: dreht sich langsam um seine Achse. 705: Der Finger dreht ihn in jede Richtung; losgelassen richtet er sich wieder auf, der Pol mit
 // der Rakete kommt nach oben, und er dreht sich weiter um sie. Er wächst sichtbar vom zuletzt gezeigten Stand auf den neuen.
 // n = gewusste Vokabeln, d = Durchmesser in Bildpunkten, rakete = Höhe der Rakete auf dem Pol in Bildpunkten (0 = keine), leer = statt der Welt nur ein Gesteinsbrocken;
 // dreher = Ref { zx, zy: Weg des Fingers im Bogenmaß, schwung, dran }
 const ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-let RAKETE = null;   // Netz der Rakete, gehört zum gemeinsamen Maler
-const raketeFuer = m => { if (RAKETE?.m !== m) RAKETE = { m, f: m.netz(raketenNetz()) }; return RAKETE.f; };
 export function PlanetLive({ ordnerId, datum, n = 0, d, dreher, rakete = 0, leer = false }) {
   const ref = useRef(null), D = useRef(null); D.current = { n, d, rakete };
   useEffect(() => {
-    const m = holeMaler(), RUHIG = ruhig(), dpr = Math.min(2, devicePixelRatio || 1), plan = weltVon(ordnerId, datum), b = m ? leer ? brocken(brockenVon(datum)) : bauplan(plan, n) : null, w = m ? m.lade(b) : null, el = ref.current, cv = m ? m.cv : document.createElement("canvas"); cv.className = "planet-live"; el.append(cv);
+    const { m, b, w } = ladeWelt(ordnerId, datum, n, leer) || {}, RUHIG = ruhig(), dpr = Math.min(2, devicePixelRatio || 1), plan = weltVon(ordnerId, datum), el = ref.current, cv = m ? m.cv : document.createElement("canvas"); cv.className = "planet-live"; el.append(cv);
     let id, vor = 0, t = 0, nr = 0, zeig = null, stand = null, frei = null, kipp = 0, achse = [1, 0, 0]; const s = dreher.current; Object.assign(s, { dreh: b?.start || 0, schwung: 0, zx: 0, zy: 0 });
     const takt = jetzt => {
       id = requestAnimationFrame(takt); const dt = Math.min(.05, (jetzt - vor) / 1000 || 0); vor = jetzt; if (document.hidden) return; const Z = D.current;
@@ -33,7 +31,7 @@ export function PlanetLive({ ordnerId, datum, n = 0, d, dreher, rakete = 0, leer
       cv.style.width = cv.style.height = `${seite}px`; s.pol = wende(M, [0, 1, 0]); s.kipp = frei ? zerlege(frei).w : kipp;
     };
     id = requestAnimationFrame(takt); window.__planet = { zustand: () => ({ dreh: s.dreh, d: zeig, n: D.current.n, thema: leer ? "brocken" : plan.thema, webgl: !!m, pol: s.pol, kipp: s.kipp, rakete: !!m && D.current.rakete > 0 }) };   // für Tests
-    return () => { cancelAnimationFrame(id); if (w) m.wirfWeg(w); cv.remove(); delete window.__planet; };
+    return () => { cancelAnimationFrame(id); cv.remove(); delete window.__planet; };
   }, [ordnerId, datum, leer, n]);   // eslint-disable-line react-hooks/exhaustive-deps
   return <span className="planet-halter" ref={ref} data-planet={Math.round(d)} data-planet-n={n} data-planet-leer={leer || undefined} data-planet-rakete={rakete > 0 || undefined}/>;
 }

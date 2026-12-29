@@ -1,7 +1,7 @@
 // 630 Startrampe: der gezeichnete Startbildschirm des Schulordners (Bedienung in RampeAnsicht.jsx).
 // Rakete mit Startring (Fenster = Startknopf, Gold = geschafft) und gläsernem Tank (Buchstaben im Inneren), daneben das Zauberbuch mit
 // dem Schlauch (631: darin laufen die Wörter von heute) und die Weltraumkatze. 700: sie stehen auf dem Planeten der letzten Landung (Landschaft: welt/landschaft.js).
-import { LAND_OBEN } from "../welt/bilder.js";
+import { LAND_BREIT, LAND_OBEN } from "../welt/bilder.js";
 import { FELLE, katzeMalen, kopfMalen } from "./weltraumkatze.js";
 import { SCHRIFT, clamp, hsl, lerp, starteLeinwand } from "./spielbau.js";
 import { zufall } from "./sterne.js";
@@ -11,14 +11,14 @@ const TUERKIS = "#19e6d8", GOLD = "#ffcf5a", PI = Math.PI, ABC = [..."wortschabl
 const glatt = (a, b, v) => { const u = clamp((v - a) / (b - a)); return u * u * (3 - 2 * u); };
 export const EINSTIEGE = ["laufen", "beamen", "buchstaben", "aufzug"];   // so steigt die Katze ein – zufällig, nie zweimal gleich hintereinander
 let zuletzt = null;
-const LANG = 1.24;   // 703: die Rakete ist länger als breit gezeichnet (Rumpf, Tank und Flügel gestreckt; Fenster, Zahl und Buchstaben bleiben rund)
+const LANG = 1.38;   // 703: die Rakete ist länger als breit gezeichnet (Rumpf, Tank und Flügel gestreckt; Fenster, Zahl und Buchstaben bleiben rund)
 const BUCH = m => m.k / 3.3 * .96;   // Größe des Buchs
 const FENSTER = [0, -61.8 * LANG, 12.6], MITTE = -28 * LANG, SW = -.3, STUTZEN = [18 + 9.6 * Math.cos(SW), -48.5 * LANG + 9.6 * Math.sin(SW)];   // Ende des Stutzens; SW = seine Neigung, der Schlauch kommt genau in dieser Richtung an (684). Maße an der Rakete (Fuß 0/0, 100 · LANG hoch)
 
 /** Anordnung in Einheiten (Breite 390): S = Bildpunkte je Einheit; leiste = Höhe der Planetenleiste, fuss = hier steht die Rakete, h = Höhe der Rakete, k = Einheiten je Maß an der Rakete, boden = Horizont, R = Halbmesser des Bodens, vorn = so weit vor der Rakete stehen Katze und Buch */
 export function rampeMasse(b, h) {
-  const S = Math.max(.6, Math.min(b / 390, h / 640)), W = b / S, H = h / S, leiste = clamp(H * .141, 92, 126), fuss = H - leiste - clamp(H * .084, 40, 74), spalte = Math.min(W, 460), x = f => W / 2 + (f - .5) * spalte, rh = clamp(H * .43, 190, Math.min(400, spalte * .84)), k = rh / 100 / LANG;
-  return { S, W, H, leiste, fuss, h: rh, k, rx: x(.548), boden: fuss - rh * .79, R: Math.max(W * 1.25, 520), vorn: 12, kx: x(.158), kr: Math.min(k * 12, 33), bx: x(.875), by: fuss + 4 };
+  const S = Math.max(.6, Math.min(b / 390, h / 640)), W = b / S, H = h / S, leiste = clamp(H * .141, 92, 126), fuss = H - leiste - clamp(H * .084, 40, 74), spalte = Math.min(W, 460), x = f => W / 2 + (f - .5) * spalte, rh = clamp(H * .475, 205, Math.min(440, spalte * .94)), k = rh / 100 / LANG;
+  return { S, W, H, leiste, fuss, h: rh, k, rx: x(.548), boden: fuss - rh * .71, R: Math.max(W * 1.25, 520), vorn: 12, kx: x(.158), kr: Math.min(k * 12, 33), bx: x(.875), by: fuss + 4 };
 }
 
 export function starteRampe(cv, start, cb = {}) {
@@ -43,10 +43,10 @@ export function starteRampe(cv, start, cb = {}) {
   function boden(y0) {   // 700: Landschaft des Planeten, auf dem wir stehen – ein fertiges Bild; ohne Grafikkarte nur seine Farben
     const L = Z.land, luft = L?.luft || [180, 140, 255], f = L?.boden || [[90, 60, 170], [130, 95, 215], [170, 140, 240]], HB = H + 40, { R } = m, cx = W / 2, cy = y0 + R;
     const sa = g.createRadialGradient(cx, cy, R - 4, cx, cy, R + 74); sa.addColorStop(0, rgba(luft, .5)); sa.addColorStop(.3, rgba(luft, .17)); sa.addColorStop(1, rgba(luft, 0)); g.fillStyle = sa; g.beginPath(); g.arc(cx, cy, R + 74, 0, 7); g.fill();
-    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); const v = g.createLinearGradient(0, y0, 0, HB); v.addColorStop(0, rgba(f[2], 1)); v.addColorStop(.3, rgba(f[1], 1)); v.addColorStop(1, rgba(dunkler(f[0], .5), 1)); g.fillStyle = v; g.fillRect(0, y0 - 2, W, HB); g.restore();
-    if (L?.cv) g.drawImage(L.cv, 0, y0 - LAND_OBEN, W, W);
+    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); const v = g.createLinearGradient(0, y0, 0, HB); v.addColorStop(0, rgba(f[2], 1)); v.addColorStop(.3, rgba(f[1], 1)); v.addColorStop(1, rgba(dunkler(f[0], .5), 1)); g.fillStyle = v; g.fillRect(-W, y0 - 2, 3 * W, HB); g.restore();
+    if (L?.cv) g.drawImage(L.cv, W * (1 - LAND_BREIT) / 2, y0 - LAND_OBEN, W * LAND_BREIT, W * LAND_BREIT);
     // nach unten dunkler, damit Katze, Buch und Leiste ruhig davor stehen
-    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); const s = g.createLinearGradient(0, y0, 0, y0 + 250); s.addColorStop(0, "rgba(24,14,72,0)"); s.addColorStop(.45, "rgba(24,14,72,.16)"); s.addColorStop(1, "rgba(18,12,60,.62)"); g.fillStyle = s; g.fillRect(0, y0 - 2, W, HB); g.restore();
+    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); const s = g.createLinearGradient(0, y0, 0, y0 + 250); s.addColorStop(0, "rgba(24,14,72,0)"); s.addColorStop(.45, "rgba(24,14,72,.16)"); s.addColorStop(1, "rgba(18,12,60,.62)"); g.fillStyle = s; g.fillRect(-W, y0 - 2, 3 * W, HB); g.restore();
   }
 
   // ── Rakete ──
@@ -178,13 +178,14 @@ export function starteRampe(cv, start, cb = {}) {
     const s = strom.t += dt, d = strom.dauer; schwall = glatt(0, .35, s) * (1 - glatt(d - .7, d, s)); blitz = (.45 + .55 * Math.abs(Math.sin(s * 9))) * glatt(.4, .8, s) * (1 - glatt(d - .6, d - .1, s));
     if (s > d - .5 && !strom.voll) { strom.voll = true; cb.stromVoll?.(); } if (s > d) { strom = null; schwall = blitz = 0; cb.stromEnde?.(); return 1; } return lerp(strom.von, 1, glatt(.6, d - .4, s));
   }
-  let ruhe = 0;
+  let ruhe = 0, fahrt = null;   // 707: Kamerafahrt { von, bis, t, dauer } – der Boden mit allem darauf rückt näher oder weg, der Himmel bleibt
   function zeichne(dt) {
     ruhe = Z.zu && flug == null ? ruhe + dt : 0; if (ruhe > .6) return;   // 700: die Tagesansicht liegt davor – nichts zu sehen, nichts zu zeichnen
     t += dt; const pegel = rechneStrom(dt); if (flug != null && !steht) flug += dt * tempo; const u = flug ?? -1, fliegt = u >= 0, { fuss, k } = m, ein = EIN[art], v = u - ein, ende = dauer(); g.save(); g.scale(m.S, m.S);
     // v = Zeit seit dem Einsteigen: Zündung, dann senkrecht nach oben. Nichts wird kleiner, der Planet bleibt zurück.
     const auf = v < .6 ? 0 : 60 * (v - .6) ** 2 + 250 * Math.max(0, v - .85) ** 2.4, kam = Math.max(0, auf - m.h * .22), raus = 1500 * Math.max(0, v - 2.3) ** 2.2, feuer = fliegt ? glatt(0, .5, v) : 0;
-    himmel(kam);
+    himmel(kam); if (fahrt) fahrt.t += dt; const nah = fahrt ? lerp(fahrt.von, fahrt.bis, glatt(0, 1, fahrt.t / fahrt.dauer)) : 1; if (fahrt && fahrt.t >= fahrt.dauer && fahrt.bis === 1) fahrt = null;
+    g.save(); if (nah !== 1) { g.translate(m.rx, fuss - m.h * .45); g.scale(nah, nah); g.translate(-m.rx, -fuss + m.h * .45); }
     if (v > 1.1) { const z = zufall(5), s = glatt(1.1, 2.3, v); g.lineWidth = 1.4; g.lineCap = "round"; for (let i = 0; i < 38; i++) { const x = z() * W, y = (z() * H * 1.4 + t * (500 + z() * 700)) % (H * 1.4) - H * .2, l = 14 + 74 * s * z(); g.strokeStyle = `rgba(210,225,255,${(.25 + .4 * z()) * s})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + l); g.stroke(); } }
     const rauch = (vorn) => { if (feuer <= 0) return; const z = zufall(9); for (let i = 0; i < 26; i++) { const a = z() * 6.28, d = z(), w = clamp((v - .1) / 1.5), r = (14 + 34 * z()) * w * (m.k / 3.3), x = m.rx + Math.cos(a) * d * 160 * w, y = fuss + 6 + Math.sin(a) * 18 * w - z() * 18 * w; if ((Math.sin(a) > 0) === vorn) schein(x, y, r * 1.6 + 1, "190,225,255", .4 * (1 - glatt(1.3, 2.4, v))); } };
     if (kam < H) { g.save(); g.translate(0, kam); boden(m.boden); if (feuer > 0) schein(m.rx, fuss, m.h * .9, "120,225,255", .35 * feuer * (1 - glatt(60, 420, auf))); platte(m.rx, fuss + 2, k * 28.5, !fliegt); rauch(false); g.restore(); }
@@ -195,6 +196,7 @@ export function starteRampe(cv, start, cb = {}) {
     rakete({ zahl: Z.zahl, pegel, anteil: clamp(Z.ziel ? Z.n / Z.ziel : 0), leer: !Z.ziel, matt: Z.matt, feuer: feuer * lerp(.34, 1.1, glatt(4, 130, auf)), innen: fliegt, blende, katze: kopfHoch, freut: v > .3 && v < 1.6, blinzelt: v > -.1 && v < .02 }); g.restore();
     if (v < 0 && u >= 0 && art === "buchstaben") katzeVorn(u, fuss, k);   // die Buchstaben fliegen vor der Rakete ins Fenster
     if (kam < H) { g.save(); g.translate(0, kam); rauch(true); schlauch(fliegt ? glatt(0, .7, u) : 0, k, dt); buch(m.bx, m.by, BUCH(m)); g.restore(); }
+    g.restore();
     if (u > ende - .5) { g.fillStyle = `rgba(8,10,44,${clamp((u - ende + .5) / .45)})`; g.fillRect(0, 0, W, H); const s = clamp((u - ende + .5) / .45); for (const [a, b, r] of STERNE) { g.globalAlpha = s * (.3 + .6 * r); kreis(a * W, b * H, .5 + r * r * 1.1, "#fff"); } g.globalAlpha = 1; }
     g.restore();
     if (steht) return;
@@ -202,7 +204,7 @@ export function starteRampe(cv, start, cb = {}) {
     if (halt && t - halt > 4) { flug = null; halt = 0; cb.zurueck?.(); }   // es ging doch nicht los: Rampe wieder zeigen
   }
   const lw = starteLeinwand(cv, { groesse(b, h) { m = rampeMasse(b, h); W = m.W; H = m.H; cb.groesse?.(b, h); }, zeichne }); lw.los();
-  return { stop: lw.stop, setze(z) { Z = z; }, starte(schnell, wie) { if (flug != null) return; flug = 0; tempo = schnell ? 1.5 : 1; bits = null; const frei = EINSTIEGE.filter(x => x !== zuletzt); art = zuletzt = wie || frei[Math.floor(Math.random() * frei.length)]; if (strom) this.stromAus(); }, springe() { if (flug != null && !halt) flug = Math.max(flug, dauer() - .3); },
+  return { stop: lw.stop, setze(z) { Z = z; }, kamera(von, bis, dauer, spaeter = 0) { fahrt = { von, bis, dauer, t: -spaeter }; }, nah: () => fahrt && { ...fahrt }, starte(schnell, wie) { if (flug != null) return; flug = 0; tempo = schnell ? 1.5 : 1; bits = null; const frei = EINSTIEGE.filter(x => x !== zuletzt); art = zuletzt = wie || frei[Math.floor(Math.random() * frei.length)]; if (strom) this.stromAus(); }, springe() { if (flug != null && !halt) flug = Math.max(flug, dauer() - .3); },
     /** n neue Wörter strömen ein; von = Füllstand davor (0..1) */
     stroeme(n, von = 1) { if (flug == null) strom = { t: strom ? Math.min(strom.t, .35) : 0, dauer: 2.2 + Math.min(n, 40) * .04, von: clamp(Math.max(.12, von)) }; }, stromAus() { if (!strom) return; const s = strom; strom = null; if (!s.voll) cb.stromVoll?.(); cb.stromEnde?.(); }, strom: () => !!strom,
     einstieg: () => art, setzeZeit(v, wie) { flug = v; steht = true; if (wie && wie !== art) { art = wie; bits = null; } }, fliegt: () => flug != null };

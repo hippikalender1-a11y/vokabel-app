@@ -5,9 +5,20 @@ import { baueMaler } from "./maler.js";
 import { hex } from "./rauschen.js";
 import { weltVon } from "./tag.js";
 import { palette } from "./themen.js";
-import { BROCKEN_SICHT, weitVon, bauplan, brocken, dinge, flugLage, kreist, lage, sichtbar } from "./welt.js";
+import { BROCKEN_SICHT, aufPol, bauplan, brocken, dinge, flugLage, kreist, lage, raketenNetz, sichtbar, weitVon } from "./welt.js";
 
 let MALER = null, versucht = 0; const bilder = new Map();
+// 707: fertig aufgebaute Welten bleiben eine Weile geladen – der Aufbau dauert, die Tagesansicht soll sich aber ohne Stocken öffnen
+const WELTEN = new Map(); let RAKETE = null;
+export function ladeWelt(ordnerId, datum, n, leer) {
+  const m = holeMaler(); if (!m) return null; const key = leer ? `leer|${datum}` : `${ordnerId}|${datum}|${n}`; let e = WELTEN.get(key); if (e?.m !== m) e = null;
+  if (e) WELTEN.delete(key); else { const b = leer ? brocken(brockenVon(datum)) : bauplan(weltVon(ordnerId, datum), n); e = { m, b, w: m.lade(b) }; }
+  WELTEN.set(key, e); while (WELTEN.size > 6) { const [k, alt] = WELTEN.entries().next().value; WELTEN.delete(k); if (alt.m === m) m.wirfWeg(alt.w); } return e;
+}
+/** Netz der Rakete auf dem Pol, gehört zum gemeinsamen Maler */
+export const raketeFuer = m => { if (RAKETE?.m !== m) RAKETE = { m, f: m.netz(raketenNetz()) }; return RAKETE.f; };
+/** einmal unsichtbar malen: danach hat die Grafikkarte alles bereit. px = so groß wird die Zeichenfläche später */
+export function bereiteVor(ordnerId, datum, n, leer, px) { const e = ladeWelt(ordnerId, datum, n, leer); if (!e || e.m.cv.isConnected) return; const { m, w, b } = e; m.male(w, px, 2, lage(b.start), q => flugLage(q, 0), { ...(leer ? { ...BROCKEN_SICHT, ding: b.enden[1] } : sichtbar(b, n)), extra: [{ f: raketeFuer(m), ...aufPol(lage(b.start), .4) }] }); }
 /** null, wenn das Gerät kein WebGL 2 kann */
 export function holeMaler() {
   if (MALER || versucht > 2) return MALER; versucht++;
@@ -38,17 +49,18 @@ export function brockenBild(datum, px) {
 }
 /** Brocken ohne Grafikkarte: ein einfacher grauer Stein */
 export function malBrocken(cv, px) { const g = cv.getContext("2d"), m = px / 2; cv.width = cv.height = px; const v = g.createLinearGradient(m * .5, m * .3, m * 1.5, m * 1.7); v.addColorStop(0, "#7b7f94"); v.addColorStop(1, "#2c2e42"); g.fillStyle = v; g.beginPath(); [.92, .8, .95, .78, .9, .82, .96, .8].forEach((r, i) => { const w = i / 8 * 6.283; g.lineTo(m + Math.cos(w) * r * m, m + Math.sin(w) * r * m * .84); }); g.fill(); }
+export const LAND_BREIT = 1.3;   // 707: so viel breiter als der Bildschirm ist die Landschaft, damit beim Zurückfahren der Kamera keine Ränder zu sehen sind
 export const LAND_OBEN = 214;   // so viel Himmel gehört zum Bild der Landschaft (hohe Berge und Türme)
 /**
  * Landschaft des Startbilds: der Horizont des Planeten, auf dem die Rakete steht, von ganz nah. b = Breite und R = Kugelradius in Einheiten, dpr = Bildpunkte je Einheit, frei = { x, halb } der Rakete (dort steht nichts).
- * → { cv, luft, boden, dinge } – cv ist b × b Einheiten groß und beginnt LAND_OBEN über dem Horizont; null ohne WebGL
+ * → { cv, luft, boden, dinge } – cv ist quadratisch, b · LAND_BREIT groß, sitzt mittig und beginnt LAND_OBEN über dem Horizont; null ohne WebGL
  */
 export function landBild(ordnerId, datum, tag, alle, b, R, dpr, frei) {
   const plan = weltVon(ordnerId, datum), P = palette(plan.thema, plan.ton), n = landDinge(tag, alle), farben = { luft: hex(P.luft), boden: P.boden.map(hex), thema: plan.thema, dinge: n };
-  const px = Math.min(1600, Math.round(b * dpr)), key = `land|${ordnerId}|${datum}|${n}|${px}|${Math.round(R)}|${frei ? Math.round(frei.halb * 999) : 0}`, alt = bilder.get(key); if (alt) return alt;
+  const px = Math.min(1600, Math.round(b * LAND_BREIT * dpr)), key = `land|${ordnerId}|${datum}|${n}|${px}|${Math.round(R)}|${frei ? Math.round(frei.halb * 999) : 0}`, alt = bilder.get(key); if (alt) return alt;
   const m = holeMaler(); if (!m) return { cv: null, ...farben };
-  const weit = b / 2 / R, l = landschaft(plan, weit, n, frei), w = m.lade(l), cv = document.createElement("canvas"); cv.width = cv.height = px; m.male(w, px, weit, l.M, () => null, landSicht(l, n), [0, 1 - weit + LAND_OBEN / R]); const g = cv.getContext("2d"); g.drawImage(m.cv, 0, 0); m.wirfWeg(w);
+  const weit = b / 2 / R, sicht = weit * LAND_BREIT, l = landschaft(plan, weit, n, frei), w = m.lade(l), cv = document.createElement("canvas"); cv.width = cv.height = px; m.male(w, px, sicht, l.M, () => null, landSicht(l, n), [0, 1 - sicht + LAND_OBEN / R]); const g = cv.getContext("2d"); g.drawImage(m.cv, 0, 0); m.wirfWeg(w);
   g.globalCompositeOperation = "source-atop"; const d = g.createLinearGradient(0, 0, 0, px * .75); d.addColorStop(0, "rgba(58,40,140,.5)"); d.addColorStop(.62, "rgba(58,40,140,.3)"); d.addColorStop(1, "rgba(52,34,132,.12)"); g.fillStyle = d; g.fillRect(0, 0, px, px);   // Abendluft: die Ferne tritt zurück, Rakete und Katze stehen davor
-  g.globalCompositeOperation = "destination-out"; const u = g.createLinearGradient(0, px * .7, 0, px * .99); u.addColorStop(0, "rgba(0,0,0,0)"); u.addColorStop(1, "rgba(0,0,0,1)"); g.fillStyle = u; g.fillRect(0, px * .7, px, px * .3 + 1);   // 703: läuft nach unten in den gemalten Boden aus
+  g.globalCompositeOperation = "destination-out"; const u = g.createLinearGradient(0, px * .56, 0, px * .86); u.addColorStop(0, "rgba(0,0,0,0)"); u.addColorStop(1, "rgba(0,0,0,1)"); g.fillStyle = u; g.fillRect(0, px * .56, px, px * .44 + 1); for (const s of [0, 1]) { const q = g.createLinearGradient(s * px, 0, s ? px * .9 : px * .1, 0); q.addColorStop(0, "rgba(0,0,0,1)"); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(s * px * .9, 0, px * .1 + 1, px); }   // 703: läuft nach unten in den gemalten Boden aus
   return merke(key, { cv, ...farben });
 }

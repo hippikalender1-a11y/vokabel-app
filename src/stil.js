@@ -606,6 +606,8 @@ export const CSS_BASIS = `
   .rampe-name{position:absolute;left:50%;z-index:6;transform:translate(-50%,-50%);font-weight:650;line-height:1.4;color:#c3cbf0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transition:top .35s,font-size .35s,opacity .25s;}
   .rampe-tag{position:absolute;inset:0;z-index:4;transform:translateY(100%);transition:transform .35s;visibility:hidden;}
   .rampe.auf .rampe-tag{transform:none;visibility:visible;}
+  /* 707: Kamerafahrt statt hochfahrendem Fenster (KAMERAFAHRT in RampeAnsicht.jsx): die Tagesansicht liegt an ihrem Platz und wird über das Startbild geblendet */
+  .rampe.kam .rampe-tag{transform:none;transition:none;}.rampe.geht .rampe-tag{visibility:visible;pointer-events:none;}.rampe.kam .rampe-leiste{transition:height .5s,background .5s,opacity .25s;}.rampe.kam .rampe-name{transition:top .5s,font-size .5s,opacity .25s;}
   .tl{flex:none;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;height:100%;box-sizing:border-box;}.tl::-webkit-scrollbar{display:none;}
   .rampe-leiste>.tl{height:calc(100% - 26px);}.rampe.auf .rampe-leiste>.tl{height:100%;}
   .tl-tag{flex:none;height:96%;box-sizing:border-box;padding:0;border:none;border-radius:16px;background:none;color:var(--text-stark);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:inherit;-webkit-tap-highlight-color:transparent;}
@@ -631,7 +633,7 @@ export const CSS_BASIS = `
   .planet-halter{width:0;height:0;}.planet-live{pointer-events:none;position:absolute;left:0;top:0;transform:translate(-50%,-50%);max-width:none;display:block;}
   .ta-misch{flex:1;min-width:0;min-height:46px;padding:0 6px;display:flex;align-items:center;justify-content:space-evenly;white-space:nowrap;border:none;border-radius:16px;background:color-mix(in srgb,var(--text-stark) 9%,transparent);color:var(--text-stark);font:500 clamp(13px,3.7vw,16px) system-ui,sans-serif;}.ta-misch:disabled{opacity:1;color:var(--text-stark);}
   .ta-misch span{display:flex;align-items:center;gap:7px;}.ta-misch b{font-size:1.5em;line-height:1;font-weight:800;}.ta-misch .neu{color:var(--arbeit);}.ta-misch .wdh{color:var(--langzeit);}
-  .ta-buch{position:absolute;right:3.5%;margin-top:-12px;}.ta-fuss{position:absolute;left:7%;right:7%;transform:translateY(-50%);min-height:46px;display:flex;gap:10px;justify-content:flex-end;}
+  .ta-buch{position:absolute;left:3.5%;}.ta-bild{position:absolute;right:3%;border:none;background:none;padding:0;line-height:0;-webkit-tap-highlight-color:transparent;}.ta-fuss{position:absolute;left:7%;right:7%;transform:translateY(-50%);min-height:46px;display:flex;gap:10px;justify-content:flex-end;}
   .ta-worte,.ta-termin,.ta-ok{border:none;border-radius:16px;font:650 clamp(13px,3.7vw,16px)/1.15 system-ui,sans-serif;min-height:46px;padding:0 12px;}.ta-worte,.ta-termin{flex:1;min-width:0;background:color-mix(in srgb,var(--haupt-hell) 26%,var(--flaeche));color:var(--text-stark);}.ta-termin{position:absolute;left:7%;right:7%;transform:translateY(-50%);background:color-mix(in srgb,var(--gelb) 22%,var(--flaeche));}
   .heute-knopf{position:absolute;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:3;min-height:46px;box-shadow:0 6px 20px rgba(3,5,34,.4);}.reise.ts>.heute-knopf{position:sticky;display:block;margin:14px 0 0 auto;right:0;bottom:8px;}
   .ta-ok{flex:none;min-width:76px;background:#e4e8ff;color:#141b45;font-weight:800;}

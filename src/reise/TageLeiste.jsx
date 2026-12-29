@@ -26,14 +26,15 @@ const warten = []; let laeuft = 0;
 const naechster = () => { laeuft = 0; const f = warten.shift(); f?.(); if (warten.length) laeuft = requestAnimationFrame(naechster); };
 const spaeter = f => { warten.push(f); if (!laeuft) laeuft = requestAnimationFrame(naechster); return () => { const i = warten.indexOf(f); if (i >= 0) warten.splice(i, 1); }; };
 export function PlanetKlein({ ordnerId, datum, n, d }) {
-  const ref = useRef(null), seite = d * weitVon(n), px = Math.ceil(seite * Math.min(2, devicePixelRatio || 1) / 8) * 8;
+  // 707: wird die Leiste kleiner (Tagesansicht), bleibt das gemalte Bild und wird nur verkleinert gezeigt – neu malen würde beim Öffnen stocken
+  const ref = useRef(null), gross = useRef(["", 0]), seite = d * weitVon(n), soll = Math.ceil(seite * Math.min(2, devicePixelRatio || 1) / 8) * 8, art = `${ordnerId}|${datum}|${n}`; if (gross.current[0] !== art || soll > gross.current[1]) gross.current = [art, soll]; const px = gross.current[1];
   useEffect(() => spaeter(() => { const cv = ref.current; if (!cv) return; const b = weltBild(ordnerId, { datum, n }, px); cv.width = cv.height = px; cv.getContext("2d").drawImage(b, 0, 0); }), [ordnerId, datum, n, px]);
   return <canvas ref={ref} className="planet-klein" style={{ width: seite, height: seite }}/>;
 }
 
 /** 705: ein Tag ohne Vokabeln – ein winziger Gesteinsbrocken */
 function BrockenKlein({ datum, d }) {
-  const ref = useRef(null), px = Math.ceil(d * Math.min(3, devicePixelRatio || 1) / 4) * 4;
+  const ref = useRef(null), gross = useRef(0), px = gross.current = Math.max(gross.current, Math.ceil(d * Math.min(3, devicePixelRatio || 1) / 4) * 4);
   useEffect(() => spaeter(() => { const cv = ref.current; if (!cv) return; const b = brockenBild(datum, px); cv.width = cv.height = px; cv.getContext("2d").drawImage(b, 0, 0); }), [datum, px]);
   return <canvas ref={ref} className="planet-klein" data-brocken style={{ width: d, height: d }}/>;
 }
