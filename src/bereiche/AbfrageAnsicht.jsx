@@ -1,12 +1,12 @@
 import { durchlaufLesen } from "../logik/durchlauf.ts";
-import { BLITZ_SEKUNDEN, FESTES_ZEICHEN, SATZ_ARTEN, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, memorySpalten, akzentVarianten, alternativen, antwortStatus, artikelInfo, eigenerSatz, ersteAlt, getQuizFeedback, istMC, istRichtigeAntwort, istRichtigeEinzeln, modiVon, jubelText, lueckenPositionen, mitHinweis, ohneHinweis, puzzleKacheln, satzFindenWoerter, satzFuer, scoreSymbole, ScoreSymbolePuls, umbruch, vokSprache, zufallMitSeed } from "../quiz.jsx";
+import { BLITZ_SEKUNDEN, FESTES_ZEICHEN, SATZ_ARTEN, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, memorySpalten, akzentVarianten, alternativen, antwortStatus, artikelInfo, eigenerSatz, ersterTeil, getQuizFeedback, istMC, istRichtigeAntwort, istRichtigeEinzeln, modiVon, jubelText, lueckenPositionen, mitHinweis, ohneHinweis, puzzleKacheln, satzFindenWoerter, satzFuer, scoreSymbole, ScoreSymbolePuls, umbruch, vokSprache, zufallMitSeed } from "../quiz.jsx";
 import { CSS } from "../stil.js";
 import { NSym, SymWdh } from "../symbole.jsx";
 import { Fragment } from "react";
 import { SK, lsGet, splitInSeiten } from "../speicher.js";
 import { paketEndeStand } from "../logik/lernenSessions.jsx";
 import { STIMMEN_WAHL, aktiveStimmen, gewaehlteStimme, normLang, sprich, stimmeFuer } from "../sprache.js";
-import { antwortText as wahlText, ohneVerrat, ueberschneidet } from "../logik/antworten.js";
+import { antwortTeileVon, antwortText as wahlText, ohneVerrat, ueberschneidet } from "../logik/antworten.js";
 import Tastatur, { fingerTipp, tastaturAn, tastaturFeld } from "../Tastatur.jsx";
 import { testAntwortArt } from "../testmodus.js";
 import { istSynonymSpalte, synonymeAus } from "../saetze.js";
@@ -588,7 +588,7 @@ export function AbfrageAnsicht(app) {
                         {...tt(`${v.label}: antippen liest vor – lang drücken zum Bearbeiten`, [{ label: "✎ Antwort bearbeiten", fn: () => bearbeite(v.typ) }], { langText: `${v.label}: Antwort bearbeiten` })}>
                         <div className="karten-kopf"><div className="quiz-vorig-label">{v.richtig == null ? "" : v.richtig ? "✓ " : "✗ "}{v.label}</div>{kartenKnoepfe(v.typ, v.wert, "vorig")}</div>
                         <div style={{textAlign:"center", fontSize:"1rem"}}>
-                          <strong>{antwortText(v.wert.split("/").map(x => x.trim()))}</strong>
+                          <strong>{antwortText(antwortTeileVon(v.wert, v.typ))}</strong>
                         </div>
                       </div>
                     ))}
@@ -645,7 +645,7 @@ export function AbfrageAnsicht(app) {
                       )}
                       {SATZ_ARTEN.includes(aktSpaltModus) && !quiz.flash && quiz.phase === "eingabe" && (() => {
                         const key = `${quiz.index}|${quiz.antwortTypIndex}|${quiz.aktuelleFehlversuche || 0}`;
-                        const satz = satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`, eigSatz);
+                        const satz = satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`, eigSatz, aktSpaltModus);
                         if (!satz) return null;
                         const antworte = richtig => { setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: [], lueckeText: "" })); pruefeAntwort(richtig ? quiz.antwortTeile[0] : "\u0000", { ganz: true }); };   // Satz richtig = ganze Lösung (auch bei „a/b/c“)
                         const wahl = quiz.puzzleKey === key ? (quiz.puzzleWahl || []) : [];
@@ -703,11 +703,11 @@ export function AbfrageAnsicht(app) {
                         );
                       })()}
                       {SATZ_ARTEN.includes(aktSpaltModus) && quiz.phase !== "eingabe" && !quiz.flash && (() => {
-                        const satz = satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`, eigSatz);
+                        const satz = satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`, eigSatz, aktSpaltModus);
                         return satz && !eigSatz ? <div className="satz-text" data-satz-loesung style={{marginTop:8}}>{satz.woerter.map((w, i) => <span key={i}>{w.ziel ? <>{w.text.split(w.kern)[0]}<b>{w.kern}</b>{w.text.split(w.kern).slice(1).join(w.kern)}</> : w.text}{" "}</span>)}<div className="satz-ueb">{satz.ueb}</div></div> : null;
                       })()}
                       {(aktSpaltModus === "puzzle" || aktSpaltModus === "luecke") && !quiz.flash && (quiz.phase === "eingabe" || isWeitere) && (() => {
-                        const ziel = ersteAlt(ohneHinweis(isWeitere ? quiz.antwortTeile[quiz.weitereIndices[quiz.weiterePos]] : quiz.antwortTeile[0])) || "";
+                        const ziel = ersterTeil(ohneHinweis(isWeitere ? quiz.antwortTeile[quiz.weitereIndices[quiz.weiterePos]] : quiz.antwortTeile[0])) || "";
                         const key = `${quiz.index}|${quiz.antwortTypIndex}|${quiz.weiterePos || 0}|${quiz.aktuelleFehlversuche || 0}`;
                         const wahl = quiz.puzzleKey === key ? (quiz.puzzleWahl || []) : [];
                         // 712: ein falsches Wort bleibt noch kurz rot stehen (bis der nächste Buchstabe kommt), damit man sieht, was gewertet wurde

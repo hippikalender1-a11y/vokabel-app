@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { SK, TYPEN, lsGet, lsLesen, lsSet } from "./speicher.js";
 import { GelerntSterne } from "./komponenten.jsx";
 import { NSym } from "./symbole.jsx";
-import { HINWEIS_RE, antwortText, formen, ohneHinweis, ueberschneidet } from "./logik/antworten.js";
+import { HINWEIS_RE, antwortText, fastGleich, formen, nachForm, ohneHinweis, sindVerbformen, tippFormen, tippKlar, trenne, ueberschneidet, wortart } from "./logik/antworten.js";
 export { HINWEIS_RE, ohneHinweis };
 import { GELERNT_SCHWELLE, LERN_GRUPPEN, LERN_REGELN_STANDARD, aufstiegGesperrt, istPruefform, lernRegeln, MAX_STUFE, NEGATIV_MIN, STANDARD_WIEDERHOL_TAGE, WIEDERHOL_TAGE_WAHL, berechneDiktatScore, berechneNeuenScore, gelerntScore, heuteAbgefragt, heuteAnteil, imFilter, istFaellig, langStufeVon, lernGruppe, lernProzent, negativRegel, schalterGruppe, stufeVon, stufenRegel, tagesSperre, vokStand, wiederholTage, zuLernenAnzahl } from "./logik/lernstand.ts";
 export { GELERNT_SCHWELLE, LERN_GRUPPEN, LERN_REGELN_STANDARD, aufstiegGesperrt, istPruefform, lernRegeln, MAX_STUFE, NEGATIV_MIN, STANDARD_WIEDERHOL_TAGE, WIEDERHOL_TAGE_WAHL, berechneDiktatScore, berechneNeuenScore, gelerntScore, heuteAbgefragt, heuteAnteil, imFilter, istFaellig, langStufeVon, lernGruppe, lernProzent, negativRegel, schalterGruppe, stufeVon, stufenRegel, tagesSperre, vokStand, wiederholTage, zuLernenAnzahl };   // Stufe C: die Regeln des Lernstands stehen in logik/lernstand.ts
@@ -63,22 +63,22 @@ export function generiereButtons(vokabeln, aktVok, antwortTyp, modus) {
     if (info) return { buttons: info.kategorien.map(k => ({ text: k, korrekt: k === info.kat, status: "neutral" })), richtig: [info.kat] };
   }
   const eineAlt = x => { const a = alternativen(x); return a.length ? a[Math.floor(Math.random() * a.length)] : x; };
-  const rohTeile = (aktVok[antwortTyp]?.wert || "").split('/').map(s => s.trim()).filter(Boolean);
-  const richtigTeile = rohTeile.map(eineAlt);
-  const richtigLower = rohTeile.flatMap(alternativen).map(r => r.toLowerCase());
+  // 713: eine Antwort bleibt ein Knopf – „to catch a cold/cough/fever“ wurde sonst zu drei richtigen und einer falschen
+  const richtigTeile = [eineAlt(aktVok[antwortTyp]?.wert || "")];
+  const richtigLower = alternativen(aktVok[antwortTyp]?.wert).map(r => r.toLowerCase());
   const nFalsch = Math.max(0, MC_ANZAHL - richtigTeile.length);
   // 697: eine falsche darf nie auch richtig sein – eigene falsche nur bei genau gleicher Schreibweise (der/das, mit/ohne „to“ ist Absicht)
   const richtigWert = aktVok[antwortTyp]?.wert || "", bedeutung = v => Object.keys(v).filter(t => /^[ED]\d/.test(t) && t[0] !== antwortTyp[0]).map(t => v[t]?.wert).filter(Boolean).join("; "), meine = bedeutung(aktVok);
   const eigenesFalsch = (aktVok[antwortTyp]?.falsch || []).filter(f => !richtigLower.includes(f.toLowerCase()) && !ueberschneidet(f, richtigWert, { genau: true }));
   const gewaehltesFalsch = [...eigenesFalsch].sort(() => Math.random() - 0.5).slice(0, nFalsch);
   if (gewaehltesFalsch.length < nFalsch) {
-    const richtig = formen(richtigWert), sinn = formen(meine), trifft = (S, t) => [...formen(t)].some(x => S.has(x)), auchRichtig = new Set(), andere = new Set();
+    const richtig = formen(richtigWert), sinn = formen(meine), trifft = (S, t) => [...formen(t)].some(x => S.has(x)), auchRichtig = new Set(), andere = new Map(), artVon = v => wortart(v.D1?.wert || v.D2?.wert, v.E1?.wert);
     for (const v of vokabeln) {
       if (v.id === aktVok.id || !v[antwortTyp]?.wert) continue;
       const doppelt = sinn.size > 0 && trifft(sinn, bedeutung(v));
-      for (const a of v[antwortTyp].wert.split('/').map(s => s.trim()).filter(Boolean)) if (doppelt) auchRichtig.add(antwortText(a)); else andere.add(eineAlt(a));
+      if (doppelt) for (const a of alternativen(v[antwortTyp].wert)) auchRichtig.add(antwortText(a)); else andere.set(eineAlt(v[antwortTyp].wert), artVon(v));
     }
-    for (const a of [...andere].sort(() => Math.random() - 0.5)) {
+    for (const { t: a } of nachForm(richtigTeile[0], artVon(aktVok), [...andere].map(([t, art]) => ({ t, art })))) {   // 713: gleiche Wortart, ähnliche Länge
       if (gewaehltesFalsch.length >= nFalsch) break;
       if (!auchRichtig.has(antwortText(a)) && !trifft(richtig, a) && !gewaehltesFalsch.some(x => ueberschneidet(x, a))) gewaehltesFalsch.push(a);
     }
@@ -126,17 +126,21 @@ export const MODI_REIHENFOLGE = ["karte", "mc", "hoeren", "tippen", "puzzle", "l
 export const SATZ_ARTEN = ["satzfinden", "lueckensatz", "satzbauen"];
 export let SATZ_CACHE = {};
 export const hatSaetze = vok => (SATZ_CACHE[vok?.id] || []).length > 0;
+// 713: „Satz bauen“ nur mit 4 bis 9 Wörtern (kürzer ist geschenkt, länger wird zum Suchspiel); Lückensatz nur, wenn höchstens 4 Wörter fehlen
+export const SATZ_WORTE = [4, 9], LUECKE_MAX = 4;
+const satzWorte = s => s.replace(/\*/g, "").trim().split(/\s+/).length, satzPasst = (x, art) => art === "satzbauen" ? satzWorte(x.s) >= SATZ_WORTE[0] && satzWorte(x.s) <= SATZ_WORTE[1] : art === "lueckensatz" ? satzWorte((x.s.match(/\*([^*]+)\*/) || [])[1] || "") <= LUECKE_MAX : true;
+const saetzeFuer = (vok, art) => (SATZ_CACHE[vok?.id] || []).filter(x => satzPasst(x, art));
 /** 603: Vokabel, die selbst ein Satz bzw. eine Wendung ist (ab 3 Wörtern, fremde Spalte) – dann geht „Satz bauen“ mit ihr selbst, ohne Beispielsätze */
 export function eigenerSatz(vok, t) {
   if (!t?.startsWith("E")) return null;
   const w = ersteAlt(ohneHinweis(vok?.[t]?.wert)), n = w ? w.split(/\s+/).length : 0;
-  return n >= 3 && n <= 14 && !w.includes("/") && !/\s[–—-]\s/.test(w) ? { s: w, u: "" } : null;
+  return n >= SATZ_WORTE[0] && n <= SATZ_WORTE[1] && !w.includes("/") && !/\s[–—-]\s/.test(w) ? { s: w, u: "" } : null;
 }
 /** Geht diese Satz-Art mit der Vokabel? Beispielsätze – oder „Satz bauen“ mit der Vokabel selbst */
-export const satzArtGeht = (x, vok, t) => hatSaetze(vok) || (x === "satzbauen" && !!eigenerSatz(vok, t));
+export const satzArtGeht = (x, vok, t) => saetzeFuer(vok, x).length > 0 || (x === "satzbauen" && !!eigenerSatz(vok, t));
 // Satz für eine Frage (gleicher Satz beim Neuzeichnen): Wörter mit Satzzeichen, markiertes Wort, Übersetzung; eigen = die Vokabel selbst (603)
-export function satzFuer(vok, seed, eigen = null) {
-  const liste = eigen ? [eigen] : SATZ_CACHE[vok?.id] || [];
+export function satzFuer(vok, seed, eigen = null, art = null) {
+  const liste = eigen ? [eigen] : saetzeFuer(vok, art);
   if (!liste.length) return null;
   const x = liste[Math.floor(zufallMitSeed(seed)() * liste.length)];
   const woerter = x.s.replace(/\*([^*]+)\*/g, (m, w) => `*${w.replace(/\s+/g, "\ue000")}*`).split(/\s+/).filter(w => /[^*]/.test(w))   // 693: Platzhalter – ein geschütztes Leerzeichen zählt für \s als Leerzeichen und trennte „*give up*“ wieder
@@ -267,7 +271,7 @@ export const modusErlaubt = (antwortTyp, m) => antwortTyp.startsWith("E") ? !NUR
 // Leerzeichen machen es zu mehreren Wörtern; bei Alternativen („;“) genügt eine (Einstellung tastaturKurz).
 export function einzelnesWort(wert, sprache) {
   return alternativen(wert).some(a => {
-    if (a.includes("/")) return false;
+    if (trenne(a, "/").length > 1) return !sindVerbformen(trenne(a, "/")) && trenne(a, "/").some(x => einzelnesWort(x, sprache));   // 713: ein Teil genügt
     let w = ohneHinweis(a);
     const ai = artikelInfo(w, sprache);
     if (ai) w = ai.rest.trim();
@@ -279,7 +283,7 @@ export function einzelnesWort(wert, sprache) {
 export const EINGABE_ARTEN = ["tippen", "puzzle", "luecke", "lueckensatz"];
 export const LEGE_ARTEN = ["puzzle", "luecke"];   // aus Buchstaben gelegt
 // 603: Puzzle und Lücken im Lernmodus nur bei einzelnen Vokabeln (gelegt wird die erste Alternative)
-export const legenZuLang = (vok, t, r = lernRegeln()) => !!r.an && !!t && !einzelnesWort(ersteAlt(vok?.[t]?.wert), vokSprache(vok));
+export const legenZuLang = (vok, t, r = lernRegeln()) => !!r.an && !!t && !einzelnesWort(ersterTeil(vok?.[t]?.wert), vokSprache(vok));
 export const tastaturZuLang = (vok, t, r = lernRegeln()) => !!r.tastaturKurz && !!t && !einzelnesWort(vok?.[t]?.wert, vokSprache(vok));
 let letzteMitTastatur = false;   // 592/593: kam in der vorigen Frage eine Eingabe-Art dran?
 export function setzeLetzteTastatur(w) { letzteMitTastatur = !!w; }
@@ -297,12 +301,14 @@ let reiseArtWert = null;
 export function setzeReiseArt(art) { reiseArtWert = art || null; }
 /** 587: Antwortarten, mit denen der Lernmodus diese Vokabel jetzt abfragen würde (Antwortspalte t, Fragespalte frageTyp):
  *  nur wirklich mögliche (Akzente, Artikel, Beispielsätze, Richtung, Sprache) und passend zum Lernstand (leicht/mittel/Prüffrage) */
+/** 713: ist die Frage fast die Antwort („das Album“ – „album“), ist eine Auswahl geschenkt – dann lieber Lücken, Puzzle oder eine andere Art */
+const ohneGeschenkt = (kand, vok, t, frageTyp) => { if (!frageTyp || !kand.some(x => x === "mc" || x === "hoeren") || !fastGleich(vok?.[frageTyp]?.wert, vok?.[t]?.wert)) return kand; const l = kand.filter(x => x !== "mc" && x !== "hoeren"); return l.length ? l : kand; };
 export function reiseArten(vok, t, frageTyp, arten) {
   const regeln = lernRegeln(), stufe = regeln.an ? steigendStufe(vok?.fortschritt) : null;
   const moeglich = arten.filter(x => modusErlaubt(t, x) && (x !== "tippen" || !tastaturZuLang(vok, t, regeln)) && (!LEGE_ARTEN.includes(x) || !legenZuLang(vok, t, regeln)) && (x !== "akzent" || (t.startsWith("E") && hatAkzente(vok?.[t]?.wert) && AKZENTE_FUER_LISTE(vok?._listeId)))
     && (x !== "artikel" || !!artikelInfo(vok?.[t]?.wert, vokSprache(vok))) && (!SATZ_ARTEN.includes(x) || satzArtGeht(x, vok, t)) && (!frageTyp || passtRichtung(x, t, frageTyp)));
   if (!moeglich.length) return [STANDARD_ANTWORT_MODUS];
-  const k = stufe ? steigendKandidaten(moeglich, stufe, t, regeln, moeglich.includes("tippen"), !!eigenerSatz(vok, t)) : moeglich;
+  const k = ohneGeschenkt(stufe ? steigendKandidaten(moeglich, stufe, t, regeln, moeglich.includes("tippen"), !!eigenerSatz(vok, t)) : moeglich, vok, t, frageTyp);
   // 592/593: je Planet eine Art – ein Planet mit Eingabe-Art wären lauter Eingaben hintereinander; bleibt nur, wenn es nicht anders geht
   const ohne = k.filter(x => !EINGABE_ARTEN.includes(x));
   return regeln.an && ohne.length ? ohne : k;
@@ -389,6 +395,7 @@ export function loeseSpaltenModusAuf(basis, vok, frageTyp, haupt, rest = RUNDE_A
     let kand = kandidaten(t, m).filter(x => !istRunde(x));
     if (!kand.length) kand = [STANDARD_ANTWORT_MODUS];
     if (stufe) kand = steigendKandidaten(kand, stufe, t, regeln, !zuLang(t), !!eigenerSatz(vok, t));
+    kand = ohneGeschenkt(kand, vok, t, frageTyp);
     // 592/593, 603 im Lernmodus immer: Eingabe-Arten nie zweimal hintereinander – außer es geht nicht anders (Prüffrage „nur Tastatur“)
     if (regeln.an && (letzteMitTastatur || getippt)) { const ohne = kand.filter(x => !EINGABE_ARTEN.includes(x)); if (ohne.length) kand = ohne; }
     r[t] = gewichtetWaehlen(reiseFolgeFilter(kand));
@@ -450,7 +457,9 @@ export function ohneAkzente(s) {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe").replace(/æ/g, "ae");
 }
 // „;“ trennt gleichwertige Alternativen (eine genügt), „/“ trennt Teile, die alle verlangt werden
-export function alternativen(t) { return String(t || "").split(";").map(s => s.trim()).filter(Boolean); }
+export const alternativen = t => trenne(t, ";");
+/** erster Teil einer Antwort mit „/“ (Puzzle, Lücken: gelegt wird ein Teil) */
+export const ersterTeil = t => trenne(ersteAlt(t), "/")[0] || String(t || "").trim();
 export function ersteAlt(t) { return alternativen(t)[0] || String(t || "").trim(); }
 // true = exakt richtig, "akzent" = nur ohne Akzente richtig (nur wenn tolerant), false = falsch; bei Alternativen genügt eine
 export function istRichtigeAntwort(eingabe, wert, akzentTolerant = false) {
@@ -464,6 +473,8 @@ export function istRichtigeEinzeln(eingabe, wert, akzentTolerant = false) {
   const varianten = generiereVarianten(normApostroph(wert));
   const e = normApostroph(eingabe.toLowerCase().trim());
   if (varianten.includes(e)) return true;
+  // 713: bei „a/b/c“ genügt ein Teil, auch ausgeschrieben („to catch a cough“); mit Akzenten nur, wenn sie stimmen
+  const teile = trenne(wert, "/"); if (teile.length > 1) { if (teile.some(t => generiereVarianten(normApostroph(t)).includes(e))) return true; if (tippFormen(wert).has(tippKlar(e))) { const buchst = s => s.normalize("NFC").match(/[à-ÿœæ]/gi)?.join("") || ""; if ([...buchst(e)].every(c => wert.toLowerCase().includes(c)) && (buchst(e) || !buchst(wert.toLowerCase()))) return true; if (akzentTolerant) return "akzent"; } }
   if (akzentTolerant && varianten.map(ohneAkzente).includes(ohneAkzente(e))) return "akzent";
   return false;
 }

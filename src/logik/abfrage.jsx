@@ -1,4 +1,4 @@
-import { kartenText } from "./antworten.js";
+import { antwortTeileVon, kartenText, ueberschneidet } from "./antworten.js";
 import { RUNDE_AB, AKZENTE_FUER_LISTE, AKZENT_HINWEIS, LIGATUR_TEILE, MC_FEHLKLICK_HINWEIS, REKORDE_KEY, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, memoryPaare, akzentOhneAnteil, antwortSpaltenFuer, aufstiegGesperrt, berechneDiktatScore, berechneNeuenScore, ersteAlt, generiereButtons, gewichtetWaehlen, hatAkzente, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, loeseSpaltenModusAuf, tastaturZuLang, ohneHinweis, speichereAkzentScore, speichereDiktatScore, speichereScore } from "../quiz.jsx";
 import { aeusserung, aktiveStimmen, gewaehlteStimme, sprich, stimmenFuerSprache } from "../sprache.js";
 import { TYPEN } from "../speicher.js";
@@ -8,13 +8,21 @@ import { istSynonymSpalte, synonymeAus } from "../saetze.js";
 // (die Hülle in App.jsx baut das Objekt beim Aufruf).
 
 // ── Zuordnung: nächste Runde aus der Warteschlange (nicht beantwortete kommen vorne wieder hinein) ──
+/** 713: k Vokabeln für eine Runde, von denen keine zwei dasselbe bedeuten oder gleich heißen – sonst gälte ein richtiges Paar als Fehler. Reicht es nicht, füllen die übrigen auf */
+export function eindeutige(ids, k, vok, spalten) {
+  const l = [], gleich = (a, b) => spalten.some(t => vok(a)?.[t]?.wert && vok(b)?.[t]?.wert && ueberschneidet(vok(a)[t].wert, vok(b)[t].wert));
+  for (const id of ids) { if (l.length >= k) break; if (!l.some(x => gleich(x, id))) l.push(id); }
+  if (l.length < Math.min(k, RUNDE_AB)) for (const id of ids) { if (l.length >= Math.min(k, RUNDE_AB)) break; if (!l.includes(id)) l.push(id); }
+  return l;
+}
 export function zuordnungRunde(app, q) {
   const { zuordnungRundeAus } = app;
     const z = q.zuordnung;
     if (!z.queue.length) return { ...q, phase: "fertig" };
     const art = gewichtetWaehlen(z.arten?.length ? z.arten : ["zuordnung"]);
     const k = art === "memory" ? memoryPaare(z.paare, z.queue.length) : Math.min(z.paare, z.queue.length);
-    return zuordnungRundeAus({ ...q, zuordnung: { ...z, queue: z.queue.slice(k) } }, z.queue.slice(0, k), art);
+    const ids = eindeutige(z.queue, k, id => q.vokabeln.find(v => v.id === id), z.alleSpalten || z.spalten);
+    return zuordnungRundeAus({ ...q, zuordnung: { ...z, queue: z.queue.filter(id => !ids.includes(id)) } }, ids, art);
   }
 
 export function zuordnungRundeAus(app, q, ids, art = "zuordnung") {
@@ -66,9 +74,10 @@ export function mitZuordnungMix(app, q) {
     if (rest < RUNDE_AB)   // zu wenige für eine Runde und keine andere Art angehakt (sonst schon beim Ziehen ausgelassen, 620): Karte
       return { ...q, spalteModus: Object.fromEntries(Object.entries(q.spalteModus).map(([t, m]) => [t, istRunde(m) ? STANDARD_ANTWORT_MODUS : m])) };
     const k = art === "memory" ? memoryPaare(q.zuordnungMix.paare, rest) : Math.min(q.zuordnungMix.paare, rest);
-    const ids = q.vokabeln.slice(q.index, q.index + k).map(v => v.id);
-    const spalten = q.zuordnungMix.wechselnd ? q.zuordnungMix.spalten : [q.frageTyp, ...typen].slice(0, 4);
-    return zuordnungRundeAus({ ...q, zuordnung: { ...q.zuordnungMix, spalten, alleSpalten: spalten, mix: { start: q.index, ende: q.index + k }, queue: [],
+    const spalten = q.zuordnungMix.wechselnd ? q.zuordnungMix.spalten : [q.frageTyp, ...typen].slice(0, 4), danach = q.vokabeln.slice(q.index);
+    const ids = eindeutige(danach.map(v => v.id), k, id => danach.find(v => v.id === id), spalten);
+    q = { ...q, vokabeln: [...q.vokabeln.slice(0, q.index), ...ids.map(id => danach.find(v => v.id === id)), ...danach.filter(v => !ids.includes(v.id))] };
+    return zuordnungRundeAus({ ...q, zuordnung: { ...q.zuordnungMix, spalten, alleSpalten: spalten, mix: { start: q.index, ende: q.index + ids.length }, queue: [],
       beantwortet: q.vokabeln.slice(0, q.index).map(v => v.id) } }, ids, art);
   }
 
@@ -282,7 +291,7 @@ export function naechsteVokabelState0(app, prev) {
     function starteVokabel(voks, idx, extra = {}) {
       const { frageTyp, antwortTypen } = getFA(voks, idx);
       const vok = voks[idx];
-      const teile = vok[antwortTypen[0]]?.wert.split('/').map(s => s.trim()) || [];
+      const teile = antwortTeileVon(vok[antwortTypen[0]]?.wert, antwortTypen[0]);
       const sp = prev.spalteModusBasis ? loeseSpaltenModusAuf(prev.spalteModusBasis, mitAktStand(prev, vok), frageTyp, antwortTypen[0], voks.length - idx) : prev.spalteModus;
       const mc = istMC(sp[antwortTypen[0]] || STANDARD_ANTWORT_MODUS) ? generiereButtons(voks, vok, antwortTypen[0], sp[antwortTypen[0]]) : null;
       return { ...prev, richtigMap, quizRichtigAnzahl, quizFalschAnzahl, spaltenErgebnisse: {}, vokErgebnis: null, erstbewertung: null, flash: false, index: idx,
@@ -331,7 +340,7 @@ export function naechsteVokabelState0(app, prev) {
 
     const { frageTyp, antwortTypen } = getFA(prev.vokabeln, naechsterIdx);
     const naechsteVok = prev.vokabeln[naechsterIdx];
-    const teile = naechsteVok[antwortTypen[0]]?.wert.split('/').map(s => s.trim()) || [];
+    const teile = antwortTeileVon(naechsteVok[antwortTypen[0]]?.wert, antwortTypen[0]);
     // je Vokabel neu auflösen (setzt auch einen MC-Wechsel der vorigen Frage zurück)
     const spalteModus = prev.spalteModusBasis ? loeseSpaltenModusAuf(prev.spalteModusBasis, mitAktStand(prev, naechsteVok), frageTyp, antwortTypen[0], prev.vokabeln.length - naechsterIdx)
       : prev.mcWechsel ? {...prev.spalteModus, [antwortTypen[0]]: "tippen"} : prev.spalteModus;
@@ -384,7 +393,7 @@ export function weiterNachSpalte(app, prev, richtig) {
     const naechsterIdx = prev.antwortTypIndex + 1;
     if (naechsterIdx >= prev.antwortTypen.length) return naechsteVokabelState({...prev, vorigeAntworten, richtigAufgedeckt: false});
     const nt = prev.antwortTypen[naechsterIdx];
-    const teile = prev.vokabeln[prev.index][nt]?.wert.split('/').map(s => s.trim()) || [];
+    const teile = antwortTeileVon(prev.vokabeln[prev.index][nt]?.wert, nt);
     const ntModus = prev.mcWechsel ? "mc" : (prev.spalteModus?.[nt] || STANDARD_ANTWORT_MODUS);
     const mc = istMC(ntModus) ? generiereButtons(prev.vokabeln, prev.vokabeln[prev.index], nt, ntModus) : null;
     return {...prev, flash: false, karteNeinFlash: false, phase: "eingabe", eingabe: "", antwortTypIndex: naechsterIdx,
@@ -917,7 +926,7 @@ export function geheZurueck(app) {
     setQuiz(prev => {
       const naechsterIdx = prev.antwortTypIndex - 1;
       const nt = prev.antwortTypen[naechsterIdx];
-      const teile = prev.vokabeln[prev.index][nt]?.wert.split('/').map(s => s.trim()) || [];
+      const teile = antwortTeileVon(prev.vokabeln[prev.index][nt]?.wert, nt);
       const mc = prev.antwortModus === "mc"
         ? generiereButtons(prev.vokabeln, prev.vokabeln[prev.index], nt) : null;
       return {

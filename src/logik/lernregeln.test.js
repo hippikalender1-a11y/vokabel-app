@@ -16,7 +16,7 @@ afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
 
 describe("538 Vorgabe: Lernmodus an, Prüffrage nur Karte, Tastatur aus", () => {
   it("lernRegeln ohne Einstellung", () => {
-    expect(lernRegeln()).toEqual({ an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: true, reiseMix: false, reiseSpiele: 25, reiseRampe: true, reiseBahn: "wild", reiseNebel: "zart", reiseRing: "gemischt", tastaturKurz: false });
+    expect(lernRegeln()).toEqual({ an: true, arten: null, pruefform: "nurkarte", leichtMittel: false, planNeuZufall: false, reise: true, reiseMix: false, reiseSpiele: 25, reiseRampe: true, reiseBahn: "wild", reiseNebel: "zart", reiseRing: "gemischt", tastaturKurz: true });
     expect(lernArten()).toEqual(MODI_REIHENFOLGE.filter(m => m !== "tippen"));
   });
   it("602: Wörter je Spielstation – die alte Einstellung „an“ gilt als 25", () => {
@@ -194,7 +194,7 @@ describe("Tastatur nur einzelne Wörter (592)", () => {
     expect(einzelnesWort("il fait beau; beau")).toBe(true);
   });
   it("aus: Tastatur auch bei Sätzen, aber nie zweimal hintereinander (603)", () => {
-    regeln({ an: true }); setzeLetzteTastatur(false);
+    regeln({ an: true, tastaturKurz: false }); setzeLetzteTastatur(false);
     const folge = Array.from({ length: 80 }, () => loeseSpaltenModusAuf({ E1: ["karte", "tippen"] }, v("I don't know"), "D1", "E1").E1);
     expect(folge.includes("tippen")).toBe(true);
     expect(folge.some((a, i) => a === "tippen" && folge[i + 1] === "tippen")).toBe(false);

@@ -1,4 +1,5 @@
 import { SK, TYPEN, lsGet, lsSet } from "../speicher.js";
+import { antwortTeileVon } from "./antworten.js";
 import { generiereButtons } from "../quiz.jsx";
 import { parseKolumne } from "../importexport.js";
 
@@ -59,13 +60,13 @@ export function speichereVokabelBearbeitung(app) {
       if (!passt(akt)) return neuQ;
       // schon beantwortete Spalten dieser Vokabel zeigen den neuen Wert
       if (falschAlt == null && q.vorigeAntworten?.length) neuQ.vorigeAntworten = q.vorigeAntworten.map(v =>
-        spalten[v.typ]?.wert ? { ...v, wert: spalten[v.typ].wert.split('/').map(x => x.trim()).join(" / ") } : v);
+        spalten[v.typ]?.wert ? { ...v, wert: antwortTeileVon(spalten[v.typ].wert, v.typ).join(" / ") } : v);
       if (!typ || !(typ in spalten) || q.modus === "diktat") return neuQ;
       if (falschAlt != null) {
         if (q.mcButtons?.length) neuQ.mcButtons = q.mcButtons.flatMap(b => b.korrekt || b.text !== falschAlt ? [b] : wert ? [{ ...b, text: wert }] : []);
         return neuQ;
       }
-      neuQ.antwortTeile = (akt[typ]?.wert || "").split('/').map(x => x.trim());
+      neuQ.antwortTeile = antwortTeileVon(akt[typ]?.wert, typ);
       if (q.mcButtons?.length && q.phase === "eingabe") { const mc = generiereButtons(vokabeln, akt, typ); neuQ.mcButtons = mc.buttons; neuQ.mcRichtig = mc.richtig; }
       return neuQ;
     });

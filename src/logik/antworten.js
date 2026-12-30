@@ -8,6 +8,31 @@ export function ohneHinweis(t) { return (t || "").replace(HINWEIS_RE, "$1").repl
 /** Text einer Antwort zur Wahl: ohne Klammerhinweise (sie zeigen oft die Übersetzung); besteht er nur daraus, bleibt er */
 export const antwortText = t => ohneHinweis(String(t || "").replace(/\s+(\([^()]*\)|\[[^[\]]*\])(?=\/)/g, "")) || String(t || "").trim();
 
+// 713 Teile und Alternativen: getrennt wird nur außerhalb von Klammern – „l'élève (m/f)“ und „mögen (Jugendsprache; ≠ dt. kiffen)“ bleiben ganz.
+export function trenne(text, zeichen) {
+  const l = [""]; let tief = 0; for (const c of String(text || "")) { if (c === "(" || c === "[") tief++; else if ((c === ")" || c === "]") && tief) tief--; if (c === zeichen && !tief) l.push(""); else l[l.length - 1] += c; } return l.map(s => s.trim()).filter(Boolean);
+}
+/**
+ * 713: was bei einer Antwort nacheinander verlangt wird. „to catch a cold/cough/fever“ ist EINE Antwort – ein Teil genügt (istRichtigeAntwort), danach stehen alle da.
+ * Nur Verbformen werden einzeln verlangt: „was/were“ und die Spalten für Vergangenheitsformen (E2, E3).
+ */
+const VERGANGEN = new Set("was were went saw came took gave got made did had said told knew thought bought brought caught taught ate drank sang swam began ran rode wrote drove spoke broke chose woke wore tore flew grew threw drew blew fell felt left lost kept slept met sent spent built sat stood won found held heard read put cut hit let shut hurt cost paid laid became forgot understood sold led fed fought".split(" "));
+export const sindVerbformen = (t, typ) => t.length > 1 && t.every(x => !/\s/.test(x)) && (typ === "E2" || typ === "E3" || VERGANGEN.has((t[1] || "").toLowerCase()));
+export function antwortTeileVon(wert, typ) {
+  const t = trenne(wert, "/"); return sindVerbformen(t, typ) ? t : [String(wert || "").trim()];
+}
+/** Wortart einer Vokabel, grob aus der deutschen Seite (sonst aus der fremden): satz, verb, nomen, sonst */
+export function wortart(deutsch, fremd) {
+  const d = antwortText(trenne(deutsch, ";")[0] || ""), f = antwortText(trenne(fremd, ";")[0] || ""); if (/[.!?…]$/.test(d) || /[.!?…]$/.test(f)) return "satz";
+  if (!d) return /^(to|se)\s|^s'/.test(f) ? "verb" : /^(the|an?|le|la|les|une?|el|los|las|il|lo|gli)\s|^l['’]/i.test(f) ? "nomen" : "sonst";
+  if (/^(der|die|das|ein|eine)([\s/]|$)/.test(d)) return "nomen"; const w = d.replace(/\/.*$/, "").split(/\s+/), letztes = w[w.length - 1]; if (/^[a-zäöü].*(en|ern|eln|sein|tun)$/.test(letztes) && (w.length > 1 || !/^(neben|zwischen|gegen|oben|unten|hinten|innen|außen|wegen|sieben|gestern|morgen|offen|selten|eigen|golden|trocken|verschieden|bescheiden|zufrieden)$/.test(letztes))) return "verb";
+  return /^[A-ZÄÖÜ]/.test(d) ? w.length > 3 ? "satz" : "nomen" : "sonst";
+}
+/** 713: falsche Antworten, die zur richtigen passen – gleiche Wortart, ähnliche Länge –, damit sie nicht schon an der Form auffällt. kand: [{ t: Text, art }] → sortiert, das Passendste zuerst */
+export function nachForm(richtig, art, kand, zuf = Math.random) {
+  const L = richtig.length, viele = s => s.includes("/"); return kand.map(k => [(k.art === art ? 2.4 : 0) - ((k.art === "satz") !== (art === "satz") ? 1.6 : 0) - Math.min(1.6, Math.abs(k.t.length - L) / Math.max(6, Math.min(L, k.t.length))) + (viele(k.t) === viele(richtig) ? .3 : 0) + zuf() * .9, k]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+}
+
 const klar = s => s.toLowerCase().replace(/[’‘ʼ`´]/g, "'").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/ß/g, "ss").replace(/[.!?…=:„“"»«¿¡]/g, " ").replace(/\s+/g, " ").trim();
 const VORNE = /^(?:(?:to|the|an?|der|die|das|den|dem|ein|eine|einen|sich|le|la|les|un|une|des|du|se|el|los|las|una|il|lo|gli|uno|si|o|os|as|um|uma|de|het|een)\s+|(?:l|s|d|un)')+(?=\S)/;
 const FUELL = /(^|\s)(?:sb|sth|smb|smth|somebody|someone|something|jdn|jdm|jmd|jmdn|jmdm|jemanden|jemandem|etw|etwas|qn|qc|qqn|qqch|qc|alguien|algo|alg)(?:'s)?(?=\s|$)/g;
@@ -37,6 +62,12 @@ export function ohneVerrat(text, ...antworten) {
 }
 /** Karten eines Paarspiels: auf der fremdsprachigen Seite keine Klammern, auf der deutschen keine, die das Gegenstück nennen */
 export const kartenText = (vok, typ, spalten) => { const wert = vok?.[typ]?.wert || ""; return typ.startsWith("E") ? antwortText(wert) : ohneVerrat(wert, ...spalten.filter(t => t !== typ).map(t => vok?.[t]?.wert)); };
+
+/** 713: Schreibweisen eines Eintrags mit „/“, wie man sie eintippen würde (Artikel und „to“ gehören dazu) */
+export const tippFormen = wert => trenne(wert, "/").length > 1 ? formen(wert, { genau: true }) : new Set();
+export const tippKlar = s => klar(String(s || ""));
+/** 713: Frage und Antwort sind praktisch dasselbe Wort („das Album“ – „album“) */
+export const fastGleich = (a, b) => ueberschneidet(a, b);
 
 const buchstabenpaare = w => { const s = ` ${w.toLowerCase()} `, b = new Set(); for (let i = 0; i < s.length - 1; i++) b.add(s.slice(i, i + 2)); return b; };
 const teilt = (A, B) => { for (const x of A) if (B.has(x)) return true; return false; };

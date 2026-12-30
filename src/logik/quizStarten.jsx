@@ -1,5 +1,6 @@
 import { BLITZ_SEKUNDEN, PAKET_ALLE, STANDARD_ANTWORT_MODUS, antwortSpaltenFuer, generiereButtons, istMC, istRunde, lernModusSpalten, loeseSpaltenModusAuf, modiVon, ordneVokabeln, zuordnungEinst } from "../quiz.jsx";
 import { TYPEN } from "../speicher.js";
+import { antwortTeileVon } from "./antworten.js";
 import { durchlaufLesen } from "./durchlauf.ts";
 
 // 445: Quiz und Diktat starten (aus App.jsx, Aufteilung Schritt 3). Welche Vokabeln dazugehören, zählt die zentrale Berechnung
@@ -166,7 +167,7 @@ export function starteQuiz(app, force = false, overrideSlot = null, gruppe = nul
   const basisFA = getFA(0);   // ungefiltert; je Vokabel werden Akzent-Spalten ohne Akzent ggf. ausgelassen
   const frageTyp = basisFA.frageTyp;
   const antwortTypen = antwortSpaltenFuer(voks[0], basisFA.antwortTypen, quizSpalteModus, akzentOhneAuslassen, true);
-  const erstesTeile = voks[0][antwortTypen[0]]?.wert.split('/').map(s => s.trim()) || [];
+  const erstesTeile = antwortTeileVon(voks[0][antwortTypen[0]]?.wert, antwortTypen[0]);
   const spalteModus0 = loeseSpaltenModusAuf(quizSpalteModus, voks[0], frageTyp, antwortTypen[0], voks.length);
   const ersterModusTyp0 = spalteModus0[antwortTypen[0]] || STANDARD_ANTWORT_MODUS;
   const erstesMC = istMC(ersterModusTyp0)
