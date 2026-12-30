@@ -606,8 +606,8 @@ export const CSS_BASIS = `
   .rampe-name{position:absolute;left:50%;z-index:6;transform:translate(-50%,-50%);font-weight:650;line-height:1.4;color:#c3cbf0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transition:top .35s,font-size .35s,opacity .25s;}
   .rampe-tag{position:absolute;inset:0;z-index:4;transform:translateY(100%);transition:transform .35s;visibility:hidden;}
   .rampe.auf .rampe-tag{transform:none;visibility:visible;}
-  /* 707: Kamerafahrt statt hochfahrendem Fenster (KAMERAFAHRT in RampeAnsicht.jsx): die Tagesansicht liegt an ihrem Platz und wird über das Startbild geblendet */
-  .rampe.kam .rampe-tag{transform:none;transition:none;}.rampe.geht .rampe-tag{visibility:visible;pointer-events:none;}.rampe.kam .rampe-leiste{transition:height .5s,background .5s,opacity .25s;}.rampe.kam .rampe-name{transition:top .5s,font-size .5s,opacity .25s;}
+  /* 707: Kamerafahrt statt hochfahrendem Fenster (KAMERAFAHRT in RampeAnsicht.jsx, dort läuft auch die Bewegung): die Tagesansicht liegt an ihrem Platz und wird über das Startbild geblendet */
+  .rampe.kam .rampe-tag{transform:none;transition:none;}.rampe.geht .rampe-tag{visibility:visible;pointer-events:none;}.rampe.kam .rampe-leiste{transition:background .4s,opacity .25s;overflow:visible;}.rampe.kam .rampe-name{transition:opacity .25s;}
   .tl{flex:none;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;height:100%;box-sizing:border-box;}.tl::-webkit-scrollbar{display:none;}
   .rampe-leiste>.tl{height:calc(100% - 26px);}.rampe.auf .rampe-leiste>.tl{height:100%;}
   .tl-tag{flex:none;height:96%;box-sizing:border-box;padding:0;border:none;border-radius:16px;background:none;color:var(--text-stark);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:inherit;-webkit-tap-highlight-color:transparent;}

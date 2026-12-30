@@ -22,7 +22,7 @@ import { APP_VERSION, AUSBLEND_MS, KOPF_WECHSEL_MS, KOPF_WECHSEL_ZU_MS, LEUCHT_M
 import { willZurRakete } from "./testmodus.js";
 import { SPRACHEN, SPRACH_KUERZEL, mitKuerzel, sprachKuerzelFuer, STIMMEN_PROBE, STIMMEN_WAHL, aeusserung, aktiveStimmen, erkenneSprache, gewaehlteStimme, listeSprache, naechsteStimme, normLang, setzeStimmenWahl, spalteLang, sprachInfo, sprich, sprichAuto, stimmeFuer, stimmeGeschlecht, stimmenFuerSprache, stimmenVarianten, varianteText, vorleseTeile } from "./sprache.js";
 import { NSym } from "./symbole.jsx";
-import { merkeTag } from "./reise/RampeAnsicht.jsx";
+import { merkeTag, zeigeHeute } from "./reise/RampeAnsicht.jsx";
 import { BEREICHE, BereichLeiste, KopfBereiche } from "./bereiche/BereichLeiste.jsx";
 import { CSS, CSS_BASIS, CSS_NEBULA, setzeCSS } from "./stil.js";
 import { ImportAnsicht } from "./bereiche/ImportAnsicht.jsx";
@@ -1395,7 +1395,7 @@ export default function VokabelApp() {
   const planLernenRef = useRef(null);
   const planZurueckRef = useRef(false);
   function zuPlanZurueck() { planZurueckRef.current = true; setAuswahlStufe(3); setSlotSektionAufgeklappt(true); }
-  function zurueckZumPlan() { beendeQuiz(); zuPlanZurueck(); }
+  function zurueckZumPlan() { beendeQuiz(); zuPlanZurueck(); zeigeHeute(slotOrdner); }   // 708: nach einer beendeten Runde zuerst die Planetenansicht von heute
   // 557: lernen = Lerndurchgang mit diesen Wörtern statt der Abfrage; am Ende „Weiter ▶“ ruft lernen() (die Abfrage der Tagesaufgabe)
   // ── 587 Reise: der Tagesplan als Strecke mit Planeten (je Abschnitt eine Antwortart) ──
   // Ablauf: Bild malen (oder Überraschung) -> Planeten nacheinander (Abfrage im Farbton des Planeten) -> Minispiel mit den
@@ -1620,12 +1620,12 @@ export default function VokabelApp() {
   // 696: Raketenflug zwischendurch geschafft oder übersprungen – die Wörter hat reiseMini schon gewertet, ihre Sterne sind im Flug aufgestiegen
   const reiseFlugEnde = i => setReise(r => { if (!r) return r; const oben = new Set(r.oben || []); sternZustaende(r).forEach((z, j) => { if (z) oben.add(j); }); return { ...r, spiel: null, idx: i + 1, startNr: (r.startNr || 0) + 1, oben: [...oben], unterwegs: [], einblenden: false, start: { modus: "rueck", von: i, nach: i + 1 } }; });
   const reiseSpielPause = i => setReise(r => r && { ...r, spiel: null, startNr: (r.startNr || 0) + 1, unterwegs: [], einblenden: false, start: { modus: "warten", von: i - 1, nach: i } });
-  const reiseZurueck = () => { setReise(r => r && { ...r, sichtbar: false, ...(r.ziel ? { fertig: true } : {}) }); zuPlanZurueck(); };
+  const reiseZurueck = () => { setReise(r => r && { ...r, sichtbar: false, ...(r.ziel ? { fertig: true } : {}) }); zuPlanZurueck(); zeigeHeute(reise?.ordnerId); };
   // 591: nach „Fertig“ der ganze Himmel – das neue Bild schwebt an seinen Platz
   // 619: Name des eigenen Bildes auf der Karte „Tagesziel erreicht“ – steht im Himmel (dort ggf. mit Nummer)
   const reiseBildName = reise?.ziel ? himmelBilder(reise.ordnerId).find(b => bildKennung(b) === (reise.id || reise.datum))?.n || "" : "";
   const benenneReiseBild = n => { aendereHimmelBild(reise.ordnerId, reise.id || reise.datum, b => ({ ...b, n })); setReise(r => r && { ...r, bild: { ...r.bild, titel: n } }); };
-  const reiseFertig = () => { const id = reise?.ordnerId; setReise(r => r && { ...r, sichtbar: false, fertig: true }); zuPlanZurueck(); if (id && himmelBilder(id).length) oeffneHimmel(id, true); };
+  const reiseFertig = () => { const id = reise?.ordnerId; setReise(r => r && { ...r, sichtbar: false, fertig: true }); zuPlanZurueck(); zeigeHeute(id); if (id && himmelBilder(id).length) oeffneHimmel(id, true); };
 
   function startePlanRunde(keys, { heute = false, lernen = null } = {}) {
     if (!keys.length) return;

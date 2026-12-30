@@ -34,7 +34,7 @@ export function starteRampe(cv, start, cb = {}) {
   // ── Himmel und Boden ──
   const hexVon = c => "#" + c.map(v => Math.round(clamp(v / 255) * 255).toString(16).padStart(2, "0")).join("");
   function himmel(kam) {
-    const bis0 = H, bis = m.boden + 40 + kam * .6, L = Z.land?.luft, f = ["#050820", "#12114e", "#2f2183", L ? hexVon(L.map((v, i) => lerp([96, 58, 160][i], v, .34) * .86)) : "#6b3f9e"], v = g.createLinearGradient(0, 0, 0, bis); f.forEach((c, i) => v.addColorStop(i / 3, misch(c, "#080a2c", clamp(kam / 900) * (i / 4 + .25)))); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    const bis0 = H, bis = m.boden + 40 + kam * .6, L = Z.land?.luft, f = ["#050820", "#12114e", "#2f2183", L ? hexVon(L.map((v, i) => lerp([96, 58, 160][i], v, .34) * .86)) : "#6b3f9e"], v = g.createLinearGradient(0, 0, 0, bis); f.forEach((c, i) => v.addColorStop(i / 3, misch(c, "#080a2c", clamp(kam / 900) * (i / 4 + .25)))); g.fillStyle = v; g.fillRect(-W, -H, 3 * W, 3 * H);
     for (const [x, y, r, p] of STERNE) { g.globalAlpha = (.25 + .6 * r) * (.65 + .35 * Math.sin(t * (.6 + r) + p * 20)); kreis(x * W, kam ? (y * bis0 + kam * (.1 + .35 * r)) % (H + 10) : y * bis0, .5 + r * r * 1.1, "#fff"); } g.globalAlpha = 1;
     for (const [x, y, r, rgb] of [[W * .84, H * .22, 230, "150,90,255"], [W * .1, H * .38, 200, "80,110,255"]]) schein(x, y + kam * .12, r, rgb, .17);
   }
@@ -178,14 +178,14 @@ export function starteRampe(cv, start, cb = {}) {
     const s = strom.t += dt, d = strom.dauer; schwall = glatt(0, .35, s) * (1 - glatt(d - .7, d, s)); blitz = (.45 + .55 * Math.abs(Math.sin(s * 9))) * glatt(.4, .8, s) * (1 - glatt(d - .6, d - .1, s));
     if (s > d - .5 && !strom.voll) { strom.voll = true; cb.stromVoll?.(); } if (s > d) { strom = null; schwall = blitz = 0; cb.stromEnde?.(); return 1; } return lerp(strom.von, 1, glatt(.6, d - .4, s));
   }
-  let ruhe = 0, fahrt = null;   // 707: Kamerafahrt { von, bis, t, dauer } – der Boden mit allem darauf rückt näher oder weg, der Himmel bleibt
+  let ruhe = 0, nah = null;   // 708: stehendes Bild für die Kamerafahrt { k, x, y } – k-fach um diesen Punkt gezeichnet; bewegt wird es danach nur noch als Ganzes (RampeAnsicht)
   function zeichne(dt) {
     ruhe = Z.zu && flug == null ? ruhe + dt : 0; if (ruhe > .6) return;   // 700: die Tagesansicht liegt davor – nichts zu sehen, nichts zu zeichnen
     t += dt; const pegel = rechneStrom(dt); if (flug != null && !steht) flug += dt * tempo; const u = flug ?? -1, fliegt = u >= 0, { fuss, k } = m, ein = EIN[art], v = u - ein, ende = dauer(); g.save(); g.scale(m.S, m.S);
     // v = Zeit seit dem Einsteigen: Zündung, dann senkrecht nach oben. Nichts wird kleiner, der Planet bleibt zurück.
     const auf = v < .6 ? 0 : 60 * (v - .6) ** 2 + 250 * Math.max(0, v - .85) ** 2.4, kam = Math.max(0, auf - m.h * .22), raus = 1500 * Math.max(0, v - 2.3) ** 2.2, feuer = fliegt ? glatt(0, .5, v) : 0;
-    himmel(kam); if (fahrt) fahrt.t += dt; const nah = fahrt ? lerp(fahrt.von, fahrt.bis, glatt(0, 1, fahrt.t / fahrt.dauer)) : 1; if (fahrt && fahrt.t >= fahrt.dauer && fahrt.bis === 1) fahrt = null;
-    g.save(); if (nah !== 1) { g.translate(m.rx, fuss - m.h * .45); g.scale(nah, nah); g.translate(-m.rx, -fuss + m.h * .45); }
+    g.save(); if (nah) { g.translate(nah.x, nah.y); g.scale(nah.k, nah.k); g.translate(-nah.x, -nah.y); }
+    himmel(kam);
     if (v > 1.1) { const z = zufall(5), s = glatt(1.1, 2.3, v); g.lineWidth = 1.4; g.lineCap = "round"; for (let i = 0; i < 38; i++) { const x = z() * W, y = (z() * H * 1.4 + t * (500 + z() * 700)) % (H * 1.4) - H * .2, l = 14 + 74 * s * z(); g.strokeStyle = `rgba(210,225,255,${(.25 + .4 * z()) * s})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + l); g.stroke(); } }
     const rauch = (vorn) => { if (feuer <= 0) return; const z = zufall(9); for (let i = 0; i < 26; i++) { const a = z() * 6.28, d = z(), w = clamp((v - .1) / 1.5), r = (14 + 34 * z()) * w * (m.k / 3.3), x = m.rx + Math.cos(a) * d * 160 * w, y = fuss + 6 + Math.sin(a) * 18 * w - z() * 18 * w; if ((Math.sin(a) > 0) === vorn) schein(x, y, r * 1.6 + 1, "190,225,255", .4 * (1 - glatt(1.3, 2.4, v))); } };
     if (kam < H) { g.save(); g.translate(0, kam); boden(m.boden); if (feuer > 0) schein(m.rx, fuss, m.h * .9, "120,225,255", .35 * feuer * (1 - glatt(60, 420, auf))); platte(m.rx, fuss + 2, k * 28.5, !fliegt); rauch(false); g.restore(); }
@@ -204,7 +204,7 @@ export function starteRampe(cv, start, cb = {}) {
     if (halt && t - halt > 4) { flug = null; halt = 0; cb.zurueck?.(); }   // es ging doch nicht los: Rampe wieder zeigen
   }
   const lw = starteLeinwand(cv, { groesse(b, h) { m = rampeMasse(b, h); W = m.W; H = m.H; cb.groesse?.(b, h); }, zeichne }); lw.los();
-  return { stop: lw.stop, setze(z) { Z = z; }, kamera(von, bis, dauer, spaeter = 0) { fahrt = { von, bis, dauer, t: -spaeter }; }, nah: () => fahrt && { ...fahrt }, starte(schnell, wie) { if (flug != null) return; flug = 0; tempo = schnell ? 1.5 : 1; bits = null; const frei = EINSTIEGE.filter(x => x !== zuletzt); art = zuletzt = wie || frei[Math.floor(Math.random() * frei.length)]; if (strom) this.stromAus(); }, springe() { if (flug != null && !halt) flug = Math.max(flug, dauer() - .3); },
+  return { stop: lw.stop, setze(z) { Z = z; }, /** 708: k = Vergrößerung um den Punkt x, y (Bildpunkte); null = Fahrt zu Ende, das Bild lebt wieder */ kamera(k, x, y) { nah = k ? { k, x: x / m.S, y: y / m.S } : null; Z = { ...Z, zu: false }; ruhe = 0; lw.halte(false); lw.sofort(); lw.halte(!!k); }, nah: () => nah && { ...nah }, starte(schnell, wie) { if (flug != null) return; flug = 0; tempo = schnell ? 1.5 : 1; bits = null; const frei = EINSTIEGE.filter(x => x !== zuletzt); art = zuletzt = wie || frei[Math.floor(Math.random() * frei.length)]; if (strom) this.stromAus(); }, springe() { if (flug != null && !halt) flug = Math.max(flug, dauer() - .3); },
     /** n neue Wörter strömen ein; von = Füllstand davor (0..1) */
     stroeme(n, von = 1) { if (flug == null) strom = { t: strom ? Math.min(strom.t, .35) : 0, dauer: 2.2 + Math.min(n, 40) * .04, von: clamp(Math.max(.12, von)) }; }, stromAus() { if (!strom) return; const s = strom; strom = null; if (!s.voll) cb.stromVoll?.(); cb.stromEnde?.(); }, strom: () => !!strom,
     einstieg: () => art, setzeZeit(v, wie) { flug = v; steht = true; if (wie && wie !== art) { art = wie; bits = null; } }, fliegt: () => flug != null };

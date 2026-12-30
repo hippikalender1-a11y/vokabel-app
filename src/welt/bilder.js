@@ -9,6 +9,8 @@ import { BROCKEN_SICHT, aufPol, bauplan, brocken, dinge, flugLage, kreist, lage,
 
 let MALER = null, versucht = 0; const bilder = new Map();
 // 707: fertig aufgebaute Welten bleiben eine Weile geladen – der Aufbau dauert, die Tagesansicht soll sich aber ohne Stocken öffnen
+/** 708: der große Planet der Tagesansicht zeigt dieselbe Zeichenfläche, auf der auch kleine Bilder entstehen: neu() malt ihn sofort wieder (sonst blitzte das kleine Bild auf), halt = er steht still (Kamerafahrt) */
+export const LIVE = { neu: null, halt: false };
 const WELTEN = new Map(); let RAKETE = null;
 export function ladeWelt(ordnerId, datum, n, leer) {
   const m = holeMaler(); if (!m) return null; const key = leer ? `leer|${datum}` : `${ordnerId}|${datum}|${n}`; let e = WELTEN.get(key); if (e?.m !== m) e = null;
@@ -26,7 +28,7 @@ export function holeMaler() {
   MALER?.cv.addEventListener("webglcontextlost", e => { e.preventDefault(); MALER?.cv.remove(); MALER = null; });
   return MALER;
 }
-const merke = (key, c) => { if (bilder.size > 90) bilder.clear(); bilder.set(key, c); return c; };
+const merke = (key, c) => { LIVE.neu?.(); if (bilder.size > 90) bilder.clear(); bilder.set(key, c); return c; };
 /** einfache Kugel für Geräte ohne WebGL 2: ruhig, aber in den Farben der Welt */
 export function malEinfach(cv, px, weit, plan, n, monde = 0) {
   const P = palette(plan.thema, plan.ton), g = cv.getContext("2d"), r = px / 2 / weit, m = px / 2; cv.width = cv.height = px; const v = g.createRadialGradient(m - r * .4, m - r * .45, r * .1, m, m, r * 1.05), [a, b, c] = P.boden; v.addColorStop(0, n < 3 ? "#ffffff" : c); v.addColorStop(.5, n < 3 ? "#dfe4ff" : b); v.addColorStop(1, n < 3 ? "#7c84c4" : a); g.fillStyle = v; g.beginPath(); g.arc(m, m, r, 0, 7); g.fill();
