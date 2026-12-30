@@ -62,28 +62,9 @@ await starte();
 const umdrehen = async () => { await page.evaluate(() => { if (document.querySelector("[data-karte-verdeckt]")) document.querySelector(".sektion").click(); }); await sleep(300); };
 ok(!(await kasten()) && await schalter() === "an", "713: vor dem Umdrehen kein Info-Kasten, „i“-Knopf an");
 await umdrehen(); let k = await kasten();
-ok(k?.zustand === "zu" && /^Info/i.test(k.text) && !/Paris|demain|voit/.test(k.text), "umgedreht: Info-Kasten eingeklappt, nur „Info“");
-const lage = await page.evaluate(() => { const k = document.querySelector("[data-karte-info]"); return { kasten: k?.dataset.karteInfo || null, unten: !!k?.closest("[data-karte-info-unten]"),
-  kastenOben: k?.getBoundingClientRect().top, knoepfe: document.querySelector(".karte-bewertung")?.getBoundingClientRect().top }; });
-ok(lage.kasten === "zu" && lage.unten && lage.kastenOben > lage.knoepfe, `453: Info-Kasten eingeklappt unter den Bewertungs-Knöpfen (${JSON.stringify(lage)})`);
-await page.click("[data-karte-info]"); await sleep(200);
-const offenNach = await page.evaluate(() => ({ k: document.querySelector("[data-karte-info]")?.dataset.karteInfo, text: document.querySelector("[data-karte-info]")?.innerText || "",
-  knoepfe: document.querySelector(".karte-bewertung")?.getBoundingClientRect().top, verdeckt: !!document.querySelector("[data-karte-verdeckt]") }));
-ok(offenNach.k === "offen" && /Paris|demain|voit/.test(offenNach.text) && Math.abs(offenNach.knoepfe - lage.knoepfe) < 2,
-  "453: nach dem Aufdecken antippen – Beispielsatz sichtbar, Knöpfe bleiben stehen");
-await page.screenshot({ path: "karteninfo_aufgedeckt.png" });
-await page.click("[data-karte-info]"); await sleep(200);
-await clickText(".karte-btn-ja", "Gewusst"); await sleep(1200); await umdrehen();
-ok((await kasten())?.zustand === "zu", "nächste Karte: Kasten wieder eingeklappt");
-
-// Pinnadel: dauerhaft offen
-await page.click("[data-karte-info]"); await sleep(200);
-await page.click("[data-karte-info-pin]"); await sleep(200);
-ok((await einst()).karteInfoPin === true, "Pinnadel gespeichert");
-await gewusst(); await umdrehen();
-ok((await kasten())?.zustand === "offen", "angeheftet: nächste Karte gleich aufgeklappt");
-await page.click("[data-karte-info]"); await sleep(200);
-ok((await kasten())?.zustand === "offen", "angeheftet: Antippen klappt nicht zu");
+ok(k?.zustand === "offen" && /Paris|demain|voit/.test(k.text), "714: umgedreht steht der Beispielsatz gleich auf der Karte");
+ok(await page.evaluate(() => { const k = document.querySelector("[data-karte-info]").getBoundingClientRect(), c = document.querySelector(".ek-offen").getBoundingClientRect(); return k.top >= c.top && k.bottom <= c.bottom + 1; }), "innerhalb der Karte");
+await clickText(".karte-btn-ja", "Gewusst"); await sleep(1200); await umdrehen(); ok((await kasten())?.zustand === "offen", "nächste Karte genauso");
 
 // „i“: Kasten aus, dauerhaft
 await page.click("[data-karte-info-schalter]"); await sleep(200);
@@ -93,11 +74,9 @@ await page.reload(); await sleep(500); await page.evaluate(() => { const u = doc
 await starte(); await umdrehen();
 ok(!(await kasten()) && await schalter() === "aus", "nach Neustart: Info bleibt aus");
 await page.click("[data-karte-info-schalter]"); await sleep(200);
-ok((await kasten())?.zustand === "offen", "„i“ an: Kasten wieder da, Pinnadel gilt weiter");
-await page.click("[data-karte-info-pin]"); await sleep(200);
-ok((await einst()).karteInfoPin === false && (await kasten())?.zustand === "offen", "Pinnadel gelöst: bleibt für diese Karte offen");
+ok((await kasten())?.zustand === "offen", "„i“ an: Info wieder da");
 
-// Vokabeln ohne Info-Text: Kasten bleibt, Hinweis „Keine Zusatzinfo vorhanden“
+// Vokabeln ohne Info-Text: kein leerer Kasten
 await clickText(".topbar-back", "Pausieren"); await sleep(500);
 await page.evaluate(() => {
   const l = JSON.parse(localStorage.getItem("vokabel_liste_l_fr"));
@@ -108,9 +87,7 @@ await page.reload(); await sleep(500); await page.evaluate(() => { const u = doc
 await starte();
 await umdrehen(); k = await kasten();
 console.log("     ohne Info-Text:", JSON.stringify(k));
-ok(await schalter() === "an" && k?.zustand === "zu", "ohne Info-Text: „i“ und eingeklappter Kasten da");
-await page.click("[data-karte-info]"); await sleep(200);
-ok(/Keine Zusatzinfo vorhanden/.test((await kasten())?.text || ""), "aufgeklappt: „Keine Zusatzinfo vorhanden“");
+ok(await schalter() === "an" && !k, "ohne Info-Text: „i“ da, aber kein leerer Kasten");
 
 // Liste ohne Info-Spalte: kein „i“, kein Kasten
 await clickText(".topbar-back", "Pausieren"); await sleep(500);

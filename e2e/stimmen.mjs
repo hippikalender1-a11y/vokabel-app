@@ -93,22 +93,18 @@ await page.click("[data-karte-frage]"); await sleep(700); ok(!(await page.$("[da
 l = await letztes();
 ok(l?.text === frage && l.voice === "Anna", `Frage-Karte antippen liest vor („${l?.text}“, ${l?.voice})`);
 
-ok(!(await page.$('[data-stimme-wechsel="frage"]')), "Deutsch: nur 1 aktive Stimme → kein „🔁“");
+const sprichKnopf = wo => page.evaluate(wo => document.querySelector(`[data-karten-sprich="${wo}"]`)?.dataset.stimmeNr ?? null, wo), andereStimme = async wo => { await page.evaluate(wo => { const e = document.querySelector(`[data-karten-sprich="${wo}"]`), r = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 9, clientY: r.y + 9 })); }, wo); await sleep(300); const da = await page.evaluate(() => { const b = [...document.querySelectorAll("[data-info-aktion]")].find(x => /^Andere Stimme/.test(x.textContent)); b?.click(); return !!b; }); await sleep(300); return da; };   // 714: Lautsprecher lang drücken
 // aufdecken → Antwort (Französisch, 2 aktive Stimmen)
 await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click()); await sleep(400);
-ok(await page.evaluate(() => document.querySelector('[data-stimme-wechsel="antwort"]')?.textContent.trim()) === "1/2", "Antwort Französisch: Stimmen-Knopf „1/2“ statt Pfeil");
-{ const lage = await page.evaluate(() => { const st = document.querySelector('[data-stimme-wechsel="antwort"]').getBoundingClientRect(), la = document.querySelector('[data-karte-antwort] .quiz-frage-text').getBoundingClientRect();
-    return { unter: st.top >= la.bottom - 1, mitte: Math.abs((st.left + st.right) / 2 - (la.left + la.right) / 2) < 2 }; });
-  ok(lage.unter, `713: Stimmen-Knopf unter der Antwort auf der Karte (${JSON.stringify(lage)})`);
-  if (process.env.BILD) await page.screenshot({ path: process.env.BILD }); }
+ok(await sprichKnopf("antwort") === "1/2", "Antwort Französisch: zwei Stimmen am Lautsprecher");
 const antwort = await page.evaluate(() => document.querySelector("[data-karte-antwort] .quiz-frage-text")?.textContent.trim());
 await page.click("[data-karte-antwort]"); await sleep(200);
 const vorher = (await letztes())?.voice;
 ok((await letztes())?.text === antwort, `Antwort-Karte antippen liest vor („${antwort}“, ${vorher})`);
-await page.click('[data-stimme-wechsel="antwort"]'); await sleep(200);
+await andereStimme("antwort");
 l = await letztes();
 ok(l.text === antwort && l.voice && l.voice !== vorher && (await wahl()).sprachen?.fr, `Stimmen-Knopf: andere Stimme (${vorher} → ${l.voice}), bleibt eingestellt`);
-ok(await page.evaluate(() => document.querySelector('[data-stimme-wechsel="antwort"]')?.textContent.trim()) === "2/2", "Knopf zeigt jetzt „2/2“");
+ok(await sprichKnopf("antwort") === "2/2", "Knopf zeigt jetzt „2/2“");
 // lang drücken: Tafel mit Gesamt-Tempo
 await page.evaluate(() => { const el = document.querySelector("[data-karte-antwort]"); const r = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 30, clientY: r.y + 20 })); }); await sleep(300);
 ok(await page.$("[data-info-regler]") && await page.$('[data-info-aktion="✎ Richtige Antwort bearbeiten"]'), "lang drücken: Tafel mit Tempo-Regler und „bearbeiten“");
@@ -124,10 +120,10 @@ await page.evaluate(() => document.querySelector(".topbar-back")?.click()); awai
 await page.evaluate(() => [...document.querySelectorAll("button")].find(b => /Zur Übersicht|Beenden/.test(b.textContent))?.click()); await sleep(400);
 await auswahlZu(page);   // 190: Quiz-Auswahl ist offen
 await page.evaluate(() => document.querySelector("[data-lernen-knopf]")?.click()); await sleep(600);   // 488: runder Lernen-Knopf
-const lk = await page.evaluate(() => document.querySelector('[data-stimme-wechsel="lernen"]')?.textContent.trim());
+const lk = await sprichKnopf("lernen");
 ok(lk === "2/2" || lk === "1/2", `Lernkarte: Stimmen-Knopf (${lk})`);
 const vorL = (await letztes())?.voice;
-await page.click('[data-stimme-wechsel="lernen"]'); await sleep(200);
+await andereStimme("lernen");
 l = await letztes();
 ok(l.voice && l.voice !== vorL && /^mot\d$/.test(l.text) && await page.evaluate(() => document.querySelector("[data-lernen-karte]")?.dataset.lernenPhase) === "0",
   `Lernkarte: andere Stimme (${vorL} → ${l.voice}), Karte bleibt stehen`);

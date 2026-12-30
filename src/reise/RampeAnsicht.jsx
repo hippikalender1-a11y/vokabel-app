@@ -1,3 +1,4 @@
+import { Besucher } from "./Besucher.jsx";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { heuteAbgefragt } from "../quiz.jsx";
 import { SchulAufgabeFenster } from "../bereiche/SchulAufgabe.jsx";
@@ -124,6 +125,7 @@ export function RampeAnsicht({ app, ordner }) {
   // ── 710: der Planet wächst sichtbar ──
   // Einmal nach jedem Fortschritt, vom zuletzt gezeigten Stand zum neuen: in höchstens etwa acht Sprüngen (5er-, 10er-, 20er-Schritte …), danach landet die Rakete, wenn alles geübt und gewusst ist.
   // 711: fehlen noch Vokabeln, landet sie nicht: eine schnelle Runde, danach kreist sie ruhig weiter. Beim Vervollständigen ploppt der Planet noch einmal auf.
+  const [katzenGruss, setKatzenGruss] = useState(null);   // 714: die Katze grüßt eine vorbeifliegende Rakete zurück
   const [wachs, setWachs] = useState(null);   // { von, n, ende, phase: "wachsen" | "landen" | "runde", warte, voll: am Ende vollständig }
   useLayoutEffect(() => {
     if (!offenerTag || tag.art !== "heute") { if (wachs) setWachs(null); return; } const g = merkRef.current.gezeigt, von = g?.datum === heute ? g.n : 0; if (richtig === von && g) return;
@@ -193,13 +195,14 @@ export function RampeAnsicht({ app, ordner }) {
   return (
     <div ref={wurzelRef} className={`reise rampe${flug ? " flug" : ""}${offenerTag ? " auf" : ""}${kamera ? " kam" : ""}${geht ? " geht" : ""}`} data-rampe={ordner.id} data-rampe-lage={lage} data-plan-heute={geschafft ? "geschafft" : "offen"} data-land={`${land.thema}/${land.dinge}`}>
       <canvas ref={cvRef} className="reise-buehne"/>
+      <Besucher mass={mass} an={!flug && !offenerTag && !geht && !feld && !blatt && !app.schulFenster} onKatze={setKatzenGruss}/>
       <button className="rampe-ziel rampe-rakete" style={ort(m.rx, m.fuss - m.h * .74, m.k * 44, m.h * .5)} data-plan-weiter data-plan-offen={offen} onClick={los} aria-label={unterwegs ? "Weiter" : "Losfliegen"} {...tt(offen || plus ? unterwegs ? "Weiter: dorthin, wo deine Rakete steht" : `Los: ${W(imTank)}` : "Noch eine Reise")}/>
       <button className="rampe-ziel" style={ort(m.rx, m.fuss - m.h * .27, m.k * 44, m.h * .38)} data-rampe-tank={imTank} onClick={() => { if (laeuft) { los(); return; } if (!grenze) { if (woerter.length) setFeld({ art: "alles" }); else buchTipp(); return; } setEntwurf(null); setFeld(f => f?.art === "tank" ? null : { art: "tank" }); }} aria-label="Vokabeln dieses Flugs" {...tt("Tank: so viele Vokabeln fliegen mit – antippen zum Ändern")}/>
       <button className="rampe-ziel" style={ort(m.bx, m.by - 14, 82, 74)} data-rampe-buch onClick={buchTipp} aria-label="Aufgaben und Schulaufgaben" {...tt("Zauberbuch: Aufgaben und Schulaufgaben anlegen, ansehen und laden")}/>
       <button className="rampe-ziel" style={ort(m.kx, m.fuss + m.vorn - m.kr * 1.9, m.kr * 3, m.kr * 4.1)} data-rampe-katze={lage} onClick={katzeTut} aria-label={rede.join(" ")} {...tt("Die Katze weiß, was gerade dran ist")}/>
       <div className="rampe-rede" data-rampe-rede={lage} style={{ left: sx(.053), bottom: mass.h - (m.fuss + m.vorn - m.kr * 4.05) * S, width: Math.min(spalte * .33, (m.rx - m.k * 24) * S - sx(.053) - 6), "--spitze": `${m.kx * S - sx(.053)}px`, fontSize: clamp(14.5 * S, 13.5, 20) }} onClick={katzeTut}>
-        {rede.map((z, i) => <span key={i}>{z}</span>)}
-        {neuFrisch && <button data-rampe-neue-ansehen={neuN} onClick={e => { e.stopPropagation(); lerneNeue(); }} {...tt(`Die ${neuN} neuen Wörter erst ansehen – ohne Abfrage`)}>{neuN} neue ansehen</button>}
+        {katzenGruss ? <span data-katzen-gruss>{katzenGruss[0]}<small>{katzenGruss[1]}</small></span> : rede.map((z, i) => <span key={i}>{z}</span>)}
+        {!katzenGruss && neuFrisch && <button data-rampe-neue-ansehen={neuN} onClick={e => { e.stopPropagation(); lerneNeue(); }} {...tt(`Die ${neuN} neuen Wörter erst ansehen – ohne Abfrage`)}>{neuN} neue ansehen</button>}
       </div>
       <ZielFeld bild={ziel} gelandet={!!bildHeute} text={bildHeute ? bildHeute.n : zielUeb ? "Überraschung" : ziel ? ziel.titel && ziel.eigen ? ziel.titel : "Ziel von heute" : hat ? "Wohin fliegen wir?" : ""} mass={mass} onClick={() => { setWahl(heute); beginneFahrt(true); }} tt={tt}/>
       {feld?.art === "tank" && <><div className="flug-schleier" onClick={() => { setFeld(null); setEntwurf(null); }}/>{zahlFeld("tank", { left: clamp(m.rx * S - feldB / 2, 12, mass.b - feldB - 12), bottom: mass.h - (m.fuss - m.h * .47) * S })}</>}

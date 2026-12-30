@@ -27,16 +27,28 @@ export const RaketeKlein = ({ h, fliegt }) => (
   </svg>);
 
 const BROCKEN = 74;   // so groß schwebt der Gesteinsbrocken eines leeren Tages
-/** 710: am Tagesziel landet die Rakete: auf dem Ring (Halbmesser r) weiter bis nach oben, dabei richtet sie sich auf, dann setzt sie federnd auf. boden = so hoch über der Mitte steht ihre Mitte am Ende, h = Höhe im Flug, h1 = am Boden, onBoden = setzt auf */
+/**
+ * 710/714: am Tagesziel landet die Rakete. Sie kreist auf dem Ring (Halbmesser r), kommt links herauf, verlässt ihn und steigt weiter, legt sich über dem Landeplatz in eine enge Kurve, wird dabei
+ * langsamer und richtet sich auf, dann sinkt sie senkrecht mit Bremsfeuer. boden = so hoch über der Mitte steht ihre Mitte am Ende, h = Höhe im Flug, h1 = am Boden, onBoden = setzt auf.
+ * Alles ist vorausberechnet (nur Verschieben und Drehen), danach läuft nichts weiter.
+ */
+const AB = 300;   // Winkel, bei dem sie den Ring verlässt (0 = oben, im Uhrzeigersinn)
 function Landung({ r, boden, h, h1, onBoden, onFertig }) {
-  const ref = useRef(null), fertig = useRef(null); fertig.current = onFertig;
+  const ref = useRef(null), staub = useRef(null), fertig = useRef(null); fertig.current = onFertig;
   useLayoutEffect(() => {
-    const von = umlaufGrad(), bis = 360 - von < 80 ? 720 : 360, grad = bis - von, T1 = klemm(grad * 4.6, 600, 1900), T2 = 620, T = T1 + T2, K = [], weich = u => u * u * (3 - 2 * u);
-    for (let i = 0; i <= 36; i++) { const u = i / 36, w = von + grad * (u * (1.35 - .35 * u)), auf = weich(klemm((w - bis + 80) / 80, 0, 1)), a = w * Math.PI / 180; K.push({ offset: T1 * u / T, transform: `translate(-50%,-50%) translate(${(Math.sin(a) * r).toFixed(1)}px,${(-Math.cos(a) * r).toFixed(1)}px) rotate(${((w + 90) * (1 - auf) + bis * auf).toFixed(1)}deg)` }); }
-    for (let i = 1; i <= 18; i++) { const u = i / 18, f = u < .62 ? (u / .62) ** 2 : 1 - .16 * Math.sin((u - .62) / .38 * Math.PI) * (1 - (u - .62) / .38); K.push({ offset: (T1 + T2 * u) / T, transform: `translate(-50%,-50%) translate(0px,${(-(r + (boden - r) * f)).toFixed(1)}px) rotate(${bis}deg) scale(${(1 + (h1 / h - 1) * Math.min(1, u * 1.4)).toFixed(3)})` }); }
-    const a = ref.current.animate(K, { duration: T, fill: "forwards" }); a.onfinish = () => fertig.current(); const id = setTimeout(onBoden, T1 + T2 * .62); return () => { clearTimeout(id); a.cancel(); };
+    const G = Math.PI / 180, von = umlaufGrad(), ziel = AB - von < 50 ? AB + 360 : AB, T1 = klemm((ziel - von) * 4.6, 500, 1700), v = (ziel - von) * G * r / T1, weich = u => u * u * (3 - 2 * u), P = [];
+    const aus = [Math.sin(AB * G) * r, -Math.cos(AB * G) * r], kurs = (AB + 90) * G, oben = -(Math.max(boden, r) + Math.max(58, h * 1.9)), L = Math.hypot(aus[0], aus[1] - oben), c1 = [aus[0] + Math.sin(kurs) * L * .62, aus[1] - Math.cos(kurs) * L * .62], c2 = [-L * .3, oben - 5], bez = u => [0, 1].map(k => (1 - u) ** 3 * aus[k] + 3 * (1 - u) ** 2 * u * c1[k] + 3 * (1 - u) * u * u * c2[k] + u ** 3 * [0, oben][k]);
+    let weg = 0; const W = [0]; for (let i = 1; i <= 60; i++) { const a = bez((i - 1) / 60), b = bez(i / 60); W.push(weg += Math.hypot(b[0] - a[0], b[1] - a[1])); } const beiWeg = s => { let i = 1; while (i < 60 && W[i] < s) i++; return (i - 1 + (s - W[i - 1]) / Math.max(.001, W[i] - W[i - 1])) / 60; };
+    const T2 = klemm(1.75 * weg / v, 460, 1000), fall = -oben - boden, T3 = klemm(fall * 9, 620, 1050), T4 = 460, T = T1 + T2 + T3 + T4;    // T2: bremst von der Geschwindigkeit auf dem Ring fast bis zum Stillstand
+    const punkt = (t, x, y, w, s = 1) => P.push({ offset: Math.min(1, t / T), transform: `translate(-50%,-50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${w.toFixed(1)}deg) scale(${s.toFixed(3)})` });
+    for (let i = 0; i <= 24; i++) { const w = von + (ziel - von) * i / 24; punkt(T1 * i / 24, Math.sin(w * G) * r, -Math.cos(w * G) * r, w - (ziel - AB) + 90); }
+    for (let i = 1; i <= 24; i++) { const t = i / 24, u = klemm(beiWeg(weg * (1 - (1 - t) ** 1.75)), 0, 1), [x, y] = bez(u), [x2, y2] = bez(Math.min(1, u + .02)), [x1, y1] = bez(Math.max(0, u - .02)), kurve = 360 + Math.atan2(x2 - x1, y1 - y2) / G, auf = weich(klemm((t - .5) / .5, 0, 1)); punkt(T1 + T2 * t, x, y, kurve * (1 - auf) + 360 * auf, 1 + (h1 / h - 1) * .35 * weich(t)); }
+    for (let i = 1; i <= 12; i++) { const u = i / 12; punkt(T1 + T2 + T3 * u, 0, lerp(oben, -boden, weich(u) * .6 + u * .4), 360, lerp(1 + (h1 / h - 1) * .35, h1 / h, weich(u))); } punkt(T, 0, -boden, 360, h1 / h);
+    const a = ref.current.animate(P, { duration: T, fill: "forwards" }), am = T1 + T2 + T3, feuer = ref.current.querySelector(".feuer")?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: am - 40, duration: 120, fill: "forwards" }); a.onfinish = () => fertig.current();
+    const st = [...staub.current.children].map((e, i) => { const s = i % 2 ? 1 : -1, k = .5 + (i >> 1) * .32; return e.animate([{ opacity: 0, transform: "translate(-50%,-50%) scale(.3)" }, { opacity: .55, offset: .18, transform: `translate(-50%,-50%) translate(${(s * h1 * .22 * k).toFixed(1)}px,0px) scale(.8)` }, { opacity: 0, transform: `translate(-50%,-50%) translate(${(s * h1 * .75 * k).toFixed(1)}px,${(-h1 * .1 * k).toFixed(1)}px) scale(1.5)` }], { delay: am - 70, duration: 480, easing: "ease-out", fill: "both" }); });
+    const id = setTimeout(() => onBoden(), am); return () => { clearTimeout(id); a.cancel(); feuer?.cancel(); st.forEach(x => x.cancel()); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  return <span className="ta-landung" data-landung ref={ref}><RaketeKlein h={h} fliegt/></span>;
+  return <><span className="ta-staub" ref={staub} style={{ top: `calc(50% - ${(boden - h1 * .46).toFixed(1)}px)`, "--g": `${(h1 * .3).toFixed(1)}px` }} aria-hidden="true"><i/><i/><i/><i/><i/><i/></span><span className="ta-landung" data-landung ref={ref}><RaketeKlein h={h} fliegt/></span></>;
 }
 function Galaxie({ h, nr }) { const zeig = el => { if (el && el.dataset.nr !== `${nr}`) { el.dataset.nr = nr; galaxieBild(el, h, nr); } }; return <canvas ref={zeig} width={220} height={176}/>; }
 
@@ -103,4 +115,4 @@ export function TagAnsicht({ app, ordnerId, tag, mass, ziel, frage, rakete, unte
       {worte && <div className="ta-liste" data-tag-liste onClick={e => { e.stopPropagation(); setWorte(false); }}><div onClick={e => e.stopPropagation()}><h2>{tag.name}</h2><div>{keys.map(([k, a]) => { const v = wort(k); return v && <p key={k}><span><b>{v[0]}</b>{v[1]}</span><em className={a.includes("+") ? "gut" : a.includes("-") ? "schwer" : ""}>{a.includes("+") ? "★ gelernt" : a.includes("-") ? "noch schwierig" : { n: "neu", u: "geübt", w: "wiederholt" }[a[0]]}</em></p>; })}</div><button className="ta-ok" onClick={() => setWorte(false)}>OK</button></div></div>}
     </div>);
 }
-const klemm = (v, a, b) => Math.max(a, Math.min(b, v));
+const klemm = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, u) => a + (b - a) * u;

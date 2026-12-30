@@ -62,7 +62,7 @@ const balken = await page.evaluate(() => { const t = document.querySelector(".pa
 ok(balken && balken.bg === "rgba(255, 255, 255, 0.14)" && balken.rand === "0px" && parseFloat(balken.r) > 100, `Nebula: Balken ohne Rand, leer durchscheinend, runde Enden (${JSON.stringify(balken)})`);
 await klick("[data-frei-klick]"); await sleep(300);
 sy = await symbole();
-ok(sy.includes("aufdecken") && sy.includes("bestaetigen") && sy.includes("abbrechen"), `Nebula: aufgedeckt – Auge, Haken und Kreuz auf den Knöpfen (${sy.join(",")})`);
+ok(await page.evaluate(() => document.querySelectorAll(".karte-btn svg").length) === 2, `Nebula: aufgedeckt – Haken und Pfeil auf den Knöpfen (${sy.join(",")})`);
 const ja = await page.evaluate(() => document.querySelector(".karte-btn-ja")?.textContent);
 ok(ja === "Gewusst", `Nebula: Knopf ohne ✓-Zeichen, Symbol statt Text (${ja})`);
 await klick(".karte-btn-ja"); await sleep(100);

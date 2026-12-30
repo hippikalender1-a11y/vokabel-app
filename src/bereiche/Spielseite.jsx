@@ -3,7 +3,7 @@ import { licht, machSterne, sterneMalen } from "../reise/spielbau.js";
 import { nach } from "../reise/strombild.js";
 import { KleineKatze } from "./Funkspruch.jsx";
 
-// 713 Alle Abfrage-Bildschirme in der Spiel-Optik: Sternenhimmel über die ganze Seite, die Frage auf dem Bildschirm der Rakete, Antworten aus Glas, unten die Katze.
+// 713 Alle Abfrage-Bildschirme in der Spiel-Optik: Sternenhimmel über die ganze Seite, die Frage auf einer gemalten Karte (714), Antworten darunter, unten die Katze.
 // Die Katze sagt, was zu tun ist; „?“ hilft in zwei Stufen (erst ein Hinweis, dann die Lösung). Aussehen: CSS_SPIEL in stil.js.
 let BILD = null;   // einmal gemalt, bleibt beim Wechsel der Frage stehen
 function male(W, H) {
@@ -16,8 +16,13 @@ export function SpielHimmel() {
   const [m, setM] = useState([innerWidth, innerHeight]); useEffect(() => { let id = 0; const f = () => { clearTimeout(id); id = setTimeout(() => setM(a => a[0] === innerWidth && Math.abs(a[1] - innerHeight) < 130 ? a : [innerWidth, innerHeight]), 120); }; addEventListener("resize", f); return () => { clearTimeout(id); removeEventListener("resize", f); }; }, []);   // die Adressleiste des Handys zählt nicht
   return <div className="spiel-himmel" style={{ backgroundImage: `url(${male(...m)})` }} aria-hidden="true"/>;
 }
-const WELLE = Array.from({ length: 151 }, (_, i) => { const x = i * 2, q = (x - 150) / 62; return `${i ? "L" : "M"}${x} ${(17 + Math.sin(x * .34) * 13 * Math.exp(-q * q) + Math.sin(x * .1) * 1.6).toFixed(1)}`; }).join("");
-export const Welle = () => <svg className="funk-welle" viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true"><path d={WELLE}/></svg>;
+/** 714 der gemalte Streifen der Welt des Tages und die Karte dahinter (Farben als CSS-Variablen aus szenen.js) */
+export const Szene = () => <div className="szene" aria-hidden="true"/>;
+export const KartenGrund = () => <div className="karten-grund" aria-hidden="true"><Szene/></div>;
+const PFADE = { laut: <><path d="M4 9.5v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9.200a4 4 0 0 1 0 5.600M18 6.800a7.400 7.400 0 0 1 0 10.400"/></>, haken: <path d="M5 12.800l4.600 4.600L19.500 7"/>, nochmal: <path d="M19 12a7 7 0 1 1-2.200-5.100M19.400 3.600v4.600h-4.600"/>, drehen: <path d="M4 12a8 8 0 0 1 13.600-5.700L20 8.600M20 4v4.600h-4.600M20 12a8 8 0 0 1-13.600 5.700L4 15.400M4 20v-4.600h4.600"/> };
+export const Zeichen = ({ art }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={art === "laut" ? 2.2 : 3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PFADE[art]}</svg>;
+/** Schriftgröße nach Länge: kurze Wörter groß, lange so, dass auch das längste Wort in eine Zeile passt */
+export function wortGroesse(text, k = 1) { const t = String(text || ""), n = t.length, lang = Math.max(1, ...t.split(/[\s/-]+/).map(w => w.length)), a = Math.min((n <= 8 ? 13.5 : n <= 14 ? 10.6 : n <= 26 ? 8.4 : n <= 48 ? 6.6 : 5.4) * (n <= 26 ? k : 1), 132 / lang); return `clamp(${Math.min(20, a * 4).toFixed(1)}px,${a.toFixed(2)}vw,${(a * 4.3).toFixed(1)}px)`; }
 /** Fuß der Seite: Katze, Sprechblase und rechts „?“ oder „Weiter“ */
 export function SpielFuss({ sagt, art = "", froh, traurig, stufe = 0, onHilfe, children, tt }) {
   return (

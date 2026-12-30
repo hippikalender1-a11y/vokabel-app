@@ -17,7 +17,7 @@ return {
         short_name: test ? 'Voka-Test' : 'Vokabeln',
         description: 'Vokabeln lernen – funktioniert auch offline',
         lang: 'de',
-        theme_color: test ? '#8a3fa0' : '#2d6a4f',
+        theme_color: test ? '#8a3fa0' : '#1b1360',
         background_color: '#f7f5f0',
         display: 'standalone',
         icons: [

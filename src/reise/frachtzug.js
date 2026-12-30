@@ -1,19 +1,30 @@
 // 713 „Satz bauen“ als Frachtzug (Wunsch und Rückmeldungen des Nutzers): Die Wörter liegen als Kisten am Verladedeck und werden von unten in offene Wagen gehoben.
 // Sieben Zugmaschinen wechseln sich ab, jede lädt auf ihre Art. Stimmt der Satz, fliegt der Zug dreimal vorbei – nah, ferner, ganz fern – und landet hinter dem Planeten,
 // der dann aufploppt. Stimmt er nicht, wird ab dem ersten falschen Wort wieder abgeladen; was richtig liegt, bleibt.
-import { SCHRIFT, clamp, lerp, licht, machSterne, sterneMalen } from "./spielbau.js";
+// 714: läuft auch auf langsamen Handys ruhig: Himmel, Schrift, Kisten, Wagen, Planet und Lichter werden einmal gemalt und danach nur noch als fertige Bilder gesetzt, die
+// Zugmaschine 15-mal je Sekunde. Kommt das Gerät trotzdem nicht nach, wird die Auflösung etwas gröber; steht alles still, genügt jedes zweite Bild.
+import { SCHRIFT, clamp, lerp, licht as lichtMalen, machSterne, sterneMalen } from "./spielbau.js";
 import { FELLE, kopfMalen } from "./weltraumkatze.js";
 export const MASCHINEN = ["Dampflok", "Schlepper", "Katzenlok", "Sternenwal", "U-Boot", "Mondauto", "Planetenschnecke"];
 /**
  * o: { deutsch: Satz, die Vokabel darin zwischen *Sternen*, vokabel: kleine Zeile darunter (oder ""), soll: [Wörter], kisten: [Wörter gemischt], maschine: 1 … 7, oben: so weit reicht die Kopfzeile,
- *      sagt(): Hinweis der Katze (oder ""), onAntwort(richtig, Satz), onKnopf(): ab jetzt darf es weitergehen, ruhig: ohne Flug und Hebewege }
+ *      sagt(): Hinweis der Katze (oder ""), onAntwort(richtig, Satz), onWeiter(): Tipp während der Fahrt – sofort weiter, ruhig: ohne Flug und Hebewege }
  */
 export function starteFrachtzug(cv, o) {
-const g = cv.getContext("2d"), sterne = machSterne(120), PI = Math.PI;
-let W, H, d, art = o.maschine, uhr = 0, Z = null, rauch = [];
-const gross = () => { W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; d = Math.min(2.5, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; ordne(); }, v = (y0, y1, ...f) => { const q = g.createLinearGradient(0, y0, 0, y1); f.forEach(([s, c]) => q.addColorStop(s, c)); return q; };
+const haupt = cv.getContext("2d", { alpha: false }), sterne = machSterne(120), PI = Math.PI; let g = haupt, dMax = 2;
+let W, H, d, art = o.maschine, uhr = 0, Z = null, rauch = []; const STERNE = sterne.slice(0, 16);
+const gross = () => { W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; d = Math.min(dMax, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; BILDER.clear(); MASS.clear(); ordne(); }, v = (y0, y1, ...f) => { const q = g.createLinearGradient(0, y0, 0, y1); f.forEach(([s, c]) => q.addColorStop(s, c)); return q; };
 const rr = (x, y, b, h, r) => { g.beginPath(); g.roundRect(x, y, b, h, r); }, el = (x, y, a, b = a, w = 0) => { g.beginPath(); g.ellipse(x, y, a, b, w, 0, 7); }, F = (n, w = 800) => { g.font = `${w} ${n}px ${SCHRIFT}`; };
-const breit = t => { F(19); return Math.max(38, g.measureText(t).width + 26); }, KH = 42, GRUND = 34, LOK = 124, ABST = 13, ZEILE = 114;
+const breit = t => merke("b" + t, () => { F(19); return Math.max(38, Math.round(g.measureText(t).width) + 26); }), KH = 42, GRUND = 34, LOK = 124, ABST = 13, ZEILE = 114;
+/** fertiges Bild aus dem Vorrat (oder einmal malen): x0, y0, b, h = Ausschnitt in Punkten, k = Vergrößerung, neu = Takt, bei dessen Wechsel frisch gemalt wird */
+const BILDER = new Map(), MASS = new Map(); function bild(key, x0, y0, b, h, mal, k = 1, neu = 0) {
+  let q = BILDER.get(key); if (!q || q.neu !== neu) { if (!q) { if (BILDER.size > 180) BILDER.clear(); const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(b * d * k)); c.height = Math.max(1, Math.ceil(h * d * k)); BILDER.set(key, q = { c, g: c.getContext("2d") }); } q.neu = neu; const alt = g; g = q.g; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, q.c.width, q.c.height); g.setTransform(q.c.width / b, 0, 0, q.c.height / h, -x0 * q.c.width / b, -y0 * q.c.height / h); g.save(); mal(); g.restore(); g = alt; }
+  g.drawImage(q.c, x0, y0, b, h);
+}
+const LICHT = new Map(); /** weicher Lichtfleck als fertiges Bild */
+function licht(g, x, y, r, c, a = 1) { if (a <= .01 || r <= 0) return; let q = LICHT.get(c); if (!q) { q = document.createElement("canvas"); q.width = q.height = 96; lichtMalen(q.getContext("2d"), 48, 48, 48, c, 1); LICHT.set(c, q); } const alt = g.globalAlpha; g.globalAlpha = alt * Math.min(1, a); g.drawImage(q, x - r, y - r, 2 * r, 2 * r); g.globalAlpha = alt; }
+const merke = (key, f) => { let q = MASS.get(key); if (!q) MASS.set(key, q = f()); return q; };
+const himmel = () => bild("himmel", 0, 0, W, H, () => { g.fillStyle = v(0, H, [0, "#0b0936"], [.6, "#2b1f7e"], [1, "#6a3a9e"]); g.fillRect(0, 0, W, H); lichtMalen(g, W * .85, H * .1, 260, "120,130,255", .22); lichtMalen(g, W * .1, H * .55, 300, "120,80,250", .28); sterneMalen(g, W, H, sterne.slice(16), 1); });
 let KK = 1; const weich = u => u * u * (3 - 2 * u);
 function neu() {
   Z = { de: o.deutsch, en: o.soll.join(" "), soll: o.soll, kisten: o.kisten.map((t, nr) => ({ t, nr, b: breit(t), ort: "deck", x: 0, y: 0, w: 0, s: 1 })), zug: [], phase: "laden", t: 0, seit: 0, wagen: [] }; rauch = []; gross(); Z.kisten.forEach(k => { k.x = k.dx; k.y = k.dy; });
@@ -29,16 +40,20 @@ function platz() {
   let x = 10 + LOK, r = 0; const y0 = zugY() / KK, W2 = W / KK, n = Z.zug.length, l = []; for (let i = 0; i < n + (n < Z.soll.length ? 1 : 0); i++) { const k = Z.zug[i], b = (k ? k.b : 46) + 16; if (x + ABST + b > W2 - 8) { r++; x = 2; } l.push({ x: x + ABST + b / 2, y: y0 + r * ZEILE, b, r }); x += ABST + b; }
   l.forEach((q, i) => { const a = Z.wagen[i] ||= { x: q.x + (q.x > W2 * .7 ? 60 : 0), y: q.y, b: q.b, feder: 0, vf: 0 }; if (a.r !== q.r && a.r != null) a.x = q.x + 90; a.zx = q.x; a.y = q.y; a.r = q.r; a.zb = q.b; }); Z.wagen.length = l.length;
 }
-const satzZeilen = () => { F(28, 600); const w = Z.de.split(" "), z = [[]]; let x = 0; const L = g.measureText(" ").width; for (const t of w) { F(28, t.includes("*") ? 900 : 600); const b = g.measureText(t.replace(/\*/g, "")).width; if (x + b > W - 44 && x) { z.push([]); x = 0; } z[z.length - 1].push({ t: t.replace(/\*/g, ""), fett: t.includes("*"), b }); x += b + L; } return z.map(r => ({ r, b: r.reduce((s, q) => s + q.b + L, -L), L })); };
+const satzZeilen = () => merke("satz", () => { F(28, 600); const w = Z.de.split(" "), z = [[]]; let x = 0; const L = g.measureText(" ").width; for (const t of w) { F(28, t.includes("*") ? 900 : 600); const b = g.measureText(t.replace(/\*/g, "")).width; if (x + b > W - 44 && x) { z.push([]); x = 0; } z[z.length - 1].push({ t: t.replace(/\*/g, ""), fett: t.includes("*"), b }); x += b + L; } return z.map(r => ({ r, b: r.reduce((s, q) => s + q.b + L, -L), L })); });
 const OB = o.oben || 62, klein = () => o.vokabel ? 24 : 0, zugY = () => OB + 30 + satzZeilen().length * 37 + klein() + (H < 700 ? 98 : 128);
 // ── Malen ──
-function kiste(x, y, b, t, o = {}) {   // Frachtkiste aus Glas mit Kantenlicht und Gurten
-  g.save(); g.translate(x, y); g.rotate(o.w || 0); g.scale(o.s || 1, o.s || 1); const h = KH, c = o.rot ? ["255,175,195", "235,85,125"] : o.drin ? ["165,255,242", "52,205,196"] : ["222,226,255", "146,146,255"]; g.shadowColor = "rgba(4,3,40,.45)"; g.shadowBlur = 12; g.shadowOffsetY = 5; g.fillStyle = v(-h / 2, h / 2, [0, `rgba(${c[0]},${o.drin || o.rot ? .74 : .5})`], [.55, `rgba(${c[1]},${o.drin || o.rot ? .6 : .36})`], [1, `rgba(${c[1]},${o.drin || o.rot ? .72 : .46})`]); rr(-b / 2, -h / 2, b, h, 10); g.fill(); g.shadowColor = "transparent";
-  g.save(); g.clip(); g.fillStyle = "rgba(255,255,255,.13)"; g.fillRect(-b / 2 + 6, -h / 2, 4, h); g.fillRect(b / 2 - 10, -h / 2, 4, h); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 2; rr(-b / 2 - 1, -h / 2, b + 2, h + 8, 10); g.stroke(); g.restore();
-  F(19); g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = "rgba(20,12,80,.55)"; g.shadowBlur = 5; g.fillStyle = "#fff"; g.fillText(t, 0, 1); g.restore();
+function kiste(x, y, b, t, o = {}) {   // Frachtkiste: flach wie die Knöpfe der Abfrage (714), mit Kantenlicht und Gurten
+  g.save(); g.translate(x, y); if (o.w) g.rotate(o.w); if (o.s && o.s !== 1) g.scale(o.s, o.s); bild(`k|${t}|${b}|${o.rot ? "r" : o.drin ? "d" : ""}`, -b / 2 - 14, -KH / 2 - 10, b + 28, KH + 30, () => kisteMalen(b, t, o), 1.2); g.restore();
+}
+function kisteMalen(b, t, o) {
+  const h = KH, c = o.rot ? ["#a23f7c", "#873065"] : o.drin ? ["#35a5aa", "#268d93"] : ["#5a4bb6", "#4c3da5"]; g.shadowColor = "rgba(4,3,40,.45)"; g.shadowBlur = 12; g.shadowOffsetY = 5; g.fillStyle = v(-h / 2, h / 2, [0, c[0]], [1, c[1]]); rr(-b / 2, -h / 2, b, h, 10); g.fill(); g.shadowColor = "transparent";
+  g.save(); g.clip(); g.fillStyle = "rgba(255,255,255,.1)"; g.fillRect(-b / 2 + 6, -h / 2, 4, h); g.fillRect(b / 2 - 10, -h / 2, 4, h); g.strokeStyle = "rgba(255,255,255,.34)"; g.lineWidth = 2; rr(-b / 2 - 1, -h / 2, b + 2, h + 8, 10); g.stroke(); g.restore();
+  F(19); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText(t, 0, 1);
 }
 /** Planet mit Ring: hinten herum, Kugel, vorne herum */
-function planet(x, y, r, a = 1) {
+function planet(x, y, r, a = 1) { const R = Math.round(PLR ||= r); g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(r / R, r / R); bild(`p${R}`, -R * 2.5, -R * 2.5, R * 5, R * 5, () => planetMalen(0, 0, R), 1.15); g.restore(); }
+let PLR = 0; function planetMalen(x, y, r, a = 1) {
   g.save(); g.globalAlpha = a; g.translate(x, y); g.save(); g.globalCompositeOperation = "lighter"; licht(g, -r * .1, -r * .1, r * 2.3, "255,140,200", .3 * a); g.restore();
   const ring = vorn => { g.save(); g.rotate(-.3); for (const [q, b, c] of [[1.5, .1, "255,205,235"], [1.68, .17, "255,232,205"], [1.88, .08, "205,185,255"], [2.01, .035, "255,235,250"]]) { const l = g.createLinearGradient(-r * q, 0, r * q, 0); l.addColorStop(0, `rgba(${c},.95)`); l.addColorStop(.55, `rgba(${c},${vorn ? .85 : .5})`); l.addColorStop(1, `rgba(${c},.45)`); g.strokeStyle = l; g.lineWidth = r * b; g.beginPath(); g.ellipse(0, 0, r * q, r * q * .27, 0, vorn ? 0 : PI, vorn ? PI : 2 * PI); g.stroke(); } g.restore(); };
   ring(false); let k = g.createRadialGradient(-r * .42, -r * .46, r * .05, -r * .1, -r * .1, r * 1.15); k.addColorStop(0, "#ffe6f2"); k.addColorStop(.35, "#ff9fcb"); k.addColorStop(.72, "#c257ae"); k.addColorStop(1, "#6a2f96"); g.fillStyle = k; el(0, 0, r); g.fill();
@@ -47,16 +62,17 @@ function planet(x, y, r, a = 1) {
 }
 function duese(x, y, b, k = 1) { g.save(); g.globalCompositeOperation = "lighter"; licht(g, x, y + 5, b * .75, "90,220,255", .55 * k * (.85 + .15 * Math.sin(uhr * 17 + x))); g.restore(); g.fillStyle = "#b9c4f5"; rr(x - b / 2, y - 4, b, 7, 3.5); g.fill(); }
 function wagen(x, y, b, o = {}) {   // offener Wagen: hinten Wand, davor kommt die Kiste, dann die Bordwand
-  g.save(); g.translate(x, y); g.scale(o.s || 1, o.s || 1); if (o.teil === "hinten") { g.fillStyle = "#2b2470"; rr(-b / 2 + 2, -30, b - 4, 34, 7); g.fill(); if (o.leer) { g.save(); g.globalCompositeOperation = "lighter"; licht(g, 0, -18, 44, "75,238,218", .4 + .2 * Math.sin(uhr * 4)); g.restore(); } g.restore(); return; }
-  duese(-b / 2 + 17, 17, 18, o.schub); duese(b / 2 - 17, 17, 18, o.schub); const c = o.c; g.shadowColor = "rgba(4,3,40,.4)"; g.shadowBlur = 8; g.shadowOffsetY = 4; g.fillStyle = v(-12, 16, [0, c[0]], [1, c[1]]); rr(-b / 2, -10, b, 25, [6, 6, 12, 12]); g.fill(); g.shadowColor = "transparent"; g.fillStyle = "rgba(255,255,255,.35)"; rr(-b / 2 + 4, -8, b - 8, 2.5, 1.2); g.fill(); g.fillStyle = "rgba(20,10,80,.16)"; for (let q = -b / 2 + 14; q < b / 2 - 8; q += 15) { rr(q, -2, 3, 12, 1.5); g.fill(); } g.restore();
+  b = Math.round(b); g.save(); g.translate(x, y); if (o.teil === "hinten") { g.fillStyle = "#2b2470"; rr(-b / 2 + 2, -30, b - 4, 34, 7); g.fill(); if (o.leer) { g.save(); g.globalCompositeOperation = "lighter"; licht(g, 0, -18, 44, "75,238,218", .4 + .2 * Math.sin(uhr * 4)); g.restore(); } g.restore(); return; }
+  duese(-b / 2 + 17, 17, 18, o.schub); duese(b / 2 - 17, 17, 18, o.schub); bild(`w|${b}|${o.c[0]}`, -b / 2 - 12, -20, b + 24, 52, () => { const c = o.c; g.shadowColor = "rgba(4,3,40,.4)"; g.shadowBlur = 8; g.shadowOffsetY = 4; g.fillStyle = v(-12, 16, [0, c[0]], [1, c[1]]); rr(-b / 2, -10, b, 25, [6, 6, 12, 12]); g.fill(); g.shadowColor = "transparent"; g.fillStyle = "rgba(255,255,255,.35)"; rr(-b / 2 + 4, -8, b - 8, 2.5, 1.2); g.fill(); g.fillStyle = "rgba(20,10,80,.16)"; for (let q = -b / 2 + 14; q < b / 2 - 8; q += 15) { rr(q, -2, 3, 12, 1.5); g.fill(); } }, 1.2); g.restore();
 }
-const kuppel = (x0, x1, y, s = 1) => { g.fillStyle = v(y - 3 * s, y + 3 * s, [0, "#e2e7ff"], [1, "#7680bd"]); rr(x0, y - 3 * s, x1 - x0, 6 * s, 3 * s); g.fill(); };
+const kuppel = (x0, x1, y, s = 1) => { g.fillStyle = "#a9b2e2"; rr(x0, y - 3 * s, x1 - x0, 6 * s, 3 * s); g.fill(); };
 const katze = (x, y, r, froh, f = 0) => { g.save(); g.translate(x, y); kopfMalen(g, r, FELLE[f], { freut: froh, blick: [-.5, 0], t: uhr, blinzelt: uhr % 3.7 < .12 }); g.restore(); };
 const FARB = { 1: [["#ffb36b", "#e0693f"], ["#ff93b0", "#d24d80"], ["#a996ff", "#6b52d6"]], 2: [["#8a9bff", "#4a57c9"], ["#7fd3ff", "#3288cf"], ["#a996ff", "#6b52d6"]], 3: [["#ffb86a", "#e07f33"], ["#ffd68a", "#e3a040"], ["#ff9fb8", "#d9608c"]],
   4: [["#7fc9ff", "#3b7fd6"], ["#8ff0e2", "#2fa79f"], ["#a9b8ff", "#5a68d0"]], 5: [["#ffd66e", "#e59a2c"], ["#ff9d86", "#d9563f"], ["#7fd8e8", "#2f8fa8"]], 6: [["#d9d4ff", "#8f84d8"], ["#ffb0a0", "#d9604f"], ["#9fe0ff", "#4a98c9"]], 7: [["#a6ecc0", "#4fae7c"], ["#ffb4d6", "#d9649f"], ["#c9a9ff", "#8158d6"]] };
 let GREIFT = false;
 /** Zugmaschinen: Blick nach links, Kupplung rechts bei x = 118, Boden y = 0 … 17 */
-function maschine(k, froh, schub = 1) {
+function maschine(k, froh, schub = 1) { bild(`m${GREIFT ? "g" : ""}`, -76, -128, 280, 216, () => maschineMalen(k, froh, schub), 1.1, Math.floor(uhr * (Z.phase === "flug" ? 10 : 15))); }
+function maschineMalen(k, froh, schub) {
   g.save(); g.shadowColor = "rgba(4,3,40,.4)"; g.shadowBlur = 12; g.shadowOffsetY = 5;
   if (k === 1) {   // Dampflok: Kessel, Schlot, Führerhaus mit Katze
     g.fillStyle = v(-78, -48, [0, "#ffd98a"], [1, "#e59a3b"]); g.beginPath(); g.moveTo(24, -46); g.lineTo(20, -72); g.lineTo(46, -72); g.lineTo(42, -46); g.fill(); rr(16, -78, 34, 9, 4.5); g.fill();
@@ -127,16 +143,16 @@ function schweif(X, y, r, e) {
   g.save(); g.scale(KK, KK); const bahn = () => { g.beginPath(); g.moveTo(...P[0]); g.quadraticCurveTo(P[1][0], P[0][1], ...P[1]); g.arcTo(...P[2], ...P[3], R); g.arcTo(...P[3], ...P[4], R); g.lineTo(...P[4]); }, lang = 34 + Math.abs(oben - P[1][1]) + Math.abs(x - L) + Math.abs(yy - oben), n = lang * e; g.lineCap = "round"; g.lineJoin = "round";
   g.setLineDash([n, 9999]); g.strokeStyle = "rgba(10,6,50,.35)"; g.lineWidth = 16; g.save(); g.translate(0, 3); bahn(); g.stroke(); g.restore(); g.strokeStyle = "#f29a3f"; g.lineWidth = 13; bahn(); g.stroke(); g.lineCap = "butt"; g.strokeStyle = "#d9772a"; const d = []; for (let q = 0; q + 20 < n - 22; q += 20) d.push(0.01, 13, 7, 0); if (d.length) { g.setLineDash([...d, 0, 9999]); bahn(); g.stroke(); } if (n > 30) { g.lineCap = "round"; g.strokeStyle = "#fff0d8"; g.setLineDash([15, 9999]); g.lineDashOffset = 15 - n; g.lineWidth = 13; bahn(); g.stroke(); g.lineDashOffset = 0; } g.setLineDash([]); g.restore();
 }
-const mitText = t => { F(28, 600); let y = OB + 34; for (const z of satzZeilen()) { let x = (W - z.b) / 2; for (const q of z.r) { F(28, q.fett ? 900 : 600); g.fillStyle = q.fett ? "#ffd670" : "#fff"; g.textAlign = "left"; g.textBaseline = "middle"; g.shadowColor = "rgba(5,3,40,.8)"; g.shadowBlur = 12; g.fillText(q.t, x, y); x += q.b + z.L; } y += 37; } if (o.vokabel) { F(16, 700); g.textAlign = "center"; g.fillStyle = "#ffd670"; g.fillText(o.vokabel, W / 2, y - 7, W - 40); } g.shadowBlur = 0; };
+const mitText = () => bild("schrift", 0, OB, W, satzZeilen().length * 37 + klein() + 40, () => { F(28, 600); let y = OB + 34; for (const z of satzZeilen()) { let x = (W - z.b) / 2; for (const q of z.r) { F(28, q.fett ? 900 : 600); g.fillStyle = q.fett ? "#ffd670" : "#fff"; g.textAlign = "left"; g.textBaseline = "middle"; g.shadowColor = "rgba(5,3,40,.8)"; g.shadowBlur = 12; g.fillText(q.t, x, y); x += q.b + z.L; } y += 37; } if (o.vokabel) { F(16, 700); g.textAlign = "center"; g.fillStyle = "#ffd670"; g.fillText(o.vokabel, W / 2, y - 7, W - 40); } });
 function zeichne(dt) {
-  uhr += dt; Z.t += dt; Z.seit += dt; g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = v(0, H, [0, "#0b0936"], [.6, "#2b1f7e"], [1, "#6a3a9e"]); g.fillRect(0, 0, W, H); licht(g, W * .85, H * .1, 260, "120,130,255", .22); licht(g, W * .1, H * .55, 300, "120,80,250", .28); g.save(); if (Z.phase === "flug") g.translate(0, 0); sterneMalen(g, W, H, sterne, uhr); g.globalAlpha = 1; g.restore();
+  uhr += dt; Z.t += dt; Z.seit += dt; g.setTransform(d, 0, 0, d, 0, 0); himmel(); sterneMalen(g, W, H, STERNE, uhr);
   // ferner Planet
-  if (Z.phase !== "flug" && Z.phase !== "ende") planet(W * .85, zugY() - 116, 19, .8);
+  if (Z.phase !== "flug" && Z.phase !== "ende") { PLR = 19; planet(W * .85, zugY() - 116, 19, .8); }
   const y0 = zugY() / KK, W0 = W, ruck = 0, fahr = Z.phase === "abfahrt", summe = W / KK * ((Z.wagen.at(-1)?.r || 0) + 1);
   if (Z.phase !== "flug" && Z.phase !== "ende") { let wo;
     g.save(); g.scale(KK, KK); { const W = W0 / KK;   // ab hier in den Maßen des Zugs
     // Lichtgleis
-    const zeilen = Math.max(1, (Z.wagen.at(-1)?.r || 0) + 1); for (let r = 0; r < zeilen; r++) { const y = y0 + r * ZEILE + 27, q = g.createLinearGradient(0, 0, W, 0); q.addColorStop(0, "rgba(120,200,255,0)"); q.addColorStop(.12, "rgba(120,200,255,.55)"); q.addColorStop(.88, "rgba(120,200,255,.55)"); q.addColorStop(1, "rgba(120,200,255,0)"); g.fillStyle = q; rr(0, y, W, 3, 1.5); g.fill(); g.globalAlpha = .35; for (let x = -((uhr * 0 - ruck) % 26 + 26) % 26; x < W; x += 26) { rr(x, y + 5, 12, 2, 1); g.fill(); } g.globalAlpha = 1; }
+    const zeilen = Math.max(1, (Z.wagen.at(-1)?.r || 0) + 1); for (let r = 0; r < zeilen; r++) { const y = y0 + r * ZEILE + 27; g.save(); g.translate(0, y); bild(`gleis${KK}`, 0, 0, W, 8, () => { const q = g.createLinearGradient(0, 0, W, 0); q.addColorStop(0, "rgba(120,200,255,0)"); q.addColorStop(.12, "rgba(120,200,255,.55)"); q.addColorStop(.88, "rgba(120,200,255,.55)"); q.addColorStop(1, "rgba(120,200,255,0)"); g.fillStyle = q; rr(0, 0, W, 3, 1.5); g.fill(); g.globalAlpha = .35; for (let x = 0; x < W; x += 26) { rr(x, 5, 12, 2, 1); g.fill(); } }); g.restore(); }
     wo = (x, r) => { let X = x - ruck, R = r; while (X < -140 && R > 0) { X += W + 40; R--; } return [X, y0 + R * ZEILE]; };
     const wipp = i => Math.sin(uhr * 2.2 + i * .9) * 1.6;
     // Kupplungen
@@ -147,7 +163,7 @@ function zeichne(dt) {
     const [LX, LY] = wo(10, 0); if (ruck < W * 1.6) { g.save(); g.translate(LX, LY + wipp(-1) + (fahr ? Math.sin(uhr * 60) * Math.min(1.2, Z.seit) : 0)); maschine(art, fahr || Z.phase === "falsch" && false, fahr ? 2 : 1); g.restore(); if (Math.random() < dt * (fahr ? 26 : art === 2 ? 1.5 : 3.2)) puff((LX + schlot[art][0]) * KK, (LY + schlot[art][1]) * KK, fahr ? 3 : 1); }
     } g.restore();
     // Verladedeck
-    const dk = Z.deckY + (fahr ? Math.min(1, Math.max(0, Z.seit - .3) * 1.6) ** 2 * 320 : 0); g.fillStyle = v(dk, H, [0, "rgba(116,104,214,.55)"], [.25, "rgba(58,44,150,.72)"], [1, "rgba(28,18,92,.95)"]); rr(-20, dk, W + 40, H - dk + 60, 26); g.fill(); g.fillStyle = "rgba(255,255,255,.28)"; rr(22, dk + 1, W - 44, 2, 1); g.fill(); for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(255,214,112,${.35 + .5 * Math.max(0, Math.sin(uhr * 3 - i * .7))})`; el(30 + i * (W - 60) / 8, dk + 12, 2.6); g.fill(); }
+    const dk = Z.deckY + (fahr ? Math.min(1, Math.max(0, Z.seit - .3) * 1.6) ** 2 * 320 : 0); if (dk < H) { g.save(); g.translate(0, dk); const DH = H - Z.deckY; bild("deck", 0, 0, W, DH, () => { g.fillStyle = v(0, DH, [0, "rgba(116,104,214,.55)"], [.25, "rgba(58,44,150,.72)"], [1, "rgba(28,18,92,.95)"]); rr(-20, 0, W + 40, DH + 60, 26); g.fill(); g.fillStyle = "rgba(255,255,255,.28)"; rr(22, 1, W - 44, 2, 1); g.fill(); }); g.restore(); } for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(255,214,112,${.35 + .5 * Math.max(0, Math.sin(uhr * 3 - i * .7))})`; el(30 + i * (W - 60) / 8, dk + 12, 2.6); g.fill(); }
     for (const k of Z.kisten) if (k.dx) { g.fillStyle = "rgba(10,6,60,.28)"; if (!fahr) { rr(k.dx - k.b / 2, k.dy - KH / 2, k.b, KH, 10); g.fill(); } }
     // Kisten auf dem Deck und am Haken
     for (const k of Z.kisten) if (k.ort === "deck") { const u = Math.min(1, dt * 12); k.x += (k.dx - k.x) * u; k.y += (k.dy - k.y) * u; kiste(k.x, k.y, k.b, k.t); }
@@ -163,7 +179,7 @@ function zeichne(dt) {
     if (Z.phase === "falsch" && Z.seit > 1.15) { const satz = Z.zug.map(k => k.t).join(" "); Z.zug.splice(Z.ab).forEach(k => { k.ort = "deck"; k.w = 0; }); Z.phase = "laden"; platz(); o.onAntwort?.(false, satz); }
     if (fahr) {   // Dampf steigt auf, dahinter verschwindet der Bahnhof
       if (Math.random() < dt * 90) rauch.push({ x: Math.random() * W, y: zugY() + 30 * KK + Math.random() * ((Z.wagen.at(-1)?.r || 0) * ZEILE + 30) * KK, vx: (Math.random() - .5) * 40, vy: -18 - Math.random() * 20, r: 22 + Math.random() * 22, t: 0, l: 1.2, dick: true });
-      const a = weich(clamp((Z.seit - .5) / .55)); if (a > 0) { g.globalAlpha = a; g.fillStyle = v(0, H, [0, "#0b0936"], [.6, "#2b1f7e"], [1, "#6a3a9e"]); g.fillRect(0, 0, W, H); licht(g, W * .85, H * .1, 260, "120,130,255", .22 * a); licht(g, W * .1, H * .55, 300, "120,80,250", .28 * a); g.globalAlpha = 1; } if (Z.seit > 1.15) { Z.phase = "flug"; Z.seit = 0; rauch = []; } }
+      const a = weich(clamp((Z.seit - .5) / .55)); if (a > 0) { g.globalAlpha = a; himmel(); g.globalAlpha = 1; } if (Z.seit > 1.15) { Z.phase = "flug"; Z.seit = 0; rauch = []; } }
   } else fliege(dt);
   mitText();
   const blende = Z.phase === "abfahrt" ? 1 - weich(clamp((Z.seit - .5) / .55)) : 1;   // Rauch und Dampf der Ladeszene verschwinden mit ihr
@@ -171,11 +187,11 @@ function zeichne(dt) {
 }
 // der Zug fliegt vorbei: erst nah und lesbar nach links, dann weiter hinten nach rechts, zuletzt ganz fern wieder nach links
 function fluege() { const L = LOK + Z.zug.reduce((s, k) => s + k.b + 16 + ABST, 0), q1 = Math.min(1.25, W / 330), [, py, pr] = PL(), nah = H * .77, l = [[-1, q1, nah, 430, 2.8, 4.8, 1], [1, .48, lerp(py + pr, nah - 100 * q1, .62), 250, 2.6, 4, 1], [-1, .2, py - pr * .2, 110, 3.2, 4.4, 1]]; let t0 = 0; return l.map(([ri, q, y, v0, a, b, al]) => { const d = clamp((L * q + W) / v0, a, b), f = { ri, q, y, d, t0, L, al }; t0 += d - .45; return f; }); }
-const loesung = () => { F(24, 800); const z = [""]; for (const t of Z.en.split(" ")) { if (g.measureText(z.at(-1) + " " + t).width > W - 50 && z.at(-1)) z.push(""); z[z.length - 1] += (z.at(-1) ? " " : "") + t; } return z; };
+const loesung = () => merke("loesung", () => { F(24, 800); const z = [""]; for (const t of Z.en.split(" ")) { if (g.measureText(z.at(-1) + " " + t).width > W - 50 && z.at(-1)) z.push(""); z[z.length - 1] += (z.at(-1) ? " " : "") + t; } return z; });
 /** Planet ganz hinten, dicht unter der Schrift; darunter bleibt Platz für den mittleren und den nahen Zug */
 const PL = () => { const r = Math.min(46, W * .108, H * .058), y = Math.max(H * .37, OB + 34 + klein() + satzZeilen().length * 37 + loesung().length * 32 + r + 24); return [W * .3, y, r]; };
 /** Dunst: was weiter weg ist, liegt unter mehr Blau */
-function dunst(a, y0, y1) { const o = y0 - 190, u = H, m = (y1 - o) / (u - o), q = g.createLinearGradient(0, o, 0, u); for (let k = 0; k <= 12; k++) { const x = k / 12, h = x < m ? weich(x / m) : .5 + .5 * Math.cos(clamp((x - m) / (1 - m)) * PI); q.addColorStop(x, `rgba(84,132,255,${(a * h).toFixed(3)})`); } g.fillStyle = q; g.fillRect(0, o, W, u - o); }
+function dunst(a, y0, y1) { const o = y0 - 190, u = H, m = (y1 - o) / (u - o); g.save(); g.translate(0, o); g.scale(W / 4, 1); bild(`dunst${a}|${Math.round(y0)}|${Math.round(y1)}`, 0, 0, 4, u - o, () => { const q = g.createLinearGradient(0, 0, 0, u - o); for (let k = 0; k <= 12; k++) { const x = k / 12, h = x < m ? weich(x / m) : .5 + .5 * Math.cos(clamp((x - m) / (1 - m)) * PI); q.addColorStop(x, `rgba(84,132,255,${(a * h).toFixed(3)})`); } g.fillStyle = q; g.fillRect(0, 0, 4, u - o); }, .5); g.restore(); }
 function zugBild(f, u, dt) {
   const { ri, L } = f, fern = f.q < .3, [px, py, pr] = PL(), q = f.q, weit = L * q + W + 60, ende = px + pr * .45 - L * q;
   const kopf = fern ? lerp(W + 30, ende, u) : ri < 0 ? W + 30 - u * weit : -30 + u * weit, y = f.y; g.save(); if (fern) { g.beginPath(); g.rect(px, 0, W, H); g.clip(); }   // hinter dem Planeten kommt er nicht wieder hervor
@@ -189,17 +205,22 @@ function zugBild(f, u, dt) {
 function fliege(dt) {
   Z.flug ||= fluege(); const T = Z.seit, [f1, f2, f3] = Z.flug, u = f => (T - f.t0) / f.d, da = f => u(f) > 0 && u(f) < 1; if (Z.phase === "flug" && da(f3)) zugBild(f3, u(f3), dt);
   { const [px, py, pr] = PL(), an = T - f3.t0 - f3.d * .97, plopp = an > 0 ? 1 + .42 * Math.exp(-an * 3.4) * Math.sin(an * 8.5) : 1;   // angekommen: er ploppt auf und federt zurück, Sterne stieben davon
-    planet(px, py, pr * plopp); if (an > 0 && an < 1) { g.save(); g.globalCompositeOperation = "lighter"; licht(g, px, py, pr * 2.4, "255,225,190", .55 * Math.sin(an * PI)); g.restore(); }
+    PLR = pr; planet(px, py, pr * plopp); if (an > 0 && an < 1) { g.save(); g.globalCompositeOperation = "lighter"; licht(g, px, py, pr * 2.4, "255,225,190", .55 * Math.sin(an * PI)); g.restore(); }
     if (an > .04 && !Z.stiebt) { Z.stiebt = true; for (let i = 0; i < 26; i++) { const w = i / 26 * 2 * PI + Math.random() * .2, k = 70 + Math.random() * 70; rauch.push({ x: px + Math.cos(w) * pr, y: py + Math.sin(w) * pr, vx: Math.cos(w) * k, vy: Math.sin(w) * k, r: 2, t: 0, l: .6 + Math.random() * .5, s: true }); } } }
-  { const [, py, pr] = PL(); dunst(.34, py - pr * 1.2, py + pr * 1.2); if (Z.phase === "flug" && da(f2)) zugBild(f2, u(f2), dt); dunst(.13, py - pr, f2.y); if (T < .5) { g.globalAlpha = 1 - weich(T / .5); g.fillStyle = v(0, H, [0, "#0b0936"], [.6, "#2b1f7e"], [1, "#6a3a9e"]); g.fillRect(0, 0, W, H); g.globalAlpha = 1; } if (Z.phase === "flug" && da(f1)) zugBild(f1, u(f1), dt); }
-  const a = clamp((T - f2.t0) / .6, 0, 1); if (a > 0) { g.globalAlpha = a; const z = loesung(); F(24, 800); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#8ff5e6"; g.shadowColor = "rgba(5,3,40,.9)"; g.shadowBlur = 12; z.forEach((t, i) => g.fillText(t, W / 2, OB + 34 + klein() + satzZeilen().length * 37 + 16 + i * 32)); g.shadowBlur = 0; g.globalAlpha = 1; }
-  if (Z.phase === "flug" && u(f3) >= 1) { Z.phase = "ende"; } if (T > f2.t0 && !Z.knopf) { Z.knopf = true; o.onKnopf?.(); }
+  { const [, py, pr] = PL(); dunst(.34, py - pr * 1.2, py + pr * 1.2); if (Z.phase === "flug" && da(f2)) zugBild(f2, u(f2), dt); dunst(.13, py - pr, f2.y); if (T < .5) { g.globalAlpha = 1 - weich(T / .5); himmel(); g.globalAlpha = 1; } if (Z.phase === "flug" && da(f1)) zugBild(f1, u(f1), dt); }
+  const a = clamp((T - f2.t0) / .6, 0, 1); if (a > 0) { g.globalAlpha = a; const z = loesung(), Y = OB + 30 + klein() + satzZeilen().length * 37; bild("loesung", 0, Y, W, z.length * 32 + 14, () => { F(24, 800); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#8ff5e6"; g.shadowColor = "rgba(5,3,40,.9)"; g.shadowBlur = 12; z.forEach((t, i) => g.fillText(t, W / 2, Y + 20 + i * 32)); }); g.globalAlpha = 1; }
+  if (Z.phase === "flug" && u(f3) >= 1) { Z.phase = "ende"; }
 }
 function pruefe() { const ab = Z.zug.findIndex((k, i) => k.t !== Z.soll[i]); Z.seit = 0; if (ab < 0) { Z.phase = o.ruhig ? "ende" : "abfahrt"; if (o.ruhig) { Z.seit = 60; rauch = []; Z.stiebt = true; } o.onAntwort?.(true, Z.en); } else { Z.ab = ab; Z.phase = "falsch"; } }
 // ── Bedienung ──
 const lade = k => { if (Z.phase !== "laden" || k?.ort !== "deck") return; if (o.ruhig) { k.ort = "zug"; Z.zug.push(k); platz(); Z.wagen.forEach(w => { w.x = w.zx; w.b = w.zb; }); if (Z.zug.length === Z.soll.length) pruefe(); return; } Object.assign(k, { ort: "flug", u: 0, s: 1, vx: k.x, vy: k.y }); Z.zug.push(k); platz(); };
 const runter = () => { const k = Z.zug.at(-1); if (Z.phase !== "laden" || k?.ort !== "zug") return; Z.zug.pop(); k.ort = "deck"; platz(); };
-const zeiger = e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, k = Z.kisten.find(k => k.ort === "deck" && Math.abs(x - k.x) < k.b / 2 + 6 && Math.abs(y - k.y) < KH / 2 + 8); if (k) { lade(k); return; } const w = Z.zug.at(-1); if (w?.ort === "zug" && Math.abs(x - w.x) < w.b / 2 + 8 && Math.abs(y - w.y) < 40) runter(); };
-cv.addEventListener("pointerdown", zeiger); addEventListener("resize", gross); neu(); let alt = performance.now(), id = 0; const lauf = t => { const dt = Math.min(.04, (t - alt) / 1000); alt = t; id = requestAnimationFrame(lauf); if (!document.hidden) zeichne(dt); }; id = requestAnimationFrame(lauf);
-return { stop() { cancelAnimationFrame(id); removeEventListener("resize", gross); cv.removeEventListener("pointerdown", zeiger); }, tippe: nr => lade(Z.kisten[nr]), runter, zustand: () => ({ phase: Z.phase, seit: Z.seit, maschine: art, wagen: Z.zug.filter(k => k.ort === "zug").map(k => k.t), deck: Z.kisten.filter(k => k.ort === "deck").map(k => ({ t: k.t, x: k.x, y: k.y })), unterwegs: Z.zug.filter(k => k.ort === "flug").length, groesse: KK }) };
+const zeiger = e => { if ((Z.phase === "abfahrt" && Z.seit > .35) || Z.phase === "flug" || Z.phase === "ende") { o.onWeiter?.(); return; }   // 714: die Fahrt lässt sich jederzeit beenden
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, k = Z.kisten.find(k => k.ort === "deck" && Math.abs(x - k.x) < k.b / 2 + 6 && Math.abs(y - k.y) < KH / 2 + 8); if (k) { lade(k); return; } const w = Z.zug.at(-1); if (w?.ort === "zug" && Math.abs(x - w.x) < w.b / 2 + 8 && Math.abs(y - w.y) < 40) runter(); };
+cv.addEventListener("pointerdown", zeiger); addEventListener("resize", gross); neu(); let alt = performance.now(), id = 0, vor = alt, nr = 0, zeit = 0, zahl = 0;
+const still = () => Z.phase === "laden" && !Z.schweif && !Z.zug.some(k => k.ort === "flug") && (Z.helfer?.t ?? 1) >= 1 && Z.wagen.every(w => Math.abs(w.zx - w.x) < .5 && Math.abs(w.feder) < .2) && Z.kisten.every(k => k.ort !== "deck" || Math.abs(k.x - k.dx) + Math.abs(k.y - k.dy) < 1);
+const lauf = t => { id = requestAnimationFrame(lauf); if (document.hidden) { alt = vor = t; return; }
+  const roh = t - vor; vor = t; if (roh < 200) { zeit += roh; if (++zahl >= 45) { if (zeit / zahl > 23 && dMax > 1.2) { dMax = Math.max(1.2, Math.min(dMax, devicePixelRatio || 1) * .78); gross(); } zeit = zahl = 0; } }   // zu langsam: etwas gröber malen
+  if (still() && nr++ % 2) return; const dt = Math.min(.05, (t - alt) / 1000); alt = t; zeichne(dt); }; id = requestAnimationFrame(lauf);
+return { stop() { cancelAnimationFrame(id); removeEventListener("resize", gross); cv.removeEventListener("pointerdown", zeiger); }, tippe: nr => lade(Z.kisten[nr]), runter, zustand: () => ({ phase: Z.phase, seit: Z.seit, maschine: art, wagen: Z.zug.filter(k => k.ort === "zug").map(k => k.t), deck: Z.kisten.filter(k => k.ort === "deck").map(k => ({ t: k.t, x: k.x, y: k.y })), unterwegs: Z.zug.filter(k => k.ort === "flug").length, groesse: KK, dichte: d }) };
 }

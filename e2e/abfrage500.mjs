@@ -44,8 +44,8 @@ const kopf = () => page.evaluate(() => { const k = document.querySelector("[data
 await lade("nebula", ["satzfinden"]);
 ok(/^satzfinden\|Satz finden\|Tippe im Satz/.test(await kopf() || ""), `Satz finden: Überschrift mit Erklärung (${await kopf()})`);
 ok(!(await page.$("[data-karte-frage]")), "Satz-Art: keine eigene Frage-Karte (kein Fähnchen, kein Lautsprecher der Frage)");
-const sf = await page.evaluate(() => { const f = document.querySelector("[data-karte-antwort] [data-satz-frage]"); return f ? `${f.querySelector("small").textContent}|${f.querySelector(".satz-frage-wort").textContent}` : null; });
-ok(sf === "Deutsch|Spielfeld; Platz", `Frage klein oben in der Antwort-Karte (${sf})`);
+const sf = await page.evaluate(() => { const f = document.querySelector("[data-satz-gesucht]"); return f && f.textContent; });
+ok(sf === "Spielfeld; Platz", `714: gesuchtes Wort groß auf der Karte (${sf})`);
 await page.evaluate(() => document.querySelector('[data-satz-wort][data-satz-ziel]')?.click()); await sleep(600);
 const nachRichtig = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_liste_l_en")).vokabeln[0].fortschritt?.score ?? null);
 ok(nachRichtig === 1, `richtiges Wort angetippt: zählt als richtig (Score ${nachRichtig})`);

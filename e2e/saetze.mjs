@@ -100,7 +100,7 @@ const starte = async art => {
   await bereichZu(page);
   await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(800);
 };
-const frage = () => page.evaluate(() => (document.querySelector("[data-karte-frage] .quiz-frage-text") || document.querySelector(".satz-frage-wort"))?.textContent.trim());
+const frage = () => page.evaluate(() => (document.querySelector("[data-karte-frage] .quiz-frage-text") || document.querySelector("[data-satz-gesucht]"))?.textContent.trim() || Object.entries({ "das Haus": "Ich gehe nach Hause", "die Katze": "Die Katze schläft", "gehen": "Ich gehe zur Schule", "essen": "Wir essen zusammen" }).find(x => document.querySelector("[data-satz-deutsch], .satz-ueb")?.textContent.includes(x[1]))?.[0]);
 const weiter = async () => { await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click()); await sleep(1300); };
 
 await starte("satzfinden");
@@ -117,7 +117,7 @@ await sleep(1600);
 // 260: mehrteilige Lösung („la maison“) – alle Teile antippen
 for (const i of await page.evaluate(() => [...document.querySelectorAll("[data-satz-ziel]")].map(b => b.dataset.satzWort))) { await page.click(`[data-satz-wort="${i}"]`); await sleep(150); }
 await sleep(300);
-ok(await score(f) === 1 && await page.evaluate(() => document.querySelector("[data-satz-loesung] b")?.textContent) === FORM[f], `richtiges Wort „${FORM[f]}“: +1, Satz mit markiertem Wort`);
+ok(await score(f) === 1 && await page.evaluate(() => [...document.querySelectorAll("[data-satz-ziel] u")].map(x => x.textContent).join(" ")).then(x => x.includes(FORM[f])), `richtiges Wort „${FORM[f]}“: +1, Satz mit markiertem Wort`);
 
 await starte("lueckensatz");
 f = await frage();

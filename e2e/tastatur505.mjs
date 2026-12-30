@@ -44,7 +44,7 @@ let st = await page.evaluate(() => ({ t: document.querySelector("[data-tastatur]
   imKasten: !!document.querySelector(".tastatur")?.parentElement?.closest(".sektion") && document.querySelector(".tastatur").parentElement.contains(document.querySelector("input.inp")) }));
 ok(st.t === "eingabe" && st.im === "none", `Tippen: eigene Tastatur da, Eingabefeld ohne Handy-Tastatur (${st.t}, inputmode=${st.im})`);
 ok(st.sonder.includes("é") && st.sonder.includes("ç"), `Französisch: Sonderzeichen-Zeile (${st.sonder})`);
-ok(st.imKasten && st.pos === "static" && !st.pad, `506: Tastatur im Antwortkasten unter dem Eingabefeld, nicht am Bildschirmrand (${st.pos}, im Kasten ${st.imKasten})`);
+ok(st.imKasten && st.pos === "fixed" && !st.pad, `506: 714: Tastatur unten am Bildschirm (${st.pos}, im Kasten ${st.imKasten})`);
 await taste("é"); await taste("t"); await taste("x"); await sleep(100);
 ok(await wert() === "étx", `Tasten schreiben ins Feld (${await wert()})`);
 await page.evaluate(() => document.querySelector("[data-tast-loeschen]").click()); await sleep(100);

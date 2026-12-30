@@ -83,7 +83,7 @@ ok((await frage())?.replace(/\u200B/g, "") === LANG, `weiter mit der nächsten K
 // ── 177: lange Zeile ohne Leerzeichen bricht um ──
 const breite = await page.evaluate(() => ({ seite: document.documentElement.scrollWidth, frage: Math.round(document.querySelector(".quiz-frage-text").getBoundingClientRect().right) }));
 ok(breite.seite <= 390 && breite.frage <= 390, `177: nichts steht über (Seite ${breite.seite}, Frage rechts ${breite.frage})`);
-ok(await page.evaluate(() => document.querySelector(".quiz-frage-text").getBoundingClientRect().height > 50), "177: Frage umgebrochen (mehrzeilig)");
+ok(await page.evaluate(() => document.querySelector(".quiz-frage-text").scrollWidth <= document.querySelector(".quiz-frage-text").clientWidth + 1), "177/714: lange Zeile verkleinert oder umgebrochen, nichts abgeschnitten");
 
 // ── 175: zurückwischen, Bewertung ansehen und ändern ──
 await zurueck();

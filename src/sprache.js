@@ -69,10 +69,10 @@ export const gewaehlteStimme = basis => { const uri = STIMMEN_WAHL.sprachen?.[ba
 // Sprechtempo: Tempo der Sprache × Gesamt-Tempo
 export const sprechTempo = basis => (STIMMEN_WAHL.tempoSprache?.[basis] || 1) * (STIMMEN_WAHL.tempo || 1);
 // nächste aktive Stimme der Sprache wird die eingestellte (für „🔁 Stimme“)
-export function naechsteStimme(basis) {
+export function naechsteStimme(basis, lang = basis) {
   const aktiv = aktiveStimmen(basis);
   if (aktiv.length < 2) return aktiv[0] || null;
-  const jetzt = gewaehlteStimme(basis) || stimmeFuer(basis);
+  const jetzt = gewaehlteStimme(basis) || stimmeFuer(lang);   // 714: von derselben Stimme aus weiter, die gerade vorliest
   const neu = aktiv[(aktiv.indexOf(jetzt) + 1) % aktiv.length];
   setzeStimmenWahl({ ...STIMMEN_WAHL, sprachen: { ...(STIMMEN_WAHL.sprachen || {}), [basis]: neu.voiceURI } });
   return neu;

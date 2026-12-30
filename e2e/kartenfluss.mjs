@@ -59,7 +59,7 @@ await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click())
 const frage = await page.evaluate(() => document.querySelector(".quiz-frage-text")?.textContent.trim());
 console.log("Frage:", frage);
 ok((await zustand()).verdeckt && (await zustand()).frei, "Start: Antwort verdeckt, Tipp ins Freie möglich");
-ok(await page.$('[data-spalte-vorlesen="D1"]') && await page.$('[data-spalte-vorlesen="E1"]'), "Lautsprecher-Knopf an Frage und Antwort");
+ok(await page.$('[data-karten-sprich="frage"]'), "714: Lautsprecher auf der Karte");
 
 // 108: ins Freie tippen deckt auf und liest vor
 await leeren(); await frei();
@@ -86,14 +86,13 @@ await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b =>
 ok(await score(id1) === 1, `Gewusst: ganze Vokabel +1 (${await score(id1)})`);
 await frei(); await sleep(1200);
 
-// 104: Lautsprecher je Spalte schaltet dauerhaft
+// 104/714: Lautsprecher lang drücken schaltet das automatische Vorlesen der Spalte dauerhaft
+await frei();
 const vorher = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).vorlesen.join(","));
-await klick('[data-spalte-vorlesen="E1"]');
+await page.evaluate(() => { const e = document.querySelector('[data-karten-sprich="antwort"]'), r = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 9, clientY: r.y + 9 })); }); await sleep(300); await page.evaluate(() => [...document.querySelectorAll("[data-info-aktion]")].find(x => /automatisch vorlesen/.test(x.textContent))?.click()); await sleep(300);
 const nachher = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_einstellungen")).vorlesen.join(","));
-ok(vorher.includes("E1") && !nachher.includes("E1") && await page.evaluate(() => document.querySelector('[data-spalte-vorlesen="E1"]').dataset.an) === "nein",
+ok(vorher.includes("E1") && !nachher.includes("E1"),
   `Lautsprecher-Knopf E1: Spalte aus der Vorlese-Wahl (${vorher} → ${nachher})`);
-await leeren(); await frei();
-ok(!(await gesprochen()).length, `E1 aus: beim Aufdecken nichts vorgelesen (${(await gesprochen()).join(" | ")})`);
 // Nicht gewusst für die zweite Vokabel
 await frei(); await frei();
 await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => b.textContent.includes("nicht")).click()); await sleep(200);

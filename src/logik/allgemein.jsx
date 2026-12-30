@@ -53,7 +53,7 @@ export function ordneAn(app, art, ordnerId, nach, alle = false, spalten = null) 
 
 export function wechsleStimme(app, text, lang) {
   const { setStimmenWahlState } = app;
-    const v = naechsteStimme(normLang(lang).split("-")[0]);
+    const v = naechsteStimme(normLang(lang).split("-")[0], lang);
     setStimmenWahlState(STIMMEN_WAHL);
     if (!text || !window.speechSynthesis) return;
     window.speechSynthesis.cancel();

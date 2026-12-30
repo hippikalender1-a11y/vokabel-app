@@ -73,10 +73,16 @@ export const KREIST = [["mond", 0], ["mond", 1], ["satellit"], ["mond", 2], ["st
 export const kreist = mehr => Math.max(0, Math.min(KREIST.length, Math.floor(mehr / UM_JE)));
 /** so viel davon ist bei n Wörtern zu sehen (mehr = Wörter über das Tagesziel hinaus) – der Bauplan selbst bleibt gleich, beim Üben muss nichts neu gebaut werden */
 export const sichtbar = (b, n, mehr = 0) => ({ stufe: n < 3 ? 0 : n < 6 ? 1 : 2, ding: b.enden[Math.min(dinge(n), b.enden.length - 1)], schein: b.scheinEnden[Math.min(dinge(n), b.scheinEnden.length - 1)], flug: kreist(mehr) });
+/** 714 Blinklichter: ab etwa 20 Wörtern bekommt jedes weitere Ding ein, zwei kleine Lichter in seine Nähe – Glühwürmchen, Laternen, Glut, Positionslichter. Eigenes Leuchten, keine echte Beleuchtung */
+const GLIMM = { wiese: ["#fff29a", "#ffd670"], winter: ["#9fe8ff", "#ffe27a"], wueste: ["#ffb45a", "#ffe08a"], vulkan: ["#ff7a3c", "#ffd27a"], meer: ["#7ff5e6", "#ffe27a"], mond: ["#5ff0e0", "#ff7a90"], zauber: ["#9dffd0", "#ff8ac2"], bonbon: ["#ffffff", "#ff9fd0"], hightech: ["#2ff0e6", "#ff5fc4"], kolonie: ["#4fe8ff", "#ff9a4a"], stadt: ["#ffd98a", "#4ff0e0"], katzen: ["#ffe27a", "#6fd0ff"] }, GLIMM_AB = 9;
+function glimmen(L, o, i, thema, saat, rho) {
+  if (i < GLIMM_AB) return; const z = rng(saat * 71 + i * 313 + 5), [a, b] = quer(o.p); z();
+  for (let k = 0; k < (i % 3 === 0 ? 1 : 2); k++) { const w = z() * 6.283, e = o.R * (.7 + .7 * z()) + .03 / rho, h = 1 + (.02 + .09 * z()) / rho, p = norm(o.p.map((q, j) => q + (a[j] * Math.cos(w) + b[j] * Math.sin(w)) * e)); L.push(...p.map(q => q * h), (.062 + .03 * z()) / rho, ...farbe(hex(GLIMM[thema][(i + k) % 2])), 1 + Math.floor(z() * 40) + .62); }
+}
 /** Bauplan der ganzen Welt. o: { thema, saat, ton = Farbdrehung, ring }; n = Vokabeln (danach richten sich Zahl und verhältnismäßige Größe der Dinge), mitFlug = nur so viele Monde bauen */
 export function bauplan({ thema = "wiese", saat = 1, ton = 0, ring = false }, n = VOLL, mitFlug = KREIST.length) {
   const P = palette(thema, ton), key = thema + ton, S = versatz(saat), O = gruppen(P, bodenHoehe(S, P), saat, key, dinge(n), groesse(n)), D = [], L = [], enden = [0], scheinEnden = [0]; let ecken = 0;
-  O.forEach(o => { stelle(D, L, modell(o.art, P, key), o.p, o.s, o.gier); enden.push(ecken += D[D.length - 1].length / 10); scheinEnden.push(L.length / 8); });
+  O.forEach(o => { stelle(D, L, modell(o.art, P, key), o.p, o.s, o.gier); glimmen(L, o, enden.length - 1, thema, saat, groesse(n)); enden.push(ecken += D[D.length - 1].length / 10); scheinEnden.push(L.length / 8); });
   const flug = KREIST.slice(0, mitFlug).map(([art, nr], i) => ({ art, daten: packe(modell(art, P, key, nr)), s: art === "mond" ? .3 - .025 * nr : art === "station" ? .3 : .26, w0: saat * .7 + i * 2.4, R: 1.6 + (i % 3) * .2, kipp: -.28 + (i % 3) * .26, tempo: 1 - (i % 3) * .18 }));
   return { P: Object.fromEntries(Object.entries(P).map(([k, v]) => [k, k === "boden" ? v.map(hex) : typeof v === "string" && v[0] === "#" ? hex(v) : v])), saat, versatz: S, fein: Math.max(.34, groesse(n)), grob: P.see || P.fluss || P.insel ? 1 : Math.max(.5, groesse(n)),   // auch das Muster des Bodens bleibt gleich groß (Küsten bleiben, wo sie sind)
     enden, scheinEnden, orte: O.map(o => o.p.map(v => v * .99)), hoch: HOCH, ding: fuege(D, ecken * 10), scheine: new Float32Array(L), flug, ring: ring ? hex(P.akzent) : null, start: schoeneSeite(O), dreiecke: ecken / 3 };

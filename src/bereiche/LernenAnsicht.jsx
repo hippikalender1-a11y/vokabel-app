@@ -1,8 +1,8 @@
-import { SpielHimmel } from "./Spielseite.jsx";
+import { SpielHimmel, Zeichen } from "./Spielseite.jsx";
 import { NSym, Schalter } from "../symbole.jsx";
 import { CSS } from "../stil.js";
 import { LERNEN_TIPPEN, mitHinweis } from "../quiz.jsx";
-import { aktiveStimmen, gewaehlteStimme, normLang, stimmeFuer } from "../sprache.js";
+import { aktiveStimmen, gewaehlteStimme, normLang, sprich, stimmeFuer } from "../sprache.js";
 
 // Phase 2 (Aufteilung): Ansicht aus App.jsx – if (lernen && !lernen.imQuiz) { … }
 // app = die Zustände, Setter und Funktionen der Komponente, die diese Ansicht braucht
@@ -67,14 +67,12 @@ export function LernenAnsicht(app) {
             </>) : (<>
               <div className="quiz-frage-box lernen-karte" data-lernen-karte data-lernen-phase={lernen.phase} onClick={lernenWeiter}
                 {...tt(lernen.phase === 0 ? "Antippen: Übersetzung sofort zeigen" : "Antippen: sofort weiter (Zusatzinfo bzw. nächste Vokabel)")}>
-                {(() => {   // Stimme wechseln (Fremdsprache dieser Vokabel), wie auf der Abfrage-Karte
+                {(() => {   // 714: Lautsprecher wie auf der Abfrage-Karte: antippen liest vor, lang drücken wechselt die Stimme
                   const t = [...lernen.zuerst, ...lernen.danach].find(x => x.startsWith("E") && v?.[x]?.wert);
                   if (!t) return null;
-                  const lang = vokLang(v, t), basis = normLang(lang).split("-")[0], aktiv = aktiveStimmen(basis);
-                  if (aktiv.length < 2) return null;
-                  const nr = Math.max(0, aktiv.indexOf(gewaehlteStimme(basis) || stimmeFuer(lang))) + 1;
-                  return <button className="stimme-wechsel" data-stimme-wechsel="lernen" style={{left:6, right:"auto"}} onClick={e => { e.stopPropagation(); wechsleStimme(v[t].wert, lang); }}
-                    {...tt(`Stimme ${nr} von ${aktiv.length} – antippen: mit der nächsten aktivierten Stimme vorlesen (bleibt dann für diese Sprache eingestellt)`)}>{nr}/{aktiv.length}</button>;
+                  const lang = vokLang(v, t), basis = normLang(lang).split("-")[0], aktiv = aktiveStimmen(basis), nr = Math.max(0, aktiv.indexOf(gewaehlteStimme(basis) || stimmeFuer(lang))) + 1;
+                  return <button className="karten-sprich" data-karten-sprich="lernen" data-stimme-nr={`${nr}/${aktiv.length}`} aria-label="Vorlesen" onClick={e => { e.stopPropagation(); sprich(v[t].wert, lang); }}
+                    {...tt("Antippen: vorlesen – lang drücken: andere Stimme", aktiv.length > 1 ? [{ label: `Andere Stimme (${nr} von ${aktiv.length})`, fn: () => wechsleStimme(v[t].wert, lang) }] : [])}><Zeichen art="laut"/></button>;
                 })()}
                 {lernen.pausiert && <div className="lernen-pausiert" aria-hidden="true"><NSym name="pausieren"/></div>}
                 {!lernen.pausiert && lernPause(lernen, v) >= LERNEN_TIPPEN && <div className="lernen-tippen" data-lernen-tippen>▸</div>}
