@@ -17,7 +17,7 @@ const lade = async (einst, modus) => {
   await page.goto(URL);
   await page.evaluate((W, einst, modus) => {
     localStorage.clear(); localStorage.setItem("vokabel_test_ohne_tagessperre", "1");
-    localStorage.setItem("vokabel_einstellungen", JSON.stringify({ sprache: "alle", ...einst }));
+    localStorage.setItem("vokabel_einstellungen", JSON.stringify({ sprache: "alle", lernRegeln: { an: false, pruefform: "karte", reise: false }, ...einst }));
     const sp = Object.fromEntries(["E1","E2","E3","D1","D2","i1","i2"].map(t => [t, { name: {E1:"Französisch",D1:"Deutsch"}[t] || "", aktiv: ["E1","D1"].includes(t) }]));
     localStorage.setItem("vokabel_liste_l_fr", JSON.stringify({ id:"l_fr", name:"Mix", sprache:"en", spalten: sp, naechste_id: 2,
       vokabeln: W.map(([e, d], i) => ({ id: i + 1, E1: { wert: e, falsch: [] }, D1: { wert: d, falsch: [] } })) }));
@@ -27,8 +27,7 @@ const lade = async (einst, modus) => {
     localStorage.setItem("vokabel_slots", JSON.stringify({ verlauf:[], gespeichert:[{ id:"g", name:"Mix", timestamp:1, konfiguration:k, sessionFortschritt:null, platz:{z:0,s:0} }] }));
   }, W, einst, modus);
   await page.reload(); await sleep(500);
-  await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);
-  await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Quiz")).click()); await sleep(300);
+  await page.evaluate(() => [...document.querySelectorAll(".tab")].find(t => t.textContent.includes("Quiz"))?.click()); await sleep(500); await page.evaluate(() => document.querySelector('[data-auswahl-stufe="quiz"]')?.click()); await sleep(900);
   await page.evaluate(() => { const k = document.querySelector("[data-slot-kopf]"); if (k.dataset.slotKopf !== "offen") document.querySelector("[data-slot-kopf-name]").click(); }); await sleep(300);
   await page.evaluate(() => [...document.querySelectorAll(".slot-chip")].find(c => c.textContent.includes("Mix")).click()); await sleep(700); await slotLaden(page);
   await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(800);
