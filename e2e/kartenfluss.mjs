@@ -82,7 +82,7 @@ ok((await gesprochen()).length >= 1, `frühere Spalte antippen liest vor (${(awa
 await frei();
 ok((await zustand()).bewertung, "ins Freie tippen bei der Bewertung: nichts passiert");
 const id1 = frage === "sein" ? 1 : 2;
-await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => b.textContent.includes("Gewusst") && !b.textContent.includes("Nicht")).click()); await sleep(200);
+await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => b.textContent.includes("Gewusst") && !b.textContent.includes("nicht")).click()); await sleep(200);
 ok(await score(id1) === 1, `Gewusst: ganze Vokabel +1 (${await score(id1)})`);
 await frei(); await sleep(1200);
 
@@ -96,7 +96,7 @@ await leeren(); await frei();
 ok(!(await gesprochen()).length, `E1 aus: beim Aufdecken nichts vorgelesen (${(await gesprochen()).join(" | ")})`);
 // Nicht gewusst für die zweite Vokabel
 await frei(); await frei();
-await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => b.textContent.includes("Nicht")).click()); await sleep(200);
+await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => b.textContent.includes("nicht")).click()); await sleep(200);
 const id2 = id1 === 1 ? 2 : 1;
 ok(await score(id2) === -1 || await score(id2) === 0, `Nicht gewusst: ganze Vokabel nicht gewusst (${await score(id2)})`);
 

@@ -58,27 +58,13 @@ await page.evaluate(() => {
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await starte();
 
-let k = await kasten();
-console.log("     Kasten:", JSON.stringify(k));
-ok(k?.zustand === "zu" && /^Info/i.test(k.text) && !/Paris|demain|voit/.test(k.text), "Karte: Info-Kasten eingeklappt, nur „Info“");
-ok(await schalter() === "an", "Kopfzeile: „i“-Knopf vorhanden (an)");
-ok(await page.evaluate(() => document.querySelector("[data-karte-verdeckt]") !== null), "Antippen des Kastens deckt die Karte nicht auf");
-
-await page.click("[data-karte-info]"); await sleep(200);
-k = await kasten();
-ok(k?.zustand === "offen" && /Paris|demain|voit/.test(k.text), "Antippen: Kasten aufgeklappt mit Info-Text");
-ok(await page.evaluate(() => document.querySelector("[data-karte-verdeckt]") !== null), "Karte bleibt verdeckt");
-await page.screenshot({ path: "karteninfo_offen.png" });
-await page.click("[data-karte-info]"); await sleep(200);
-ok((await kasten())?.zustand === "zu", "nochmal antippen: wieder eingeklappt");
-
-// Aufdecken: Bewertungs-Knöpfe stehen an der Stelle des Kastens; 453: der Kasten rückt eingeklappt darunter
-const vorher = await page.evaluate(() => document.querySelector("[data-karte-info]").getBoundingClientRect().top);
-await page.evaluate(() => document.querySelector(".sektion").click()); await sleep(300);
+// 713 (Wunsch des Nutzers): Info gibt es erst nach der Antwort – sie verrät sonst oft die Lösung
+const umdrehen = async () => { await page.evaluate(() => { if (document.querySelector("[data-karte-verdeckt]")) document.querySelector(".sektion").click(); }); await sleep(300); };
+ok(!(await kasten()) && await schalter() === "an", "713: vor dem Umdrehen kein Info-Kasten, „i“-Knopf an");
+await umdrehen(); let k = await kasten();
+ok(k?.zustand === "zu" && /^Info/i.test(k.text) && !/Paris|demain|voit/.test(k.text), "umgedreht: Info-Kasten eingeklappt, nur „Info“");
 const lage = await page.evaluate(() => { const k = document.querySelector("[data-karte-info]"); return { kasten: k?.dataset.karteInfo || null, unten: !!k?.closest("[data-karte-info-unten]"),
   kastenOben: k?.getBoundingClientRect().top, knoepfe: document.querySelector(".karte-bewertung")?.getBoundingClientRect().top }; });
-console.log("     Kasten oben vorher:", Math.round(vorher), "Knöpfe oben:", Math.round(lage.knoepfe), "Kasten jetzt:", Math.round(lage.kastenOben));
-ok(Math.abs(lage.knoepfe - vorher) < 12, "aufgedeckt: Gewusst/Nicht gewusst an der Stelle des Kastens");
 ok(lage.kasten === "zu" && lage.unten && lage.kastenOben > lage.knoepfe, `453: Info-Kasten eingeklappt unter den Bewertungs-Knöpfen (${JSON.stringify(lage)})`);
 await page.click("[data-karte-info]"); await sleep(200);
 const offenNach = await page.evaluate(() => ({ k: document.querySelector("[data-karte-info]")?.dataset.karteInfo, text: document.querySelector("[data-karte-info]")?.innerText || "",
@@ -87,14 +73,14 @@ ok(offenNach.k === "offen" && /Paris|demain|voit/.test(offenNach.text) && Math.a
   "453: nach dem Aufdecken antippen – Beispielsatz sichtbar, Knöpfe bleiben stehen");
 await page.screenshot({ path: "karteninfo_aufgedeckt.png" });
 await page.click("[data-karte-info]"); await sleep(200);
-await clickText(".karte-btn-ja", "Gewusst"); await sleep(1200);
+await clickText(".karte-btn-ja", "Gewusst"); await sleep(1200); await umdrehen();
 ok((await kasten())?.zustand === "zu", "nächste Karte: Kasten wieder eingeklappt");
 
 // Pinnadel: dauerhaft offen
 await page.click("[data-karte-info]"); await sleep(200);
 await page.click("[data-karte-info-pin]"); await sleep(200);
 ok((await einst()).karteInfoPin === true, "Pinnadel gespeichert");
-await gewusst();
+await gewusst(); await umdrehen();
 ok((await kasten())?.zustand === "offen", "angeheftet: nächste Karte gleich aufgeklappt");
 await page.click("[data-karte-info]"); await sleep(200);
 ok((await kasten())?.zustand === "offen", "angeheftet: Antippen klappt nicht zu");
@@ -104,7 +90,7 @@ await page.click("[data-karte-info-schalter]"); await sleep(200);
 ok(!(await kasten()) && await schalter() === "aus" && (await einst()).karteInfo === false, "„i“ aus: Kasten weg, gespeichert");
 await clickText(".topbar-back", "Pausieren"); await sleep(500);
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
-await starte();
+await starte(); await umdrehen();
 ok(!(await kasten()) && await schalter() === "aus", "nach Neustart: Info bleibt aus");
 await page.click("[data-karte-info-schalter]"); await sleep(200);
 ok((await kasten())?.zustand === "offen", "„i“ an: Kasten wieder da, Pinnadel gilt weiter");
@@ -120,7 +106,7 @@ await page.evaluate(() => {
 });
 await page.reload(); await sleep(500); await page.evaluate(() => { const u = document.querySelector('[data-auswahl-umschalter="listen"]'), n = document.querySelector("[data-slot-kopf-name]"); if (u && n && /Liste oder Quiz wählen/.test(n.textContent)) { u.click(); u.click(); } }); await sleep(300);   // 289: Start mit Listen-Auswahl → Quiz
 await starte();
-k = await kasten();
+await umdrehen(); k = await kasten();
 console.log("     ohne Info-Text:", JSON.stringify(k));
 ok(await schalter() === "an" && k?.zustand === "zu", "ohne Info-Text: „i“ und eingeklappter Kasten da");
 await page.click("[data-karte-info]"); await sleep(200);

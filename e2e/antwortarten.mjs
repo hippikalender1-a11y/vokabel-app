@@ -143,7 +143,7 @@ for (let k = 0; k < ARTW.length; k++) {
     ohneArtikel++;
     ok(/^l'/.test(w), `„${w}“ ohne erkennbaren Artikel: andere Antwortart`);
     await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click()); await sleep(300);
-    await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => /Gewusst/.test(b.textContent) && !/Nicht/.test(b.textContent))?.click()); await sleep(1300);
+    await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => /Gewusst/.test(b.textContent) && !/nicht/i.test(b.textContent))?.click()); await sleep(1300);
   }
 }
 ok(artikelGesehen === 5 && ohneArtikel === 0, `257: nur die 5 Wörter mit Artikel, „l'école“ ausgelassen (${artikelGesehen}/${ohneArtikel})`);
@@ -161,7 +161,7 @@ const mitZiel = async ziel => {
 };
 const karte = async gewusst => {
   await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click()); await sleep(250);
-  await page.evaluate(g => [...document.querySelectorAll(".karte-btn")].find(b => g ? /Gewusst/.test(b.textContent) && !/Nicht/.test(b.textContent) : /Nicht/.test(b.textContent))?.click(), gewusst);
+  await page.evaluate(g => [...document.querySelectorAll(".karte-btn")].find(b => g ? /Gewusst/.test(b.textContent) && !/nicht/i.test(b.textContent) : /nicht/i.test(b.textContent))?.click(), gewusst);
   await sleep(1300);
 };
 await mitZiel("Serie");

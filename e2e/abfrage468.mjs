@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 import { menueShim } from "./hilfen.mjs";
 
 // 468: Abfrage in Nebula – Symbole aus dem Nebula-Satz (Pausieren, Markieren als Fähnchen, Lautsprecher/stumm,
-// Plakette richtig/falsch, Haken/Kreuz auf Gewusst/Nicht gewusst), Rundknopf 40 px kreisrund mit zwei Zuständen,
+// Plakette richtig/falsch, Haken/Kreuz auf Gewusst/Nicht gewusst), Rundknopf 46 px kreisrund mit zwei Zuständen,
 // Rollen „Punkte“, „Beschriftung“, „Balken: leer/gefüllt“.
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
@@ -45,21 +45,21 @@ ok(await page.evaluate(() => !!document.querySelector("[data-karte-frage]")), "N
 let sy = await symbole();
 ok(sy.includes("pausieren") && sy.includes("markieren") && sy.includes("lautsprecher"), `Nebula: Symbole Pausieren, Markieren, Lautsprecher (${sy.join(",")})`);
 const auto = await knopf("[data-autoplay-schalter]");
-ok(auto && auto.w === 40 && auto.h === 40 && parseFloat(auto.r) >= 20 && auto.nsym === "lautsprecher", `Nebula: Vorlesen oben = Rundknopf 40 px, an = Lautsprecher (${JSON.stringify(auto)})`);
+ok(auto && auto.w === 46 && auto.h === 46 && parseFloat(auto.r) >= 20 && auto.nsym === "lautsprecher", `Nebula: Vorlesen oben = Rundknopf 46 px, an = Lautsprecher (${JSON.stringify(auto)})`);
 await klick("[data-autoplay-schalter]");
 const aus = await knopf("[data-autoplay-schalter]");
 ok(aus.nsym === "stumm" && aus.rand !== auto.rand, `Nebula: aus = Lautsprecher mit Kreuz, anderer Rand (${aus.rand} statt ${auto.rand})`);
 const mark = await knopf("[data-markieren]");
-ok(mark.w === 40 && mark.h === 40 && mark.nsym === "markieren", `Nebula: Markieren = Fähnchen im Rundknopf 40 px (${JSON.stringify(mark)})`);
+ok(mark.w === 46 && mark.h === 46 && mark.nsym === "markieren", `Nebula: Markieren = Fähnchen im Rundknopf 46 px (${JSON.stringify(mark)})`);
 await klick("[data-markieren]");
 const markAn = await knopf("[data-markieren]");
 ok(markAn.rand === await page.evaluate(() => getComputedStyle(document.querySelector("[data-markieren]")).color) && markAn.rand !== mark.rand, "Nebula: markiert = Rand und Fähnchen in der Hervorhebung");
 const label = await page.evaluate(() => getComputedStyle(document.querySelector(".quiz-label")).color);
-ok(label === "rgb(143, 163, 217)", `Nebula: Spaltenname in der Rolle Beschriftung (${label})`);
+ok(label === "rgb(185, 183, 234)", `713: Spaltenname in der Spielfarbe (${label})`);
 const punkt = await page.evaluate(() => getComputedStyle(document.querySelector(".score-symbole .sym")).borderTopColor);
-ok(punkt === "rgb(0, 230, 214)", `Nebula: Punkte in der Rolle Punkte (${punkt})`);
+ok(punkt === "rgb(255, 255, 255)", `713: Punkte weiß auf Glas (${punkt})`);
 const balken = await page.evaluate(() => { const t = document.querySelector(".paket-teil"); return t ? { bg: getComputedStyle(t).backgroundColor, r: getComputedStyle(t).borderTopLeftRadius, rand: getComputedStyle(t).borderTopWidth } : null; });
-ok(balken && balken.bg === "rgb(30, 48, 102)" && balken.rand === "0px" && parseFloat(balken.r) > 100, `Nebula: Balken ohne Rand, leer in Rolle Balken: leer, runde Enden (${JSON.stringify(balken)})`);
+ok(balken && balken.bg === "rgba(255, 255, 255, 0.14)" && balken.rand === "0px" && parseFloat(balken.r) > 100, `Nebula: Balken ohne Rand, leer durchscheinend, runde Enden (${JSON.stringify(balken)})`);
 await klick("[data-frei-klick]"); await sleep(300);
 sy = await symbole();
 ok(sy.includes("aufdecken") && sy.includes("bestaetigen") && sy.includes("abbrechen"), `Nebula: aufgedeckt – Auge, Haken und Kreuz auf den Knöpfen (${sy.join(",")})`);

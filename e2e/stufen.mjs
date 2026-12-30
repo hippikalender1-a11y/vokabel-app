@@ -60,7 +60,7 @@ ok(await page.evaluate(() => document.querySelector("[data-nur-faellige]")?.data
 await page.evaluate(() => (document.querySelector("[data-nur-faellige]") || document.querySelector("[data-start-knopf]"))?.click()); await sleep(600);
 ok(await page.evaluate(() => document.querySelector(".quiz-frage-text")?.textContent.trim()) === "zwei", "Abfrage: die fällige Vokabel „zwei“");
 await page.evaluate(() => document.querySelector("[data-frei-klick]")?.click()); await sleep(200);
-await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => /Gewusst/.test(b.textContent) && !/Nicht/.test(b.textContent))?.click()); await sleep(1300);
+await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => /Gewusst/.test(b.textContent) && !/nicht/i.test(b.textContent))?.click()); await sleep(1300);
 let f = await vok(2);
 ok(f.score === 4 && f.stufeSeit, `fällig + gewusst: Score 4 = Stufe 2 (${JSON.stringify({ s: f.score })})`);
 await page.evaluate(() => document.querySelector(".topbar-back")?.click()); await sleep(400);
@@ -73,7 +73,7 @@ ok(await page.evaluate(() => document.querySelector("[data-start-knopf]")?.datas
 await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(600);
 for (let i = 0; i < 2; i++) {
   await page.evaluate(() => document.querySelector("[data-frei-klick]")?.click()); await sleep(200);
-  await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => /Gewusst/.test(b.textContent) && !/Nicht/.test(b.textContent))?.click()); await sleep(1800);   // 346: Welle zu „gelernt“ verlängert die Pause
+  await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => /Gewusst/.test(b.textContent) && !/nicht/i.test(b.textContent))?.click()); await sleep(1800);   // 346: Welle zu „gelernt“ verlängert die Pause
 }
 f = await vok(1);
 ok(f.score === 3 && f.stufeSeit, `„one“ von 2 auf 3: gelernt, Stufe 1 (${f.score})`);

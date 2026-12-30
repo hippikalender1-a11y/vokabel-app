@@ -61,11 +61,11 @@ for (let n = 0; n < 3; n++) {
     await page.evaluate(w => { const ks = [...document.querySelectorAll("[data-satz-kachel]:not([disabled])")];
       const k = w ? ks.find(b => b.textContent === w) : ks.find(b => /^word/.test(b.textContent)); k?.click(); }, w); await sleep(150);
   }
-  await sleep(900);
-  const nachher = await page.evaluate(() => ({ satz: !!document.querySelector("[data-satzbauen]"), zaehler: document.querySelector("[data-kopf-zaehler]")?.textContent, weiter: !!document.querySelector("[data-satz-loesung]") }));
+  await warteAuf(() => page.$(".quiz-antwort-box.richtig"), 5000);   // 713: erst lädt der Zug das letzte Wort ein
+  const nachher = await page.evaluate(() => ({ satz: !!document.querySelector("[data-satzbauen]"), zaehler: document.querySelector("[data-kopf-zaehler]")?.textContent, weiter: !!document.querySelector(".quiz-antwort-box.richtig") }));
   if (nachher.weiter || nachher.zaehler !== zaehler) weiter++;
   await page.evaluate(() => (document.querySelector(".karte-btn-ja, [data-weiter-knopf]") || [...document.querySelectorAll("button")].find(b => /^Weiter/.test(b.textContent.trim())))?.click());
-  await page.evaluate(() => document.querySelector(".sektion")?.click()); await sleep(700);
+  await warteAuf(async () => { await page.evaluate(z => { if (document.querySelector("[data-kopf-zaehler]")?.textContent === z) document.querySelector(".spiel-fuss .app-ende")?.click(); }, zaehler); return (await page.evaluate(() => document.querySelector("[data-kopf-zaehler]")?.textContent)) !== zaehler; }, 9000); await sleep(700);
 }
 ok(weiter === 3, `drei Sätze mit Lösung „…/catch/fever“: jeder richtige Satz gilt als ganze Lösung, die Abfrage geht weiter (${weiter}/3)`);
 ok(!fehlerSeite.length, `keine Seitenfehler (${fehlerSeite.length})`);

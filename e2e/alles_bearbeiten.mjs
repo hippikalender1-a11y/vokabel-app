@@ -70,6 +70,7 @@ await feld("D1", "gehen, laufen"); await speichern();
 ok((await vok(1)).D1.wert === "gehen, laufen" && await page.evaluate(() => document.querySelector("[data-karte-frage] .quiz-frage-text").textContent) === "gehen, laufen",
   "Frage gespeichert und sofort in der Abfrage sichtbar");
 
+await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click()); await sleep(300);
 await langDruck("[data-karte-info]");
 ok(await menue() === "✎ Info bearbeiten", `Info-Kasten: „✎ Info bearbeiten“ (${await menue()})`);
 await aktion("✎ Info bearbeiten");
@@ -78,7 +79,6 @@ ok(ed.art === "info" && ed.felder === "i1=unregelmäßig" && await page.$("texta
 await feld("i1", "unregelmäßig\nwie aller"); await speichern();
 ok((await vok(1)).i1.wert === "unregelmäßig\nwie aller" && /wie aller/.test(await page.evaluate(() => document.querySelector("[data-karte-info]").textContent)), "Info gespeichert und sichtbar");
 
-await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click()); await sleep(300);
 await page.evaluate(() => document.querySelector("[data-karte-weiter]").click()); await sleep(500);
 ok(await page.$("[data-vorig]"), "zweite Spalte: erste Antwort steht als beantwortet darüber");
 await langDruck("[data-vorig]");

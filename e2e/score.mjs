@@ -102,10 +102,10 @@ for (let schritt = 0; schritt < 6; schritt++) {
   const i = gefragt2[v]++;
   if (i === falschBei[v]) {
     for (let k = 0; k < 3; k++) {
-      await page.type("input.inp", "xyz"); await clickText("button", "Prüfen", true); await sleep(200);
+      await page.type("input.inp", "xyz"); await page.evaluate(() => (document.querySelector("[data-tast-enter]") || [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Prüfen")).click()); await sleep(300); await sleep(200);
     }
   } else {
-    await page.type("input.inp", antworten[v][i]); await clickText("button", "Prüfen", true);
+    await page.type("input.inp", antworten[v][i]); await page.evaluate(() => (document.querySelector("[data-tast-enter]") || [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Prüfen")).click()); await sleep(300);
   }
   await sleep(300);
   // zwischen mehreren Antworten geht es nach richtiger Antwort sofort weiter, sonst „Weiter“

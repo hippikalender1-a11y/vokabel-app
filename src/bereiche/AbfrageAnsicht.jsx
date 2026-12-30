@@ -502,7 +502,7 @@ export function AbfrageAnsicht(app) {
     const zugFliegt = aktSpaltModus === "satzbauen" && quiz.zugFlug === hilfeKey && quiz.phase === "aufgedeckt";   // Satz stimmt: der Zug fliegt noch
     const nr = (quiz.index * 7 + quiz.antwortTypIndex) % 15, spFalsch = quiz.spaltenErgebnisse?.[quiz.antwortTypIndex] === "falsch";
     const weiterDa = !quiz.flash && quiz.phase === "aufgedeckt" && !isKarteAufgedeckt && !karteUrteilOffen;
-    const sagt = quiz.flash || quiz.phase === "aufgedeckt" ? (quiz.karteNeinFlash ? { t: "Üben wir noch einmal!", k: "" } : karteUrteilOffen || (isKarteAufgedeckt && karteLetzte) ? { t: "Hast du es gewusst?", k: "" } : quiz.feedback && !quiz.falschFlash ? { t: quiz.feedback, k: "quiz-feedback ok" } : quiz.flash || richtigAufgedeckt ? { t: LOB[nr % LOB.length], k: "kurz" } : spFalsch ? { t: TROST[nr % TROST.length], k: "kurz" } : { t: isKarteAufgedeckt ? "Und weiter?" : "Merk es dir!", k: "kurz" })
+    const sagt = quiz.flash || quiz.phase === "aufgedeckt" ? (quiz.karteNeinFlash ? { t: "Üben wir noch einmal!", k: "" } : karteUrteilOffen || (isKarteAufgedeckt && karteLetzte) ? { t: "Hast du es gewusst?", k: "" } : quiz.feedback ? { t: quiz.feedback, k: `quiz-feedback ${quiz.falschFlash || spFalsch || quiz.feedback.startsWith("Nicht") ? "nein" : "ok"}` } : quiz.flash || richtigAufgedeckt ? { t: LOB[nr % LOB.length], k: "kurz" } : spFalsch ? { t: TROST[nr % TROST.length], k: "kurz" } : { t: isKarteAufgedeckt ? "Und weiter?" : "Merk es dir!", k: "kurz" })
       : quiz.feedback ? { t: quiz.feedback === "Nicht richtig." ? "Nicht richtig. Versuch es noch einmal!" : quiz.feedback, k: `quiz-feedback ${quiz.falschFlash || quiz.feedback.startsWith("Nicht") ? "nein" : "ok"}` } : isWeitere ? { t: "Und die andere Form?", k: "" } : hilfe ? { t: hinweis, k: "" } : { t: aktSpaltModus === "lueckensatz" && /\s/.test((satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`, eigSatz, aktSpaltModus)?.form || "").trim()) ? "Setz die fehlenden Wörter ein!" : SAGT[aktSpaltModus] || "", k: "" };
     let antwortBoxKlasse = "quiz-antwort-box";
     if (quiz.flash) antwortBoxKlasse += " richtig";
@@ -600,7 +600,7 @@ export function AbfrageAnsicht(app) {
                   {/* Linke Spalte */}
                   <div className={`frage-spalte${aktSpaltModus === "karte" ? ` glaskarte${isKarteEingabe ? "" : " offen"}` : ""}`} key={aktSpaltModus === "karte" ? `${quiz.index}|${isKarteEingabe}` : "s"}>
                     {!satzKopf && <div className="quiz-frage-box" style={{marginBottom:0, cursor:"pointer", position:"relative"}} data-karte-frage data-vorlesen={quiz.frageTyp} {...frageBearbeiten}
-                      onClick={e => { e.stopPropagation(); sprich(frageWert, vokLang(aktVok, quiz.frageTyp)); }}>
+                      onClick={e => { e.stopPropagation(); if (isKarteEingabe) deckeKarteAuf(); else sprich(frageWert, vokLang(aktVok, quiz.frageTyp)); }}>
                       <div className="karten-kopf"><div className="quiz-label">{frageLabel}</div>{kartenKnoepfe(quiz.frageTyp, frageWert, "frage", !(aktSpaltModus === "hoeren" && quiz.phase === "eingabe" && !quiz.flash))}</div>
                       <div style={{display:"flex", alignItems:"baseline", gap:8, justifyContent:"center"}}>
                         <div className="quiz-frage-text" style={{textAlign:"center"}}>

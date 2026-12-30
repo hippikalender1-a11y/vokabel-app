@@ -65,9 +65,9 @@ ok(await page.evaluate(() => [...document.querySelectorAll(".toggle-opt")].some(
 await page.evaluate(() => document.querySelector("[data-reihenfolge]")?.click()); await sleep(300);   // Reihenfolge wieder zu
 await page.evaluate(() => document.querySelector("[data-start-knopf]").click()); await sleep(500);
 await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click()); await sleep(300);
-const gewusst = await page.evaluate(() => { const b = [...document.querySelectorAll(".karte-btn")].find(x => /Gewusst/.test(x.textContent) && !/Nicht/.test(x.textContent)); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+const gewusst = await page.evaluate(() => { const b = [...document.querySelectorAll(".karte-btn")].find(x => /Gewusst/.test(x.textContent) && !/nicht/i.test(x.textContent)); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
 await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-const g2 = await page.evaluate(() => { const b = [...document.querySelectorAll(".karte-btn")].find(x => /Gewusst/.test(x.textContent) && !/Nicht/.test(x.textContent)); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, h: innerHeight }; });
+const g2 = await page.evaluate(() => { const b = [...document.querySelectorAll(".karte-btn")].find(x => /Gewusst/.test(x.textContent) && !/nicht/i.test(x.textContent)); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, h: innerHeight }; });
 await langDruecken(g2);
 t = await tafel();
 console.log("     Quiz-Tafel:", JSON.stringify(t), "Knopf y", Math.round(g2.y), "von", g2.h);

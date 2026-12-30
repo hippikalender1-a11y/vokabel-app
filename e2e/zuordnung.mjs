@@ -88,11 +88,11 @@ ok((await Promise.all(geloest.map(score))).every(x => x === 1), "richtig zugeord
 // Rundenende: Ergebnis in Zeilen – je Zeile ein richtiges Paar, ✗ zuerst, dann ✓
 await sleep(400);
 const zeilen = () => page.evaluate(() => [...document.querySelectorAll("[data-zuo-reihe]")].map(r => ({ st: r.dataset.zuoStatus,
-  texte: [...r.querySelectorAll(".zuo-karte")].map(b => b.textContent.trim()), wahl: r.querySelector("[data-zuo-wahl]")?.textContent || null })));
+  texte: [...r.querySelectorAll("[data-zuo-karte], .zuo-karte")].map(b => b.textContent.trim()), wahl: r.querySelector("[data-zuo-wahl]")?.textContent || null })));
 let zl = await zeilen();
 const paarOk = z => z.texte.length === 2 && z.texte[0].replace("Wort", "") === z.texte[1].replace("mot", "");
-ok(zl.length === 4 && zl.map(z => z.st).join(",") === "falsch,richtig,richtig,richtig" && zl.every(paarOk) && await page.$("[data-zuo-weiter]"),
-  `Rundenende: Zeilen mit dem richtigen Paar, ✗ oben (${zl.map(z => z.st + ":" + z.texte.join("=")).join(" | ")})`);
+ok(zl.length === 4 && zl.map(z => z.st).sort().join(",") === "falsch,richtig,richtig,richtig" && zl.every(paarOk) && await page.$("[data-zuo-weiter]"),
+  `Rundenende: jede Zeile mit dem richtigen Paar (713: angedockt) (${zl.map(z => z.st + ":" + z.texte.join("=")).join(" | ")})`);
 ok(!(await page.$("[data-zuo-eigene]")), "sofort: kein Umschalter „Meine Zuordnung“");
 ok(await fortschritt() === "4 / 12", "bleibt stehen, bis „Weiter“ getippt wird");
 await page.click("[data-zuo-weiter]"); await sleep(300);

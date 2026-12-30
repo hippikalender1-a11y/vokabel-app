@@ -49,15 +49,15 @@ for (let i = 0; i < 3; i++) {
     const raster = document.querySelector("[data-mc-raster]");
     const knoepfe = [...raster.querySelectorAll("[data-mc-knopf]")];
     const rs = knoepfe.map(b => b.getBoundingClientRect());
-    return { frage: document.querySelector(".quiz-frage-text").textContent.trim(), texte: knoepfe.map(b => b.textContent.trim()),
+    return { frage: document.querySelector(".quiz-frage-text").textContent.trim(), texte: knoepfe.map(b => b.textContent.replace(/\u200B/g, "").trim()),
       spalten: getComputedStyle(raster).gridTemplateColumns.split(" ").length, gleich: rs.every(x => Math.abs(x.width - rs[0].width) < 1) };
   });
   console.log("     ", r.frage, "→", r.texte.join(" | "));
   ok(r.texte.length === 4 && r.spalten === 2 && r.gleich, `${r.frage}: genau 4 gleich große Antworten im 2×2-Raster`);
-  if (r.frage === "war") ok(r.texte.includes("was") && r.texte.includes("were"), "war: beide richtigen Teile (was, were) + 2 falsche");
+  if (r.frage === "war") ok(r.texte.filter(t => t.replace(/\u200B/g, "") === "was / were").length === 1, "713: was/were ist eine Antwort (ein Knopf) neben drei falschen");
   // richtige Antwort(en) wählen
-  const richtig = { war: ["was", "were"], gehen: ["go"], sehen: ["see"] }[r.frage] || [];
-  for (const t of richtig) await page.evaluate(t => [...document.querySelectorAll("[data-mc-knopf]")].find(b => b.textContent.trim() === t)?.click(), t);
+  const richtig = { war: ["was / were"], gehen: ["go"], sehen: ["see"] }[r.frage] || [];
+  for (const t of richtig) await page.evaluate(t => [...document.querySelectorAll("[data-mc-knopf]")].find(b => b.textContent.replace(/\u200B/g, "").trim() === t)?.click(), t);
   await sleep(300);
   await page.evaluate(() => [...document.querySelectorAll("button")].find(b => b.textContent.includes("Weiter"))?.click());
   await sleep(1300);

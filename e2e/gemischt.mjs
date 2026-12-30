@@ -78,7 +78,7 @@ for (let n = 0; n < 30; n++) {
   if (modus === "akzent" && !MIT_AKZENT.includes(f)) akzentOhne++;
   if (modus === "karte") {
     await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click()); await sleep(200);
-    await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => /Gewusst/.test(b.textContent) && !/Nicht/.test(b.textContent))?.click());
+    await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => /Gewusst/.test(b.textContent) && !/nicht/i.test(b.textContent))?.click());
   } else if (modus === "mc") {
     await page.evaluate(w => [...document.querySelectorAll("[data-mc-knopf]")].find(b => b.textContent.trim() === w)?.click(), W[f]); await sleep(300);
   } else if (modus === "tippen") {

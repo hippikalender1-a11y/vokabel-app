@@ -7,8 +7,8 @@ import { satzGruppen } from "../logik/satzGruppen.js";
 export function KleineKatze({ froh, traurig, b = 72, h = 92 }) {
   const ref = useRef(null), z = useRef({}); z.current = { froh, traurig };
   useEffect(() => {
-    const cv = ref.current, g = cv.getContext("2d"), d = Math.min(3, window.devicePixelRatio || 1), ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches; cv.width = b * d; cv.height = h * d; let id = 0, t = 0, alt = performance.now();
-    const bild = jetzt => { t += Math.min(.05, (jetzt - alt) / 1000); alt = jetzt; const { froh: f, traurig: w } = z.current; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, b, h); g.translate(b * .5, h * .27 + (f && !ruhig ? -Math.abs(Math.sin(t * 5)) * 2 : 0));
+    const cv = ref.current, g = cv.getContext("2d"), d = Math.min(3, window.devicePixelRatio || 1), ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches; cv.width = b * d; cv.height = h * d; let id = 0, t = 0, alt = performance.now(), nr = 0;
+    const bild = jetzt => { if (nr++ % 2 && !ruhig) { id = requestAnimationFrame(bild); return; } t += Math.min(.05, (jetzt - alt) / 1000); alt = jetzt; const { froh: f, traurig: w } = z.current; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, b, h); g.translate(b * .5, h * .27 + (f && !ruhig ? -Math.abs(Math.sin(t * 5)) * 2 : 0));
       katzeMalen(g, h * .208, FELLE[0], { t, freut: !!f, winkt: !!f, sorge: w ? .5 : 0, blinzelt: t % 3.7 < .12, blick: [.5, -.5], schweif: -1 }); if (!ruhig) id = requestAnimationFrame(bild); };
     id = requestAnimationFrame(bild); return () => cancelAnimationFrame(id);
   }, [b, h]);

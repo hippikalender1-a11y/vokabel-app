@@ -83,8 +83,9 @@ for (const id of [...new Set(mk.map(k => k.id))]) {
   await page.click(`[data-memory-karte="${x.i}"]`); await sleep(80); await page.click(`[data-memory-karte="${y.i}"]`); await sleep(150);
 }
 await sleep(2000);   // 696: das letzte Paar bleibt kurz stehen
-const zeilen = await page.evaluate(() => [...document.querySelectorAll("[data-zuo-score] .score-symbole")].map(s => s.dataset.scoreSymbole));
-ok(zeilen.length >= 1 && zeilen.every(x => x === "1"), `258: Memory – Ergebnis-Zeilen zeigen den Score je Vokabel (${zeilen.join(",")})`);
+// 713: das Memory-Ende zeigt Katzen statt Ergebnis-Zeilen – der Score steht weiter in der Liste
+const zeilen = await page.evaluate(ids => Object.keys(localStorage).filter(k => k.startsWith("vokabel_liste_")).flatMap(k => JSON.parse(localStorage.getItem(k)).vokabeln || []).filter(v => ids.some(i => i.endsWith(`_${v.id}`) || i === String(v.id))).map(v => String(v.fortschritt?.score ?? v.fortschritt?.D1?.E1?.score)), [...new Set(mk.map(k => k.id))]);
+ok(zeilen.length >= 1 && zeilen.every(x => x === "1"), `258: Memory – jedes gefundene Paar zählt im Score (${zeilen.join(",")})`);
 
 await browser.close();
 console.log(fehler ? `\n${fehler} FEHLER` : "\nALLES OK");

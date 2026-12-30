@@ -40,7 +40,7 @@ const neb = await page.evaluate(() => ({ sym: [...document.querySelectorAll("[da
   text: document.querySelector(".ergebnis-richtig")?.textContent, voll: getComputedStyle(document.querySelector(".ende-balken-fuellung")).backgroundColor,
   leer: getComputedStyle(document.querySelector(".ende-balken")).backgroundColor }));
 ok(neb.sym === "richtig,falsch" && !/✓/.test(neb.text), `Nebula: Ergebnis mit Plaketten richtig/falsch (${neb.sym})`);
-ok(neb.voll === "rgb(0, 230, 214)" && neb.leer === "rgb(30, 48, 102)", `Nebula: Fortschrittsbalken in den Balken-Rollen (${neb.voll} / ${neb.leer})`);
+ok(neb.voll === "rgb(75, 238, 218)" && neb.leer === "rgba(255, 255, 255, 0.14)", `Nebula: Fortschrittsbalken in den Spielfarben (713) (${neb.voll} / ${neb.leer})`);
 await page.evaluate(() => [...document.querySelectorAll("button")].find(b => /^Weiter/.test(b.textContent.trim()))?.click()); await sleep(2600);
 const lz = await page.evaluate(() => { const t = document.querySelector("[data-ausw-langzeit-balken] .st-teil"); return t ? getComputedStyle(t).backgroundColor : null; });
 ok(lz === "rgb(0, 230, 214)", `491: Nebula – Langzeit-Säule der Auswertung in der Rolle Gelernt (${lz})`);

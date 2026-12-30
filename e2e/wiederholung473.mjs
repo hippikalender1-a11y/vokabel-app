@@ -1,7 +1,7 @@
 import puppeteer from "puppeteer-core";
 import { menueShim } from "./hilfen.mjs";
 
-// 473: Nebula – Zwischenkarte „Wiederholung“ mit runder Plakette (Kreispfeile) in der Rolle „Warnung“, Text in „Beschriftung“,
+// 473: Nebula – Zwischenkarte „Wiederholung“ mit runder Plakette (Kreispfeile) in der Spielfarbe Gelb (713), Text in „Beschriftung“,
 // Knöpfe mit Symbolen Start/Abbrechen, Kopfzeile während der Wiederholung mit Nebula-Symbol.
 const URL = "http://localhost:4199/vokabel-app/";
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--no-first-run"] });
@@ -50,11 +50,11 @@ const n = await page.evaluate(() => ({
 ok(n.plak === "faellig", `Nebula: runde Plakette mit Kreispfeilen (${n.plak})`);
 ok(n.knoepfe === "start,abbrechen" && n.texte === "Weiter zur Wiederholung | Wiederholung abbrechen", `Nebula: Knöpfe mit Symbolen, Text unverändert (${n.knoepfe} · ${n.texte})`);
 const plakFarbe = await farbe(".wiederholung-plakette", "color");
-ok(plakFarbe === "rgb(255, 160, 87)", `Nebula: Plakette in der Rolle „Warnung“ (${plakFarbe})`);
+ok(plakFarbe === "rgb(255, 214, 112)", `Nebula: Plakette in der Spielfarbe Gelb (713) (${plakFarbe})`);
 const textFarbe = await farbe(".wiederholung-text", "color");
-ok(textFarbe === "rgb(143, 163, 217)", `Nebula: Erklärung in der Rolle „Beschriftung“ (${textFarbe})`);
+ok(textFarbe === "rgb(185, 183, 234)", `Nebula: Erklärung in der Spielfarbe (713) (${textFarbe})`);
 const rahmen = await farbe(".wiederholung-karte", "borderTopStyle");
-ok(rahmen === "solid", `Nebula: Karte mit durchgezogenem Rahmen (${rahmen})`);
+ok(rahmen === "none", `713: Glaskarte ohne Rahmen (${rahmen})`);
 await page.evaluate(() => [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Weiter zur Wiederholung")?.click()); await sleep(600);
 const marke = await page.evaluate(() => document.querySelector(".wiederholung-marke svg.nsym")?.dataset.nsym);
 ok(marke === "faellig", `Nebula: Kopfzeile „Wiederholung“ mit Nebula-Symbol (${marke})`);

@@ -38,13 +38,13 @@ await page.click('[data-satz-anzahl="1"]'); await sleep(200);
 let prompt = await page.evaluate(() => document.querySelector("[data-satz-prompt]").value);
 ok(/genau 1 kurze/.test(prompt) && /Französisch/.test(prompt) && /^1 \/\/ la maison \/\/ das Haus$/m.test(prompt) && /^4 \/\/ manger \/\/ essen$/m.test(prompt) && /\*maison\*/.test(prompt),
   "Prompt: Anzahl, Sprache, Zeilen „ID // Wort // Deutsch“, Beispiel mit *Sternchen*");
-await setze("[data-satz-antwort]", "1 // Je rentre à la *maison*. // Ich gehe nach Hause.\nHier ist Unsinn\n2 // Le *chat* dort. // Die Katze schläft.\n9 // Fremde *ID*. // Gibt es nicht.");
+await setze("[data-satz-antwort]", "1 // Je rentre à la *maison*. // Ich gehe nach Hause.\nHier ist Unsinn\n2 // Le *chat* dort bien. // Die Katze schläft.\n9 // Fremde *ID*. // Gibt es nicht.");
 await page.click("[data-satz-uebernehmen]"); await sleep(500);
 ok(/2 Sätze für 2 Vokabeln/.test(await page.evaluate(() => document.querySelector("[data-satz-meldung]")?.textContent)), "Übernehmen: 2 Sätze für 2 Vokabeln (Unsinn und fremde ID ignoriert)");
 ok(/2 von 4/.test(await page.evaluate(() => document.querySelector("[data-saetze-stand]")?.textContent)), "Stand: 2 von 4");
 prompt = await page.evaluate(() => document.querySelector("[data-satz-prompt]").value);
 ok(!/^1 \/\/ /m.test(prompt) && /^3 \/\/ aller/m.test(prompt), "nächste Portion: nur noch die offenen Vokabeln");
-await setze("[data-satz-antwort]", "3 // Je *vais* à l'école. // Ich gehe zur Schule.\n4 | Nous *mangeons* ensemble. | Wir essen zusammen.");
+await setze("[data-satz-antwort]", "3 // Je *vais* à l'école. // Ich gehe zur Schule.\n4 | Nous *mangeons* tous ensemble. | Wir essen zusammen.");
 await page.click("[data-satz-uebernehmen]"); await sleep(500);
 ok(await page.$("[data-saetze-fertig]"), "alle Vokabeln haben Sätze: ✓");
 await page.evaluate(() => [...document.querySelectorAll(".modal button")].find(b => b.textContent.trim() === "Schließen")?.click()); await sleep(300);
@@ -69,21 +69,21 @@ await page.click('[data-satz-weg-wahl="datei"]'); await sleep(200);
 let p2 = await page.evaluate(() => document.querySelector("[data-satz-prompt]").value);
 ok(/Textdatei/.test(p2) && /Die Datei enthält NUR Zeilen/.test(p2) && (p2.match(/^\d+ \/\/ /gm) || []).length === 4, "„Als Datei“: Prompt für eine Textdatei mit allen offenen Vokabeln");
 const datei = path.join(os.tmpdir(), "saetze_test.txt");
-fs.writeFileSync(datei, "1 // Je rentre à la *maison*. // Ich gehe nach Hause.\n2 // Le *chat* dort. // Die Katze schläft.\n3 // Je *vais* à l'école. // Ich gehe zur Schule.\n", "utf8");
+fs.writeFileSync(datei, "1 // Je rentre à la *maison*. // Ich gehe nach Hause.\n2 // Le *chat* dort bien. // Die Katze schläft.\n3 // Je *vais* à l'école. // Ich gehe zur Schule.\n", "utf8");
 const input = await page.$("[data-satz-datei]");
 await input.uploadFile(datei); await sleep(800);
 ok(/3 Sätze für 3 Vokabeln/.test(await page.evaluate(() => document.querySelector("[data-satz-meldung]")?.textContent)), "„📄 Datei laden“: 3 Sätze übernommen");
 { const z = await page.evaluate(() => ({ liste: document.querySelector("[data-fenster-liste]")?.textContent || "", meldung: document.querySelector("[data-satz-meldung]")?.textContent || "" }));
   ok(z.liste.length > 3 && z.meldung.startsWith(`📄 saetze_test.txt → ${z.liste}`), `343: Ziel-Liste groß im Fenster, Meldung „Datei → Liste“ (${z.meldung.split("\n")[0]})`); }
 await browser.defaultBrowserContext().overridePermissions(URL, ["clipboard-read", "clipboard-write", "clipboard-sanitized-write"]);
-await page.evaluate(() => navigator.clipboard.writeText("4 // Nous *mangeons* ensemble. // Wir essen zusammen."));
+await page.evaluate(() => navigator.clipboard.writeText("4 // Nous *mangeons* tous ensemble. // Wir essen zusammen."));
 await page.click("[data-satz-einfuegen]"); await sleep(600);
 ok(await page.$("[data-saetze-fertig]") || /1 Sätze für 1 Vokabeln/.test(await page.evaluate(() => document.querySelector("[data-satz-meldung]")?.textContent)), "„📋 Einfügen“: Satz aus der Zwischenablage übernommen");
 await page.evaluate(() => [...document.querySelectorAll(".modal button")].find(b => b.textContent.trim() === "Schließen")?.click()); await sleep(300);
 
 // ── Antwortarten mit Beispielsätzen ──
 const FORM = { "das Haus": "maison", "die Katze": "chat", "gehen": "vais", "essen": "mangeons" };
-const SATZ = { "das Haus": "Je rentre à la maison.", "die Katze": "Le chat dort.", "gehen": "Je vais à l'école.", "essen": "Nous mangeons ensemble." };
+const SATZ = { "das Haus": "Je rentre à la maison.", "die Katze": "Le chat dort bien.", "gehen": "Je vais à l'école.", "essen": "Nous mangeons tous ensemble." };
 const score = d => page.evaluate(d => JSON.parse(localStorage.getItem("vokabel_liste_l_a")).vokabeln.find(v => v.D1.wert === d)?.fortschritt?.score ?? null, d);
 const starte = async art => {
   for (let k = 0; k < 3 && !(await page.$(".tab")); k++) {   // laufende Abfrage beenden
@@ -112,7 +112,7 @@ const lage = await page.evaluate(() => ({ breit: document.documentElement.scroll
 ok(!lage.lauf && lage.drin && lage.breit <= lage.fenster, `Satz steht komplett im Bild, kein Laufband, keine Überbreite (${JSON.stringify(lage)})`);
 ok(!lage.ueb, "Satz finden: keine Übersetzung (Standard)");
 await page.evaluate(() => [...document.querySelectorAll("[data-satz-wort]")].find(b => !b.hasAttribute("data-satz-ziel"))?.click()); await sleep(300);
-ok(/Nicht richtig/.test(await page.evaluate(() => document.body.innerText)) && await score(f) === null, "falsches Wort: Fehlversuch");
+ok(/Nicht richtig|Das war es nicht/.test(await page.evaluate(() => document.body.innerText)) && await score(f) === null, "falsches Wort: Fehlversuch");
 await sleep(1600);
 // 260: mehrteilige Lösung („la maison“) – alle Teile antippen
 for (const i of await page.evaluate(() => [...document.querySelectorAll("[data-satz-ziel]")].map(b => b.dataset.satzWort))) { await page.click(`[data-satz-wort="${i}"]`); await sleep(150); }
@@ -130,7 +130,7 @@ await starte("satzbauen");
 f = await frage();
 for (const w of SATZ[f].split(" ")) { await page.evaluate(w => [...document.querySelectorAll("[data-satz-kachel]:not([disabled])")].find(b => b.textContent === w)?.click(), w); await sleep(60); }
 await sleep(400);
-ok(!(await page.$("[data-satzbauen]")) && await page.$("[data-satz-loesung]"), `Satz bauen: „${SATZ[f]}“ in richtiger Reihenfolge → richtig`);
+ok(await page.evaluate(() => window.__zug ? window.__zug.zustand().phase !== "laden" : false), `Satz bauen (713: der Frachtzug fährt ab): „${SATZ[f]}“ in richtiger Reihenfolge → richtig`);
 
 console.log(fehler ? `${fehler} FEHLER` : "ALLES OK");
 await browser.close();

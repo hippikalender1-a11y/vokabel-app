@@ -29,7 +29,7 @@ const aktion = async label => { await page.evaluate(l => [...__aktionen()].find(
 const frage = () => page.evaluate(() => document.querySelector(".quiz-frage-text")?.textContent.trim());
 const bewerte = async gewusst => {
   await page.evaluate(() => document.querySelector("[data-frei-klick]")?.click()); await sleep(250);
-  await page.evaluate(g => [...document.querySelectorAll(".karte-btn")].find(b => g ? /Gewusst/.test(b.textContent) && !/Nicht/.test(b.textContent) : /Nicht/.test(b.textContent))?.click(), gewusst);
+  await page.evaluate(g => [...document.querySelectorAll(".karte-btn")].find(b => g ? /Gewusst/.test(b.textContent) && !/nicht/i.test(b.textContent) : /nicht/i.test(b.textContent))?.click(), gewusst);
   await sleep(1400);
 };
 const vok = id => page.evaluate(i => JSON.parse(localStorage.getItem("vokabel_liste_l_a")).vokabeln.find(v => v.id === i), id);

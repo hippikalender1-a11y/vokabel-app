@@ -59,6 +59,7 @@ await beenden();
 // ── 117: Synonym-Kasten in der Karte ──
 await sessionLaden(page, "Karte");
 await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(600);
+ok(!(await page.$("[data-karte-syn]")), "713: vor dem Umdrehen keine Synonyme"); await page.evaluate(() => document.querySelector(".sektion").click()); await sleep(400);
 ok(await page.$("[data-karte-syn-schalter]") && await page.$("[data-karte-syn]"), "Karte: Schalter „≈“ und Kasten Synonyme");
 ok(!(await page.$("[data-karte-info]")), "kein Info-Kasten (die einzige Info-Spalte sind Synonyme)");
 await klick("[data-karte-syn]");

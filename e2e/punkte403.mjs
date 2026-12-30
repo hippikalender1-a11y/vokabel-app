@@ -38,19 +38,19 @@ const raus = async () => { for (let i = 0; i < 4 && await page.evaluate(() => !!
   await page.evaluate(() => { const z = document.querySelector("[data-zur-uebersicht]") || [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Zur Übersicht"); if (z) { z.click(); return; }
     const t = [...document.querySelectorAll(".topbar-back")].find(x => !x.hasAttribute("data-quiz-fortsetzen")); t?.click(); }); await sleep(700); } };
 await page.evaluate(() => document.querySelector("[data-start-knopf]").click()); await sleep(800);
-const fahne = () => page.evaluate(() => ({ f: document.querySelector("[data-karte-frage] [data-markieren]")?.dataset.markieren, frage: document.querySelector("[data-karte-frage] .quiz-frage-text")?.textContent.trim() }));
+const fahne = () => page.evaluate(() => ({ f: document.querySelector("[data-markieren]")?.dataset.markieren, frage: document.querySelector("[data-karte-frage] .quiz-frage-text")?.textContent.trim() }));
 const gespeichert = () => page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_liste_l_a")).vokabeln.filter(v => v.markiert).map(v => v.id).join());
 let f = await fahne();
 ok(f.f === "aus", `Karte zeigt das Fähnchen, nicht markiert (${JSON.stringify(f)})`);
 const ersteFrage = f.frage;
-await page.evaluate(() => document.querySelector("[data-karte-frage] [data-markieren]").click()); await sleep(300);
+await page.evaluate(() => document.querySelector("[data-markieren]").click()); await sleep(300);
 f = await fahne();
 ok(f.f === "an" && f.frage === ersteFrage, `antippen: markiert, die Karte bleibt (${JSON.stringify(f)})`);
 const nr = ersteFrage.replace("ALPHA", "");
 ok(await gespeichert() === [nr, "4"].sort().join(), `in der Liste gespeichert (${await gespeichert()})`);
-await page.evaluate(() => document.querySelector("[data-karte-frage] [data-markieren]").click()); await sleep(300);
+await page.evaluate(() => document.querySelector("[data-markieren]").click()); await sleep(300);
 ok((await fahne()).f === "aus" && await gespeichert() === "4", `noch einmal: aufgehoben (${await gespeichert()})`);
-await page.evaluate(() => document.querySelector("[data-karte-frage] [data-markieren]").click()); await sleep(300);
+await page.evaluate(() => document.querySelector("[data-markieren]").click()); await sleep(300);
 // beantworten → nächste Karte ist nicht markiert
 await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click()); await sleep(150);
 await page.evaluate(() => [...document.querySelectorAll(".karte-btn-ja")].find(b => /Gewusst/.test(b.textContent))?.click()); await sleep(1300);

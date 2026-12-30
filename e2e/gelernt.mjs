@@ -80,7 +80,7 @@ const woerter = await page.evaluate(() => {
 });
 const gefunden = new Set();
 for (let k = 0; k < 2; k++) {
-  await loesungZeigen(page);
+  await clickText("button", "Lösung anzeigen");
   await sleep(300);
   const t = await page.evaluate(() => document.body.innerText);
   for (const w of ["un", "deux", "trois"]) if (new RegExp(`(^|\\n)${w} –`).test(t)) gefunden.add(w);

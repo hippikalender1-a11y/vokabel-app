@@ -86,7 +86,7 @@ ok(/^0\/14/.test(await balken()), `300/440: Balken zeigt „0/14 …“ – Gesa
 await page.click("[data-start-knopf]"); await sleep(700);
 for (let i = 0; i < 15 && await page.evaluate(() => /\d+ \/ 5/.test(document.body.innerText) && !/Weiter/.test(document.body.innerText)); i++) {
   await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click()); await sleep(200);
-  await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => /Gewusst/.test(b.textContent) && !/Nicht/.test(b.textContent))?.click()); await sleep(900);
+  await page.evaluate(() => [...document.querySelectorAll(".karte-btn")].find(b => /Gewusst/.test(b.textContent) && !/nicht/i.test(b.textContent))?.click()); await sleep(900);
 }
 for (const t of ["Pause"]) { await page.evaluate(t => [...document.querySelectorAll("button")].find(b => b.textContent.includes(t))?.click(), t); await sleep(700); }
 await zuAuswahl(); await sleep(400);
