@@ -4,7 +4,7 @@ import { brockenBild, weltBild } from "../welt/bilder.js";
 import { weitVon } from "../welt/welt.js";
 
 // 700 Leiste der Planeten: vergangene Tage als kleine Welten, heute mit kräftigem Ring, kommende Tage (nur vor einer Schulaufgabe) als dünner Ring, am Ende der Termin.
-// Der gewählte Tag fährt immer in die Mitte. Das weiße Raketenzeichen steht auf dem Planeten der letzten Landung; ist eine Reise unterbrochen, kreist es um den von heute.
+// Der gewählte Tag fährt immer in die Mitte. Das weiße Raketenzeichen steht auf dem Planeten der letzten Landung; ist eine Reise unterbrochen oder fehlen noch Vokabeln (711), kreist es um ihn.
 const FARBE = { gewusst: "var(--gelernt)", neu: "var(--arbeit)", ueben: "var(--haupt)", wdh: "var(--langzeit)" }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const bogen = (r, a, b) => { const p = w => `${(Math.sin(w) * r).toFixed(2)} ${(-Math.cos(w) * r).toFixed(2)}`; return `M${p(a)}A${r} ${r} 0 ${b - a > Math.PI ? 1 : 0} 1 ${p(b)}`; };
@@ -17,9 +17,14 @@ export function Ring({ teile, r, dick, luecke = 0, klasse = "" }) {
 export const TagRing = ({ teile, r, dick }) => { const l = teile.filter(([k, n]) => n > 0 && FARBE[k]), s = l.reduce((a, [, n]) => a + n, 0); return s ? <Ring teile={["neu", "ueben", "wdh"].flatMap(k => l.filter(x => x[0] === k)).map(([k, n]) => [k, n / s])} r={r - dick / 2} dick={dick}/> : null; };
 
 export const RaketenZeichen = ({ g }) => <svg width={g} height={g} viewBox="0 0 24 24" className="raketen-zeichen" data-rakete-zeichen aria-hidden="true"><path fill="#fff" fillRule="evenodd" d="M12 .5c4 3 5.600 7.300 5 12.300l3.500 3.700v5.500l-5-2.500h-7l-5 2.500v-5.500l3.500-3.700C6.400 7.800 8 3.500 12 .5zM12 7a2.400 2.400 0 1 0 0 4.800A2.400 2.400 0 0 0 12 7z"/><path fill="#fff" d="M9.300 20.800h5.400L12 24z"/></svg>;
-/** 710: etwas fliegt auf dem Fortschrittsring entlang (r = sein Halbmesser), von der Seite gesehen, die Spitze in Flugrichtung; die Phase hängt an der Uhr, damit es beim Neuzeichnen nicht springt */
+/** 710: etwas fliegt auf dem Fortschrittsring entlang (r = sein Halbmesser), von der Seite gesehen, die Spitze in Flugrichtung; die Phase hängt an der Uhr und wird nur einmal festgelegt – bei jedem Neuzeichnen neu gesetzt, sprang die Rakete (711). runde = zusätzlich einmal schnell ganz herum, danach geht es ohne Sprung ruhig weiter */
 export const UMLAUF = 16, umlaufGrad = () => performance.now() / 1000 % UMLAUF / UMLAUF * 360;
-export const Umlauf = ({ r, children }) => <span className="umlauf" data-umlauf={r.toFixed(1)}><i style={{ animationDelay: `${-(performance.now() / 1000 % UMLAUF)}s` }}><u style={{ transform: `translateY(${(-r).toFixed(1)}px) rotate(90deg)` }}>{children}</u></i></span>;
+export const RUNDE = 2000;
+export function Umlauf({ r, runde = false, children }) {
+  const ref = useRef(null), [phase] = useState(() => `${-(performance.now() / 1000 % UMLAUF)}s`);
+  useLayoutEffect(() => { if (!runde || ruhig()) return; const a = ref.current.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: RUNDE, easing: "cubic-bezier(.45,0,.35,1)" }); return () => a.cancel(); }, [runde]);
+  return <span className="umlauf" ref={ref} data-umlauf={r.toFixed(1)} data-runde={runde || undefined}><i style={{ animationDelay: phase }}><u style={{ transform: `translateY(${(-r).toFixed(1)}px) rotate(90deg)` }}>{children}</u></i></span>;
+}
 
 // kleine Planeten werden nacheinander gemalt, höchstens einer je Bild
 const warten = []; let laeuft = 0;
@@ -55,7 +60,7 @@ export function TageLeiste({ ordnerId, tage, wahl, onWahl, hoehe, breite, rakete
       onScroll={() => { const p = lies(); if (S.current.finger) S.current.stelle = p; const m = Math.round(p); if (Math.abs(m - mitte) > 2) setMitte(m); }}>
       {tage.map((x, k) => { const heute = x.art === "heute", G = heute ? g : g * .86, nah = Math.abs(k - mitte) < 9; return (
         <button key={x.datum} data-plan-tag={x.datum} data-plan-art={x.art} data-plan-gesamt={x.ziel} data-plan-richtig={x.richtig} className={`tl-tag ${x.art}${x.datum === wahl ? " an" : ""}`} style={{ width: tw }} onClick={() => { S.current.finger = false; onWahl(x.datum); }} aria-label={`${x.name}: ${x.titel}`} {...tt(x.titel)}>
-          <span className="tl-ding" style={{ width: G, height: G }}>{x.art === "test" || x.art === "termin" ? <i className={`tl-termin ${x.art}`} style={{ fontSize: G * .5 }}>{x.art === "test" ? "★" : "＋"}</i> : nah ? <Tag x={x} g={G} ordnerId={ordnerId} rakete={rakete === x.datum} kreist={heute && unterwegs}/> : null}</span>
+          <span className="tl-ding" style={{ width: G, height: G }}>{x.art === "test" || x.art === "termin" ? <i className={`tl-termin ${x.art}`} style={{ fontSize: G * .5 }}>{x.art === "test" ? "★" : "＋"}</i> : nah ? <Tag x={x} g={G} ordnerId={ordnerId} rakete={rakete === x.datum} kreist={(heute && unterwegs) || (rakete === x.datum && x.fehlt > 0)}/> : null}</span>
           <b>{x.name}</b>
         </button>); })}
     </div>);

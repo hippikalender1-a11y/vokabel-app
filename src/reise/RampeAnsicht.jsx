@@ -10,9 +10,9 @@ import { SK, lsGet, lsLesen, lsSet } from "../speicher.js";
 import { LIVE, bereiteVor, landBild } from "../welt/bilder.js";
 import { galaxieBild, rampeMasse, starteRampe } from "./rampeBuehne.js";
 import { MalAnsicht } from "./ReiseAnsicht.jsx";
-import { SternAhnung, Staub, ahnungG, bildOrte, obenFrei } from "./SternAhnung.jsx";
+import { GROSS, HimmelBild, ahnungG, bildOrte } from "./SternAhnung.jsx";
 import { ReglerFeld, TagAnsicht, tagMasse } from "./TagAnsicht.jsx";
-import { TageLeiste } from "./TageLeiste.jsx";
+import { RUNDE, TageLeiste } from "./TageLeiste.jsx";
 import { TagesStatistik } from "./TagesStatistik.jsx";
 
 // 630/700 Startrampe: der Startbildschirm eines Schulordners (nur Nebula, mit „Tagesplan als Reise“). Gerechnet wird in logik/plan.js und logik/flug.js.
@@ -69,10 +69,10 @@ export function RampeAnsicht({ app, ordner }) {
 
   // ── Tage der Leiste ──
   const name = iso => iso === heute ? "Heute" : iso === tagVerschieben(heute, -1) ? "Gestern" : iso === tagVerschieben(heute, 1) ? "Morgen" : (d => `${WT[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.`)(isoZuDatum(iso));
-  const vergangen = reihe.slice(0, -1).slice(-90).map(x => { const n = tagZahl(x), b = x.bilder[x.bilder.length - 1], f = Math.min(n, luecken(b)); return { datum: x.datum, name: name(x.datum), art: "war", ziel: n, richtig: n - f, neu: x.neu || 0, wdh: x.nur ? 0 : n - (x.neu || 0), nur: x.nur, keys: Object.entries(x.k || {}), bild: b, titel: n ? `${W(n)} geübt${f ? `, ${f} noch offen` : ""}` : "nichts geübt", leer: "An diesem Tag war Pause", gross: n ? { zahl: n, gruen: true } : null, planetTipp: "" }; });
+  const vergangen = reihe.slice(0, -1).slice(-90).map(x => { const n = tagZahl(x), b = x.bilder[x.bilder.length - 1], f = Math.min(n, luecken(b)); return { datum: x.datum, name: name(x.datum), art: "war", ziel: n, richtig: n - f, fehlt: f, neu: x.neu || 0, wdh: x.nur ? 0 : n - (x.neu || 0), nur: x.nur, keys: Object.entries(x.k || {}), bild: b, titel: n ? `${W(n)} geübt${f ? `, ${f} noch offen` : ""}` : "nichts geübt", leer: "An diesem Tag war Pause", gross: n ? { zahl: n, gruen: true } : null, planetTipp: "" }; });
   const landung = getan > 0 && !unterwegs ? heute : [...vergangen].reverse().find(x => x.ziel)?.datum || null;
   const hat = getan + offen + (geschafft ? plus : 0) > 0, zielBild = meine?.bild || (merkRef.current.ziel?.datum === heute ? merkRef.current.ziel.bild : null), ziel = bildHeute || zielBild, zielUeb = !bildHeute && !meine && merkRef.current.ziel?.ueb;
-  const HEUTE = { datum: heute, name: "Heute", art: "heute", bild: bildHeute, ziel: getan + (geschafft ? zahl : entwurf != null ? entwurf : offen), richtig, neu: teil.neu, wdh: teil.wdh, zahl, neuZeig: geschafft && !zahl ? (hz.neu || 0) : teil.neu, wdhZeig: geschafft && !zahl ? Math.max(0, getan - (hz.neu || 0)) : teil.wdh, titel: unterwegs ? `noch ${offen} bis zur Landung` : offen ? `${W(offen)} im Tank` : getan ? `${W(getan)} geübt` : "nichts geplant",
+  const HEUTE = { datum: heute, name: "Heute", art: "heute", bild: bildHeute, ziel: getan + (geschafft ? zahl : entwurf != null ? entwurf : offen), richtig, fehlt: falsch, neu: teil.neu, wdh: teil.wdh, zahl, neuZeig: geschafft && !zahl ? (hz.neu || 0) : teil.neu, wdhZeig: geschafft && !zahl ? Math.max(0, getan - (hz.neu || 0)) : teil.wdh, titel: unterwegs ? `noch ${offen} bis zur Landung` : offen ? `${W(offen)} im Tank` : getan ? `${W(getan)} geübt` : "nichts geplant",
     leer: woerter.length ? "Alles geübt" : "Noch keine Vokabeln", geuebt: !hat ? null : laeuft ? [flugN - offen, `von ${flugN} geübt`] : falsch ? [richtig, `von ${getan} gewusst`] : getan && (offen || plus) ? [getan, `von ${getan + (offen || zahl)} geübt`] : offen ? [0, `von ${zahl} geübt`] : null,
     gross: !hat && !grenze ? null : unterwegs && !laeuft && entwurf == null ? { zahl: t.gesamt, tipp: "So viele Vokabeln fliegen mit – antippen zum Ändern" } : geschafft && !zahl && getan ? { zahl: getan, gruen: true, tipp: grenze > 0 ? "Weitere Vokabeln dazunehmen" : "" } : { zahl, tipp: laeuft ? "" : "So viele Vokabeln fliegen mit – antippen zum Ändern" }, mischTipp: laeuft || !(offen || plus) ? "" : "Wie viele davon neu sein sollen", planetTipp: bildHeute || meine ? "Zum Startbild" : "Wohin fliegen wir? Male dein Ziel" };
   const kommend = test && erg ? saeulenDaten(erg, heute, h.tag, fVon).filter(d => d.t.datum > heute && d.t.datum < test.termin).map(d => ({ datum: d.t.datum, name: name(d.t.datum), art: "kommt", ziel: d.gesamt, richtig: 0, neu: d.n.neu, wdh: d.n.arbeit + d.n.wdh, titel: d.gesamt ? `${W(d.gesamt)} geplant` : "nichts geplant", leer: "Nichts geplant", gross: d.gesamt ? { zahl: d.gesamt } : null, planetTipp: "" })) : [];
@@ -122,15 +122,16 @@ export function RampeAnsicht({ app, ordner }) {
   const lerneNeue = () => { merkRef.current.angesehen = { datum: heute, n: neuN }; merke(); h.lerne(); };
 
   // ── 710: der Planet wächst sichtbar ──
-  // Einmal nach jedem Fortschritt, vom zuletzt gezeigten Stand zum neuen: in höchstens etwa acht Sprüngen (5er-, 10er-, 20er-Schritte …), danach landet die Rakete, wenn das Tagesziel erreicht ist.
-  const [wachs, setWachs] = useState(null);   // { von, n, ende, phase: "wachsen" | "landen", warte }
+  // Einmal nach jedem Fortschritt, vom zuletzt gezeigten Stand zum neuen: in höchstens etwa acht Sprüngen (5er-, 10er-, 20er-Schritte …), danach landet die Rakete, wenn alles geübt und gewusst ist.
+  // 711: fehlen noch Vokabeln, landet sie nicht: eine schnelle Runde, danach kreist sie ruhig weiter. Beim Vervollständigen ploppt der Planet noch einmal auf.
+  const [wachs, setWachs] = useState(null);   // { von, n, ende, phase: "wachsen" | "landen" | "runde", warte, voll: am Ende vollständig }
   useLayoutEffect(() => {
     if (!offenerTag || tag.art !== "heute") { if (wachs) setWachs(null); return; } const g = merkRef.current.gezeigt, von = g?.datum === heute ? g.n : 0; if (richtig === von && g) return;
-    merkRef.current.gezeigt = { datum: heute, n: richtig }; merke(); if (richtig > von && !ruhig()) setWachs({ von, n: von, ende: richtig, phase: "wachsen", warte: kamera && fahrtRef.current.war !== offenerTag ? 1000 : 650 });   // nach der Kamerafahrt
+    merkRef.current.gezeigt = { datum: heute, n: richtig }; merke(); if (richtig > von && !ruhig()) setWachs({ von, n: von, ende: richtig, phase: "wachsen", voll: raketeAuf(HEUTE) && !falsch, warte: kamera && fahrtRef.current.war !== offenerTag ? 1000 : 650 });   // nach der Kamerafahrt
   }, [offenerTag, tag.datum, richtig]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!wachs || wachs.phase !== "wachsen") return; const alle = wachs.ende - wachs.von, schritt = [5, 10, 20, 25, 50, 100].find(x => alle / x <= 8.01) || Math.ceil(alle / 8), fertig = wachs.n >= wachs.ende;
-    const id = setTimeout(() => setWachs(w => !w ? w : !fertig ? { ...w, n: Math.min(w.ende, w.n + schritt) } : raketeAuf(HEUTE) ? { ...w, phase: "landen" } : null), fertig ? 620 : wachs.n === wachs.von ? wachs.warte : 370); return () => clearTimeout(id);
+    if (wachs?.phase === "runde") { const id = setTimeout(() => setWachs(null), RUNDE); return () => clearTimeout(id); } if (!wachs || wachs.phase !== "wachsen") return; const alle = wachs.ende - wachs.von, schritt = [5, 10, 20, 25, 50, 100].find(x => alle / x <= 8.01) || Math.ceil(alle / 8), fertig = wachs.n >= wachs.ende;
+    const id = setTimeout(() => setWachs(w => !w ? w : !fertig ? { ...w, n: Math.min(w.ende, w.n + schritt) } : raketeAuf(HEUTE) ? { ...w, phase: falsch ? "runde" : "landen" } : null), fertig ? 620 : wachs.n === wachs.von ? wachs.warte : 370); return () => clearTimeout(id);
   }, [wachs]);   // eslint-disable-line react-hooks/exhaustive-deps
   const tagS = wachs && tag.art === "heute" ? { ...tag, richtig: Math.min(wachs.n, tag.ziel - .01) } : tag;   // so wird er gerade gezeigt; der Ring bleibt bis zur Landung
 
@@ -142,19 +143,22 @@ export function RampeAnsicht({ app, ordner }) {
   useLayoutEffect(() => {
     const F = fahrtRef.current, R = wurzelRef.current, el = tagRef.current; if (F.war === offenerTag) return; F.war = offenerTag; F.laeuft.forEach(a => a.cancel()); F.laeuft = [];
     const planet = el?.querySelector(".ta-planet"), cv = cvRef.current, ende = () => { LIVE.halt = false; bRef.current?.kamera(null); }; if (!kamera || !planet || !cv) { setGeht(false); ende(); return; }
-    const q = tagMasse(tagS, mass), stern = tag.art === "heute" && !(q.d > 0), steht = raketeAuf(tag), p = steht ? -(q.d * .465 + q.rakete * .42) : 0, B = [q.x, q.y + p], feldE = R.querySelector(".rampe-feld"), fr = feldE?.querySelector("span")?.getBoundingClientRect(), wr = R.getBoundingClientRect();
+    const q = tagMasse(tagS, mass), gleich = tag.art === "heute" && !!bildHeute, stern = tag.art === "heute" && !gleich && !(q.d > 0), steht = raketeAuf(tag) && !tag.fehlt, p = steht ? -(q.d * .465 + q.rakete * .42) : 0, B = [q.x, q.y + p], feldE = R.querySelector(".rampe-feld"), fr = feldE?.querySelector("span")?.getBoundingClientRect(), wr = R.getBoundingClientRect();
     const A = stern && fr ? [fr.left + fr.width / 2 - wr.left, fr.top + fr.height / 2 - wr.top] : [m.rx * S, (m.fuss - m.h * .5) * S], weg = f => [(B[0] - A[0]) * f, (B[1] - A[1]) * f];
     // Planet mit z-facher Größe, sein Zoompunkt ist um den Anteil f vom eigenen Platz B zum Platz A im Startbild gewandert
-    const P = (z, f) => { const [x, y] = weg(f); return { transform: `translate(calc(-50% + ${-x}px),calc(-50% + ${p - y - z * p}px)) scale(${z})` }; }, C = (z, f) => { const [x, y] = weg(f); return { transform: `translate(${x}px,${y}px) scale(${z})` }; }, FE = (z, f) => { const [x, y] = weg(f); return { transform: `translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) scale(${z})` }; };
+    const P = (z, f) => { const [x, y] = weg(f); return { transform: `translate(calc(-50% + ${-x}px),calc(-50% + ${p - y - z * p}px)) scale(${z})` }; }, C = (z, f) => { const [x, y] = weg(f); return { transform: `translate(${x}px,${y}px) scale(${z})` }; }, FE = C;
     const k = stern ? 1 : .75, startNah = C(1 / k, 0), startFern = stern ? C(1.22, .1) : C(1.1, .2), tagNah = stern ? P(.42, .8) : P(2.6, .8), tagDa = P(1, 0), blass = [{ opacity: 0 }, { opacity: 1 }], weich = [{ opacity: 1 }, { opacity: 0 }];
     LIVE.halt = true; bRef.current?.kamera(k, ...A); cv.style.transformOrigin = `${A[0]}px ${A[1]}px`;
-    const mach = (e, b, o) => { if (!e) return null; const a = e.animate(b, { fill: "both", ...o }); F.laeuft.push(a); return a; }, worte = el.querySelectorAll(".ta-kopf,.ta-titel,.ta-zahl,.ta-fuss,.ta-termin,.ta-buch,.ta-bild"), rede = R.querySelector(".rampe-rede"), sterne = el.querySelector(".ta-sterne"), REIN = "cubic-bezier(.5,0,.85,.6)", RAUS = "cubic-bezier(.15,.55,.3,1)"; let letzte;
+    const mach = (e, b, o) => { if (!e) return null; const a = e.animate(b, { fill: "both", ...o }); F.laeuft.push(a); return a; }, worte = el.querySelectorAll(`.ta-kopf,.ta-titel,.ta-zahl,.ta-fuss,.ta-termin,.ta-buch${gleich ? "" : ",.ta-bild"}`), rede = R.querySelector(".rampe-rede"), sterne = el.querySelector(".ta-sterne"), REIN = "cubic-bezier(.5,0,.85,.6)", RAUS = "cubic-bezier(.15,.55,.3,1)"; let letzte;
+    if (stern && fr) { const f = feldE.getBoundingClientRect(); feldE.style.transformOrigin = `${fr.left + fr.width / 2 - f.left}px ${fr.top + fr.height / 2 - f.top}px`; }
+    // 711: zeigen beide Ansichten dasselbe Sternbild, bleibt es über der Blende stehen – der Name rührt sich nicht, das Bild wächst oder schrumpft nur um seine Ecke oben rechts
+    const feldFahrt = () => { const auf = offenerTag, o = { duration: 460, delay: auf ? 60 : 120, easing: "cubic-bezier(.4,0,.2,1)" }, s = [{ transform: "none" }, { transform: `scale(${1 / GROSS})` }]; mach(feldE, [{ zIndex: 5 }, { zIndex: 5 }], { duration: 640 }); mach(feldE?.querySelector("svg"), auf ? s : s.reverse(), o); mach(el.querySelector(".ta-bild"), [{ opacity: 0 }, { opacity: 0 }], { duration: 640 }); };
     if (offenerTag) {
-      setGeht(false); mach(cv, [startNah, startFern], { duration: 320, easing: REIN }); mach(rede, weich, { duration: 110 }); mach(feldE, stern ? [FE(1, 0), FE(1.9, .1)] : weich, { duration: stern ? 320 : 160, easing: stern ? REIN : "linear" });
+      setGeht(false); mach(cv, [startNah, startFern], { duration: 320, easing: REIN }); mach(rede, weich, { duration: 110 }); if (gleich) feldFahrt(); else mach(feldE, stern ? [FE(1, 0), FE(1.9, .1)] : weich, { duration: stern ? 320 : 160, easing: stern ? REIN : "linear" });
       mach(el, blass, { duration: 220, delay: 150 }); letzte = mach(planet, [tagNah, tagDa], { duration: 500, delay: 140, easing: RAUS }); worte.forEach(e => mach(e, blass, { duration: 220, delay: 400 })); mach(sterne, [{ transform: `scale(${stern ? .85 : 1.25})` }, { transform: "none" }], { duration: 500, delay: 140, easing: RAUS });
     } else {
       mach(planet, [tagDa, tagNah], { duration: 370, easing: REIN }); worte.forEach(e => mach(e, weich, { duration: 110 })); mach(sterne, [{ transform: "none" }, { transform: `scale(${stern ? .85 : 1.25})` }], { duration: 370, easing: REIN }); mach(el, weich, { duration: 220, delay: 170 });
-      letzte = mach(cv, [startFern, startNah], { duration: 470, delay: 170, easing: RAUS }); mach(rede, blass, { duration: 180, delay: 430 }); mach(feldE, stern ? [FE(1.9, .1), FE(1, 0)] : blass, { duration: stern ? 470 : 200, delay: stern ? 170 : 380, easing: stern ? RAUS : "linear" });
+      letzte = mach(cv, [startFern, startNah], { duration: 470, delay: 170, easing: RAUS }); mach(rede, blass, { duration: 180, delay: 430 }); if (gleich) feldFahrt(); else mach(feldE, stern ? [FE(1.9, .1), FE(1, 0)] : blass, { duration: stern ? 470 : 200, delay: stern ? 170 : 380, easing: stern ? RAUS : "linear" });
     }
     // die Planeten der Leiste gleiten auf ihre neue Größe (nur vergrößert, nichts wird neu angeordnet), der Ordnername blendet am neuen Platz ein
     const tl = R.querySelector(".rampe-leiste .tl"), alt = F.vorher, n = tl?.getBoundingClientRect(); if (alt && n?.height) mach(tl, [{ transform: `translate(${alt[0] - n.left - n.width / 2}px,${alt[1] - n.top - n.height / 2}px) scale(${alt[2] / n.height})` }, { transform: "none" }], { duration: 460, easing: "cubic-bezier(.4,0,.2,1)" });
@@ -197,11 +201,11 @@ export function RampeAnsicht({ app, ordner }) {
         {rede.map((z, i) => <span key={i}>{z}</span>)}
         {neuFrisch && <button data-rampe-neue-ansehen={neuN} onClick={e => { e.stopPropagation(); lerneNeue(); }} {...tt(`Die ${neuN} neuen Wörter erst ansehen – ohne Abfrage`)}>{neuN} neue ansehen</button>}
       </div>
-      <ZielFeld bild={ziel} gelandet={!!bildHeute} text={bildHeute ? bildHeute.n : zielUeb ? "Überraschung" : ziel ? ziel.titel && ziel.eigen ? ziel.titel : "Ziel von heute" : hat ? "Wohin fliegen wir?" : ""} style={{ left: sx(.7), top: mass.h * .165, width: spalte * .5, height: mass.h * .225 }} onClick={() => { setWahl(heute); beginneFahrt(true); }} tt={tt}/>
+      <ZielFeld bild={ziel} gelandet={!!bildHeute} text={bildHeute ? bildHeute.n : zielUeb ? "Überraschung" : ziel ? ziel.titel && ziel.eigen ? ziel.titel : "Ziel von heute" : hat ? "Wohin fliegen wir?" : ""} mass={mass} onClick={() => { setWahl(heute); beginneFahrt(true); }} tt={tt}/>
       {feld?.art === "tank" && <><div className="flug-schleier" onClick={() => { setFeld(null); setEntwurf(null); }}/>{zahlFeld("tank", { left: clamp(m.rx * S - feldB / 2, 12, mass.b - feldB - 12), bottom: mass.h - (m.fuss - m.h * .47) * S })}</>}
       {feld?.art === "alles" && <><div className="flug-schleier" onClick={() => setFeld(null)}/><div className="flug-feld alles" data-flug-feld="alles" style={{ width: feldB, left: (mass.b - feldB) / 2, top: mass.h * .4 }}><p><b>Alles geübt!</b></p><button className="ta-ok" data-rampe-neue onClick={buchTipp}>Neue Vokabeln</button>{h?.wdhKeys.length > 0 && <button className="ta-worte" data-rampe-wiederholen={h.wdhKeys.length} onClick={() => { setFeld(null); h.wiederhole(); }} {...tt(`Die ${h.wdhKeys.length} unsichersten Wörter noch einmal`)}>Bekannte wiederholen</button>}</div></>}
 
-      <div className="rampe-tag" ref={tagRef} aria-hidden={!offenerTag}>{(offenerTag || geht) && <TagAnsicht app={app} ordnerId={ordner.id} tag={tagS} wachs={tagS === tag ? null : wachs} onGewachsen={() => setWachs(null)} mass={mass} ziel={tag.art === "heute" ? ziel : null} frage={tag.art === "heute" && frage} rakete={landung === tag.datum} unterwegs={tag.art === "heute" && unterwegs} galaxie={galaxie} test={test && { termin: test.termin, kurz: kurz(test.termin) }}
+      <div className="rampe-tag" ref={tagRef} aria-hidden={!offenerTag}>{(offenerTag || geht) && <TagAnsicht app={app} ordnerId={ordner.id} tag={tagS} wachs={tagS === tag ? null : wachs} onGewachsen={() => setWachs(null)} mass={mass} ziel={tag.art === "heute" ? ziel : null} frage={tag.art === "heute" && frage} rakete={landung === tag.datum} unterwegs={(tag.art === "heute" && unterwegs) || (landung === tag.datum && tag.fehlt > 0)} galaxie={galaxie} test={test && { termin: test.termin, kurz: kurz(test.termin) }}
         feld={feld} onFeld={f => { setEntwurf(null); if (f?.art === "zahl" && !grenze) { buchTipp(); return; } setFeld(f); }} onPlanet={planetTipp} onOrdner={() => setBlatt(true)} onStatistik={() => setStatistik(true)} onVerlassen={() => app.geheZuBereich("quiz")} onZu={zu} onWisch={wische} onHeute={() => { setFeld(null); setWahl(heute); }} onHimmel={himmelTipp}/>}
         {offenerTag && feld?.art === "zahl" && zahlFeld("zahl", { left: (mass.b - feldB) / 2, top: mass.h * .105 })}
         {offenerTag && feld?.art === "neu" && <ReglerFeld name="neu" titel="Neue Wörter, wenn möglich" text={v => v >= 10 ? `${v} %` : "Auto"} wert={entwurf ?? (plan.neuAnteil || 0)} von={0} bis={100} schritt={10} onEntwurf={v => setEntwurf(v)} onWert={setzeAnteil} style={{ width: feldB, left: (mass.b - feldB) / 2, bottom: mass.h * .19 }} tt={tt}/>}
@@ -238,15 +242,7 @@ function statistikTage(vergangen, reihe, H, erg, heute, h, fVon, hz) {
   return [...l, ...(v.length ? v : [{ t: { datum: heute }, gesamt: 0, n: { neu: 0, arbeit: 0, wdh: 0 } }]).map(d => { const jetzt = d.t.datum === heute; return { datum: d.t.datum, gesamt: d.gesamt, teile: [["wdh", d.n.wdh], ["ueben", d.n.arbeit], ["neu", d.n.neu]], jetzt, kommt: !jetzt, n: jetzt ? H.richtig : 0, ziel: null, mehr: jetzt ? hz.mehr : 0, frei: false, test: d.t.test, probe: d.t.probe, erledigt: jetzt ? d.t.erledigt : 0 }; })];
 }
 /** Feld oben rechts: das Ziel von heute – vor dem Flug nur zu erahnen, nach der Landung das Sternbild mit seinen Lücken */
-function ZielFeld({ bild, gelandet, text, style, onClick, tt }) {
-  const g = Math.min(style.width, style.height * .86), q = g * .84, P = bild?.S ? bildOrte(bild.S).map(([x, y]) => [(g - q) / 2 + x * q, (g - q) / 2 + y * q]) : [];
-  return (
-    <button className="rampe-feld" data-rampe-feld={gelandet ? "bild" : bild ? "ziel" : "leer"} style={style} onClick={onClick} aria-label={text || "Heute"} {...tt("Das Ziel von heute")}>
-      <b style={{ marginBottom: -obenFrei(bild?.S, g, gelandet ? .84 : .8) }}>{text}</b>
-      <span style={{ width: g, height: g * .9 }}>{gelandet ? <svg width={g} height={g} viewBox={`0 0 ${g} ${g}`} aria-hidden="true">{(bild.L || []).map(([a, b], i) => P[a] && P[b] && <line key={i} x1={P[a][0]} y1={P[a][1]} x2={P[b][0]} y2={P[b][1]} stroke="#7fe3dc" strokeWidth="1.3" strokeLinecap="round" opacity={bild.z?.[a] === "o" || bild.z?.[b] === "o" ? .25 : .9}/>)}{P.map(([x, y], i) => <circle key={"s" + i} cx={x} cy={y} r={bild.z?.[i] === "o" ? 2.6 : 2} fill={bild.z?.[i] === "o" ? "var(--falsch)" : "#fff"}/>)}</svg>
-        : <><Staub r={g * .62}/>{bild?.S && <SternAhnung bild={bild} r={g / 2} g={g * .8}/>}</>}</span>
-    </button>);
-}
+const ZielFeld = ({ bild, gelandet, text, mass, onClick, tt }) => <HimmelBild gross staub={!gelandet} className="rampe-feld" data-rampe-feld={gelandet ? "bild" : bild ? "ziel" : "leer"} mass={mass} rand={(mass.b - Math.min(mass.b, 560)) / 2} bild={bild} name={text} onClick={onClick} aria-label={text || "Heute"} {...tt("Das Ziel von heute")}/>;
 function Galaxie({ i }) {
   const ref = useRef(null); useEffect(() => { const p = ordnerPlanet(i); galaxieBild(ref.current, p.h, p.nr); }, [i]);
   return <canvas ref={ref} width={220} height={176}/>;
