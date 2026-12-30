@@ -7,7 +7,7 @@ import { SK, lsGet, splitInSeiten } from "../speicher.js";
 import { paketEndeStand } from "../logik/lernenSessions.jsx";
 import { STIMMEN_WAHL, aktiveStimmen, gewaehlteStimme, normLang, sprich, stimmeFuer } from "../sprache.js";
 import { antwortText as wahlText, ohneVerrat, ueberschneidet } from "../logik/antworten.js";
-import Tastatur, { tastaturAn, tastaturFeld } from "../Tastatur.jsx";
+import Tastatur, { fingerTipp, tastaturAn, tastaturFeld } from "../Tastatur.jsx";
 import { testAntwortArt } from "../testmodus.js";
 import { istSynonymSpalte, synonymeAus } from "../saetze.js";
 import { Funkspruch } from "./Funkspruch.jsx";
@@ -33,7 +33,8 @@ const ART_KOPF = {
 function jeWort(zeichen, feld) {
   const teile = [];
   zeichen.forEach((c, i) => { if (c === " ") teile.push({ leer: i }); else if (teile.length && !("leer" in teile[teile.length - 1])) teile[teile.length - 1].i.push(i); else teile.push({ i: [i] }); });
-  return teile.map(t => "leer" in t ? feld(" ", t.leer) : <span key={"w" + t.i[0]} className="puzzle-wortgruppe" data-puzzle-wortgruppe>{t.i.map(i => feld(zeichen[i], i))}</span>);
+  // 712: die Gruppe ist so breit wie ihre Felder (24 + 4) – sonst zählen leere Felder als 0 breit; --n macht bei sehr langen Wörtern die Schrift passend kleiner
+  return teile.map(t => "leer" in t ? feld(" ", t.leer) : <span key={"w" + t.i[0]} className="puzzle-wortgruppe" style={{ width: t.i.length * 28 - 4, "--n": t.i.length }} data-puzzle-wortgruppe>{t.i.map(i => feld(zeichen[i], i))}</span>);
 }
 
 export function AbfrageAnsicht(app) {
@@ -685,6 +686,7 @@ export function AbfrageAnsicht(app) {
                         const z = zufallMitSeed(key + satz.satz);
                         for (let i = kacheln.length - 1; i > 0; i--) { const j = Math.floor(z() * (i + 1)); [kacheln[i], kacheln[j]] = [kacheln[j], kacheln[i]]; }
                         const tippe = k => {
+                          if (wahl.includes(k)) return;
                           const neu = [...wahl, k];
                           if (neu.length < kacheln.length) { setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: neu })); return; }
                           antworte(neu.map(x => kacheln[x].text).join(" ") === satz.woerter.map(w => w.text).join(" "));
@@ -694,7 +696,7 @@ export function AbfrageAnsicht(app) {
                             {satz.ueb && <div className="satz-ueb" style={{marginBottom:8}}>{satz.ueb}</div>}
                             <div className="satz-text satz-gebaut" data-satzbauen-text>{wahl.map(x => kacheln[x].text).join(" ") || " "}</div>
                             <div className="puzzle-kacheln">
-                              {kacheln.map((w, i) => <button key={i} className="puzzle-kachel satz-kachel" data-satz-kachel={i} disabled={wahl.includes(i)} onClick={() => tippe(i)} {...tt("Wort als nächstes einsetzen")}>{w.text}</button>)}
+                              {kacheln.map((w, i) => <button key={i} className="puzzle-kachel satz-kachel" data-satz-kachel={i} disabled={wahl.includes(i)} {...fingerTipp(() => tippe(i))} aria-label={`${w.text} einsetzen`}>{w.text}</button>)}
                             </div>
                             {wahl.length > 0 && <button className="btn btn-ghost btn-sm" style={{marginTop:6}} onClick={() => setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: wahl.slice(0, -1) }))} {...tt("Letztes Wort zurücknehmen")}>⌫ zurück</button>}
                           </div>
@@ -708,6 +710,9 @@ export function AbfrageAnsicht(app) {
                         const ziel = ersteAlt(ohneHinweis(isWeitere ? quiz.antwortTeile[quiz.weitereIndices[quiz.weiterePos]] : quiz.antwortTeile[0])) || "";
                         const key = `${quiz.index}|${quiz.antwortTypIndex}|${quiz.weiterePos || 0}|${quiz.aktuelleFehlversuche || 0}`;
                         const wahl = quiz.puzzleKey === key ? (quiz.puzzleWahl || []) : [];
+                        // 712: ein falsches Wort bleibt noch kurz rot stehen (bis der nächste Buchstabe kommt), damit man sieht, was gewertet wurde
+                        const letzter = quiz.falschFlash ? [...((quiz.versuche?.[quiz.antwortTypIndex] || []).at(-1) || "")] : null, falschWort = letzter?.length === [...ziel].length && !(quiz.puzzleKey === key && (wahl.length || quiz.lueckeText)) ? letzter : null;
+                        const falschZeile = () => jeWort(falschWort, (c, i) => <span key={i} className={`puzzle-feld daneben${c === " " ? " luecke-leer" : ""}`} data-daneben>{c}</span>);
                         if (aktSpaltModus === "puzzle") {
                           const kacheln = puzzleKacheln(ziel, key + ziel);
                           const n = kacheln.length;
@@ -715,6 +720,7 @@ export function AbfrageAnsicht(app) {
                           let p = 0;
                           const anzeige = [...ziel].map(c => FESTES_ZEICHEN.test(c) ? c : (gelegt[p++] ?? "_"));
                           const tippe = k => {
+                            if (wahl.includes(k)) return;
                             const neu = [...wahl, k];
                             if (neu.length < n) { setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: neu })); return; }
                             let q = 0; const wort = [...ziel].map(c => FESTES_ZEICHEN.test(c) ? c : kacheln[neu[q++]].z).join("");
@@ -723,7 +729,7 @@ export function AbfrageAnsicht(app) {
                           };
                           return (
                             <div data-puzzle onClick={e => e.stopPropagation()} style={{marginTop:6}}>
-                              <div className="puzzle-zeile" data-puzzle-wort>{jeWort(anzeige, (c, i) => { const jetzt = c === "_" && i === anzeige.indexOf("_");   // 508: nächstes freies Feld hervorgehoben
+                              <div className="puzzle-zeile" data-puzzle-wort>{falschWort ? falschZeile() : jeWort(anzeige, (c, i) => { const jetzt = c === "_" && i === anzeige.indexOf("_");   // 508: nächstes freies Feld hervorgehoben
                                 return <span key={i} className={`puzzle-feld${c === "_" ? " frei" : ""}${c === " " ? " luecke-leer" : ""}${jetzt ? " jetzt" : ""}`} data-puzzle-jetzt={jetzt ? "" : undefined}>{c === "_" ? "" : c}</span>; })}</div>
                               {einstellungen.puzzleTastatur ? (() => {   // 505: Puzzle als Tastatur – die Buchstaben des Worts eingefärbt
                                 const frei = new Map();
@@ -733,7 +739,7 @@ export function AbfrageAnsicht(app) {
                               })() : (
                               <div className="puzzle-kacheln">
                                 {kacheln.map((k, i) => (
-                                  <button key={i} className="puzzle-kachel" data-puzzle-kachel={i} disabled={wahl.includes(i)} onClick={() => tippe(i)} {...tt("Buchstabe als nächsten einsetzen")}>{k.z}</button>
+                                  <button key={i} className="puzzle-kachel" data-puzzle-kachel={i} disabled={wahl.includes(i)} {...fingerTipp(() => tippe(i))} aria-label={`${k.z} einsetzen`}>{k.z}</button>
                                 ))}
                               </div>)}
                               {wahl.length > 0 && !einstellungen.puzzleTastatur && <button className="btn btn-ghost btn-sm" data-puzzle-zurueck style={{marginTop:6}}
@@ -752,7 +758,7 @@ export function AbfrageAnsicht(app) {
                         let q = 0;
                         return (
                           <div data-luecke onClick={e => e.stopPropagation()} style={{marginTop:6}}>
-                            <div className="puzzle-zeile" data-luecke-wort>{jeWort([...ziel], (c, i) => {
+                            <div className="puzzle-zeile" data-luecke-wort>{falschWort ? falschZeile() : jeWort([...ziel], (c, i) => {
                               if (!pos.includes(i)) return <span key={i} className={`puzzle-feld fest${c === " " ? " luecke-leer" : ""}`}>{c}</span>;
                               const jetzt = q === buchst.length, b = buchst[q++];   // 508: Lücke, in die als Nächstes getippt wird, hervorgehoben
                               return <span key={i} className={`puzzle-feld${b ? "" : " frei"}${jetzt ? " jetzt" : ""}`} data-luecke-feld data-luecke-jetzt={jetzt ? "" : undefined}>{b || ""}</span>;
@@ -851,6 +857,8 @@ export function AbfrageAnsicht(app) {
                               <span {...vorlesenKlick(antwortGanz, aktAntwortTyp)}>{antwortText(quiz.antwortTeile, trefferJetzt)}</span>
                             </div>
                       )}
+                      {/* 712: nach dem dritten Fehlversuch steht unter der Lösung, was zuletzt gewertet wurde */}
+                      {!quiz.flash && quiz.phase === "aufgedeckt" && ["puzzle", "luecke", "tippen"].includes(aktSpaltModus) && quiz.spaltenErgebnisse?.[quiz.antwortTypIndex] === "falsch" && quiz.versuche?.[quiz.antwortTypIndex]?.length > 0 && <div className="rueck-eingabe" data-deine-antwort>Deine Antwort: {quiz.versuche[quiz.antwortTypIndex].at(-1)}</div>}
                       {quiz.feedback && !quiz.flash && (
                         <div className={`quiz-feedback ${(quiz.falschFlash || quiz.feedback.startsWith("Nicht")) ? "nein" : "ok"}`}
                           style={{textAlign:"center"}}>

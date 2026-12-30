@@ -1011,17 +1011,19 @@ export const CSS_BASIS = `
   .satz-kachel{font-size:0.95rem;padding:0 10px;}
   .artikel-wort{text-align:center;font-size:1.5rem;font-weight:800;margin:4px 0 12px;color:var(--abfrage-schrift, var(--text-stark));}
   .hoer-symbol{font-size:2.6rem;line-height:1;display:inline-block;padding:6px 0;}
-  .puzzle-zeile{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:4px 0 10px;}
+  .puzzle-zeile{container-type:inline-size;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:4px 0 10px;}
   .puzzle-feld{min-width:24px;height:34px;border-bottom:2.5px solid var(--haupt);display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:700;color:var(--abfrage-schrift, var(--text-stark));}
   .puzzle-feld.frei{border-bottom-color:var(--rahmen);}
   .puzzle-wortgruppe{display:flex;flex-wrap:nowrap;gap:4px;max-width:100%;}   /* 593: ein Wort bricht nicht um – zu lange Wörter werden schmaler */
-  .puzzle-wortgruppe .puzzle-feld{min-width:0;flex:0 1 24px;}
+  .puzzle-wortgruppe .puzzle-feld{min-width:0;flex:0 1 24px;font-size:min(1.25rem,calc(100cqw/var(--n,1)*.95));}
+  .puzzle-feld.daneben{color:var(--falsch-dunkel);border-bottom-color:var(--falsch);}   /* 712: das falsche Wort bleibt kurz stehen */
   .puzzle-feld.fest{border-bottom-color:transparent;}
   .puzzle-feld.luecke-leer{min-width:12px;border-bottom-color:transparent;}
   .puzzle-feld.jetzt{background:var(--haupt-zart);border-bottom:3px solid var(--haupt);border-radius:5px 5px 0 0;animation:luecke-jetzt 1.1s ease-in-out infinite;}   /* 508 */
   @keyframes luecke-jetzt{50%{border-bottom-color:transparent;}}
   @media (prefers-reduced-motion: reduce){.puzzle-feld.jetzt{animation:none;}}
   .puzzle-kacheln{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;}
+  .puzzle-kachel,.tast-taste{touch-action:none;}   /* 712: jeder Finger zählt, auch zwei zugleich */
   .puzzle-kachel{min-width:40px;height:44px;border-radius:10px;border:1.5px solid var(--haupt);background:var(--knopf);color:var(--text-stark);font-family:inherit;font-size:1.15rem;font-weight:700;cursor:pointer;}
   .puzzle-kachel:disabled{opacity:0.25;cursor:default;}
   .zuo-zeit{height:8px;border-radius:4px;background:var(--flaeche);overflow:hidden;margin:4px 0 12px;}

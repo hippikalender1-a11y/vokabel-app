@@ -21,6 +21,16 @@ export function tastaturAn(einst) {
 /** Eigenschaften fürs Eingabefeld */
 export const tastaturFeld = an => an ? { inputMode: "none", "data-eigene-tastatur": "" } : {};
 
+/**
+ * 712: Tasten und Kacheln reagieren schon beim Berühren, jeder Finger für sich. Auf „click“ zu warten verlor Buchstaben: überlappen sich zwei Finger (Tippen mit zwei Daumen),
+ * löst der Browser für beide keinen Klick aus. Maus, echte Tastatur und Bedienhilfen gehen weiter über den Klick. Nach der Berührung wird der nachgereichte Klick
+ * unterdrückt – er träfe sonst, was inzwischen an derselben Stelle steht (nach dem letzten Buchstaben schon die nächste Frage).
+ */
+export const fingerTipp = f => ({
+  onPointerDown: e => { if (e.pointerType !== "touch" && e.pointerType !== "pen") return; const el = e.currentTarget, weg = x => { if (x.cancelable) x.preventDefault(); }; el.addEventListener("touchend", weg, { once: true, passive: false }); f(); },
+  onClick: f,
+});
+
 const zielFeld = () => document.querySelector("input[data-eigene-tastatur]");
 function setzeWert(el, wert, pos) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, wert);
@@ -47,7 +57,7 @@ function enter() { zielFeld()?.dispatchEvent(new KeyboardEvent("keydown", { key:
 // Taste: Fokus bleibt im Eingabefeld (mousedown verhindert), ausgelöst wird beim Klick
 const Taste = ({ k, an = true, zahl, breit, klasse = "", onTaste, attr }) => (
   <button type="button" className={`tast-taste${breit ? " breit" : ""}${an ? "" : " aus"}${klasse ? ` ${klasse}` : ""}`} disabled={!an}
-    onMouseDown={e => e.preventDefault()} onClick={onTaste} {...attr}>
+    onMouseDown={e => e.preventDefault()} {...fingerTipp(onTaste)} {...attr}>
     {k}{zahl > 1 && <span className="tast-zahl">{zahl}</span>}
   </button>);
 
