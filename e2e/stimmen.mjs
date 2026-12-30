@@ -89,10 +89,10 @@ await listeWaehlen(page, "Unité 1"); await sleep(300);
 await listenZu(page);
 await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(700);
 const frage = await page.evaluate(() => document.querySelector("[data-karte-frage] .quiz-frage-text")?.textContent.trim());
-await page.click("[data-karte-frage]"); await sleep(200);
+await page.click("[data-karte-frage]"); await sleep(700); ok(!(await page.$("[data-karte-verdeckt]")), "713: Antippen der Glaskarte dreht sie um, auch auf dem Wort"); await page.click("[data-karte-frage]"); await sleep(200);
 l = await letztes();
 ok(l?.text === frage && l.voice === "Anna", `Frage-Karte antippen liest vor („${l?.text}“, ${l?.voice})`);
-ok(await page.$("[data-karte-verdeckt]"), "Antippen der Frage deckt die Karte nicht auf");
+
 ok(!(await page.$('[data-stimme-wechsel="frage"]')), "Deutsch: nur 1 aktive Stimme → kein „🔁“");
 // aufdecken → Antwort (Französisch, 2 aktive Stimmen)
 await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click()); await sleep(400);

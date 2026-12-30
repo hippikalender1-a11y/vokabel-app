@@ -151,7 +151,7 @@ await page.evaluate(() => { window.__gesprochen = []; window.speechSynthesis.spe
 await page.evaluate(() => { if (document.querySelector("[data-quiz-ansicht='auswahl']")) document.querySelector("[data-slot-kopf-name]")?.click(); }); await sleep(300);
 await page.evaluate(() => document.querySelector("[data-start-knopf]")?.click()); await sleep(800);
 const frage = await page.evaluate(() => document.querySelector("[data-karte-frage] .quiz-frage-text")?.textContent.trim());
-await page.evaluate(() => document.querySelector("[data-karte-frage]")?.click()); await sleep(300);
+await page.evaluate(() => document.querySelector("[data-karte-frage]")?.click()); await sleep(600); await page.evaluate(() => document.querySelector("[data-karte-frage]")?.click()); await sleep(300);   // 713: erst umdrehen, dann vorlesen
 const gesprochen = await page.evaluate(() => window.__gesprochen);
 ok(frage && gesprochen.some(t => t === frage), `Frage antippen liest vor („${frage}“ → ${JSON.stringify(gesprochen)})`);
 ok(!(await page.evaluate(() => [...document.querySelectorAll("[data-karte-frage] button:not([data-stimme-wechsel]):not([data-spalte-vorlesen])")].some(b => /vorlesen/i.test(b.getAttribute("data-info") || "")))), "kein Vorlese-Knopf in der Frage-Karte außer Stimme und Lautsprecher je Spalte");
