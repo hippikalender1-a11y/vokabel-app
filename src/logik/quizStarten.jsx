@@ -1,4 +1,4 @@
-import { BLITZ_SEKUNDEN, PAKET_ALLE, STANDARD_ANTWORT_MODUS, antwortSpaltenFuer, generiereButtons, istMC, istRunde, lernModusSpalten, loeseSpaltenModusAuf, modiVon, ordneVokabeln, zuordnungEinst } from "../quiz.jsx";
+import { BLITZ_SEKUNDEN, PAKET_ALLE, STANDARD_ANTWORT_MODUS, antwortSpaltenFuer, generiereButtons, inReise, istMC, istRunde, lernModusSpalten, loeseSpaltenModusAuf, modiVon, ordneVokabeln, zuordnungEinst } from "../quiz.jsx";
 import { TYPEN } from "../speicher.js";
 import { antwortTeileVon } from "./antworten.js";
 import { durchlaufLesen } from "./durchlauf.ts";
@@ -211,9 +211,9 @@ export function starteQuiz(app, force = false, overrideSlot = null, gruppe = nul
   const rundenArten = mitZuo.length ? modiVon(quizSpalteModus[mitZuo[0]]).filter(istRunde) : [];
   if (mitZuo.length) {
     const ze = zuordnungEinst(einstellungen), r = quizRegeln();
-    const grenze = Math.max(3, Math.min(window.innerWidth > 700 ? 12 : 10, Math.floor((window.innerHeight - 250) / 52)));
+    const grenze = Math.max(3, Math.min(window.innerWidth > 700 ? 12 : 10, Math.floor((window.innerHeight - 200) / (Math.max(52, Math.min(70, window.innerHeight * .082)) + 9))));
     const basis = { spalten: (wechselnd ? alleAbfragbar : [quizFrageTyp, ...quizAntwortTypenGeordnet]).slice(0, 4), wechselnd, paare: Math.max(3, Math.min(ze.paare, grenze)), zeit: ze.zeit, sek: ze.sek,
-      amEnde: !!r.zuordnungAmEnde, abzug: !!r.zuordnungAbzug, runde: 0, arten: rundenArten };
+      amEnde: !!r.zuordnungAmEnde && !inReise(), abzug: !!r.zuordnungAbzug, runde: 0, arten: rundenArten };
     if (nurZuordnung) {
       neuQuiz.abfrageZiel = null;
       neuQuiz.zuordnung = { ...basis, queue: voks.map(v => v.id), beantwortet: [] };

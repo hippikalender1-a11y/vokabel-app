@@ -299,6 +299,7 @@ export function lernArten(r = lernRegeln()) {
 // 589: auch eine Liste von Arten (gemischter Planet) – dann zieht jede Frage wie im Lernmodus
 let reiseArtWert = null;
 export function setzeReiseArt(art) { reiseArtWert = art || null; }
+export const inReise = () => !!reiseArtWert;   // 713: auf der Reise dockt die Zuordnung sofort an (kein Prüfen am Ende)
 /** 587: Antwortarten, mit denen der Lernmodus diese Vokabel jetzt abfragen würde (Antwortspalte t, Fragespalte frageTyp):
  *  nur wirklich mögliche (Akzente, Artikel, Beispielsätze, Richtung, Sprache) und passend zum Lernstand (leicht/mittel/Prüffrage) */
 /** 713: ist die Frage fast die Antwort („das Album“ – „album“), ist eine Auswahl geschenkt – dann lieber Lücken, Puzzle oder eine andere Art */

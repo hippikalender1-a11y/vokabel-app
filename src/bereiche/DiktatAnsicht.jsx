@@ -1,3 +1,4 @@
+import { SpielHimmel } from "./Spielseite.jsx";
 import { durchlaufLesen } from "../logik/durchlauf.ts";
 import { CSS } from "../stil.js";
 import { NSym, SymWdh } from "../symbole.jsx";
@@ -30,7 +31,8 @@ export function DiktatAnsicht(app) {
         return (
           <>
             <style>{CSS}</style>{farbModusUI}{farbRadUI}
-            <div className="app">
+            <SpielHimmel/>
+            <div className="app spiel ruhig">
               <div className="topbar">
                 <button {...tt("Schließen – Fortschritt wird gespeichert, zurück zur Übersicht")} className="topbar-back" onClick={() => doBeende(istLetzteBatch)}>Schließen</button>
                 <span className="topbar-title">{istLetzteBatch ? "Durchlauf abgeschlossen" : "Paket fertig"}</span>
@@ -71,7 +73,8 @@ export function DiktatAnsicht(app) {
       return (
         <>
           <style>{CSS}</style>{farbModusUI}{farbRadUI}
-          <div className="app">
+          <SpielHimmel/>
+          <div className="app spiel ruhig">
             <div className="topbar">
               <button {...tt(quiz.ausLernen ? "Schließen und weiter lernen" : quiz.ausStatistik ? "Diktat schließen und zurück zur Statistik" : "Diktat schließen und zur Übersicht")} className="topbar-back" onClick={() => { verlasseRunde(); }}>Schließen</button>
               <span className="topbar-title">Diktat abgeschlossen</span>
@@ -120,7 +123,8 @@ export function DiktatAnsicht(app) {
     return (
       <>
         <style>{CSS}</style>{farbModusUI}{farbRadUI}{renderVokabelEditor()}
-        <div className="app">
+        <SpielHimmel/>
+        <div className="app spiel ruhig">
           <div className="topbar">
             <button {...tt("Diktat pausieren – bisherige Ergebnisse sind gespeichert und werden ausgewertet")} className="topbar-back" data-quiz-pause onClick={() => { beendeQuiz("pause"); }}><NSym name="pausieren"/>Pausieren</button>
             <span className="topbar-title"><span data-kopf-zaehler style={{whiteSpace:"nowrap"}}>{quiz.index + 1} / {quiz.vokabeln.length}</span>{renderKopfFortschritt(quiz)}</span>

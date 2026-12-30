@@ -12,6 +12,15 @@ import { testAntwortArt } from "../testmodus.js";
 import { istSynonymSpalte, synonymeAus } from "../saetze.js";
 import { Funkspruch } from "./Funkspruch.jsx";
 import { MemorySeite } from "./Memory.jsx";
+import { SpielFuss, SpielHimmel, Welle } from "./Spielseite.jsx";
+import { Andocken, MemoryEnde, ZeitRakete } from "./Andocken.jsx";
+import { Frachtzug } from "./Frachtzug.jsx";
+import { beginnt, hinweisWort } from "../reise/tipp.js";
+import { fettIm, wortKacheln } from "../logik/satzTeile.js";
+
+// 713: was die Katze unten sagt, je Antwortart
+const SAGT = { karte: "Weißt du es? Dreh die Karte um!", mc: "Was passt?", hoeren: "Hör genau hin! Was heißt das?", artikel: "Welcher Artikel gehört dazu?", tippen: "Schreib die Antwort!", puzzle: "Bau das Wort zusammen!", luecke: "Welche Buchstaben fehlen?", akzent: "Setz die Akzente!", lueckensatz: "Welches Wort fehlt?", satzbauen: "Bau den Satz!", satzfinden: "" };
+const LOB = ["Genau!", "Super!", "Richtig!", "Toll!", "Prima!"], TROST = ["Fast!", "Nicht schlimm!", "Merk es dir!"];
 
 // Phase 2 (Aufteilung): Ansicht aus App.jsx – if (ansicht === "quiz" && quiz) { … }
 // app = die Zustände, Setter und Funktionen der Komponente, die diese Ansicht braucht
@@ -64,7 +73,8 @@ export function AbfrageAnsicht(app) {
         return (
           <>
             <style>{CSS}</style>{farbModusUI}{farbRadUI}
-            <div className="app">
+            <SpielHimmel/>
+            <div className="app spiel ruhig">
               <div className="topbar">
                 {quiz.abgebrochen && quiz.pause ? <button {...tt("Fortsetzen – weiter mit der Vokabel, bei der pausiert wurde")} className="topbar-back" data-quiz-fortsetzen onClick={setzeQuizFort}>▶ Fortsetzen</button>   /* 253 */
                   : <button {...tt("Schließen – Fortschritt wird gespeichert, zurück zur Übersicht")} className="topbar-back" onClick={() => doBeende(istLetzteBatch)}>Schließen</button>}
@@ -129,7 +139,8 @@ export function AbfrageAnsicht(app) {
         return (
           <>
             <style>{CSS}</style>{farbModusUI}{farbRadUI}
-            <div className="app">
+            <SpielHimmel/>
+            <div className="app spiel ruhig">
               <div className="topbar">
                 {quiz.abgebrochen && quiz.pause ? <button {...tt("Fortsetzen – weiter mit der Vokabel, bei der pausiert wurde")} className="topbar-back" data-quiz-fortsetzen onClick={setzeQuizFort}>▶ Fortsetzen</button>   /* 253 */
                   : <button {...tt(quiz.ausLernen ? "Schließen und weiter lernen" : quiz.ausStatistik ? "Auswertung schließen und zurück zur Statistik" : "Auswertung schließen und zur Quiz-Übersicht")} className="topbar-back" onClick={() => { verlasseRunde(); }}>Schließen</button>}
@@ -157,7 +168,8 @@ export function AbfrageAnsicht(app) {
       return (
         <>
           <style>{CSS}</style>{farbModusUI}{farbRadUI}
-          <div className="app">
+          <SpielHimmel/>
+          <div className="app spiel ruhig">
             <div className="topbar">
               <span className="topbar-back" style={{visibility:"hidden"}}>·</span>
               <span className="topbar-title">{blitz ? "⚡ Blitzrunde" : "🔥 Serie"}</span>
@@ -188,7 +200,8 @@ export function AbfrageAnsicht(app) {
       return (
         <>
           <style>{CSS}</style>{farbModusUI}{farbRadUI}
-          <div className="app">
+          <SpielHimmel/>
+          <div className="app spiel ruhig">
             <div className="topbar">
               <button {...tt("Wiederholung abbrechen und zur Auswertung")} className="topbar-back" onClick={brecheWiederholungAb}>Beenden</button>
               <span className="topbar-title">Wiederholung</span>
@@ -244,7 +257,8 @@ export function AbfrageAnsicht(app) {
       return (
         <>
           <style>{CSS}</style>{farbModusUI}{farbRadUI}
-          <div className="app">
+          <SpielHimmel/>
+          <div className="app spiel" data-spiel="zuordnung">
             <div className="topbar">
               <button {...tt("Abfrage pausieren – Beantwortetes ist gespeichert, beim nächsten Start geht es weiter")} className="topbar-back" data-quiz-pause onClick={brecheQuizAb}><NSym name="pausieren"/>Pausieren</button>
               <span className="topbar-title">{z.art === "memory" ? "Memory" : "Zuordnung"}</span>
@@ -252,7 +266,7 @@ export function AbfrageAnsicht(app) {
             </div>
             <div className="sektion" data-zuordnung={z.amEnde ? "am-ende" : "sofort"}>
               <div className="zuo-zeit" data-zuo-zeit={z.zeitBis ? "an" : "aus"}>
-                {z.zeitBis && !z.anzeige && <div key={z.zeitBis} className="zuo-zeit-balken" style={{animationDuration:`${dauer}ms`}}/>}
+                {z.zeitBis && !z.anzeige && <><div key={z.zeitBis} className="zuo-zeit-balken" style={{animationDuration:`${dauer}ms`}}/><ZeitRakete key={`r${z.zeitBis}`} dauer={dauer} start={z.zeitBis}/></>}
               </div>
               {z.art === "memory" && !z.anzeige ? (
                 <div className="memory-raster" data-memory style={{gridTemplateColumns:`repeat(${memorySpalten(z.mKarten.length)}, minmax(0, 1fr))`}}>
@@ -270,7 +284,9 @@ export function AbfrageAnsicht(app) {
                     );
                   })}
                 </div>
-              ) : zeilenAnsicht ? (
+              ) : zeilenAnsicht && z.art === "memory" ? (
+                <MemoryEnde tt={tt} paare={z.ids.map(id => { const v = vokVon(id); return { id, status: statusVon(id), a: v?.[z.spalten[0]]?.wert || "", b: v?.[z.spalten[1]]?.wert || "" }; })} onLies={p => { const v = vokVon(p.id), t = z.spalten.find(x => x.startsWith("E")) || z.spalten[1]; sprich(v?.[t]?.wert || "", vokLang(v, t)); }}/>
+              ) : zeilenAnsicht && n === 2 && !z.amEnde ? <div data-zuo-ergebnis><Andocken z={z} ende tippe={(sp, i) => { const k = z.karten[sp][i], v = vokVon(k.id), t = k.typ || z.spalten[sp]; sprich(v?.[t]?.wert || "", vokLang(v, t)); }} tt={tt}/></div> : zeilenAnsicht ? (
                 <div className="zuo-ergebnis" data-zuo-ergebnis>
                   <div className="zuo-raster" style={{gridTemplateColumns:`repeat(${n}, minmax(0, 1fr))`, marginBottom:6}}>
                     {z.spalten.map(t => <div key={t} className="zuo-kopf">{quiz.liste.spalten[t]?.name || t}</div>)}
@@ -292,7 +308,7 @@ export function AbfrageAnsicht(app) {
                     );
                   })}
                 </div>
-              ) : (
+              ) : n === 2 && !z.amEnde && !loesung ? <Andocken z={z} tippe={zuordnungTippe} tt={tt}/> : (
               <div className="zuo-raster" style={{gridTemplateColumns:`repeat(${n}, minmax(0, 1fr))`}}>
                 {!z.wechselnd && z.spalten.map(t => <div key={t} className="zuo-kopf">{quiz.liste.spalten[t]?.name || t}</div>)}
                 {z.ids.map((_, zeile) => z.spalten.map((t, sp) => {
@@ -323,18 +339,18 @@ export function AbfrageAnsicht(app) {
                 }))}
               </div>
               )}
-              {z.anzeige && (
-                <div style={{display:"flex", gap:8, marginTop:12}}>
-                  {z.amEnde && z.art !== "memory" && (
+              {z.anzeige && z.amEnde && z.art !== "memory" && (
+                <div className="quiz-aktionen">
                     <button className="btn btn-ghost" data-zuo-eigene style={{flex:1}}
                       onClick={() => setQuiz({ ...quiz, zuordnung: { ...z, anzeige: zeilenAnsicht ? "eigene" : "ergebnis" } })}
                       {...tt(zeilenAnsicht ? "Meine Zuordnung: die eigenen Gruppen mit ✓ / ✗" : "Zurück zur Lösung (ein richtiges Paar je Zeile)")}>{zeilenAnsicht ? "Meine Zuordnung" : "Lösung"}</button>
-                  )}
-                  <button className="btn btn-primary app-ende" data-zuo-weiter style={{flex:1}} onClick={() => setQuiz(z.mix ? zuordnungMixWeiter(quiz) : zuordnungRunde(quiz))}
-                    {...tt(z.mix ? "Weiter mit der nächsten Frage – nicht Beantwortete kommen später wieder" : z.queue.length ? "Nächste Runde – nicht Beantwortete kommen wieder" : "Zur Auswertung")}>Weiter</button>
                 </div>
               )}
             </div>
+            {(() => { const offen = z.offen && Object.values(z.offen.wahl).length === 1 ? z.karten[z.offen.erst]?.[z.offen.wahl[z.offen.erst]]?.text : null, gut = z.ids.filter(id => z.erledigt[id] === "richtig").length;
+              return <SpielFuss tt={tt} froh={!!z.anzeige && gut > 0} traurig={!!z.blink} art={z.anzeige ? "kurz" : ""} sagt={z.anzeige ? z.art === "memory" && gut === z.ids.length ? "Alle Paare gefunden!" : gut === z.ids.length ? "Alles angedockt!" : `${gut} von ${z.ids.length} geschafft!` : z.blink ? "Das passt nicht zusammen." : offen ? <>„{mitHinweis(offen.length > 34 ? `${offen.slice(0, 32)}…` : offen)}“ – was passt?</> : "Was gehört zusammen?"}>
+                {z.anzeige && <button className="btn btn-primary app-ende" data-zuo-weiter onClick={() => setQuiz(z.mix ? zuordnungMixWeiter(quiz) : zuordnungRunde(quiz))}
+                  {...tt(z.mix ? "Weiter mit der nächsten Frage – nicht Beantwortete kommen später wieder" : z.queue.length ? "Nächste Runde – nicht Beantwortete kommen wieder" : "Zur Auswertung")}>Weiter</button>}</SpielFuss>; })()}
           </div>
         </>
       );
@@ -411,6 +427,8 @@ export function AbfrageAnsicht(app) {
     const isWeitere = quiz.phase === "weitere";
     const frageWert = aktVokRaw[quiz.frageTyp]?.wert || "";
     const frageGezeigt = quiz.phase === "eingabe" && !quiz.flash ? ohneVerrat(frageWert, ...(quiz.antwortTypen || [aktAntwortTyp]).map(t => aktVokRaw[t]?.wert)) : frageWert;   // 697: Klammern, die die Lösung nennen, erst danach
+    // 713: im deutschen Satz steht die Vokabel fett; ist sie dort nicht zu erkennen (stark gebeugt), steht sie klein darunter
+    const satzDeutsch = (ueb, zeigen = true) => { const f = fettIm(ueb, frageWert); return <>{f.teile.map((x, i) => x.fett ? <b key={i}>{x.t}</b> : x.t)}{!f.da && zeigen && frageWert && <small className="satz-vokabel" data-satz-vokabel>{mitHinweis(umbruch(frageGezeigt))}</small>}</>; };
     const karteLetzte = quiz.antwortTypIndex >= quiz.antwortTypen.length - 1;
     const karteUrteilOffen = !!quiz.karteBewertungOffen && quiz.phase === "aufgedeckt";
     // Tipp ins Freie: verdeckte Karte umdrehen, sonst weiter – solange keine Auswahl (Gewusst / Nicht gewusst) ansteht
@@ -478,6 +496,14 @@ export function AbfrageAnsicht(app) {
     const infoAktionen = typen => typen.map(t => ({ label: `✎ ${spaltenName(t)} bearbeiten`, fn: () => bearbeite(t) }));
     const eigeneFalsche = aktVokRaw[aktAntwortTyp]?.falsch || [];
 
+    // 713: Hilfe in zwei Stufen – erst ein Hinweis der Katze (bei der Auswahl fallen zwei falsche weg), beim zweiten Mal die Lösung
+    const hilfeKey = `${quiz.index}|${quiz.antwortTypIndex}`, hilfe = quiz.hilfeStufe === hilfeKey ? 1 : 0, zielWort = ersterTeil(ohneHinweis(quiz.antwortTeile?.[0] || ""));
+    const hinweis = aktSpaltModus === "hoeren" ? "Noch einmal! Zwei fallen weg." : istMC(aktSpaltModus) && aktSpaltModus !== "artikel" ? "Zwei davon fallen weg." : aktSpaltModus === "artikel" || aktSpaltModus === "akzent" ? "" : aktSpaltModus === "lueckensatz" || aktSpaltModus === "satzbauen" ? beginnt(satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`, eigSatz, aktSpaltModus)?.[aktSpaltModus === "satzbauen" ? "satz" : "form"] || "") : hinweisWort(zielWort, []);
+    const zugFliegt = aktSpaltModus === "satzbauen" && quiz.zugFlug === hilfeKey && quiz.phase === "aufgedeckt";   // Satz stimmt: der Zug fliegt noch
+    const nr = (quiz.index * 7 + quiz.antwortTypIndex) % 15, spFalsch = quiz.spaltenErgebnisse?.[quiz.antwortTypIndex] === "falsch";
+    const weiterDa = !quiz.flash && quiz.phase === "aufgedeckt" && !isKarteAufgedeckt && !karteUrteilOffen;
+    const sagt = quiz.flash || quiz.phase === "aufgedeckt" ? (quiz.karteNeinFlash ? { t: "Üben wir noch einmal!", k: "" } : karteUrteilOffen || (isKarteAufgedeckt && karteLetzte) ? { t: "Hast du es gewusst?", k: "" } : quiz.feedback && !quiz.falschFlash ? { t: quiz.feedback, k: "quiz-feedback ok" } : quiz.flash || richtigAufgedeckt ? { t: LOB[nr % LOB.length], k: "kurz" } : spFalsch ? { t: TROST[nr % TROST.length], k: "kurz" } : { t: isKarteAufgedeckt ? "Und weiter?" : "Merk es dir!", k: "kurz" })
+      : quiz.feedback ? { t: quiz.feedback === "Nicht richtig." ? "Nicht richtig. Versuch es noch einmal!" : quiz.feedback, k: `quiz-feedback ${quiz.falschFlash || quiz.feedback.startsWith("Nicht") ? "nein" : "ok"}` } : isWeitere ? { t: "Und die andere Form?", k: "" } : hilfe ? { t: hinweis, k: "" } : { t: SAGT[aktSpaltModus] || "", k: "" };
     let antwortBoxKlasse = "quiz-antwort-box";
     if (quiz.flash) antwortBoxKlasse += " richtig";
     if (quiz.gelerntBlitz && quiz.gelerntBlitz === blitzKey(quiz)) antwortBoxKlasse += " gelernt-blitz";
@@ -490,7 +516,8 @@ export function AbfrageAnsicht(app) {
     return (
       <>
         <style>{CSS}</style>{farbModusUI}{farbRadUI}{renderVokabelEditor()}
-        <div className="app">
+        <SpielHimmel/>
+        <div className="app spiel" data-spiel={aktSpaltModus} data-spiel-phase={quiz.flash ? "flash" : quiz.phase} data-tastatur-da={tastAn ? "" : undefined}>
           <div className="topbar">
             {quiz.wiederholungDurchgang ? (
               <button {...tt("Wiederholung abbrechen und zur Auswertung")} className="topbar-back" onClick={brecheWiederholungAb}>Beenden</button>
@@ -527,6 +554,7 @@ export function AbfrageAnsicht(app) {
                 </button>
               );
             })()}
+            {markierKnopf()}
             <span className="topbar-title">
               {quiz.wiederholungDurchgang ? <span className="wiederholung-marke" {...tt("Diese Vokabeln werden wiederholt, weil sie noch nicht sicher sitzen")}><NSym name="faellig"/> Wiederholung </span> : null}
               {quiz.spielZaehler != null ? <span data-spiel-zaehler>{quiz.abfrageZiel?.modus === "blitz" ? "⚡" : "🔥"} {quiz.spielZaehler}</span>
@@ -568,18 +596,18 @@ export function AbfrageAnsicht(app) {
 
               return (<>
                 {artKopf && <div className="abfrage-art-kopf" data-abfrage-art={aktSpaltModus}><div className="abfrage-art-titel">{artKopf[0]}</div><div className="abfrage-art-erkl">{artKopf[1]}</div></div>}
-                <div style={{display:"flex", gap:10, alignItems:"stretch", marginBottom:14}}>
+                <div className="frage-reihe">
                   {/* Linke Spalte */}
-                  <div style={{flex:1, minWidth:0, display:"flex", flexDirection:"column", gap:10}}>
+                  <div className={`frage-spalte${aktSpaltModus === "karte" ? ` glaskarte${isKarteEingabe ? "" : " offen"}` : ""}`} key={aktSpaltModus === "karte" ? `${quiz.index}|${isKarteEingabe}` : "s"}>
                     {!satzKopf && <div className="quiz-frage-box" style={{marginBottom:0, cursor:"pointer", position:"relative"}} data-karte-frage data-vorlesen={quiz.frageTyp} {...frageBearbeiten}
                       onClick={e => { e.stopPropagation(); sprich(frageWert, vokLang(aktVok, quiz.frageTyp)); }}>
-                      <div className="karten-kopf"><div className="quiz-label">{frageLabel}</div>{kartenKnoepfe(quiz.frageTyp, frageWert, "frage", !(aktSpaltModus === "hoeren" && quiz.phase === "eingabe" && !quiz.flash), markierKnopf())}</div>
+                      <div className="karten-kopf"><div className="quiz-label">{frageLabel}</div>{kartenKnoepfe(quiz.frageTyp, frageWert, "frage", !(aktSpaltModus === "hoeren" && quiz.phase === "eingabe" && !quiz.flash))}</div>
                       <div style={{display:"flex", alignItems:"baseline", gap:8, justifyContent:"center"}}>
                         <div className="quiz-frage-text" style={{textAlign:"center"}}>
                           {aktSpaltModus === "hoeren" && quiz.phase === "eingabe" && !quiz.flash
                             ? <span className="hoer-symbol" data-hoer-verdeckt><NSym name="lautsprecher"/></span> : mitHinweis(umbruch(frageGezeigt))}
                         </div>
-                      </div>
+                      </div>{aktSpaltModus !== "karte" && <Welle/>}
                     </div>}
 
                     {quiz.vorigeAntworten.map((v, i) => (
@@ -610,25 +638,15 @@ export function AbfrageAnsicht(app) {
                         return info ? <div className="artikel-wort" data-artikel-wort>{info.rest}</div> : null;
                       })()}
                       {istMC(aktSpaltModus) && !quiz.flash && quiz.phase === "eingabe" && (
-                        <div className="mc-raster" data-mc-raster>
+                        <div className={`mc-raster${aktSpaltModus === "artikel" ? " tore" : (quiz.mcButtons || []).some(b => wahlText(b.text).length > 15) ? " lang" : ""}`} data-mc-raster>
                           {(quiz.mcButtons || []).map((btn, idx) => (
                             <button {...tt("Diese Antwort wählen – nur ein Treffer ohne Fehlklick zählt als gewusst",
                                 btn.korrekt ? [{ label: "✎ Richtige Antwort bearbeiten", fn: () => bearbeite(aktAntwortTyp) }]
                                   : eigeneFalsche.includes(btn.text) ? [{ label: "✎ Falsche Antwort bearbeiten", fn: () => bearbeite(aktAntwortTyp, btn.text) }] : [],
                                 { langText: btn.korrekt || eigeneFalsche.includes(btn.text) ? "Lang drücken: diese Antwort bearbeiten"
-                                  : "Diese falsche Antwort stammt aus einer anderen Vokabel – bearbeiten in deren Liste" })} key={idx} data-mc-knopf
+                                  : "Diese falsche Antwort stammt aus einer anderen Vokabel – bearbeiten in deren Liste" })} key={idx} data-mc-knopf className={`wahl-knopf ${btn.status}${hilfe > 0 && !btn.korrekt && idx !== (quiz.mcButtons || []).findIndex(b => !b.korrekt) ? " weg" : ""}`}
                               onClick={e => { e.stopPropagation(); quiz.phase === "eingabe" && klickeButton(idx); }}
-                              style={{
-                                padding:"12px 10px", borderRadius:12, border:"none",
-                                fontFamily:"inherit", fontSize:"1.05rem", fontWeight:700,
-                                cursor: btn.status === "richtig" || quiz.phase === "aufgedeckt" ? "default" : "pointer",
-                                background:
-                                  btn.status === "richtig" ? "var(--haupt)" :
-                                  btn.status === "falsch"  ? "var(--falsch)" : "var(--rahmen)",
-                                color: btn.status === "neutral" ? "var(--text-stark)" : btn.status === "falsch" ? "var(--auf-falsch)" : "var(--auf-haupt)",
-                                transition: "background .15s",
-                              }}
-                            >{wahlText(btn.text)}</button>
+                            >{umbruch(wahlText(btn.text))}</button>
                           ))}
                         </div>
                       )}
@@ -643,7 +661,7 @@ export function AbfrageAnsicht(app) {
                           style={{marginTop:4}}
                         />{tastatur}</>
                       )}
-                      {SATZ_ARTEN.includes(aktSpaltModus) && !quiz.flash && quiz.phase === "eingabe" && (() => {
+                      {SATZ_ARTEN.includes(aktSpaltModus) && !quiz.flash && (quiz.phase === "eingabe" || zugFliegt) && (() => {
                         const key = `${quiz.index}|${quiz.antwortTypIndex}|${quiz.aktuelleFehlversuche || 0}`;
                         const satz = satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`, eigSatz, aktSpaltModus);
                         if (!satz) return null;
@@ -668,41 +686,38 @@ export function AbfrageAnsicht(app) {
                           const pruefe = () => { const t = txt.trim().replace(/[.!?,;:]+$/, "").trim(); if (!t) return; const gut = !!istRichtigeAntwort(t, satz.form, quizRegeln().akzenteTolerant);
                             if (!gut && !andereForm && ueberschneidet(t, aktVokRaw[aktAntwortTyp]?.wert || "")) { setQuiz(prev => ({ ...prev, andereForm: key })); return; }
                             antworte(gut); };
+                          // 713: fehlen mehrere Wörter, werden sie aus Kacheln eingesetzt statt getippt
+                          const mehrere = satz.form.trim().split(/\s+/).length > 1, zk = zufallMitSeed(key + satz.satz), K = mehrere ? wortKacheln(satz.form, quiz.vokabeln.flatMap(v => v.id === aktVokRaw.id ? [] : (v[aktAntwortTyp]?.wert || "").split(/[\s/;,]+/)).slice(0, 60), vokSprache(aktVokRaw), zk) : null;
+                          const setze = k => { if (wahl.includes(k)) return; const neu = [...wahl, k]; if (neu.length < K.woerter.length) { setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: neu })); return; } antworte(neu.map(x => K.kacheln[x].toLowerCase()).join(" ") === K.woerter.join(" ").toLowerCase()); };
                           return (
-                            <div data-lueckensatz onClick={e => e.stopPropagation()} style={{marginTop:6}}>
-                              <div className="satz-text" data-lueckensatz-text>{satz.woerter.map((w, i) => <span key={i}>{w.ziel ? <>{w.text.split(w.kern)[0]}<span className="satz-luecke">{"_".repeat(Math.max(4, w.kern?.length || 0))}</span>{w.text.split(w.kern).slice(1).join(w.kern)}</> : w.text}{" "}</span>)}</div>
-                              {(einstellungen.satzUebLuecke ?? true) && <div className="satz-ueb">{satz.ueb}</div>}
+                            <div data-lueckensatz={mehrere ? "kacheln" : "tippen"} onClick={e => e.stopPropagation()}>
+                              <div className="spiel-satz">
+                              <div className="satz-text" data-lueckensatz-text>{satz.woerter.map((w, i) => <span key={i}>{w.ziel ? <>{w.text.split(w.kern)[0]}{mehrere ? K.woerter.map((_, j) => <span key={j} className={`satz-luecke${wahl[j] != null ? " voll" : ""}`}>{wahl[j] != null ? K.kacheln[wahl[j]] : ""}</span>) : <span className={`satz-luecke${txt ? " voll" : ""}`}>{txt || "_".repeat(Math.max(4, w.kern?.length || 0))}</span>}{w.text.split(w.kern).slice(1).join(w.kern)}</> : w.text}{" "}</span>)}</div>
+                              {(einstellungen.satzUebLuecke ?? true) && <div className="satz-ueb">{satzDeutsch(satz.ueb)}</div>}
+                              <Welle/></div>
+                              {mehrere ? <><div className="puzzle-kacheln">{K.kacheln.map((w, i) => <button key={i} className="puzzle-kachel satz-kachel" data-luecken-kachel={i} disabled={wahl.includes(i)} {...fingerTipp(() => setze(i))} aria-label={`${w} einsetzen`}>{w}</button>)}</div>
+                                {wahl.length > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: wahl.slice(0, -1) }))} {...tt("Letztes Wort zurücknehmen")}>⌫ zurück</button>}</> : <>
                               <input {...tf} ref={eingabeRef} className="inp" data-lueckensatz-eingabe value={txt} autoCapitalize="none" autoCorrect="off" spellCheck={false}
                                 placeholder="fehlendes Wort eintippen…" onChange={e => setQuiz(prev => ({ ...prev, puzzleKey: key, lueckeText: e.target.value }))}
                                 onKeyDown={e => { if (e.key === "Enter") pruefe(); }} {...ttFeld("Das fehlende Wort in der passenden Form eintippen, Enter prüft")}/>
                               {andereForm && <div className="satz-form-hinweis" data-andere-form>Fast! Im Satz steht das Wort in einer anderen Form.</div>}
                               {tastatur}
-                              {!tastatur && <button className="btn btn-primary btn-sm" data-lueckensatz-pruefen style={{marginTop:6}} onClick={pruefe} {...tt("Prüfen")}>Prüfen</button>}   {/* 697: die eigene Tastatur hat schon eine Prüfen-Taste */}
+                              {!tastatur && <button className="btn btn-primary btn-sm" data-lueckensatz-pruefen style={{marginTop:6}} onClick={pruefe} {...tt("Prüfen")}>Prüfen</button>}   {/* 697: die eigene Tastatur hat schon eine Prüfen-Taste */}</>}
                             </div>
                           );
                         }
                         // Satz bauen: Wörter gemischt, der Reihe nach antippen
                         const kacheln = satz.woerter.flatMap(w => w.text.split(" ")).map((text, i) => ({ text, i }));   // auch mehrteilige Lösungen Wort für Wort
-                        const z = zufallMitSeed(key + satz.satz);
+                        const z = zufallMitSeed(hilfeKey + satz.satz);
                         for (let i = kacheln.length - 1; i > 0; i--) { const j = Math.floor(z() * (i + 1)); [kacheln[i], kacheln[j]] = [kacheln[j], kacheln[i]]; }
-                        const tippe = k => {
-                          if (wahl.includes(k)) return;
-                          const neu = [...wahl, k];
-                          if (neu.length < kacheln.length) { setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: neu })); return; }
-                          antworte(neu.map(x => kacheln[x].text).join(" ") === satz.woerter.map(w => w.text).join(" "));
-                        };
-                        return (
-                          <div data-satzbauen onClick={e => e.stopPropagation()} style={{marginTop:6}}>
-                            {satz.ueb && <div className="satz-ueb" style={{marginBottom:8}}>{satz.ueb}</div>}
-                            <div className="satz-text satz-gebaut" data-satzbauen-text>{wahl.map(x => kacheln[x].text).join(" ") || " "}</div>
-                            <div className="puzzle-kacheln">
-                              {kacheln.map((w, i) => <button key={i} className="puzzle-kachel satz-kachel" data-satz-kachel={i} disabled={wahl.includes(i)} {...fingerTipp(() => tippe(i))} aria-label={`${w.text} einsetzen`}>{w.text}</button>)}
-                            </div>
-                            {wahl.length > 0 && <button className="btn btn-ghost btn-sm" style={{marginTop:6}} onClick={() => setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: wahl.slice(0, -1) }))} {...tt("Letztes Wort zurücknehmen")}>⌫ zurück</button>}
-                          </div>
-                        );
+                        // 713: der Satz wird als Frachtzug beladen; die Antwort zählt sofort, der Zug fliegt danach zu Ende
+                        const f = fettIm(satz.ueb || "", frageWert);
+                        return <Frachtzug key={hilfeKey} frage={hilfeKey} deutsch={satz.ueb ? f.teile.map(x => x.fett ? x.t.split(" ").map(w => `*${w}*`).join(" ") : x.t).join("") : ohneHinweis(frageGezeigt)} vokabel={satz.ueb && !f.da ? ohneHinweis(frageGezeigt) : ""} soll={satz.woerter.map(w => w.text).join(" ").split(" ")} kisten={kacheln.map(k => k.text)}
+                          hinweis={!!hilfe} onAntwort={ok => { if (ok) setQuiz(prev => ({ ...prev, zugFlug: hilfeKey })); antworte(ok); }}
+                          fuss={darf => zugFliegt ? darf && <button className="btn btn-primary app-ende" onClick={() => naechsteVokabel()} {...tt("Nächste Vokabel")}>Weiter</button>
+                            : <button className="app-hilfe" data-hilfe={hilfe} onClick={() => { if (hilfe || !hinweis) zeigeLosung(); else setQuiz(prev => ({ ...prev, hilfeStufe: hilfeKey })); }} aria-label={hilfe ? "Lösung anzeigen" : "Hilfe"} {...tt(hilfe ? "Lösung anzeigen – zählt als nicht gewusst" : "Hilfe: erst ein Hinweis, beim zweiten Mal die Lösung")}>?</button>}/>;
                       })()}
-                      {SATZ_ARTEN.includes(aktSpaltModus) && quiz.phase !== "eingabe" && !quiz.flash && (() => {
+                      {SATZ_ARTEN.includes(aktSpaltModus) && quiz.phase !== "eingabe" && !quiz.flash && !zugFliegt && (() => {
                         const satz = satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`, eigSatz, aktSpaltModus);
                         return satz && !eigSatz ? <div className="satz-text" data-satz-loesung style={{marginTop:8}}>{satz.woerter.map((w, i) => <span key={i}>{w.ziel ? <>{w.text.split(w.kern)[0]}<b>{w.kern}</b>{w.text.split(w.kern).slice(1).join(w.kern)}</> : w.text}{" "}</span>)}<div className="satz-ueb">{satz.ueb}</div></div> : null;
                       })()}
@@ -790,7 +805,7 @@ export function AbfrageAnsicht(app) {
                         // „Lösung anzeigen“: Kacheln bleiben stehen und zeigen die richtigen Buchstaben
                         const zeichen = i => akzLoesung ? akz.kacheln[i].richtig : akz.wahl[i];
                         const sichtbar = w => w.filter(i => zeichen(i) !== "").length;
-                        const n = Math.max(12, ...woerter.map(sichtbar));
+                        const n = Math.max(7, ...woerter.map(sichtbar));
                         const regeln = quizRegeln();
                         const hervorheben = regeln.akzentHervorheben;
                         const mitAkzent = akz.kacheln.map((k, i) => i).filter(i => kachelMitAkzent(akz.kacheln[i]));
@@ -848,7 +863,7 @@ export function AbfrageAnsicht(app) {
                         </div>
                       )}
                       {/* Lösung: Aufgedeckt */}
-                      {!quiz.flash && quiz.phase === "aufgedeckt" && !akzLoesung && (
+                      {!quiz.flash && quiz.phase === "aufgedeckt" && !akzLoesung && !zugFliegt && (
                         istMC(aktSpaltModus)
                           ? <div style={{display:"flex", alignItems:"center", justifyContent:"center", gap:8, marginTop:8, minHeight:60}}>
                               <div className="quiz-frage-text" {...vorlesenKlick(antwortGanz, aktAntwortTyp)} style={{textAlign:"center", cursor:"pointer"}}>{antwortText(quiz.antwortTeile, trefferJetzt)}</div>
@@ -859,7 +874,7 @@ export function AbfrageAnsicht(app) {
                       )}
                       {/* 712: nach dem dritten Fehlversuch steht unter der Lösung, was zuletzt gewertet wurde */}
                       {!quiz.flash && quiz.phase === "aufgedeckt" && ["puzzle", "luecke", "tippen"].includes(aktSpaltModus) && quiz.spaltenErgebnisse?.[quiz.antwortTypIndex] === "falsch" && quiz.versuche?.[quiz.antwortTypIndex]?.length > 0 && <div className="rueck-eingabe" data-deine-antwort>Deine Antwort: {quiz.versuche[quiz.antwortTypIndex].at(-1)}</div>}
-                      {quiz.feedback && !quiz.flash && (
+                      {false && quiz.feedback && !quiz.flash && (
                         <div className={`quiz-feedback ${(quiz.falschFlash || quiz.feedback.startsWith("Nicht")) ? "nein" : "ok"}`}
                           style={{textAlign:"center"}}>
                           {quiz.feedback}
@@ -869,15 +884,10 @@ export function AbfrageAnsicht(app) {
                   </div>
 
                   {/* Rechte Spalte: Info-Box */}
-                  {quiz.infoSichtbar && aktInfoSeite && aktSpaltModus !== "karte" && (
+                  {quiz.phase === "aufgedeckt" && !quiz.flash && aktInfoSeite && aktSpaltModus !== "karte" && (
                     <div {...tt("Nächste Info-Seite anzeigen", infoAktionen([aktInfoSeite.typ]), { langText: `${aktInfoSeite.name}: lang drücken zum Bearbeiten` })} data-info-box
                       onClick={() => setQuiz(prev => ({...prev, infoSeite: ((prev.infoSeite || 0) + 1) % infoSeitenAnzahl}))}
-                      style={{
-                        width:150, flexShrink:0, background:"var(--gelb-flaeche)",
-                        border:"1px solid var(--gelb-zart)", borderRadius:12, padding:"12px",
-                        cursor: infoSeitenAnzahl > 1 ? "pointer" : "default",
-                        display:"flex", flexDirection:"column", gap:6,
-                      }}>
+                      className="info-glas" style={{ cursor: infoSeitenAnzahl > 1 ? "pointer" : "default" }}>
                       <div style={{fontSize:"0.68rem", fontWeight:700, textTransform:"uppercase",
                         letterSpacing:".05em", color:"var(--orange)"}}>
                         {aktInfoSeite.name}
@@ -897,9 +907,9 @@ export function AbfrageAnsicht(app) {
             })()}
 
             {/* Karten-Modus: Info-Kasten (eingeklappt eine Zeile „Info“) – vor dem Aufdecken hier; aufgedeckt unter den Bewertungs-Knöpfen (453) */}
-            {karteMitInfo && karteInfoAn && !quiz.flash && quiz.phase === "eingabe" && karteInfoKasten()}
+            
             {/* Karten-Modus: Synonyme (eigener Kasten, nur wenn die Vokabel welche hat) */}
-            {karteMitSyn && karteSynAn && synSpalten.length > 0 && !quiz.flash && quiz.phase === "eingabe" && (
+            {karteMitSyn && karteSynAn && synSpalten.length > 0 && !quiz.flash && quiz.phase === "aufgedeckt" && (
               <div data-karte-syn={karteSynOffen ? "offen" : "zu"} onClick={e => { e.stopPropagation(); if (!karteSynPin) setQuiz(prev => ({...prev, synSichtbar: !prev.synSichtbar})); }}
                 {...tt(karteSynPin ? "Synonyme (angeheftet)" : karteSynOffen ? "Synonyme einklappen" : "Synonyme aufklappen",
                   infoAktionen(synTypen), { langText: "Synonyme: lang drücken zum Bearbeiten" })}
@@ -940,28 +950,12 @@ export function AbfrageAnsicht(app) {
                 <div className="akzent-aktionen">
                   <button className="btn btn-primary akzent-pruefen" onClick={pruefeAkzente}
                     {...tt("Antwort übernehmen und prüfen (alle Akzente richtig gesetzt → wird automatisch übernommen)")}>Prüfen</button>
-                  <div style={{display:"flex", gap:8, justifyContent:"center"}}>
-                    <button className="btn btn-ghost btn-sm" onClick={zeigeLosung} {...tt("Lösung anzeigen – zählt als nicht gewusst")}>Lösung anzeigen</button>
-                    {infoSpalten.length > 0 && (
-                      <button {...tt("Info-Spalten (z. B. Beispielsatz) ein- oder ausblenden")} className="btn btn-ghost btn-sm"
-                        onClick={() => setQuiz(prev => ({...prev, infoSichtbar: !prev.infoSichtbar}))}>
-                        {quiz.infoSichtbar ? "Info ▲" : "Info"}
-                      </button>
-                    )}
-                  </div>
                 </div>
               )}
               {!quiz.flash && quiz.phase === "eingabe" && !isKarteEingabe && !akz && (
                 <>
-                  {aktSpaltModus === "tippen" && (
+                  {aktSpaltModus === "tippen" && !tastAn && (
                     <button className="btn btn-primary" onClick={pruefeAntwort} {...tt("Eingegebene Antwort prüfen")}>Prüfen</button>
-                  )}
-                  <button className="btn btn-ghost" onClick={zeigeLosung} {...tt("Lösung anzeigen – zählt als nicht gewusst")}>Lösung anzeigen</button>
-                  {infoSpalten.length > 0 && (
-                    <button {...tt("Info-Spalten (z. B. Beispielsatz) ein- oder ausblenden")} className="btn btn-ghost"
-                      onClick={() => setQuiz(prev => ({...prev, infoSichtbar: !prev.infoSichtbar}))}>
-                      {quiz.infoSichtbar ? "Info ▲" : "Info"}
-                    </button>
                   )}
                 </>
               )}
@@ -969,12 +963,6 @@ export function AbfrageAnsicht(app) {
                 <>
                   <button className="btn btn-primary" onClick={pruefeAntwort} {...tt("Eingegebene Antwort prüfen")}>Prüfen</button>
                   <button className="btn btn-ghost" onClick={ueberspringeWeitere} {...tt("Vokabel ohne Wertung überspringen")}>Überspringen</button>
-                  {infoSpalten.length > 0 && (
-                    <button {...tt("Info-Spalten (z. B. Beispielsatz) ein- oder ausblenden")} className="btn btn-ghost"
-                      onClick={() => setQuiz(prev => ({...prev, infoSichtbar: !prev.infoSichtbar}))}>
-                      {quiz.infoSichtbar ? "Info ▲" : "Info"}
-                    </button>
-                  )}
                 </>
               )}
               {/* Karte (mehrere Spalten, nicht die letzte): Weiter ohne Bewertung */}
@@ -985,7 +973,7 @@ export function AbfrageAnsicht(app) {
               {/* Karte: Gewusst / Nicht gewusst (letzte Spalte bzw. nach der letzten Spalte für die Karten-Spalten) */}
               {!quiz.flash && ((isKarteAufgedeckt && karteLetzte) || karteUrteilOffen) && (
                 <div className="karte-bewertung" style={{width:"100%"}}>
-                  <button className="karte-btn karte-btn-nein" onClick={() => bewerteKarte(false)} {...tt("Antwort war falsch – Score sinkt")}><><NSym name="abbrechen"/>Nicht gewusst</></button>
+                  <button className="karte-btn karte-btn-nein" onClick={() => bewerteKarte(false)} {...tt("Antwort war falsch – Score sinkt")}><><NSym name="abbrechen"/>Noch nicht</></button>
                   <button className="karte-btn karte-btn-ja" onClick={() => bewerteKarte(true)} {...tt("Antwort war richtig – Score steigt")}><><NSym name="bestaetigen"/>Gewusst</></button>
                 </div>
               )}
@@ -996,11 +984,13 @@ export function AbfrageAnsicht(app) {
                   {quiz.antwortTypIndex > 0 && !richtigAufgedeckt && (
                     <button className="btn btn-primary" onClick={geheZurueck} {...tt("Zur vorherigen Vokabel zurück")}>← Zurück</button>
                   )}
-                  <button className="btn btn-primary app-ende" onClick={e => { e.stopPropagation(); naechsteVokabel(); }} {...tt("Nächste Vokabel")}>Weiter</button>
                 </>
               )}
             </div>
           </div>
+          {(aktSpaltModus === "satzfinden" && quiz.phase === "eingabe" && !quiz.flash) || (aktSpaltModus === "satzbauen" && (quiz.phase === "eingabe" || zugFliegt)) ? null : <SpielFuss tt={tt} froh={!!(quiz.flash || richtigAufgedeckt)} traurig={!!(quiz.falschFlash || quiz.karteNeinFlash)} sagt={sagt.t} art={sagt.k} stufe={hilfe}
+            onHilfe={quiz.phase === "eingabe" && !quiz.flash && aktSpaltModus !== "karte" ? () => { if (hilfe || !hinweis) zeigeLosung(); else { setQuiz(prev => ({ ...prev, hilfeStufe: hilfeKey })); if (aktSpaltModus === "hoeren") sprich(frageWert, vokLang(aktVok, quiz.frageTyp)); } } : null}>
+            {weiterDa && <button className="btn btn-primary app-ende" onClick={e => { e.stopPropagation(); naechsteVokabel(); }} {...tt("Nächste Vokabel")}>Weiter</button>}</SpielFuss>}
         </div>
       </>
     );

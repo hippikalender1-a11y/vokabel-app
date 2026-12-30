@@ -25,6 +25,7 @@ import { NSym } from "./symbole.jsx";
 import { merkeTag, zeigeHeute } from "./reise/RampeAnsicht.jsx";
 import { BEREICHE, BereichLeiste, KopfBereiche } from "./bereiche/BereichLeiste.jsx";
 import { CSS, CSS_BASIS, CSS_NEBULA, setzeCSS } from "./stil.js";
+import { CSS_SPIEL } from "./stilSpiel.js";
 import { ImportAnsicht } from "./bereiche/ImportAnsicht.jsx";
 import { QuizTab } from "./bereiche/QuizTab.jsx";
 import { ListeDetail } from "./bereiche/ListeDetail.jsx";
@@ -1142,7 +1143,7 @@ export default function VokabelApp() {
     setzeF(farbenAus(wechselFarben));
     setzeCSS(farbVariablen(F, false) + CSS_BASIS + flaechenRegeln(CSS_BASIS));
   }
-  setzeCSS(CSS + CSS_NEBULA);
+  setzeCSS(CSS + CSS_NEBULA + CSS_SPIEL);
   // 483: Nebula – die Filter gleiten beim Scrollen unter den Kopf; ganz darunter → der Kopf-Kasten schließt unten (data-filter-eingefahren)
   const pruefeFilterEingefahren = () => {
     const k = slotSektionRef.current; if (!k) return;

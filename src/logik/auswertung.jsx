@@ -1,3 +1,4 @@
+import { SpielHimmel } from "../bereiche/Spielseite.jsx";
 import { durchlaufLesen } from "./durchlauf.ts";
 import { SK, lsGet } from "../speicher.js";
 import { hatAkzentWort } from "../quiz.jsx";
@@ -42,7 +43,8 @@ export function sessionAuswertungSeite(app, q, knoepfe, schliessen) {
     return (
       <>
         <style>{CSS}</style>{farbModusUI}{farbRadUI}
-        <div className="app">
+        <SpielHimmel/>
+        <div className="app spiel ruhig">
           <div className="topbar">
             <button {...tt("Schließen – zurück zur Übersicht")} className="topbar-back" onClick={schliessen}>Schließen</button>
             <span className="topbar-title">Quiz-Auswertung</span>

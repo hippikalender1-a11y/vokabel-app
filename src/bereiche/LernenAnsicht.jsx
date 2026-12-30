@@ -1,3 +1,4 @@
+import { SpielHimmel } from "./Spielseite.jsx";
 import { NSym, Schalter } from "../symbole.jsx";
 import { CSS } from "../stil.js";
 import { LERNEN_TIPPEN, mitHinweis } from "../quiz.jsx";
@@ -26,7 +27,8 @@ export function LernenAnsicht(app) {
     return (
       <>
         <style>{CSS}</style>{farbModusUI}{farbRadUI}
-        <div className="app">
+        <SpielHimmel/>
+        <div className="app spiel ruhig">
           {lernen.ausPlan && <div className="lernen-nur-neu" data-lernen-nur-neu={gesamt}>Nur neue Wörter · {gesamt}</div>}   {/* 570 */}
           <div className="topbar">
             <button className="topbar-back" data-lernen-beenden onClick={beendeLernen} {...tt("Lernen schließen – der Lernstand bleibt gespeichert; „Weiter lernen“ im Quiz-Tab macht hier weiter (Scores bleiben unverändert)")}>Schließen</button>

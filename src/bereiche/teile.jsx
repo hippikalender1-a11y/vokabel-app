@@ -1,3 +1,4 @@
+import { SpielFuss, SpielHimmel } from "./Spielseite.jsx";
 import { durchlaufLesen } from "../logik/durchlauf.ts";
 import { BLITZ_MS, TYPEN } from "../speicher.js";
 import { fv } from "../farben.js";
@@ -608,7 +609,7 @@ export function renderRueckblick(app) {
           data-rueck-bewertung={gewusst ? "richtig" : "falsch"} data-gewaehlt={gewaehlt ? "ja" : "nein"}
           onClick={gewaehlt ? undefined : () => umwerten(i)}
           {...tt(gewaehlt ? "So ist es gewertet – der andere Knopf ändert die Bewertung" : `Antippen: Bewertung ändern auf „${gewusst ? "gewusst" : "nicht gewusst"}“`)}>
-          {gewusst ? "✓ Gewusst" : "✗ Nicht gewusst"}</button>);
+          {gewusst ? "Gewusst" : "Noch nicht"}</button>);
     };
     // 357: Frage und Antworten per langem Druck bearbeiten (wie auf der aktuellen Karte); angezeigt wird der aktuelle Text
     const roh = quiz.vokabeln.find(v => v.id === e.vokId) || vok;
@@ -625,7 +626,8 @@ export function renderRueckblick(app) {
     return (
       <>
         <style>{CSS}</style>{farbModusUI}{farbRadUI}{renderVokabelEditor()}
-        <div className="app">
+        <SpielHimmel/>
+        <div className="app spiel ruhig">
           <div className="topbar">
             <span className="topbar-title" data-rueckblick-titel>↩ {i + 1} / {rb.length}</span>
             <span className="quiz-fortschritt">{scoreSymbole(vok?.[feld]?.score)}</span>
@@ -656,6 +658,7 @@ export function renderRueckblick(app) {
               onClick={() => setQuiz(q => q ? { ...q, rueckIdx: null } : q)}
               {...tt("Zurück zur aktuellen Abfragekarte (auch: nach links wischen)")}>Zur aktuellen Karte ⏭</button>
           </div>
+          <SpielFuss sagt={e.umgewertet ? "Geändert!" : "Willst du das ändern?"} tt={tt}/>
         </div>
       </>
     );
