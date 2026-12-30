@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { quizEinstellungen, listenZu, bereichZu, stufeFenster, listeWaehlen, statArt, statArtWaehle } from "./hilfen.mjs";
+import { quizEinstellungen, listenZu, bereichZu, stufeFenster, listeWaehlen, statArt, statArtWaehle, loesungZeigen } from "./hilfen.mjs";
 import { auswahlZu } from "./hilfen.mjs";
 
 const URL = "http://localhost:4199/vokabel-app/";
@@ -132,7 +132,7 @@ for (let k = 0; k < 10; k++) {
     await setze(1, "œ");
   } else if (frage === "Herz") {
     await clickText("button", "Prüfen", true);   // ohne œ geprüft
-    await clickText("button", "Lösung anzeigen");
+    await loesungZeigen(page);
     t = await text();
     const loes = await page.evaluate(() => ({
       wort: [...document.querySelectorAll(".akzent-kachel")].map(b => b.textContent).join(""),

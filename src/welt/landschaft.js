@@ -1,18 +1,18 @@
 // 700 Der Boden des Startbilds: dieselbe Welt wie der Planet der letzten Landung, aber von ganz nah. Man sieht nur ihre Kuppe mit dem Horizont, darauf wachsen
 // passende Dinge – mit jedem Schwung Vokabeln kommt etwas dazu, die Orte bleiben gleich. Gemalt wird einmal je Stand (maler.js), nicht in jedem Bild.
 import { modell } from "./modelle.js";
-import { fbm, hex, rng } from "./rauschen.js";
+import { hex, rng } from "./rauschen.js";
 import { palette } from "./themen.js";
-import { fuege, lage, stelle, versatz } from "./welt.js";
+import { bodenHoehe, fuege, lage, stelle, versatz } from "./welt.js";
 
-export const LAND_MAX = 40;
+export const LAND_MAX = 48;
 /** so viele Dinge stehen da: tag = Vokabeln dieses Planeten, alle = gelernte Vokabeln des Schulordners (wächst langsam mit) */
-export const landDinge = (tag, alle = 0) => Math.min(LAND_MAX, Math.round(3 + 1.55 * Math.sqrt(Math.max(0, tag)) + .5 * Math.sqrt(Math.max(0, alle))));
+export const landDinge = (tag, alle = 0) => Math.min(LAND_MAX, Math.round(4 + 2 * Math.sqrt(Math.max(0, tag)) + .5 * Math.sqrt(Math.max(0, alle))));
 
 // hier stehen Rakete, Katze und Zauberbuch – dort soll fester Boden sein
 const VORN = [[-.28, .6], [-.2, .68], [0, .55], [.08, .65], [.26, .65], [.3, .58], [-.1, .7], [.15, .7]].map(([x, z]) => ({ x, z }));
 // 703: wenige, kleine Dinge weit hinten am Horizont, jedes für sich – links und rechts der Rakete, nie dahinter. Erst je ein größeres, dann immer kleinere in die Lücken.
-const JE = 2.6, WACHS = 11, PLAETZE = 15;   // alle JE Schritte (landDinge) kommt ein Ding dazu und wächst über WACHS Schritte auf seine Größe
+const JE = 2.2, WACHS = 10, PLAETZE = 21;   // alle JE Schritte (landDinge) kommt ein Ding dazu und wächst über WACHS Schritte auf seine Größe
 function plaetze(saat, weit, frei = { x: 0, halb: .1 }) {
   const z = rng(saat * 71 + 13), l = [], links = [-weit * .97, frei.x - frei.halb], rechts = [frei.x + frei.halb, weit * .97];
   for (let i = 0; i < PLAETZE; i++) {
@@ -28,8 +28,8 @@ const ort = (M, { x, z }) => { const y = Math.sqrt(Math.max(0, 1 - x * x - z * z
 /** plan = weltVon(…); weit = halbe Bildbreite in Kugelradien; n0 = so viele Dinge werden gezeigt → Bauplan wie in welt.js, dazu M (Lage der Welt) */
 export function landschaft({ thema, saat, ton = 0 }, weit = .4, n0 = LAND_MAX, rakete) {
   // etwas weniger Wasser als auf der Kugel, sonst bliebe am Horizont kaum Platz
-  const P0 = palette(thema, ton), P = P0.see ? { ...P0, see: P0.see - .1 } : P0, key = thema + ton, S = versatz(saat), H = ([x, y, z]) => fbm((x + S[0]) * 1.25, (y + S[1]) * 1.25, (z + S[2]) * 1.25, 3) * 1.5 + .5, Q = plaetze(saat, weit, rakete), z = rng(saat * 29 + 3);
-  const land = p => P.insel ? H(p) > .585 : !P.see || H(p) > P.see + .006, frei = (L, q, s = q.s || .1) => land(ort(L, q)) && [0, 1, 2, 3, 4, 5].every(k => land(ort(L, { x: q.x + Math.cos(k * 1.05) * s * .36, z: q.z + Math.sin(k * 1.05) * s * .36 })));   // die ganze Standfläche muss an Land liegen
+  const P0 = palette(thema, ton), P = P0.see ? { ...P0, see: P0.see - .1 } : P0, key = thema + ton, S = versatz(saat), H = bodenHoehe(S, P), Q = plaetze(saat, weit, rakete), z = rng(saat * 29 + 3);
+  const land = p => P.insel ? H(p) > .585 : H(p) > (P.see || -1) + .006, frei = (L, q, s = q.s || .1) => land(ort(L, q)) && [0, 1, 2, 3, 4, 5].every(k => land(ort(L, { x: q.x + Math.cos(k * 1.05) * s * .36, z: q.z + Math.sin(k * 1.05) * s * .36 })));   // die ganze Standfläche muss an Land liegen
   // die Welt so drehen, dass am Horizont möglichst viel festes Land liegt
   let M = null, best = -1; for (let k = 0; k < 140; k++) { const L = lage(k * .61, -1.2 + (k % 9) * .3), n = Q.slice(0, 30).filter(q => frei(L, q)).length + Q.slice(0, 6).filter(q => frei(L, q)).length * 2 + VORN.filter(q => frei(L, q, .1)).length * 2; if (n > best) { best = n; M = L; } }
   const D = [], L = [], enden = [0], scheinEnden = [0]; let ecken = 0, nr = 0;

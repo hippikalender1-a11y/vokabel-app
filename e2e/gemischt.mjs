@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { slotLaden, paketGroesse } from "./hilfen.mjs";
+import { slotLaden, paketGroesse, loesungZeigen } from "./hilfen.mjs";
 import { artenMehrfach } from "./hilfen.mjs";
 
 // Gemischte Antwortarten: Karte, MC, Tastatur und Akzente angehakt → je Frage zufällig eine;
@@ -84,7 +84,7 @@ for (let n = 0; n < 30; n++) {
   } else if (modus === "tippen") {
     await page.type(".quiz-aktionen input.inp, .quiz-antwort-box input.inp", W[f]); await page.keyboard.press("Enter"); await sleep(300);
   } else {
-    await page.evaluate(() => [...document.querySelectorAll("button")].find(b => /Lösung anzeigen/.test(b.textContent))?.click()); await sleep(300);
+    await loesungZeigen(page); await sleep(300);
   }
   await sleep(300);
   await page.evaluate(() => [...document.querySelectorAll("button")].find(b => /^Weiter/.test(b.textContent.trim()) && !/Wiederholung/.test(b.textContent))?.click());

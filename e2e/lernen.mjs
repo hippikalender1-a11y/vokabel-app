@@ -203,7 +203,7 @@ const lernQuiz = async (falsch = []) => {
     gefragt.push(f);
     await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click()); await sleep(200);
     const nein = falsch.includes(f) && gefragt.filter(x => x === f).length === 1;
-    await page.evaluate(nein => [...document.querySelectorAll(".karte-btn")].find(b => nein ? /Nicht gewusst/.test(b.textContent) : /Gewusst/.test(b.textContent) && !/Nicht/.test(b.textContent))?.click(), nein);
+    await page.evaluate(nein => [...document.querySelectorAll(".karte-btn")].find(b => nein ? /Noch nicht/.test(b.textContent) : /Gewusst/.test(b.textContent) && !/Nicht/.test(b.textContent))?.click(), nein);
     await sleep(1300);
   }
   return gefragt;

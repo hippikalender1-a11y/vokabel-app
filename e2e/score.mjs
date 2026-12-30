@@ -81,7 +81,7 @@ const gefragt1 = { gehen: 0, sehen: 0 };
 for (let schritt = 0; schritt < 2; schritt++) {
   const v = await aktuelleFrage();
   for (let s = 0; s < 3; s++) { gefragt1[v]++; await page.evaluate(() => document.querySelector("[data-frei-klick]")?.click()); await sleep(250); }
-  await clickText(".karte-btn", plan1[v].every(Boolean) ? "Gewusst" : "Nicht gewusst");
+  await clickText(".karte-btn", plan1[v].every(Boolean) ? "Gewusst" : "Noch nicht");
   await sleep(1300);
 }
 let sc = await scores();

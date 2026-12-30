@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { quizEinstellungen, listenZu, bereichZu, stufeFenster, listeWaehlen } from "./hilfen.mjs";
+import { quizEinstellungen, listenZu, bereichZu, stufeFenster, listeWaehlen, loesungZeigen } from "./hilfen.mjs";
 
 // Akzente mit Wörtern ohne Akzent: höchstens Faktor × so viele wie mit Akzent (je Stufe einstellbar),
 // bevorzugt schwächster / kein Akzent-Score, gleichmäßig verteilt
@@ -83,7 +83,7 @@ for (let i = 0; i < 8; i++) {
   const f = await page.evaluate(() => document.querySelector(".quiz-frage-text")?.textContent.trim());
   if (!f) break;
   folge.push(f);
-  await clickText("button", "Lösung anzeigen");
+  await loesungZeigen(page);
   await clickText("button", "Weiter");
 }
 console.log("     Folge:", folge.join(" "));

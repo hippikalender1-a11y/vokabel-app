@@ -311,3 +311,5 @@ export const zumHimmel = async page => { await tagAuf(page); await page.evaluate
 // 490/701: Statistik – Art über die Kacheln unter dem Kopf (Übersetzung · Diktat · Akzente)
 export const statArt = page => page.evaluate(() => { const a = document.querySelector('[data-statistik-art][data-an="an"]')?.dataset.statistikArt; return { uebersetzung: "Übersetzung", diktat: "Diktat", akzente: "Akzente" }[a]; });
 export async function statArtWaehle(page, art) { await page.evaluate(a => document.querySelector(`[data-statistik-art="${a}"]`)?.click(), art); await new Promise(r => setTimeout(r, 300)); }
+/** 713: „?“ zeigt beim ersten Mal einen Hinweis, beim zweiten Mal die Lösung (früher ein Knopf „Lösung anzeigen“) */
+export const loesungZeigen = async page => { for (let i = 0; i < 2; i++) { const da = await page.evaluate(() => { const b = document.querySelector("[data-hilfe], [data-funk-hilfe]"); b?.click(); return !!b; }); if (!da) break; await new Promise(r => setTimeout(r, 120)); } };

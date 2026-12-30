@@ -113,7 +113,7 @@ await clickText(".slot-chip", "Mein Paket"); await sleep(500); await slotLaden(p
 await clickText("[data-start-knopf]", "");
 for (let i = 0; i < 2; i++) {
   await page.evaluate(() => document.querySelector(".sektion").click()); await sleep(250);
-  await clickText(".karte-btn-nein", "Nicht gewusst"); await sleep(1200);   // 178: richtig hebt −1…−3 auf 0 – damit „Negativ“ gefüllt bleibt
+  await clickText(".karte-btn-nein", "Noch nicht"); await sleep(1200);   // 178: richtig hebt −1…−3 auf 0 – damit „Negativ“ gefüllt bleibt
 }
 await clickText(".topbar-back", "Pausieren"); await sleep(500);
 if (/Zur Übersicht/.test(await page.evaluate(() => document.body.innerText))) await clickText("button", "Zur Übersicht");

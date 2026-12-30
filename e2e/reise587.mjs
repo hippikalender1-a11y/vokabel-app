@@ -47,7 +47,7 @@ const karten = async falschN => { let n = 0;
   for (let i = 0; i < 20; i++) {
     if (!(await warteAuf(() => page.$("[data-karte-verdeckt]"), 2500))) break;
     await page.evaluate(() => document.querySelector(".sektion").click()); await sleep(250);
-    await page.evaluate(gut => [...document.querySelectorAll(gut ? ".karte-btn-ja" : ".karte-btn-nein, button")].find(b => gut ? b.textContent.includes("Gewusst") : /Nicht gewusst/.test(b.textContent))?.click(), n >= falschN); n++; await sleep(900);
+    await page.evaluate(gut => [...document.querySelectorAll(gut ? ".karte-btn-ja" : ".karte-btn-nein, button")].find(b => gut ? b.textContent.includes("Gewusst") : /Noch nicht/.test(b.textContent))?.click(), n >= falschN); n++; await sleep(900);
   }
   if (await page.$("[data-zur-auswertung]")) { await page.evaluate(() => document.querySelector("[data-zur-auswertung]").click()); await sleep(400); }
   return n; };

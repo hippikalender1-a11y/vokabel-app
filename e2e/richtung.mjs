@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { neueEineSession, listenZu, bereichZu, fremdAlsFrage, artenMehrfach, listeWaehlen } from "./hilfen.mjs";
+import { neueEineSession, listenZu, bereichZu, fremdAlsFrage, artenMehrfach, listeWaehlen, loesungZeigen } from "./hilfen.mjs";
 
 // Antwortarten je Antwortsprache: nur passende werden angeboten (kein automatischer Richtungswechsel), in Gruppen
 // Grund · Wort · Satz · Runde; nicht mehr passende werden beim Rollenwechsel abgewählt; Hören liest die Frage nur einmal vor;
@@ -82,7 +82,7 @@ ok(await page.evaluate(() => document.querySelector("[data-antwort-status]")?.da
 await sleep(400);
 await page.evaluate(() => [...document.querySelectorAll("button")].find(b => /Weiter/.test(b.textContent))?.click()); await sleep(800);
 // nächste Frage: „Lösung anzeigen“ → 👁 (nicht mit richtig zu verwechseln)
-await page.evaluate(() => [...document.querySelectorAll("button")].find(b => /Lösung anzeigen/.test(b.textContent))?.click()); await sleep(300);
+await loesungZeigen(page); await sleep(300);
 const st = await page.evaluate(() => document.querySelector("[data-antwort-status]")?.dataset.antwortStatus);
 ok(st === "aufgedeckt" || st === "falsch", `aufgedeckt: kein ✓ (${st})`);
 

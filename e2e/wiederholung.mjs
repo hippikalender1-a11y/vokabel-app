@@ -73,7 +73,7 @@ for (let k = 0; k < 8; k++) {
   const gewusst = v === "gehen" || gefragt.filter(x => x === "sehen").length > 1;
   await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click());
   await sleep(250);
-  await clickText(".karte-btn", gewusst ? "Gewusst" : "Nicht gewusst");
+  await clickText(".karte-btn", gewusst ? "Gewusst" : "Noch nicht");
   await sleep(1300);
 }
 console.log("     Abfragefolge:", gefragt.join(" → "));
@@ -149,7 +149,7 @@ await sleep(400);
 for (let k = 0; k < 2; k++) {
   await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click());
   await sleep(250);
-  await clickText(".karte-btn", "Nicht gewusst");
+  await clickText(".karte-btn", "Noch nicht");
   await sleep(1300);
 }
 let t3 = await text();

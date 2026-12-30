@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer-core";
-import { slotLaden, paketGroesse } from "./hilfen.mjs";
+import { slotLaden, paketGroesse, loesungZeigen } from "./hilfen.mjs";
 import { quizEinstellungen, neueEineSession, bereichZu, kurzHalten, auswahlZu } from "./hilfen.mjs";
 
 // Gespeicherte Quiz: eigener Paket-Fortschritt je Abfrageart (Übersetzung / Akzente), Zurücksetzen,
@@ -99,7 +99,7 @@ await clickText(".typ-btn", "5", true).catch(() => {});
 await clickText("[data-start-knopf]", "");
 await sleep(400);
 for (let k = 0; k < 2; k++) {
-  await clickText("button", "Lösung anzeigen");
+  await loesungZeigen(page);
   await clickText("button", "Weiter");
   await sleep(300);
 }

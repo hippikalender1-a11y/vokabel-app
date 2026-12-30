@@ -56,7 +56,7 @@ async function runde(scores, antworten) {
     const v = Object.keys(antworten).find(d => f.includes(d));
     await page.evaluate(() => document.querySelector(".sektion[style*='pointer']")?.click());
     await sleep(250);
-    await clickText(".karte-btn", antworten[v] ? "Gewusst" : "Nicht gewusst");
+    await clickText(".karte-btn", antworten[v] ? "Gewusst" : "Noch nicht");
     // warten, bis die nächste Frage bzw. das Ende da ist (unter Last dauert der Übergang länger)
     for (let w = 0; w < 40 && await frage() === f && !(await page.$("[data-zur-auswertung]")); w++) await sleep(100);
     await sleep(200);

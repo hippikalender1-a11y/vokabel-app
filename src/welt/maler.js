@@ -1,6 +1,6 @@
 // 698 Kleine Welten, gezeichnet von der Grafikkarte (WebGL 2). Eine Zeichenfläche für alle: die große Welt läuft live, kleine werden einmal gemalt und kopiert.
 // Bildraum: x rechts, y hoch, z zum Betrachter, Kugel mit Halbmesser 1. Der Boden wird mit demselben Rauschen gerechnet wie in rauschen.js, damit Landdinge an Land stehen.
-import { PERM } from "./rauschen.js";
+import { FLUSS, PERM } from "./rauschen.js";
 export const LICHT = (() => { const l = [-.5, .62, .6], k = Math.hypot(...l); return l.map(v => v / k); })();
 const QU = (() => { const a = [LICHT[1], -LICHT[0], 0], l = Math.hypot(...a), u = a.map(v => v / l); return [u, [LICHT[1] * u[2] - LICHT[2] * u[1], LICHT[2] * u[0] - LICHT[0] * u[2], LICHT[0] * u[1] - LICHT[1] * u[0]]]; })();
 const SCHATTEN = 1024, v3 = a => `vec3(${a.map(v => v.toFixed(6)).join()})`;
@@ -25,7 +25,8 @@ void main(){}`;
 const V_KUGEL = `${KOPF}
 layout(location=0) in vec3 aP;uniform mat3 uM;uniform vec2 uMitte;uniform float uWeit;out vec3 vW;out vec3 vP;out vec3 vS;void main(){vW=aP;vec3 p=uM*aP;vP=p;vS=zuSchatten(p);gl_Position=vec4((p.xy-uMitte)/uWeit,-p.z/3.,1);}`;
 const F_KUGEL = `${KOPF}${LEUCHTEN}
-in vec3 vW;in vec3 vP;uniform highp sampler2D uPerm;uniform vec3 uS;uniform vec3 uB[3];uniform vec3 uLuft,uWasser,uInsel,uNatur,uNetz;uniform float uSee,uArt,uStufe,uSaat,uFein,uGrob;out vec4 o;
+const float FLF=${FLUSS.f.toFixed(3)};const vec3 FLV=vec3(${FLUSS.x.toFixed(2)},${FLUSS.y.toFixed(2)},${FLUSS.z.toFixed(2)});
+in vec3 vW;in vec3 vP;uniform highp sampler2D uPerm;uniform vec3 uS;uniform vec3 uB[3];uniform vec3 uLuft,uWasser,uInsel,uNatur,uNetz;uniform float uSee,uArt,uStufe,uSaat,uFein,uGrob,uFluss,uLava;out vec4 o;
 int P(int i){return int(texelFetch(uPerm,ivec2(i,0),0).r*255.+.5);}
 float gr(int h,vec3 p){h&=15;float u=h<8?p.x:p.y,v=h<4?p.y:(h==12||h==14)?p.x:p.z;return((h&1)==1?-u:u)+((h&2)==2?-v:v);}
 float ra(vec3 q){vec3 f=floor(q),p=q-f;ivec3 i=ivec3(f)&255;vec3 w=p*p*p*(p*(p*6.-15.)+10.);int A=P(i.x)+i.y,AA=P(A)+i.z,AB=P(A+1)+i.z,B=P(i.x+1)+i.y,BA=P(B)+i.z,BB=P(B+1)+i.z;
@@ -36,7 +37,8 @@ void main(){vec3 w=normalize(vW),n=normalize(vP),f;float spie=0.,gl=0.;
 if(uStufe<.5)f=vec3(.97,.973,1);else if(uStufe<1.5)f=mix(mix(uB[1],uB[2],.45),vec3(1),.25);else{float h=fbm((w+uS/uGrob)*1.25*uGrob,3)*1.5+.5,k=fbm(w*2.6*uFein+vec3(uSaat,0,0),2);f=mix(mix(uB[0],uB[1],g2(.3,.46,h)),uB[2],g2(.58,.72,h)*.85);f=mix(f,uB[0],(uFein>1.?.14:.3)*g2(uFein>1.?.02:.08,uFein>1.?.3:.16,k));if(uFein>1.)f=mix(f,uB[2],.12*g2(0.,.3,fbm(w*11.+vec3(0,uSaat,0),2)));
 if(uArt>2.5){spie=1.;f=mix(mix(uB[0],uB[1],g2(.3,.5,h)),uB[2],g2(.52,.57,h)*.7);float l=smoothstep(.578,.584,h);f=mix(f,mix(uInsel,uNatur,g2(.63,.66,h)),l);spie=1.-l;}
 else if(uArt>1.5){float b=w.y*6.5*uFein,z=floor(b),m=z+.5,c=max(3.,round(16.*uFein*sqrt(1.-min(.98,m*m/(42.25*uFein*uFein))))),l=atan(w.x,w.z)/6.28318*c+z*.5,e=min(b-z,z+1.-b),t=min(fract(l),1.-fract(l));gl=max(g2(.07,.02,e),g2(.05,.015,t))*.85;f=mix(f,uNetz,gl);if(gl<.01&&((int(z)*31+int(floor(l))*17)&7)==3)f=mix(f,uNetz,.3);spie=.5;}
-else if(uArt>.5){float t=g2(uSee,uSee-.035,h);f=mix(mix(f,vec3(1),.35*t),mix(uWasser,uLuft,.15),t>0.?g2(.4,1.,t):0.);spie=t;}}
+else if(uArt>.5){float t=g2(uSee,uSee-.035,h);f=mix(mix(f,vec3(1),.35*t),mix(uWasser,uLuft,.15),t>0.?g2(.4,1.,t):0.);spie=t;}
+if(uFluss>0.){float b=uFluss*(1.-smoothstep(.5,.72,h)),meer=uSee>0.?1.-smoothstep(uSee-.02,uSee+.012,h):0.;if(b>.001){float r=abs(fbm((w+uS/uGrob)*FLF*uGrob+FLV,3)),q=1.-smoothstep(b*.72,b,r),u=1.-smoothstep(b,b*1.5,r);if(uLava>.5){f=mix(f,vec3(.16,.05,.14),u*.55);f=mix(f,mix(vec3(1.,.38,.12),vec3(1.,.84,.38),1.-smoothstep(0.,b*.5,r)),q);gl=max(gl,q*.92);}else{q*=1.-meer;f=mix(mix(f,vec3(1),.3*u*(1.-q)*(1.-meer)),mix(uWasser,uLuft,.12),q);spie=max(spie,q);}}}}
 float di=dot(n,L),sch=di>-.1?hell(.01):1.,li=clamp(di*.86+.24,0.,1.)*(.42+.58*sch);vec3 e=misch(f,li,gl);e=mix(e,vec3(1),pow(max(0.,dot(n,normalize(L+vec3(0,0,1)))),34.)*spie*.75*sch);
 if(uStufe>.5)e=mix(e,uLuft,clamp(pow(1.-n.z,2.6)*.9*clamp(di*.8+.5,0.,1.),0.,1.));o=vec4(e,1);}`;
 // Lichtscheine (Fenster, Laternen) und Umlaufbahnen
@@ -84,7 +86,7 @@ export function baueMaler(cv = document.createElement("canvas")) {
       flug.forEach((q, i) => { g.uniformMatrix3fv(SCH.u.uM, false, lagen[i].M); g.uniform3fv(SCH.u.uT, lagen[i].T); g.bindVertexArray(q.f.vao); g.drawArrays(g.TRIANGLES, 0, q.f.n); });
       for (const q of extra) { g.uniformMatrix3fv(SCH.u.uM, false, q.M); g.uniform3fv(SCH.u.uT, q.T); g.bindVertexArray(q.f.vao); g.drawArrays(g.TRIANGLES, 0, q.f.n); }
       g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, px, px); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, perm); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, st);
-      if (!b.nackt) { g.useProgram(KUGEL.p); const u = KUGEL.u, P = b.P; g.uniform1i(u.uPerm, 0); g.uniform1i(u.uSch, 1); g.uniformMatrix3fv(u.uM, false, M); g.uniform1f(u.uWeit, weit); g.uniform2fv(u.uMitte, mitte); g.uniform3fv(u.uS, b.versatz); g.uniform3fv(u.uB, P.boden.flatMap(rgb)); g.uniform3fv(u.uLuft, rgb(P.luft)); g.uniform3fv(u.uWasser, rgb(P.wasser)); g.uniform3fv(u.uInsel, rgb(P.insel || P.luft)); g.uniform3fv(u.uNatur, rgb(P.natur)); g.uniform3fv(u.uNetz, rgb(P.netz || P.luft)); g.uniform1f(u.uSee, P.see || 0); g.uniform1f(u.uArt, P.insel ? 3 : P.netz ? 2 : P.see ? 1 : 0); g.uniform1f(u.uStufe, z.stufe); g.uniform1f(u.uSaat, b.saat); g.uniform1f(u.uFein, b.fein || 1); g.uniform1f(u.uGrob, b.grob || 1); g.bindVertexArray(kugel.vao); g.drawArrays(g.TRIANGLES, 0, kugel.n); }
+      if (!b.nackt) { g.useProgram(KUGEL.p); const u = KUGEL.u, P = b.P; g.uniform1i(u.uPerm, 0); g.uniform1i(u.uSch, 1); g.uniformMatrix3fv(u.uM, false, M); g.uniform1f(u.uWeit, weit); g.uniform2fv(u.uMitte, mitte); g.uniform3fv(u.uS, b.versatz); g.uniform3fv(u.uB, P.boden.flatMap(rgb)); g.uniform3fv(u.uLuft, rgb(P.luft)); g.uniform3fv(u.uWasser, rgb(P.wasser)); g.uniform3fv(u.uInsel, rgb(P.insel || P.luft)); g.uniform3fv(u.uNatur, rgb(P.natur)); g.uniform3fv(u.uNetz, rgb(P.netz || P.luft)); g.uniform1f(u.uSee, P.see || 0); g.uniform1f(u.uArt, P.insel ? 3 : P.netz ? 2 : P.see ? 1 : 0); g.uniform1f(u.uStufe, z.stufe); g.uniform1f(u.uSaat, b.saat); g.uniform1f(u.uFein, b.fein || 1); g.uniform1f(u.uGrob, b.grob || 1); g.uniform1f(u.uFluss, P.fluss || 0); g.uniform1f(u.uLava, P.lava || 0); g.bindVertexArray(kugel.vao); g.drawArrays(g.TRIANGLES, 0, kugel.n); }
       g.useProgram(DING.p); g.uniform1i(DING.u.uSch, 1); g.uniform1f(DING.u.uWeit, weit); g.uniform2fv(DING.u.uMitte, mitte); g.uniform1f(DING.u.uFrei, b.nackt ? 1 : 0); dinge(DING.u);
       for (const q of extra) { g.uniformMatrix3fv(DING.u.uM, false, q.M); g.uniform3fv(DING.u.uT, q.T); g.bindVertexArray(q.f.vao); g.drawArrays(g.TRIANGLES, 0, q.f.n); }
       g.uniform1f(DING.u.uFrei, 1); flug.forEach((q, i) => { g.uniformMatrix3fv(DING.u.uM, false, lagen[i].M); g.uniform3fv(DING.u.uT, lagen[i].T); g.bindVertexArray(q.f.vao); g.drawArrays(g.TRIANGLES, 0, q.f.n); });

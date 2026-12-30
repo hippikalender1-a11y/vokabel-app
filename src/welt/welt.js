@@ -1,18 +1,21 @@
 // 698 Bauplan einer kleinen Welt: welches Ding wo steht. Rein rechnend. Mit jedem Schwung Wörter kommt etwas dazu, die Orte bleiben dabei gleich.
 // Landdinge stehen nur an Land, Boote nur im Wasser – geprüft wird die ganze Standfläche.
 import { modell } from "./modelle.js";
-import { fbm, hex, rng } from "./rauschen.js";
+import { fbm, hex, imFluss, rng } from "./rauschen.js";
 import { palette } from "./themen.js";
 import { VOLL, durchmesser } from "../logik/flug.js";
 const kreuz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
 // 705: Alle Dinge sind auf jedem Planeten gleich groß; ein großer Planet hat mehr Fläche und deshalb mehr davon. Die Fläche wächst wie die Vokabeln, also auch die Zahl der Dinge.
-export const MAX = 44, dinge = n => n < 6 ? 0 : Math.min(MAX, Math.round(n * .293));   // 10 → 3, 20 → 6, 35 → 10, 60 → 18, 150 → 44
+// 713: mehr davon, und zwischen den Gruppen steht hier und da etwas allein.
+export const MAX = 64, dinge = n => n < 6 ? 0 : Math.min(MAX, Math.round(n * .43));   // 10 → 4, 20 → 9, 35 → 15, 60 → 26, 150 → 64
 /** Größe eines Planeten mit n Vokabeln (ausgewachsen = 1); Dinge sind in Halbmessern des ausgewachsenen gemessen, auf kleineren also entsprechend größer im Verhältnis */
 export const groesse = n => Math.max(.16, durchmesser(n));
 const HOCH = .44;   // so hoch ragt das Höchste (ein Blickfang) über den Boden
 /** halbe Bildbreite in Halbmessern dieses Planeten, in die alles hineinpasst */
 export const weitVon = n => n < 6 ? 1.04 : 1.04 + HOCH / groesse(n);
 export const versatz = saat => { const z = rng(saat * 91 + 3); return [z() * 80, z() * 80, z() * 80]; };
+/** Höhe des Bodens an einem Punkt der Kugel; 713: wo ein Fluss fließt, gilt sie als ganz unten (−1) – dort steht nichts */
+export const bodenHoehe = (S, P) => { const H = hoehe(S); return P.fluss ? p => { const h = H(p); return imFluss([p[0] + S[0], p[1] + S[1], p[2] + S[2]], h, P.fluss) ? -1 : h; } : H; };
 const hoehe = S => ([x, y, z]) => fbm((x + S[0]) * 1.25, (y + S[1]) * 1.25, (z + S[2]) * 1.25, 3) * 1.5 + .5;
 const UM = [.55, 1].flatMap(q => Array.from({ length: 8 }, (_, i) => [q * Math.cos(i * .785), q * Math.sin(i * .785)]));
 const quer = p => { const a = norm(kreuz(Math.abs(p[1]) > .98 ? [1, 0, 0] : [0, 1, 0], p)); return [a, kreuz(p, a)]; };
@@ -25,11 +28,13 @@ const masse = new WeakMap(), mass = netz => { let m = masse.get(netz); if (!m) {
  */
 export const POL = .17;   // so weit um den Pol steht nichts (Halbmesser des ausgewachsenen Planeten)
 function gruppen(P, H, saat, key, viele, rho) {
-  const z0 = rng(saat * 53 + 7), l = [], M = [], land = P.insel ? h => h > .59 : P.see ? h => h > P.see + .01 : () => true, wasser = h => h < .56, NATUR = P.n, BAU = P.b, zeichen = P.w === "rakete" ? "schuessel" : P.w;
+  const z0 = rng(saat * 53 + 7), l = [], M = [], land = P.insel ? h => h > .59 : P.see ? h => h > P.see + .01 : h => h > -.9, wasser = h => h < .56, NATUR = P.n, BAU = P.b, zeichen = P.w === "rakete" ? "schuessel" : P.w;
   const wo = () => { const y = 1.74 * z0() - .94, w = z0() * 6.283, r = Math.sqrt(1 - y * y); return [Math.cos(w) * r, y, Math.sin(w) * r]; }, d2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   // Mitten: die ersten drei nicht ganz unten, die zweite Gruppe nicht zu weit von der ersten (man sieht beide), sonst gut verteilt
   for (let v = 0; v < 14; v++) { let best = null, wert = -9; for (let k = 0; k < (P.insel ? 260 : 90); k++) { const p = wo(), u = z0(); if (v < 3 && (p[1] < -.35 || p[1] > .6) || !flaeche(H, p, P.insel ? .06 : .13, land)) continue; const e = M.length ? Math.min(...M.map(q => d2(p, q))) : 1; if (e < (v < 8 ? .62 : .42)) continue; const w = M.length === 1 ? -Math.abs(e - .95) : Math.min(e, 1.1) + u * .25; if (w > wert) { wert = w; best = p; } } if (best) M.push(best); }
-  for (const runde of [0, 1]) M.forEach((c, j) => {   // sind alle Gruppen voll und fehlt noch etwas, wachsen sie in einer zweiten Runde weiter
+  // einzelne Dinge zwischen den Gruppen (713): nach jeder zweiten Gruppe eines, mit Abstand zu allem anderen
+  const allein = j => { const z = rng(saat * 173 + j * 509 + 29), art = P.flach.length && z() < .3 ? P.flach[j % P.flach.length] : NATUR[Math.floor(z() * NATUR.length)], n = modell(art, P, key), { h, r } = mass(n), s = Math.min(P.flach.includes(art) ? .24 : .19 + .06 * z(), (HOCH - .02) / Math.max(h, .1)) / rho, R = r * s * .92, gier = z() * 6.28; for (let v = 0; v < 60; v++) { const y = 1.7 * z() - .9, w = z() * 6.283, q = Math.sqrt(1 - y * y), p = [Math.cos(w) * q, y, Math.sin(w) * q]; if (Math.acos(Math.min(1, y)) < POL / rho + R || !l.every(o => d2(p, o.p) > o.R + R + (v < 40 ? .16 : .06) / rho) || !flaeche(H, p, Math.max(.03, Math.min(.15, R * .8)), land)) continue; l.push({ p, s, R, art, gier, zeichen: false }); return; } };
+  for (const runde of [0, 1, 2]) M.forEach((c, j) => {   // sind alle Gruppen voll und fehlt noch etwas, wachsen sie in einer zweiten Runde weiter
     const z = rng(saat * 131 + j * 977 + runde * 7919 + 11), [a, b] = quer(c), bau = j % 2 === 1, zahl = 4 + Math.floor(z() * 4), haupt = NATUR[(j + Math.floor(z() * NATUR.length)) % NATUR.length];
     for (let i = runde ? 1 : 0; i < zahl; i++) {
       const [g1, g2, g3, w0] = [z(), z(), z(), z() * 6.283]; if (l.length >= viele) return;
@@ -39,6 +44,7 @@ function gruppen(P, H, saat, key, viele, rho) {
       const s0 = flach ? .27 : blick ? .4 : .2 + .06 * g3;   // feste Größe; nur der Blickfang ragt heraus
       if (!nimm(art, land, s0) && P.insel) nimm("boot", wasser, .2); else if (P.insel && i === 2 && l.length < viele) nimm("boot", wasser, .2);
     }
+    if (!P.insel && l.length < viele && (j + runde) % 2 === 0) allein(j + runde * 31);
   });
   return l;
 }
@@ -69,10 +75,10 @@ export const kreist = mehr => Math.max(0, Math.min(KREIST.length, Math.floor(meh
 export const sichtbar = (b, n, mehr = 0) => ({ stufe: n < 3 ? 0 : n < 6 ? 1 : 2, ding: b.enden[Math.min(dinge(n), b.enden.length - 1)], schein: b.scheinEnden[Math.min(dinge(n), b.scheinEnden.length - 1)], flug: kreist(mehr) });
 /** Bauplan der ganzen Welt. o: { thema, saat, ton = Farbdrehung, ring }; n = Vokabeln (danach richten sich Zahl und verhältnismäßige Größe der Dinge), mitFlug = nur so viele Monde bauen */
 export function bauplan({ thema = "wiese", saat = 1, ton = 0, ring = false }, n = VOLL, mitFlug = KREIST.length) {
-  const P = palette(thema, ton), key = thema + ton, S = versatz(saat), O = gruppen(P, hoehe(S), saat, key, dinge(n), groesse(n)), D = [], L = [], enden = [0], scheinEnden = [0]; let ecken = 0;
+  const P = palette(thema, ton), key = thema + ton, S = versatz(saat), O = gruppen(P, bodenHoehe(S, P), saat, key, dinge(n), groesse(n)), D = [], L = [], enden = [0], scheinEnden = [0]; let ecken = 0;
   O.forEach(o => { stelle(D, L, modell(o.art, P, key), o.p, o.s, o.gier); enden.push(ecken += D[D.length - 1].length / 10); scheinEnden.push(L.length / 8); });
   const flug = KREIST.slice(0, mitFlug).map(([art, nr], i) => ({ art, daten: packe(modell(art, P, key, nr)), s: art === "mond" ? .3 - .025 * nr : art === "station" ? .3 : .26, w0: saat * .7 + i * 2.4, R: 1.6 + (i % 3) * .2, kipp: -.28 + (i % 3) * .26, tempo: 1 - (i % 3) * .18 }));
-  return { P: Object.fromEntries(Object.entries(P).map(([k, v]) => [k, k === "boden" ? v.map(hex) : typeof v === "string" && v[0] === "#" ? hex(v) : v])), saat, versatz: S, fein: Math.max(.34, groesse(n)), grob: P.see || P.insel ? 1 : Math.max(.5, groesse(n)),   // auch das Muster des Bodens bleibt gleich groß (Küsten bleiben, wo sie sind)
+  return { P: Object.fromEntries(Object.entries(P).map(([k, v]) => [k, k === "boden" ? v.map(hex) : typeof v === "string" && v[0] === "#" ? hex(v) : v])), saat, versatz: S, fein: Math.max(.34, groesse(n)), grob: P.see || P.fluss || P.insel ? 1 : Math.max(.5, groesse(n)),   // auch das Muster des Bodens bleibt gleich groß (Küsten bleiben, wo sie sind)
     enden, scheinEnden, orte: O.map(o => o.p.map(v => v * .99)), hoch: HOCH, ding: fuege(D, ecken * 10), scheine: new Float32Array(L), flug, ring: ring ? hex(P.akzent) : null, start: schoeneSeite(O), dreiecke: ecken / 3 };
 }
 // ── 705 Rakete auf dem Pol, freies Drehen, Gesteinsbrocken ──
