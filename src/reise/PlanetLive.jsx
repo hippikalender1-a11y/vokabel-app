@@ -29,7 +29,10 @@ export function PlanetLive({ ordnerId, datum, n = 0, d, dreher, rakete = 0, leer
       if (m) { const neig = frei ? um(...(q => [q.achse, q.w])(zerlege(frei))) : Q; b.ringLage = neig || undefined;   // Monde und Ring kippen mit
         const bahn = q => { const l = flugLage(q, t); return neig ? { M: mal(neig, l.M), T: wende(neig, l.T), B: mal(neig, l.B) } : l; }, sicht = leer ? { ...BROCKEN_SICHT, ding: b.enden[1] } : sichtbar(b, Z.n, mehr); if (hoch) sicht.extra = [{ f: raketeFuer(m), ...aufPol(M, hoch) }]; m.male(w, px, weit, M, bahn, sicht); }
       else { const k = `${Z.n}|${px}`; if (k !== stand) { stand = k; if (leer) malBrocken(cv, px); else malEinfach(cv, px, weit, plan, Z.n, monde); } }
-      cv.style.width = cv.style.height = `${seite}px`; s.pol = wende(M, [0, 1, 0]); s.kipp = frei ? zerlege(frei).w : kipp;
+      cv.style.width = cv.style.height = `${seite}px`; s.pol = wende(M, [0, 1, 0]);
+      // 709: unsichtbarer Tippbereich auf der Rakete, wandert mit ihr (gehört zum Knopf des Planeten)
+      if (s.griff) { const [x, y, z] = s.pol, w = zeig / 2 + Z.rakete * .5; s.griff.style.transform = `translate(-50%,-50%) translate(${(x * w).toFixed(1)}px,${(-y * w).toFixed(1)}px) rotate(${Math.atan2(x, y).toFixed(3)}rad)`; s.griff.style.visibility = z < -.35 ? "hidden" : ""; }
+      s.kipp = frei ? zerlege(frei).w : kipp;
     };
     schritt(0, true); id = requestAnimationFrame(takt); const neu = LIVE.neu = () => schritt(0, true); window.__planet = { zustand: () => ({ dreh: s.dreh, d: zeig, n: D.current.n, thema: leer ? "brocken" : plan.thema, webgl: !!m, pol: s.pol, kipp: s.kipp, rakete: !!m && D.current.rakete > 0 }) };   // für Tests
     return () => { cancelAnimationFrame(id); if (LIVE.neu === neu) LIVE.neu = null; cv.remove(); delete window.__planet; };

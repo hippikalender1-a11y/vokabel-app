@@ -6,6 +6,8 @@ import { useMemo } from "react";
 const zufall = n => { const x = Math.sin(n * 127.1 + 31.7) * 43758.5453; return x - Math.floor(x); }, TAKT = 16;
 /** Sternbild (S in Himmelskoordinaten um 108/105) → Orte 0 … 1 */
 export const bildOrte = S => S.map(([x, y]) => [.5 + (x - 108) / 172, .5 + (y - 105) / 172]);
+/** 709: freier Rand über dem obersten Stern eines Bildes (Kante g, Bild füllt den Anteil f) – so weit rückt der Name nach unten, damit er dicht darüber steht */
+export const obenFrei = (S, g, f = .84) => S?.length ? Math.max(0, (g - g * f) / 2 + Math.min(...bildOrte(S).map(p => p[1])) * g * f - 12) : 0;
 /** festes Sternenfeld um die Mitte: ein größerer Kreis gibt nur mehr davon frei, nichts wird skaliert */
 const STERNE = Array.from({ length: 70 }, (_, k) => { const q = 25 * Math.sqrt(k + .8) + (zufall(k) - .5) * 10, a = k * 2.39996 + (zufall(k + 40) - .5) * .5; return { q, x: Math.cos(a) * q, y: Math.sin(a) * q, r: .65 + zufall(k + 90) * .55, o: .2 + Math.floor(zufall(k + 300) * 5) * .06 }; });
 export const Staub = ({ r }) => <svg className="staub" width={2 * r} height={2 * r} viewBox={`${-r} ${-r} ${2 * r} ${2 * r}`} aria-hidden="true">{STERNE.filter(s => s.q < r - 10).map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#fff" opacity={s.o}/>)}</svg>;

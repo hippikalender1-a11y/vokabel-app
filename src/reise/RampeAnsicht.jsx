@@ -10,7 +10,7 @@ import { SK, lsGet, lsLesen, lsSet } from "../speicher.js";
 import { LIVE, bereiteVor, landBild } from "../welt/bilder.js";
 import { galaxieBild, rampeMasse, starteRampe } from "./rampeBuehne.js";
 import { MalAnsicht } from "./ReiseAnsicht.jsx";
-import { SternAhnung, Staub, ahnungG, bildOrte } from "./SternAhnung.jsx";
+import { SternAhnung, Staub, ahnungG, bildOrte, obenFrei } from "./SternAhnung.jsx";
 import { ReglerFeld, TagAnsicht, tagMasse } from "./TagAnsicht.jsx";
 import { TageLeiste } from "./TageLeiste.jsx";
 import { TagesStatistik } from "./TagesStatistik.jsx";
@@ -78,7 +78,7 @@ export function RampeAnsicht({ app, ordner }) {
   const kommend = test && erg ? saeulenDaten(erg, heute, h.tag, fVon).filter(d => d.t.datum > heute && d.t.datum < test.termin).map(d => ({ datum: d.t.datum, name: name(d.t.datum), art: "kommt", ziel: d.gesamt, richtig: 0, neu: d.n.neu, wdh: d.n.arbeit + d.n.wdh, titel: d.gesamt ? `${W(d.gesamt)} geplant` : "nichts geplant", leer: "Nichts geplant", gross: d.gesamt ? { zahl: d.gesamt } : null, planetTipp: "" })) : [];
   const tage = [...vergangen, HEUTE, ...kommend, test ? { datum: test.termin === heute ? `${heute}*` : test.termin, name: name(test.termin), art: "test", ziel: 0, titel: `${testName} am ${datumKurz(test.termin)}` } : { datum: "termin", name: "Termin", art: "termin", ziel: 0, titel: "Schulaufgabe eintragen" }];
   const tag = tage.find(x => x.datum === wahl && x.art !== "test" && x.art !== "termin") || HEUTE, nr = tage.indexOf(tag);
-  const waehle = d => { setFeld(null); setEntwurf(null); const x = tage.find(y => y.datum === d); if (x.art === "test" || x.art === "termin") { app.setSchulFenster(test ? { ordnerId: ordner.id, id: test.id } : { ordnerId: ordner.id, typ: "test" }); return; } setWahl(d); if (!offenerTag) beginneFahrt(true); };
+  const waehle = d => { setFeld(null); setEntwurf(null); const x = tage.find(y => y.datum === d); if (x.art === "test" || x.art === "termin") { app.setSchulFenster(test ? { ordnerId: ordner.id, id: test.id } : { ordnerId: ordner.id, typ: "test" }); return; } if (offenerTag && d === tag.datum) { if (tag.art === "heute" || raketeAuf(tag)) zu(); return; } setWahl(d); if (!offenerTag) beginneFahrt(true); };   // 709: die gewählte Karte nochmal antippen – ins Startbild, wenn es heute ist oder die Rakete dort steht
   const wische = s => { const x = tage[nr + s]; if (x && x.art !== "test" && x.art !== "termin") { setFeld(null); setWahl(x.datum); } }, zu = () => { setFeld(null); setEntwurf(null); beginneFahrt(false); };
   useEffect(() => { const f = () => { if (!document.hidden && !offenerTag) setWahl(tagIso()); }; document.addEventListener("visibilitychange", f); return () => document.removeEventListener("visibilitychange", f); }, [offenerTag]);   // Rückkehr in die App: zuerst heute
   const idRef = useRef(ordner.id); useLayoutEffect(() => { if (idRef.current === ordner.id) return; idRef.current = ordner.id; setWahl(heute); setFeld(null); setPlus(0); setEntwurf(null); }, [ordner.id]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -229,9 +229,9 @@ function ZielFeld({ bild, gelandet, text, style, onClick, tt }) {
   const g = Math.min(style.width, style.height * .86), q = g * .84, P = bild?.S ? bildOrte(bild.S).map(([x, y]) => [(g - q) / 2 + x * q, (g - q) / 2 + y * q]) : [];
   return (
     <button className="rampe-feld" data-rampe-feld={gelandet ? "bild" : bild ? "ziel" : "leer"} style={style} onClick={onClick} aria-label={text || "Heute"} {...tt("Das Ziel von heute")}>
+      <b style={{ marginBottom: -obenFrei(bild?.S, g, gelandet ? .84 : .8) }}>{text}</b>
       <span style={{ width: g, height: g * .9 }}>{gelandet ? <svg width={g} height={g} viewBox={`0 0 ${g} ${g}`} aria-hidden="true">{(bild.L || []).map(([a, b], i) => P[a] && P[b] && <line key={i} x1={P[a][0]} y1={P[a][1]} x2={P[b][0]} y2={P[b][1]} stroke="#7fe3dc" strokeWidth="1.3" strokeLinecap="round" opacity={bild.z?.[a] === "o" || bild.z?.[b] === "o" ? .25 : .9}/>)}{P.map(([x, y], i) => <circle key={"s" + i} cx={x} cy={y} r={bild.z?.[i] === "o" ? 2.6 : 2} fill={bild.z?.[i] === "o" ? "var(--falsch)" : "#fff"}/>)}</svg>
         : <><Staub r={g * .62}/>{bild?.S && <SternAhnung bild={bild} r={g / 2} g={g * .8}/>}</>}</span>
-      <b>{text}</b>
     </button>);
 }
 function Galaxie({ i }) {

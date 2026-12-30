@@ -72,7 +72,7 @@ export function HimmelAnsicht({ bilder: gespeichert, neu = false, ab = null, ein
       {!quiz && !kt && t && (
         <div className="himmel-schild" data-himmel-schild={t.d}>
           <div className="himmel-titel"><NameFeld key={bildKennung(t)} name={t.n} onName={benenne} tt={tt} attr="data-himmel-name"/>{z.o === 0 && z.h + z.s > 0 && <Haken/>}</div>
-          <div className="himmel-datum">{langesDatum(t.d)}</div>
+          <button className="himmel-datum" data-himmel-datum onClick={zuHeute} {...tt("Zum Sternbild von heute")}>{langesDatum(t.d)}</button>
           <div className="himmel-zahlen" data-himmel-zahlen={`${z.h}/${z.s}/${z.o}`}>
             <b className="hell">★ {z.h}</b>{z.s > 0 && <b className="schwach">☆ {z.s}</b>}{z.o > 0 && <b className="offen">○ {z.o}</b>}
           </div>

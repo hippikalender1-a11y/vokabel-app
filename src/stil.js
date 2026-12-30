@@ -600,7 +600,7 @@ export const CSS_BASIS = `
   .rampe-rede button{border:none;border-radius:16px;background:var(--haupt);color:var(--auf-haupt);font:750 .95em/1.15 system-ui,sans-serif;padding:.6em .5em;margin-top:.15em;min-height:38px;}
   .rampe-feld{position:absolute;z-index:1;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;border:none;padding:0;background:none;color:var(--text-stark);font:650 14px system-ui,sans-serif;}
   .rampe-feld>span{position:relative;display:grid;place-items:center;flex:none;}.rampe-feld>span>*{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}
-  .rampe-feld b{max-width:94%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;color:#d3dbff;}
+  .rampe-feld b{position:relative;z-index:1;flex:none;line-height:1.3;max-width:94%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;color:#d3dbff;}
   .rampe-leiste{position:absolute;left:0;right:0;bottom:0;z-index:5;box-sizing:content-box;padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;border-radius:24px 24px 0 0;background:color-mix(in srgb,var(--hintergrund) 78%,transparent);transition:height .35s,background .35s,opacity .25s;}
   .rampe.auf .rampe-leiste{background:transparent;}
   .rampe-name{position:absolute;left:50%;z-index:6;transform:translate(-50%,-50%);font-weight:650;line-height:1.4;color:#c3cbf0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transition:top .35s,font-size .35s,opacity .25s;}
@@ -633,7 +633,7 @@ export const CSS_BASIS = `
   .planet-halter{width:0;height:0;}.planet-live{pointer-events:none;position:absolute;left:0;top:0;transform:translate(-50%,-50%);max-width:none;display:block;}
   .ta-misch{flex:1;min-width:0;min-height:46px;padding:0 6px;display:flex;align-items:center;justify-content:space-evenly;white-space:nowrap;border:none;border-radius:16px;background:color-mix(in srgb,var(--text-stark) 9%,transparent);color:var(--text-stark);font:500 clamp(13px,3.7vw,16px) system-ui,sans-serif;}.ta-misch:disabled{opacity:1;color:var(--text-stark);}
   .ta-misch span{display:flex;align-items:center;gap:7px;}.ta-misch b{font-size:1.5em;line-height:1;font-weight:800;}.ta-misch .neu{color:var(--arbeit);}.ta-misch .wdh{color:var(--langzeit);}
-  .ta-buch{position:absolute;left:3.5%;}.ta-bild{position:absolute;right:3%;border:none;background:none;padding:0;line-height:0;-webkit-tap-highlight-color:transparent;}.ta-fuss{position:absolute;left:7%;right:7%;transform:translateY(-50%);min-height:46px;display:flex;gap:10px;justify-content:flex-end;}
+  .ta-buch{position:absolute;left:3.5%;}.ta-bild{position:absolute;right:3%;display:flex;flex-direction:column;align-items:center;border:none;background:none;padding:0;-webkit-tap-highlight-color:transparent;}.ta-bild b{position:relative;z-index:1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:650 13px/1.3 system-ui,sans-serif;color:#d3dbff;}.ta-bild svg{display:block;flex:none;}.ta-planet>.ta-griff{pointer-events:auto;border-radius:22px;z-index:2;}.ta-fuss{position:absolute;left:7%;right:7%;transform:translateY(-50%);min-height:46px;display:flex;gap:10px;justify-content:flex-end;}
   .ta-worte,.ta-termin,.ta-ok{border:none;border-radius:16px;font:650 clamp(13px,3.7vw,16px)/1.15 system-ui,sans-serif;min-height:46px;padding:0 12px;}.ta-worte,.ta-termin{flex:1;min-width:0;background:color-mix(in srgb,var(--haupt-hell) 26%,var(--flaeche));color:var(--text-stark);}.ta-termin{position:absolute;left:7%;right:7%;transform:translateY(-50%);background:color-mix(in srgb,var(--gelb) 22%,var(--flaeche));}
   .heute-knopf{position:absolute;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:3;min-height:46px;box-shadow:0 6px 20px rgba(3,5,34,.4);}.reise.ts>.heute-knopf{position:sticky;display:block;margin:14px 0 0 auto;right:0;bottom:8px;}
   .ta-ok{flex:none;min-width:76px;background:#e4e8ff;color:#141b45;font-weight:800;}
@@ -711,7 +711,7 @@ export const CSS_BASIS = `
   .himmel-schild button,.himmel-schild input{pointer-events:auto;}
   .himmel-name{background:transparent;border:none;color:var(--text-stark);font-weight:800;font-size:20px;padding:4px 12px;border-radius:12px;}
   .himmel-name-feld{font:inherit;font-weight:800;font-size:18px;text-align:center;padding:6px 10px;border-radius:12px;border:2px solid var(--haupt);background:var(--karte);color:var(--text);width:min(280px,80vw);}
-  .himmel-datum{font-size:13px;color:var(--text2);}
+  .himmel-datum{font-size:13px;color:var(--text2);}button.himmel-datum{border:none;background:none;font-family:inherit;padding:7px 16px;margin:-6px 0;-webkit-tap-highlight-color:transparent;}
   .himmel-zahlen{display:flex;gap:12px;font-size:13px;margin-top:4px;}
   .himmel-zahlen .schwach{color:var(--text2);}
   .himmel-zahlen .offen{color:var(--orange);}
