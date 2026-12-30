@@ -73,7 +73,7 @@ export function bauplan({ thema = "wiese", saat = 1, ton = 0, ring = false }, n 
   O.forEach(o => { stelle(D, L, modell(o.art, P, key), o.p, o.s, o.gier); enden.push(ecken += D[D.length - 1].length / 10); scheinEnden.push(L.length / 8); });
   const flug = KREIST.slice(0, mitFlug).map(([art, nr], i) => ({ art, daten: packe(modell(art, P, key, nr)), s: art === "mond" ? .3 - .025 * nr : art === "station" ? .3 : .26, w0: saat * .7 + i * 2.4, R: 1.6 + (i % 3) * .2, kipp: -.28 + (i % 3) * .26, tempo: 1 - (i % 3) * .18 }));
   return { P: Object.fromEntries(Object.entries(P).map(([k, v]) => [k, k === "boden" ? v.map(hex) : typeof v === "string" && v[0] === "#" ? hex(v) : v])), saat, versatz: S, fein: Math.max(.34, groesse(n)), grob: P.see || P.insel ? 1 : Math.max(.5, groesse(n)),   // auch das Muster des Bodens bleibt gleich groß (Küsten bleiben, wo sie sind)
-    enden, scheinEnden, ding: fuege(D, ecken * 10), scheine: new Float32Array(L), flug, ring: ring ? hex(P.akzent) : null, start: schoeneSeite(O), dreiecke: ecken / 3 };
+    enden, scheinEnden, orte: O.map(o => o.p.map(v => v * .99)), hoch: HOCH, ding: fuege(D, ecken * 10), scheine: new Float32Array(L), flug, ring: ring ? hex(P.akzent) : null, start: schoeneSeite(O), dreiecke: ecken / 3 };
 }
 // ── 705 Rakete auf dem Pol, freies Drehen, Gesteinsbrocken ──
 /** 3 × 3-Matrizen, Spalten hintereinander */

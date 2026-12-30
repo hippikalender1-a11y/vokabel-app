@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VOLL, VORGABE, durchmesser, falschUnterwegs, luecken, planFlug, planetMasse, ringTeile, testStand, verfuegbar } from "./flug.js";
+import { BAHN, VOLL, VORGABE, durchmesser, falschUnterwegs, luecken, planFlug, planetMasse, ringTeile, testStand, verfuegbar } from "./flug.js";
 import { LAND_MAX, landDinge, landSicht, landschaft } from "../welt/landschaft.js";
 import { THEMEN } from "../welt/themen.js";
 
@@ -7,13 +7,13 @@ describe("700 Planeten: Größe und Ring", () => {
   it("wächst mit der Wurzel und ist bei VOLL ausgewachsen", () => {
     expect(durchmesser(0)).toBe(0); expect(durchmesser(VOLL)).toBe(1); expect(durchmesser(VOLL * 3)).toBe(1); expect(durchmesser(VOLL / 4)).toBeCloseTo(.5); expect(durchmesser(35)).toBeCloseTo(.483, 2);
   });
-  it("der Ring liegt genau dort, wo der Planet am Ende endet; vollständig = kein Ring", () => {
+  it("der Ring liegt immer ein Stück außerhalb der endgültigen Größe (Flugbahn); vollständig = kein Ring", () => {
     const g = 330, halb = planetMasse({ richtig: 17, ziel: 35 }, g), ganz = planetMasse({ richtig: 35, ziel: 35 }, g);
-    expect(halb.ring).toBeCloseTo(ganz.d); expect(halb.d).toBeLessThan(halb.ring); expect(ganz.ring).toBe(0); expect(ganz.fertig).toBe(true);
+    expect(halb.ring).toBeCloseTo(ganz.d + 2 * BAHN * g); expect(halb.d).toBeLessThan(halb.ring); expect(ganz.ring).toBe(0); expect(ganz.fertig).toBe(true);
   });
-  it("nimmt man neue dazu, entsteht ein äußerer Ring; ausgewachsen liegt er knapp außen an", () => {
+  it("nimmt man neue dazu, wird der Ring größer; ausgewachsen bleibt der Abstand gleich", () => {
     const g = 330, mehr = planetMasse({ richtig: 35, ziel: 70 }, g), voll = planetMasse({ richtig: 200, ziel: 260 }, g);
-    expect(mehr.ring).toBeCloseTo(planetMasse({ richtig: 70, ziel: 70 }, g).d); expect(voll.ring - voll.d).toBeCloseTo(13.5); expect(voll.ring + 3.5).toBeLessThanOrEqual(g);
+    expect(mehr.ring).toBeCloseTo(planetMasse({ richtig: 70, ziel: 70 }, g).d + 2 * BAHN * g); expect(voll.ring - voll.d).toBeCloseTo(2 * BAHN * g);
   });
   it("noch nichts geübt: nur der Ring; nichts geplant: gar nichts", () => { expect(planetMasse({ richtig: 0, ziel: 35 }, 330).d).toBe(0); expect(planetMasse({ richtig: 0, ziel: 0 }, 330)).toMatchObject({ d: 0, ring: 0 }); });
   it("Anteile des Rings ergeben zusammen eins: gewusst, dann neu und Wiederholung", () => {

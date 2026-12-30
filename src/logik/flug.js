@@ -19,11 +19,12 @@ export const falschUnterwegs = reise => { const s = new Set(Object.entries(reise
 
 /**
  * Maße eines Planeten auf der Fläche g (Bildpunkte): d = Durchmesser jetzt, ring = Durchmesser der Ringlinie (0 = kein Ring).
- * Der Ring liegt genau dort, wo der Planet am Ende endet; wächst er nicht mehr, liegt der Ring mit kleiner Lücke außen an. Alles gewusst: kein Ring.
+ * 710: Der Ring liegt immer ein Stück (BAHN · g) außerhalb der Größe, die der Planet am Ende hat – er ist zugleich die Flugbahn der Rakete. Alles gewusst: kein Ring.
  */
+export const BAHN = .115;
 export function planetMasse({ richtig, ziel }, g, strich = 3.5, luecke = 5) {
   const platz = g - 2 * (luecke + strich), d = richtig > 0 ? Math.max(10, platz * durchmesser(richtig)) : 0, fertig = richtig > 0 && richtig >= ziel;
-  return { d, ring: fertig || !ziel ? 0 : Math.max(platz * durchmesser(ziel), d ? d + 2 * luecke + strich : 0, 24), fertig };
+  return { d, ring: fertig || !ziel ? 0 : Math.max(platz * durchmesser(ziel), d, 24) + 2 * BAHN * g, fertig };
 }
 /** Anteile des Rings: gewusst, dann der Rest nach neu und Wiederholung → [[Art, Anteil 0 … 1]] */
 export function ringTeile({ richtig, ziel, neu = 0, wdh = 0 }) {
