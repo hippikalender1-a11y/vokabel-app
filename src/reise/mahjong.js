@@ -7,7 +7,7 @@ import { UNTEN, kurzeZuerst, leiste, machFunken, tippGetroffen, weich } from "./
 import { licht } from "./spielrahmen.js";
 import { schlussBild } from "./schlussbild.js";
 import { nach, pfotenAbdruck, weg } from "./strombild.js";
-import { M_PAARE, STAPEL, flach, istFrei, legePaare, plaetzeFuer } from "./mahjongstapel.js";
+import { M_PAARE, STAPEL, flach, formenFuer, istFrei, legePaare, plaetzeFuer } from "./mahjongstapel.js";
 import { HIMMEL } from "./mahjongwelten.js";
 import { KATZEN } from "./mahjongkatzen.js";
 
@@ -18,18 +18,18 @@ const OBEN = 62, ECKE = 5, EPS = 1e-6;
 const messer = document.createElement("canvas").getContext("2d"), breiten = new Map();
 const breite = w => { let b = breiten.get(w); if (b == null) { messer.font = `800 100px ${SCHRIFT}`; breiten.set(w, b = messer.measureText(w).width / 100); } return b; };
 function satz(t, b, h, max) {
-  const w = String(t).split(/[ \t\n]+/); let f = max, z = [];
-  for (; f > 6; f -= .5) { z = []; for (const x of w) { const p = z.length ? z.at(-1) + " " + x : x; if (z.length && breite(p) * f <= b) z[z.length - 1] = p; else z.push(x); } if (z.every(x => breite(x) * f <= b) && z.length * f * 1.1 <= h + f * .12) break; }
+  const w = String(t).split(/[ \t\n]+|(?<=\p{L}{3}[/;,])(?=\p{L}{3})/u), eng = String(t).replace(/[ \t\n]+/g, " "), naht = (a, x) => eng.includes(`${a}${x}`) ? a + x : `${a} ${x}`; let f = max   /* 716: am Schrägstrich darf umgebrochen werden */, z = [];
+  for (; f > 6; f -= .5) { z = []; for (const x of w) { const p = z.length ? naht(z.at(-1), x) : x; if (z.length && breite(p) * f <= b) z[z.length - 1] = p; else z.push(x); } if (z.every(x => breite(x) * f <= b) && z.length * f * 1.1 <= h + f * .12) break; }
   return { f, z };
 }
 /** konvexe Hülle */
 function huelle(P) { const p = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), k = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), u = [], o = []; for (const q of p) { while (u.length > 1 && k(u.at(-2), u.at(-1), q) <= 0) u.pop(); u.push(q); } for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (o.length > 1 && k(o.at(-2), o.at(-1), q) <= 0) o.pop(); o.push(q); } u.pop(); o.pop(); return u.concat(o); }
 
 // Himmel und Stapelform wechseln sich zufällig ab; erst wenn alle dran waren, beginnt es von vorn
-const vorrat = { welt: [], form: [] }, naechste = (k, alle) => { if (!vorrat[k].length) vorrat[k] = mische(Object.keys(alle)); return vorrat[k].pop(); };
+const vorrat = { welt: [], form: [] }, formWahl = n => { const gut = formenFuer(n); for (let i = 0; i < 12; i++) { const f = naechste("form", STAPEL); if (gut.includes(f)) return f; } return gut[0]; }, naechste = (k, alle) => { if (!vorrat[k].length) vorrat[k] = mische(Object.keys(alle)); return vorrat[k].pop(); };
 /** inhalt: { paare: [{ key, frage, antwort }], form?, welt? }; cb.fertig({ sterne, fehler, ergebnis }) */
 export function starteMahjong(cv, inhalt, cb = {}) {
-  const g = cv.getContext("2d"), paare = waehlePaare(kurzeZuerst(inhalt.paare), M_PAARE), n = paare.length, form = inhalt.form || naechste("form", STAPEL), name = inhalt.welt || naechste("welt", MAHJONG_WELTEN), wertung = machWertung(paare.map(p => p.key)), funken = machFunken(), stand = paare.map(() => "offen"), fehl = new Set(), druecke = tippStufen();
+  const g = cv.getContext("2d"), paare = waehlePaare(kurzeZuerst(inhalt.paare), M_PAARE), n = paare.length, form = inhalt.form || formWahl(n), name = inhalt.welt || naechste("welt", MAHJONG_WELTEN), wertung = machWertung(paare.map(p => p.key)), funken = machFunken(), stand = paare.map(() => "offen"), fehl = new Set(), druecke = tippStufen();
   const R = { g, UHR: 0, fertig: 0 }, welt = MAHJONG_WELTEN[name](R, g), weg0 = [], blitze = [];
   let W = 390, H = 780, S = [], wahl = null, falsch = null, tipp = null, froh = -9, ende = null, beendet = false, zeig = null, m = null, sag0 = { t: "Räumen wir den Himmel frei!", ab: .4, bis: 4.2 };
   const spiel = n >= 2, beenden = () => { if (beendet) return; beendet = true; cb.fertig?.({ sterne: wertung.sauber(), fehler: 0, ergebnis: wertung.ergebnis() }); }, sag = (t, d = 2.2) => { sag0 = { t, ab: R.UHR, bis: R.UHR + d }; }, text = s => s.s ? paare[s.p].antwort : paare[s.p].frage;

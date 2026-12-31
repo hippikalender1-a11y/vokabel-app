@@ -141,13 +141,13 @@ for (let schritt = 0; schritt < 6; schritt++) {
   const anderes = v === "gehen" ? mcAntw.sehen[i] : mcAntw.gehen[i];
   if (v === "gehen" && i === 1) await klickMC(anderes);   // Fehlklick
   await klickMC(mcAntw[v][i]);
-  if (v === "gehen" && i === 1) hinweisGesehen = (await text()).includes("Nicht auf Anhieb");
+  if (v === "gehen" && i === 1) hinweisGesehen = (await text()).includes("Zählt noch nicht");
   await page.evaluate(() => [...document.querySelectorAll("button")].find(b => b.textContent.includes("Weiter"))?.click());
   await sleep(400);
 }
 sc = await scores();
 ok(gefragt3.gehen === 3 && gefragt3.sehen === 3, `MC: alle Spalten abgefragt (${JSON.stringify(gefragt3)})`);
-ok(hinweisGesehen, "MC: Hinweis „Nicht auf Anhieb gefunden“ nach Fehlklick");
+ok(hinweisGesehen, "MC: Hinweis „Zählt noch nicht!“ nach Fehlklick");
 ok(sc.gehen === -1, `MC: Fehlklick in Spalte 2 → 0 auf −1 (ist ${sc.gehen})`);
 ok(sc.sehen === -3, `178: MC: alles auf Anhieb → −5 auf −3 (ist ${sc.sehen})`);
 t = await text();

@@ -132,7 +132,7 @@ export function starteRampe(cv, start, cb = {}) {
   }
 
   // Einsteigen: so lange braucht die Katze, bis sie am Fenster ist; danach Zündung und Start
-  const EIN = { laufen: 2.5, beamen: 1.9, buchstaben: 2.15, aufzug: 2.05 }, FLUG = 3.3, dauer = () => EIN[art] + FLUG;
+  const EIN = { laufen: 2.5, beamen: 1.9, buchstaben: 2.15, aufzug: 2.05 }, FLUG = 2.72, dauer = () => EIN[art] + FLUG;
   const extra = document.createElement("canvas"), eg = extra.getContext("2d", { willReadFrequently: true });
   /** Katze auf eine eigene kleine Leinwand (zum Auflösen); hell = 0..1 leuchtend überblendet */
   function katzeExtra(r0, o, hell, farbe) {
@@ -197,7 +197,7 @@ export function starteRampe(cv, start, cb = {}) {
     if (v < 0 && u >= 0 && art === "buchstaben") katzeVorn(u, fuss, k);   // die Buchstaben fliegen vor der Rakete ins Fenster
     if (kam < H) { g.save(); g.translate(0, kam); rauch(true); schlauch(fliegt ? glatt(0, .7, u) : 0, k, dt); buch(m.bx, m.by, BUCH(m)); g.restore(); }
     g.restore();
-    if (u > ende - .5) { g.fillStyle = `rgba(8,10,44,${clamp((u - ende + .5) / .45)})`; g.fillRect(0, 0, W, H); const s = clamp((u - ende + .5) / .45); for (const [a, b, r] of STERNE) { g.globalAlpha = s * (.3 + .6 * r); kreis(a * W, b * H, .5 + r * r * 1.1, "#fff"); } g.globalAlpha = 1; }
+    /* 716: kein Abdunkeln mehr – das letzte Bild löst sich über der fliegenden Rakete auf (ueberblenden.js) */
     g.restore();
     if (steht) return;
     if (u > ende && !halt) { halt = t; cb.ende?.(); }

@@ -28,7 +28,7 @@ export function spielRahmen(cv, cb, bau) {
     if (!S.spielbar) return; R.UHR += dt; if (R.fertig && !R.ende && R.UHR - R.fertig > R.warte) R.ende = { t: R.UHR };
     S.zeichne(dt); funken.male(g, dt); const { W, H, UHR, satz: s } = R;
     leiste(g, W, H, UHR, { text: UHR > s.ab && UHR < s.bis ? s.t : "", seit: UHR - s.ab, froh: UHR >= R.froh && UHR - R.froh < 1.1, uff: UHR - R.uff < 1.2, tipp: !!S.tipp && !R.fertig, punkte: S.punkte(), ende: !!R.ende, katze: S.katze }); S.vorne?.();
-    if (R.ende) { const n = S.n(), k = Math.min(n, S.sterne()); R.ende.knopf = schlussBild(g, W, H, UHR, UHR - R.ende.t, { ...R.ende0, k, n, guete: S.guete?.(), von: katzenPlatz(W, H), ...S.bild }); }
+    if (R.ende) { const n = S.n(), k = Math.min(n, S.sterne()); R.ende.knopf = schlussBild(g, W, H, UHR, UHR - R.ende.t, { ...R.ende0, rakete: S.rakete, k, n, guete: S.guete?.(), von: katzenPlatz(W, H), ...S.bild }); }
   } }); lw.los();
   return { stop() { lw.stop(); zu(); S.raeume?.(); }, weiter: beenden, zustand: () => ({ W: R.W, H: R.H, bereit: R.UHR >= .8 && !R.fertig, sterne: S.sterne(), n: S.n(), ergebnis: S.ergebnis(), ende: !!R.ende, knopf: R.ende?.knopf, ...S.zustand() }) };
 }

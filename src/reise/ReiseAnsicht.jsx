@@ -11,6 +11,7 @@ import { Anleitung } from "./Anleitung.jsx";
 import { NameFeld } from "./NameFeld.jsx";
 import { MalFuss, MalKopf, SymLoeschen, SymRueckgaengig } from "./MalFuss.jsx";
 import { Rund } from "./Knoepfe.jsx";
+import { haltFest, loese } from "./ueberblenden.js";
 import { lernRegeln } from "../logik/lernstand.ts";
 import { spielInhalt } from "../logik/spielstation.js";
 import { starteBallons } from "./ballons.js";
@@ -64,7 +65,7 @@ function Malen({ reise, teile = null, fertigText, platz = null, onBild, onZuruec
   const [st, setSt] = useState({ n: 0, teile: 0, zoom: 1 }), [wandelt, setWandelt] = useState(false), [name, setName] = useState(teile?.name || "");   // 619: Name des Bildes (freiwillig)
   useEffect(() => {
     const m = starteMalen(ref.current, { aenderung: setSt, platz: () => ({ oben: (kopfRef.current?.offsetHeight || 130) + 10, unten: (fussRef.current?.offsetHeight || 90) + 12 }) });
-    mRef.current = m; window.__reiseMalen = m;   // für Tests
+    requestAnimationFrame(() => requestAnimationFrame(loese)); mRef.current = m; window.__reiseMalen = m;   // für Tests
     if (teile?.liste?.length) m.setzeTeile(teile.liste);
     return () => { m.stop(); if (window.__reiseMalen === m) window.__reiseMalen = null; };
   }, []);
@@ -102,7 +103,7 @@ function Flug({ reise, nur = null, onPlanet, onZiel, onZurueck, onFertig, onMini
     const b = starteBuehne(ref.current, { stationen, nurFlug: !!nur, start: nur ? { modus: "ende", von: -1, nach: 0 } : reise.start, saat, bild: reise.bild, bildName: reise.bild ? bildTitel(reise.bild, reise.datum) : "", sterne: { woerter, keys: reise.sterne, oben, unterwegs }, mini, einst, einblenden: !!nur || !!reise.einblenden, optik },
       { planet: i => cbRef.current.onPlanet?.(i), ziel: () => cbRef.current.onZiel?.(), mini: (k, ok, gew) => cbRef.current.onMini?.(k, ok, gew),
         sprich: (text, lang) => sprich(text, lang), phase: setPhase });
-    bRef.current = b; window.__reiseBuehne = b;   // für Tests
+    requestAnimationFrame(() => requestAnimationFrame(loese)); bRef.current = b; window.__reiseBuehne = b;   // für Tests
     return () => { b.stop(); if (window.__reiseBuehne === b) window.__reiseBuehne = null; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (bildName) bRef.current?.setzeBildName(bildName); }, [bildName]);
@@ -164,7 +165,7 @@ export function SpielStation({ reise, onFertig, onZurueck, tt = () => ({}) }) {
   useEffect(() => { document.body.dataset.spiel = a.spiel || ""; return () => { delete document.body.dataset.spiel; }; }, [a.spiel]);   // Testversion: das Schild unten links weicht
   useEffect(() => {
     // Inhalt erst beim Öffnen: Wörter, die auf den Planeten falsch waren, kommen zuerst
-    let s = null, weg = false; const cb = { fertig: erg => fertigRef.current?.(erg) };
+    let s = null, weg = false; const cb = { fertig: erg => { if (erg) haltFest(ref.current, { um: "50% 70%" }); fertigRef.current?.(erg); } };
     const los = (starte, inhalt) => { if (weg) return; s = starte(ref.current, inhalt, cb); window.__reiseSpiel = s; };   // __reiseSpiel: für Tests
     if (a.spiel === "flagge" && a.vorrat) flaggeInhalt(a.vorrat, reise.erst).then(inhalt => los(starteWortlegen, inhalt));   // lädt die Wortliste nach
     else { const inhalt = a.vorrat ? spielInhalt(a.spiel, a.vorrat, reise.erst) : { fragen: a.fragen || [] }; los(inhalt.fragen && !inhalt.woerter && !inhalt.rubbeln && !inhalt.paare ? starteLabyrinth : SPIELE[a.spiel].starte, inhalt); }

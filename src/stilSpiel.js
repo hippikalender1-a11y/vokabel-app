@@ -22,14 +22,15 @@ export const CSS_SPIEL = `
   @supports (height:1svh){${S}{--h:1svh;}}
   /* 714 Die Karte. Drei Lagen: .ek-zu = verdeckte Karte, .ek-offen = Lösung (die ganze Spalte ist die Karte), .ek-frage = Frage oben auf der Karte, Antworten darunter */
   ${S} .frage-spalte{position:relative;gap:0;}
-  ${S} .szene{position:relative;flex:none;height:var(--sz);margin-bottom:-1px;background:var(--k-szene) center bottom/cover no-repeat;pointer-events:none;}
+  ${S} .szene{position:relative;flex:none;height:var(--sz);margin-bottom:-1px;background:var(--k-szene) center bottom -1.5px/cover no-repeat,linear-gradient(var(--k-grund),var(--k-grund)) 0 100%/100% 3px no-repeat;pointer-events:none;}
+  ${S} .szene::after{content:"";position:absolute;inset:0 0 auto;height:min(38px,50%);background:linear-gradient(var(--k-himmel),transparent);}   /* 716: keine Kante – wird das Bild oben beschnitten, läuft der Himmel weich hinein */
   ${S} .szene::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:110px;background:linear-gradient(transparent,var(--k-himmel));z-index:-1;}
-  ${S} .karten-grund{grid-area:1/1/5/2;display:flex;flex-direction:column;justify-content:flex-end;}
+  ${S} .karten-grund{grid-area:1/1/5/2;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;}
   ${S} :is(.karten-grund,.ek-offen,.ek-zu){position:relative;isolation:isolate;overflow:hidden;border-radius:16px;background:var(--k-oben);box-shadow:0 26px 46px -16px rgba(3,1,28,.85);}
   ${S} .karten-grund::after{content:"";flex:none;height:8px;background:var(--k-grund);}
-  ${S} :is(.ek-frage,.funk){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto var(--sz) auto auto;margin:0;}
+  ${S} :is(.ek-frage,.funk){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto var(--sz) auto auto auto;margin:0;}
   ${S} .ek-frage>.quiz-frage-box,${S} .spiel-satz,${S} .funk-wort{grid-area:1/1/2/2;align-self:center;position:relative;box-sizing:border-box;min-height:calc(var(--h)*39 - var(--sz));display:flex;flex-direction:column;justify-content:center;background:none;border:none;box-shadow:none;border-radius:0;margin:0;padding:clamp(20px,calc(var(--h)*4),52px) 20px 14px;text-align:center;color:#fff;}
-  ${S} .ek-frage:has(.puzzle-zeile,.inp,.artikel-wort,.akzent-rahmen)>.quiz-frage-box{min-height:0;padding:clamp(20px,calc(var(--h)*4.500),46px) 56px 12px;}${S} .ek-frage .spiel-satz{padding:clamp(30px,calc(var(--h)*5),54px) 18px 12px;}${S} .ek-frage:has(.inp) .spiel-satz{min-height:0;}${S} .ek-frage>.quiz-frage-box:has(.hoer-symbol){padding-top:14px;}
+  ${S} .ek-frage:has(.puzzle-zeile,.inp,.korr-zeile,.artikel-wort,.akzent-rahmen)>.quiz-frage-box{min-height:0;padding:clamp(20px,calc(var(--h)*4.500),46px) 56px 12px;}${S} .ek-frage .spiel-satz{padding:clamp(30px,calc(var(--h)*5),54px) 18px 12px;}${S} .ek-frage:is(:has(.inp),.korr) .spiel-satz{min-height:0;}${S} .ek-frage>.quiz-frage-box:has(.hoer-symbol){padding-top:14px;}
   ${S} .ek-frage>.karten-vorige{grid-area:2/1/3/2;padding:0 16px;}${S} .ek-frage>.quiz-antwort-box,${S} .ek-frage :is([data-puzzle],[data-luecke],[data-lueckensatz]){display:contents;}
   ${S} .ek-frage :is(.puzzle-zeile,.inp,.artikel-wort,.akzent-rahmen){grid-row:3;grid-column:1;position:relative;z-index:1;margin:4px 16px clamp(12px,calc(var(--h)*3),30px) !important;}
   ${S} .ek-frage :is(.mc-raster,.puzzle-kacheln){grid-row:5;grid-column:1;}${S} .ek-frage :is(.btn,.satz-form-hinweis){grid-row:6;grid-column:1;justify-self:center;margin-top:14px !important;}${S} .ek-frage .btn{${FLACH}min-height:48px;padding:0 22px;border-radius:12px;font-size:1.05rem;font-weight:800;}${S} .ek-frage .btn-primary{justify-self:stretch;min-height:58px;color:#fff;background:${schein(2, TUERKIS)};}
@@ -58,9 +59,30 @@ export const CSS_SPIEL = `
   ${S} .rueck-eingabe{align-self:center;margin:12px 16px 0;padding:7px 15px;border-radius:10px;font-size:1rem;font-weight:650;${ROT}}
   ${S} .quiz-vorig{${GUT}border:none;border-radius:10px;padding:8px 12px;margin:0;}${S} .quiz-vorig+.quiz-vorig{margin-top:8px;}${S} .quiz-vorig.nicht{${ROT}}${S} .quiz-vorig .quiz-vorig-label{color:rgba(255,255,255,.85);}
   ${S} .ek-offen.dreht{animation:karteDreh .42s cubic-bezier(.2,.7,.3,1);}@keyframes karteDreh{from{transform:perspective(2600px) rotateY(-88deg);}}
+  /* 716 Korrektur an Ort und Stelle: die Aufgabe bleibt stehen, die Lösung kommt darunter, die Info wächst unten aus der Karte (bei der Auswahl liegt sie auf der Landschaft) */
+  ${S}:has(.korr [data-korrektur]){--sz:clamp(48px,calc(var(--h)*11.500),100px);}${S}:has(.korr .mc-raster) .quiz-aktionen{padding-top:12px;}
+  ${S} .nur-hoerbar{position:absolute !important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);animation:none !important;padding:0 !important;}
+  ${S} .ek-frage.korr{grid-template-rows:auto auto auto auto var(--sz) auto auto;}${S} .korr>.karten-grund{grid-row:1/7;}
+  ${S} .ek-frage :is(.korr-zeile,.korr-felder){grid-row:3;grid-column:1;position:relative;z-index:1;margin:4px 16px clamp(12px,calc(var(--h)*3),30px);}${S} .korr .korr-felder .puzzle-zeile{margin:0 !important;}
+  ${S} .korr-ganz{grid-row:4;grid-column:1;position:relative;z-index:1;margin:-6px 16px 14px;text-align:center;font-size:1.05rem;font-weight:700;color:#ffd670;}
+  ${S} .korr .korr-info{grid-row:6;grid-column:1;position:relative;z-index:1;text-align:center;border-radius:0 0 16px 16px;padding-top:4px;animation:korrAuf .45s cubic-bezier(.3,.7,.2,1);}@keyframes korrAuf{from{max-height:0;padding-top:0;padding-bottom:0;opacity:0;}to{max-height:40vh;}}
+  ${S} .korr .korr-info.drauf{grid-row:1/7;align-self:end;max-height:calc(var(--sz) + 34px);overflow-y:auto;overscroll-behavior:contain;padding:22px 20px 16px;background:linear-gradient(transparent,var(--k-grund) 24px);animation:korrDrauf .4s ease-out;}@keyframes korrDrauf{from{opacity:0;transform:translateY(14px);}}
+  ${S} .korr>.quiz-antwort-box>.szene{grid-row:5;grid-column:1;z-index:0;}${S} .korr:has(.korr-info:not(.drauf)) .karten-grund>.szene{visibility:hidden;}
+  @media (max-height:700px){${S} .ek-frage:has(.mc-raster)>.quiz-frage-box{min-height:calc(var(--h)*36 - var(--sz));}${S} .wahl-knopf{min-height:calc(var(--h)*9);}}
+  ${S} .korr .mc-raster{grid-row:7;}${S} .korr .mc-raster .wahl-knopf{transition:background .25s,opacity .3s;}
+  ${S} .korr>.quiz-antwort-box>.karten-kopf{display:flex;position:absolute;left:18px;top:28px;z-index:2;margin:0;padding:0;min-height:0;}${S} .korr>.quiz-antwort-box>.karten-kopf .score-symbole{gap:6px;margin:0;}
+  ${S} .korr-zeile{min-height:56px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px .5em;text-align:center;font-size:1.65rem;font-weight:800;line-height:1.2;overflow-wrap:anywhere;}
+  ${S} .korr-gut{padding:8px 18px;border-radius:12px;${GUT}}${S} .korr-neu{color:#ffd670;animation:korrNeu .4s .25s both;}@keyframes korrNeu{from{opacity:0;transform:translateY(-10px);}}
+  ${S} .korr-zeile.ganz{flex-direction:column;}${S} .korr-zeile s{padding:6px 16px;border-radius:12px;text-decoration-thickness:2px;${ROT}}
+  ${S} .korr-zeile.spalten{container-type:inline-size;font-size:clamp(1rem,calc((100vw - 90px)/var(--lang)*1.35),1.65rem);}${S} .korr-wort{display:inline-flex;gap:1px;}
+  ${S} .korr-spalte{display:inline-flex;flex-direction:column;align-items:center;min-width:.62em;}${S} .korr-spalte i{font-style:normal;min-height:1.4em;min-width:.62em;line-height:1.4;padding:0 .06em;border-radius:5px;}${S} .korr-spalte:not(.gut) i{${ROT}}${S} .korr-spalte.gut i{color:#8ff0e4;}
+  ${S} .korr-spalte b{line-height:1.5;color:#8ff0e4;animation:korrNeu .3s calc(.3s + var(--i)*.05s) both;}${S} .korr-spalte:not(.gut) b{color:#ffd670;}
+  ${S} .korr-felder .puzzle-wortgruppe .puzzle-feld.gut{${GUT}}${S} .korr-felder .puzzle-wortgruppe .puzzle-feld.neu{${GOLD}animation:korrFeld .34s calc(.25s + var(--i)*.07s) both;}@keyframes korrFeld{from{transform:rotateX(90deg);opacity:0;}}
+  ${S} .korr .korr-felder .korr-unten{margin-top:8px !important;animation:korrUnten .3s ease-out;}@keyframes korrUnten{from{max-height:0;opacity:0;margin-top:0;}to{max-height:240px;}}
+  @media (prefers-reduced-motion:reduce){${S} .korr *{animation:none !important;}}
   /* Auswahl: immer zwei mal zwei, alle gleich hoch */
-  ${S} .mc-raster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:14px;margin:clamp(16px,calc(var(--h)*4),36px) 0 0;}${S} .mc-raster.tore{grid-template-columns:repeat(auto-fit,minmax(80px,1fr));}
-  ${S} .wahl-knopf{${FLACH}min-height:clamp(62px,calc(var(--h)*12.5),112px);padding:8px 12px;border-radius:12px !important;font-family:inherit;font-size:clamp(1.05rem,5vw,1.32rem);font-weight:800;line-height:1.18;overflow-wrap:anywhere;hyphens:auto;cursor:pointer;transition:opacity .3s,transform .12s;}
+  ${S} .mc-raster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:14px;margin:clamp(16px,calc(var(--h)*4),36px) 0 0;}@media (max-height:700px){${S}:has(.korr .mc-raster) .quiz-aktionen{margin-bottom:0;}${S}:has(.korr .mc-raster) .spiel-fuss{padding-top:8px;}}${S} .mc-raster.tore{grid-template-columns:repeat(auto-fit,minmax(80px,1fr));}
+  ${S} .wahl-knopf{${FLACH}min-height:clamp(54px,calc(var(--h)*10.5),104px);padding:8px 12px;border-radius:12px !important;font-family:inherit;font-size:clamp(1.05rem,5vw,1.32rem);font-weight:800;line-height:1.18;overflow-wrap:anywhere;hyphens:auto;cursor:pointer;transition:opacity .3s,transform .12s;}
   ${S} .lang .wahl-knopf{font-size:clamp(.98rem,4.300vw,1.12rem);}${S} .tore .wahl-knopf{font-size:1.7rem;}
   ${S} .wahl-knopf:nth-child(4n+1){background:${schein(1, LILA)};}${S} .wahl-knopf:nth-child(4n+2){background:${schein(3, LILA)};}${S} .wahl-knopf:nth-child(4n+3){background:${schein(4, LILA)};}${S} .wahl-knopf:nth-child(4n){background:${schein(2, LILA)};}
   ${S} .wahl-knopf:active{transform:scale(.97);}${S} .mc-raster .wahl-knopf.richtig{${GUT}}${S} .mc-raster .wahl-knopf.falsch{${ROT}}${S} .wahl-knopf.weg{opacity:.22;pointer-events:none;}

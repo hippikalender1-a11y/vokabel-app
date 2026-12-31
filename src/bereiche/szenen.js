@@ -41,7 +41,7 @@ const fertig = new Map();
 export function szenenStil(name) {
   const n = SZENEN[name] ? name : "abend"; if (fertig.has(n)) return fertig.get(n); const { oben, himmel: [a, b, c], grund, frage, bild } = SZENEN[n];
   const teile = bild.replace(/(<linearGradient[\s\S]*?<\/linearGradient>|<radialGradient[\s\S]*?<\/radialGradient>)/g, ""), defs = (bild.match(/<linearGradient[\s\S]*?<\/linearGradient>|<radialGradient[\s\S]*?<\/radialGradient>/g) || []).join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 120" preserveAspectRatio="xMidYMax slice"><defs>${defs}${lauf("h", [[0, a], [.42, b], [.8, c]])}</defs><path d="M-400 0H800V121H-400z" fill="url(#h)"/>${teile}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 120" preserveAspectRatio="xMidYMax slice"><defs>${defs}${lauf("h", [[0, a], [.3, a], [.54, b], [.84, c]])}</defs><path d="M-400 0H800V121H-400z" fill="url(#h)"/>${teile}</svg>`;
   const s = { "--k-oben": oben, "--k-himmel": a, "--k-grund": grund, "--k-frage": frage, "--k-szene": `url("data:image/svg+xml,${encodeURIComponent(svg)}")` }; fertig.set(n, s); return s;
 }
 /** Welche Szene? Auf der Reise die Welt des heutigen Planeten, sonst der Abendhimmel */

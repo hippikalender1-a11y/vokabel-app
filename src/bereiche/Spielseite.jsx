@@ -27,7 +27,9 @@ function useGleiten(ref, wie) {
     return () => { letzte.h = e.getBoundingClientRect().height || h; letzte.t = performance.now(); if (a) a.cancel(); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 }
-export function KartenGrund() { const ref = useRef(null); useGleiten(ref, "frage"); return <div className="karten-grund" aria-hidden="true" ref={ref}><Szene/></div>; }
+export function KartenGrund({ nr }) { const ref = useRef(null), alt = useRef({ nr, h: 0 }); useGleiten(ref, "frage");
+  useLayoutEffect(() => { const e = ref.current, o = new ResizeObserver(() => { alt.current.h = e.offsetHeight; }); o.observe(e); return () => o.disconnect(); }, []);
+  useLayoutEffect(() => { const e = ref.current, von = alt.current.h, h = e.offsetHeight; if (alt.current.nr === nr) return; alt.current.nr = nr; if (von && Math.abs(von - h) > 3 && !matchMedia("(prefers-reduced-motion: reduce)").matches) e.animate([{ marginBottom: `${h - von}px` }, { marginBottom: "0px" }], { duration: 280, easing: "cubic-bezier(.3,.7,.2,1)" }); }, [nr]); /* 716: nächste Frage derselben Art */ return <div className="karten-grund" aria-hidden="true" ref={ref}><Szene/></div>; }
 export function LoesungsSzene() { const ref = useRef(null); useGleiten(ref, "loesung"); return <span ref={ref} hidden/>; }
 const PFADE = { laut: <><path d="M4 9.5v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9.200a4 4 0 0 1 0 5.600M18 6.800a7.400 7.400 0 0 1 0 10.400"/></>, haken: <path d="M5 12.800l4.600 4.600L19.500 7"/>, nochmal: <path d="M19 12a7 7 0 1 1-2.200-5.100M19.400 3.600v4.600h-4.600"/>, drehen: <path d="M4 12a8 8 0 0 1 13.600-5.700L20 8.600M20 4v4.600h-4.600M20 12a8 8 0 0 1-13.600 5.700L4 15.400M4 20v-4.600h4.600"/> };
 export const Zeichen = ({ art }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={art === "laut" ? 2.2 : 3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PFADE[art]}</svg>;

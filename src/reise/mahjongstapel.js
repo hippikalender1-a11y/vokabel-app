@@ -18,5 +18,19 @@ const E = 1e-6; export const ueber = (a, b) => Math.abs(a.x - b.x) < 2 - E && Ma
 export function istFrei(s, alle) { let li = false, re = false; for (const q of alle) { if (q === s) continue; if (q.z > s.z && ueber(q, s)) return false; if (q.z === s.z && Math.abs(q.y - s.y) < 2 - E) { if (q.x < s.x && s.x - q.x <= 2 + E) li = true; if (q.x > s.x && q.x - s.x <= 2 + E) re = true; } } return !(li && re); }
 /** rückwärts gelegt: immer zwei freie Plätze zusammen, der Stapel geht also auf */
 export function legePaare(plaetze, zuf = Math.random, versuche = 300) { for (let v = 0; v < versuche; v++) { const da = [...plaetze], l = []; while (da.length) { const f = da.filter(s => istFrei(s, da)); if (f.length < 2) break; const a = f.splice(zuf() * f.length | 0, 1)[0], b = f[zuf() * f.length | 0]; l.push([a, b]); da.splice(da.indexOf(a), 1); da.splice(da.indexOf(b), 1); } if (!da.length) return l; } return null; }
-export const plaetzeFuer = (form, n) => STAPEL[form].slice(0, 2 * n).map(p => ({ ...p }));
+/**
+ * 716: Die Formen sind für 12 Paare gebaut. Für weniger wird die Form von unten her abgebaut statt oben abgeschnitten: weg dürfen nur Steine, auf denen nichts liegt,
+ * und nur so, dass etwa ein Drittel oben bleibt (soweit die Form so viele hat). Vorher waren viele Formen bei 6 bis 9 Paaren ganz flach.
+ */
+export function plaetzeFuer(form, n) {
+  if (n < 4) return STAPEL[form].slice(0, 2 * n).map(p => ({ ...p }));
+  const da = STAPEL[form].map(p => ({ ...p })), hoch = () => da.filter(s => s.z > 0).length;
+  while (da.length > 2 * n) {
+    const kahl = da.filter(s => !da.some(q => q.z > s.z && ueber(q, s))), unten = kahl.filter(s => !s.z), oben = kahl.filter(s => s.z), l = unten.length && (hoch() <= da.length * .36 || !oben.length) ? unten : oben;
+    const weg = l.reduce((a, s) => s.y + s.z * .01 > a.y + a.z * .01 || (s.y === a.y && Math.abs(s.x - 3) > Math.abs(a.x - 3)) ? s : a); da.splice(da.indexOf(weg), 1);
+  }
+  return da;
+}
+/** Formen, bei denen mit n Paaren genug Steine oben liegen (mindestens ein Fünftel) */
+export const formenFuer = n => { const l = Object.keys(STAPEL).filter(f => plaetzeFuer(f, n).filter(s => s.z > 0).length >= n * .4); return l.length ? l : Object.keys(STAPEL); };
 export const flach = n => Array.from({ length: n }, (_, i) => ({ x: i % 2 ? 4.4 : 1.6, y: 2 * (i >> 1), z: 0 }));

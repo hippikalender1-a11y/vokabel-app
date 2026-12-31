@@ -137,6 +137,7 @@ export function starteSprung(cv, inhalt, cb = {}) {
       ab(x, y) {
         if (Z.art === "rakete") { const m = M(), [a, b] = zielOrt(m); if (!Z.los && R.UHR - Z.t > 1 && Math.abs(x - a) < m.b / 2 + 12 && y > b - 160 * m.k && y < b + 90 * m.k) { Z.los = R.UHR; R.froh = R.UHR; R.schluss("Mit einem Katzensprung am Ziel!", AB + 1.8); } return; }
         if (Z.art !== "wahl") return; const s = treffer(M(), x, y); if (s) { Z = { art: "sprung", t: R.UHR, ziel: s }; if (blase) blase.bis = R.UHR; } },
+      rakete: true,   // 716: sie ist gerade abgehoben – im Schlussbild fliegt sie weiter
       sag: sage, tipp() { if (Z.art !== "wahl" || hilf) return null; wink = true; wertung.tipp(paare[p].key); uhr *= .6; return { worum: `${p}|${schritt}`, satz: hinweisWort(paare[p].antwort, S.filter(s => s.zust === "da" && s.q >= 0 && s !== basis).map(s => paare[s.q].antwort)), hilf: () => { hilf = R.UHR; if (blase) blase.bis = R.UHR; } }; },
       raeume() { welt.raeume(); for (const s of S) if (s.bild) s.bild.width = 0; },
       zustand() {

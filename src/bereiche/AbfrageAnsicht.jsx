@@ -12,6 +12,7 @@ import { testAntwortArt } from "../testmodus.js";
 import { istSynonymSpalte, synonymeAus } from "../saetze.js";
 import { Funkspruch } from "./Funkspruch.jsx";
 import { MemorySeite } from "./Memory.jsx";
+import { FelderKorrektur, Vergleich } from "./Korrektur.jsx";
 import { KartenGrund, LoesungsSzene, SpielFuss, SpielHimmel, Szene, Zeichen, wortGroesse } from "./Spielseite.jsx";
 import { szeneHeute, szenenStil } from "./szenen.js";
 import { Andocken, MemoryEnde, ZeitRakete } from "./Andocken.jsx";
@@ -20,7 +21,7 @@ import { beginnt, hinweisWort } from "../reise/tipp.js";
 import { fettIm, wortKacheln } from "../logik/satzTeile.js";
 
 // 713: was die Katze unten sagt, je Antwortart
-const SAGT = { karte: "Weißt du es?", mc: "Was passt?", hoeren: "Hör genau hin! Was heißt das?", artikel: "Welcher Artikel gehört dazu?", tippen: "Schreib die Antwort!", puzzle: "Bau das Wort zusammen!", luecke: "Welche Buchstaben fehlen?", akzent: "Setz die Akzente!", lueckensatz: "Welches Wort fehlt?", satzbauen: "Bau den Satz!", satzfinden: "Tipp das Wort im Satz an!" };
+const SAGT = { karte: "Weißt du es? Tipp auf die Karte!", mc: "Was passt?", hoeren: "Hör genau hin! Was heißt das?", artikel: "Welcher Artikel gehört dazu?", tippen: "Schreib die Antwort!", puzzle: "Bau das Wort zusammen!", luecke: "Welche Buchstaben fehlen?", akzent: "Setz die Akzente!", lueckensatz: "Welches Wort fehlt?", satzbauen: "Bau den Satz!", satzfinden: "Tipp das Wort im Satz an!" };
 const LOB = ["Genau!", "Super!", "Richtig!", "Toll!", "Prima!"], TROST = ["Fast!", "Nicht schlimm!", "Merk es dir!"];
 
 // Phase 2 (Aufteilung): Ansicht aus App.jsx – if (ansicht === "quiz" && quiz) { … }
@@ -472,9 +473,13 @@ export function AbfrageAnsicht(app) {
     const zugFliegt = aktSpaltModus === "satzbauen" && quiz.zugFlug === hilfeKey && quiz.phase === "aufgedeckt";   // Satz stimmt: der Zug fliegt noch
     const nr = (quiz.index * 7 + quiz.antwortTypIndex) % 15, spFalsch = quiz.spaltenErgebnisse?.[quiz.antwortTypIndex] === "falsch";
     const zugDa = aktSpaltModus === "satzbauen" && ((quiz.phase === "eingabe" && !quiz.flash) || zugFliegt), funkDa = aktSpaltModus === "satzfinden" && (quiz.phase === "eingabe" || !!quiz.flash || richtigAufgedeckt);   // eigene Bühnen: Frachtzug, Satz finden
-    const offen = !zugDa && !funkDa && !isKarteEingabe && (!!quiz.flash || !!quiz.karteNeinFlash || quiz.phase === "aufgedeckt"), lage = zugDa || funkDa ? "" : isKarteEingabe ? " ek-zu" : offen ? " ek-offen" : " ek-frage";
+    // 716: Aufgaben mit Eingabe werden an Ort und Stelle korrigiert (kein Wechsel auf die große Lösungskarte); eigen = was zuletzt eingegeben war
+    const korr = ["mc", "hoeren", "artikel", "tippen", "puzzle", "luecke", "lueckensatz"].includes(aktSpaltModus) && (!!quiz.flash || quiz.phase === "aufgedeckt"), stimmt = korr && (!!quiz.flash || richtigAufgedeckt), eigen = quiz.eigen?.k === hilfeKey ? quiz.eigen : null;
+    let teil = null;   // angefangene Eingabe, falls gleich die Lösung angezeigt wird
+    const merkeEigen = e => { if (e) setQuiz(prev => ({ ...prev, eigen: { k: hilfeKey, ...e } })); }, loese = () => { merkeEigen(teil); zeigeLosung(); };
+    const offen = !korr && !zugDa && !funkDa && !isKarteEingabe && (!!quiz.flash || !!quiz.karteNeinFlash || quiz.phase === "aufgedeckt"), lage = zugDa || funkDa ? "" : isKarteEingabe ? " ek-zu" : offen ? " ek-offen" : " ek-frage";
     const weiterDa = !quiz.flash && quiz.phase === "aufgedeckt" && !isKarteAufgedeckt && !karteUrteilOffen;
-    const sagt = quiz.flash || quiz.phase === "aufgedeckt" ? (quiz.karteNeinFlash ? { t: "Üben wir noch einmal!", k: "" } : nachBewertung ? { t: LOB[nr % LOB.length], k: "" } : karteUrteilOffen || (isKarteAufgedeckt && karteLetzte) ? { t: "Hast du es gewusst?", k: "" } : quiz.feedback ? { t: quiz.feedback, k: `quiz-feedback ${quiz.falschFlash || spFalsch || quiz.feedback.startsWith("Nicht") ? "nein" : "ok"}` } : quiz.flash || richtigAufgedeckt ? { t: LOB[nr % LOB.length], k: "kurz" } : spFalsch ? { t: TROST[nr % TROST.length], k: "kurz" } : { t: isKarteAufgedeckt ? "Und weiter?" : "Merk es dir!", k: "kurz" })
+    const sagt = quiz.flash || quiz.phase === "aufgedeckt" ? (quiz.karteNeinFlash ? { t: "Üben wir noch einmal!", k: "" } : nachBewertung ? { t: LOB[nr % LOB.length], k: "" } : karteUrteilOffen || (isKarteAufgedeckt && karteLetzte) ? { t: "Hast du es gewusst?", k: "" } : korr && spFalsch && istMC(aktSpaltModus) ? { t: "Zählt noch nicht!", k: "" } : quiz.feedback ? { t: quiz.feedback, k: `quiz-feedback ${quiz.falschFlash || spFalsch || quiz.feedback.startsWith("Nicht") ? "nein" : "ok"}` } : quiz.flash || richtigAufgedeckt ? { t: LOB[nr % LOB.length], k: "kurz" } : spFalsch ? { t: TROST[nr % TROST.length], k: "kurz" } : { t: isKarteAufgedeckt ? "Und weiter?" : "Merk es dir!", k: "kurz" })
       : quiz.feedback && !(funkDa && !(quiz.aktuelleFehlversuche > 0)) ? { t: quiz.feedback === "Nicht richtig." ? "Nicht richtig. Versuch es noch einmal!" : quiz.feedback, k: `quiz-feedback ${quiz.falschFlash || quiz.feedback.startsWith("Nicht") ? "nein" : "ok"}` } : isWeitere ? { t: "Und die andere Form?", k: "" } : hilfe ? { t: hinweis, k: "" } : { t: aktSpaltModus === "lueckensatz" && /\s/.test((satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`, eigSatz, aktSpaltModus)?.form || "").trim()) ? "Setz die fehlenden Wörter ein!" : SAGT[aktSpaltModus] || "", k: "" };
     const szene = szeneHeute(quiz.reise || quiz.ausPlan ? app.slotOrdner : null, new Date().toLocaleDateString("sv"));   // 714: auf der Reise die Welt des heutigen Planeten
     let antwortBoxKlasse = "quiz-antwort-box";
@@ -552,13 +557,13 @@ export function AbfrageAnsicht(app) {
                 {artKopf && <div className="abfrage-art-kopf" data-abfrage-art={aktSpaltModus}><div className="abfrage-art-titel">{artKopf[0]}</div><div className="abfrage-art-erkl">{artKopf[1]}</div></div>}
                 <div className="frage-reihe">
                   {/* Linke Spalte */}
-                  <div className={`frage-spalte${lage}${aktSpaltModus === "karte" && offen ? " dreht" : ""}`} data-lage={lage.trim() || undefined} key={aktSpaltModus === "karte" ? `${quiz.index}|${isKarteEingabe}` : "s"}>
-                    {lage === " ek-frage" && <KartenGrund/>}
-                    {lage && !(aktSpaltModus === "hoeren" && !offen) && (offen ? sprichKnopf(antwortGanz, aktAntwortTyp, "antwort") : sprichKnopf(frageWert, quiz.frageTyp, "frage"))}
+                  <div className={`frage-spalte${lage}${korr ? " korr" : ""}${aktSpaltModus === "karte" && offen ? " dreht" : ""}`} data-lage={lage.trim() || undefined} key={aktSpaltModus === "karte" ? `${quiz.index}|${isKarteEingabe}` : "s"}>
+                    {lage === " ek-frage" && <KartenGrund nr={hilfeKey}/>}
+                    {lage && !(aktSpaltModus === "hoeren" && !korr) && (offen || korr ? sprichKnopf(antwortGanz, aktAntwortTyp, "antwort") : sprichKnopf(frageWert, quiz.frageTyp, "frage"))}
                     {(!satzKopf || offen) && <div className="quiz-frage-box" style={{ cursor: "pointer" }} data-karte-frage data-satz-frage={satzKopf ? "" : undefined} data-vorlesen={quiz.frageTyp} {...frageBearbeiten}
                       onClick={tippWeiter ? undefined : e => { e.stopPropagation(); if (isKarteEingabe) deckeKarteAuf(); else sprich(frageWert, vokLang(aktVok, quiz.frageTyp)); }}>
                       <div className="quiz-frage-text" style={offen ? undefined : { fontSize: wortGroesse(ohneHinweis(frageGezeigt), .84) }}>
-                        {aktSpaltModus === "hoeren" && !offen ? <span className="hoer-symbol" data-hoer-verdeckt><NSym name="lautsprecher"/></span> : mitHinweis(umbruch(frageGezeigt))}
+                        {aktSpaltModus === "hoeren" && !korr ? <span className="hoer-symbol" data-hoer-verdeckt><NSym name="lautsprecher"/></span> : mitHinweis(umbruch(frageGezeigt))}
                       </div>
                     </div>}
                     {isKarteEingabe && <Szene/>}
@@ -584,24 +589,25 @@ export function AbfrageAnsicht(app) {
                       {/* Karte-Modus: Platzhalter in Höhe der Antwort (ohne Text), damit beim Aufdecken nichts springt */}
                       {isKarteEingabe && <div className="karte-aufdecken" aria-hidden="true" style={{visibility:"hidden"}}>&nbsp;</div>}
                       {/* MC */}
-                      {aktSpaltModus === "artikel" && !quiz.flash && quiz.phase === "eingabe" && (() => {
+                      {aktSpaltModus === "artikel" && (korr || quiz.phase === "eingabe") && (() => {
                         const info = artikelInfo(aktVokRaw?.[aktAntwortTyp]?.wert, vokSprache(aktVokRaw));
                         return info ? <div className="artikel-wort" data-artikel-wort>{info.rest}</div> : null;
                       })()}
-                      {istMC(aktSpaltModus) && !quiz.flash && quiz.phase === "eingabe" && (
+                      {istMC(aktSpaltModus) && (korr || quiz.phase === "eingabe") && (
                         <div className={`mc-raster${aktSpaltModus === "artikel" ? " tore" : (quiz.mcButtons || []).some(b => wahlText(b.text).length > 15) ? " lang" : ""}`} data-mc-raster>
                           {(quiz.mcButtons || []).map((btn, idx) => (
                             <button {...tt("Diese Antwort wählen – nur ein Treffer ohne Fehlklick zählt als gewusst",
                                 btn.korrekt ? [{ label: "✎ Richtige Antwort bearbeiten", fn: () => bearbeite(aktAntwortTyp) }]
                                   : eigeneFalsche.includes(btn.text) ? [{ label: "✎ Falsche Antwort bearbeiten", fn: () => bearbeite(aktAntwortTyp, btn.text) }] : [],
                                 { langText: btn.korrekt || eigeneFalsche.includes(btn.text) ? "Lang drücken: diese Antwort bearbeiten"
-                                  : "Diese falsche Antwort stammt aus einer anderen Vokabel – bearbeiten in deren Liste" })} key={idx} data-mc-knopf className={`wahl-knopf ${btn.status}${hilfe > 0 && !btn.korrekt && idx !== (quiz.mcButtons || []).findIndex(b => !b.korrekt) ? " weg" : ""}`}
+                                  : "Diese falsche Antwort stammt aus einer anderen Vokabel – bearbeiten in deren Liste" })} key={idx} data-mc-knopf className={`wahl-knopf ${korr ? btn.korrekt ? "richtig" : (quiz.versuche?.[quiz.antwortTypIndex] || []).includes(btn.text) ? "falsch" : "weg" : btn.status}${!korr && hilfe > 0 && !btn.korrekt && idx !== (quiz.mcButtons || []).findIndex(b => !b.korrekt) ? " weg" : ""}`}
                               onClick={e => { e.stopPropagation(); quiz.phase === "eingabe" && klickeButton(idx); }}
                             >{umbruch(wahlText(btn.text))}</button>
                           ))}
                         </div>
                       )}
                       {/* Tippen */}
+                      {aktSpaltModus === "tippen" && korr && <Vergleich richtig={stimmt} loesung={stimmt ? (trefferJetzt || antwortGanz) : ohneHinweis(ohneVerrat(quiz.antwortTeile[0], frageWert) || quiz.antwortTeile[0])} eingabe={eigen?.txt || (quiz.versuche?.[quiz.antwortTypIndex] || []).at(-1)}/>}
                       {aktSpaltModus === "tippen" && !quiz.flash && quiz.phase === "eingabe" && (
                         <><input {...ttFeld("Antwort eintippen und mit Enter oder „Prüfen“ bestätigen")} {...tf} ref={eingabeRef} className="inp"
                           value={quiz.eingabe}
@@ -611,7 +617,7 @@ export function AbfrageAnsicht(app) {
                           placeholder="Antwort eingeben…"
                         />{tastatur}</>
                       )}
-                      {SATZ_ARTEN.includes(aktSpaltModus) && (zugDa || funkDa || (!quiz.flash && quiz.phase === "eingabe")) && (() => {
+                      {SATZ_ARTEN.includes(aktSpaltModus) && (zugDa || funkDa || (korr && aktSpaltModus === "lueckensatz") || (!quiz.flash && quiz.phase === "eingabe")) && (() => {
                         const key = `${quiz.index}|${quiz.antwortTypIndex}|${quiz.aktuelleFehlversuche || 0}`;
                         const satz = satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`, eigSatz, aktSpaltModus);
                         if (!satz) return null;
@@ -635,17 +641,18 @@ export function AbfrageAnsicht(app) {
                           const andereForm = quiz.andereForm === key;
                           const pruefe = () => { const t = txt.trim().replace(/[.!?,;:]+$/, "").trim(); if (!t) return; const gut = !!istRichtigeAntwort(t, satz.form, quizRegeln().akzenteTolerant);
                             if (!gut && !andereForm && ueberschneidet(t, aktVokRaw[aktAntwortTyp]?.wert || "")) { setQuiz(prev => ({ ...prev, andereForm: key })); return; }
-                            antworte(gut); };
+                            merkeEigen({ txt: t }); antworte(gut); };
                           // 713: fehlen mehrere Wörter, werden sie aus Kacheln eingesetzt statt getippt
                           const mehrere = satz.form.trim().split(/\s+/).length > 1, zk = zufallMitSeed(key + satz.satz), K = mehrere ? wortKacheln(satz.form, quiz.vokabeln.flatMap(v => v.id === aktVokRaw.id ? [] : (v[aktAntwortTyp]?.wert || "").split(/[\s/;,]+/)).slice(0, 60), vokSprache(aktVokRaw), zk) : null;
-                          const setze = k => { if (wahl.includes(k)) return; const neu = [...wahl, k]; if (neu.length < K.woerter.length) { setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: neu })); return; } antworte(neu.map(x => K.kacheln[x].toLowerCase()).join(" ") === K.woerter.join(" ").toLowerCase()); };
+                          const setze = k => { if (wahl.includes(k)) return; const neu = [...wahl, k]; if (neu.length < K.woerter.length) { setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: neu })); return; } merkeEigen({ txt: neu.map(x => K.kacheln[x]).join(" ") }); antworte(neu.map(x => K.kacheln[x].toLowerCase()).join(" ") === K.woerter.join(" ").toLowerCase()); };
+                          if (!korr) teil = mehrere ? wahl.length ? { txt: wahl.map(x => K.kacheln[x]).join(" ") } : null : txt.trim() ? { txt } : null;
                           return (
                             <div data-lueckensatz={mehrere ? "kacheln" : "tippen"} onClick={e => e.stopPropagation()}>
                               <div className="spiel-satz">
-                              <div className="satz-text" data-lueckensatz-text>{satz.woerter.map((w, i) => <span key={i}>{w.ziel ? <>{w.text.split(w.kern)[0]}{mehrere ? K.woerter.map((_, j) => <span key={j} className={`satz-luecke${wahl[j] != null ? " voll" : ""}`}>{wahl[j] != null ? K.kacheln[wahl[j]] : ""}</span>) : <span className={`satz-luecke${txt ? " voll" : ""}`}>{txt || "_".repeat(Math.max(4, w.kern?.length || 0))}</span>}{w.text.split(w.kern).slice(1).join(w.kern)}</> : w.text}{" "}</span>)}</div>
+                              <div className="satz-text" data-lueckensatz-text>{satz.woerter.map((w, i) => <span key={i}>{w.ziel ? <>{w.text.split(w.kern)[0]}{korr ? <span className="satz-luecke voll" data-luecke-geloest>{w.kern}</span> : mehrere ? K.woerter.map((_, j) => <span key={j} className={`satz-luecke${wahl[j] != null ? " voll" : ""}`}>{wahl[j] != null ? K.kacheln[wahl[j]] : ""}</span>) : <span className={`satz-luecke${txt ? " voll" : ""}`}>{txt || "_".repeat(Math.max(4, w.kern?.length || 0))}</span>}{w.text.split(w.kern).slice(1).join(w.kern)}</> : w.text}{" "}</span>)}</div>
                               {(einstellungen.satzUebLuecke ?? true) ? <div className="satz-ueb">{satzDeutsch(satz.ueb)}</div> : <small className="satz-vokabel" data-satz-vokabel>{mitHinweis(umbruch(frageGezeigt))}</small>}
                               </div>
-                              {mehrere ? <><div className="puzzle-kacheln">{K.kacheln.map((w, i) => <button key={i} className="puzzle-kachel satz-kachel" data-luecken-kachel={i} disabled={wahl.includes(i)} {...fingerTipp(() => setze(i))} aria-label={`${w} einsetzen`}>{w}</button>)}</div>
+                              {korr ? !stimmt && eigen?.txt && <Vergleich loesung={satz.form} eingabe={eigen.txt}/> : mehrere ? <><div className="puzzle-kacheln">{K.kacheln.map((w, i) => <button key={i} className="puzzle-kachel satz-kachel" data-luecken-kachel={i} disabled={wahl.includes(i)} {...fingerTipp(() => setze(i))} aria-label={`${w} einsetzen`}>{w}</button>)}</div>
                                 {wahl.length > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: wahl.slice(0, -1) }))} {...tt("Letztes Wort zurücknehmen")}>⌫ zurück</button>}</> : <>
                               <input {...tf} ref={eingabeRef} className="inp" data-lueckensatz-eingabe value={txt} autoCapitalize="none" autoCorrect="off" spellCheck={false}
                                 placeholder="fehlendes Wort eintippen…" onChange={e => setQuiz(prev => ({ ...prev, puzzleKey: key, lueckeText: e.target.value }))}
@@ -667,6 +674,8 @@ export function AbfrageAnsicht(app) {
                           fuss={darf => zugFliegt ? darf && <button className="btn btn-primary app-ende" onClick={() => naechsteVokabel()} {...tt("Nächste Vokabel")}>Weiter</button>
                             : <button className="app-hilfe" data-hilfe={hilfe} onClick={() => { if (hilfe || !hinweis) zeigeLosung(); else setQuiz(prev => ({ ...prev, hilfeStufe: hilfeKey })); }} aria-label={hilfe ? "Lösung anzeigen" : "Hilfe"} {...tt(hilfe ? "Lösung anzeigen – zählt als nicht gewusst" : "Hilfe: erst ein Hinweis, beim zweiten Mal die Lösung")}>?</button>}/>;
                       })()}
+                      {(aktSpaltModus === "puzzle" || aktSpaltModus === "luecke") && korr && (() => { const ziel = ersterTeil(ohneHinweis(quiz.antwortTeile[0])) || "", v = (quiz.versuche?.[quiz.antwortTypIndex] || []).at(-1) || "", pos = aktSpaltModus === "luecke" ? eigen?.pos : null;
+                        return <FelderKorrektur ziel={ziel} jeWort={jeWort} fest={i => FESTES_ZEICHEN.test([...ziel][i]) || (!!pos && !pos.includes(i))} eigen={stimmt ? [...ziel] : eigen?.felder || ([...v].length === [...ziel].length ? [...v] : null)}/>; })()}
                       {(aktSpaltModus === "puzzle" || aktSpaltModus === "luecke") && !quiz.flash && (quiz.phase === "eingabe" || isWeitere) && (() => {
                         const ziel = ersterTeil(ohneHinweis(isWeitere ? quiz.antwortTeile[quiz.weitereIndices[quiz.weiterePos]] : quiz.antwortTeile[0])) || "";
                         const key = `${quiz.index}|${quiz.antwortTypIndex}|${quiz.weiterePos || 0}|${quiz.aktuelleFehlversuche || 0}`;
@@ -680,12 +689,14 @@ export function AbfrageAnsicht(app) {
                           const gelegt = wahl.map(k => kacheln[k].z);
                           let p = 0;
                           const anzeige = [...ziel].map(c => FESTES_ZEICHEN.test(c) ? c : (gelegt[p++] ?? "_"));
+                          if (!isWeitere) teil = wahl.length ? { felder: anzeige.map(c => c === "_" ? null : c) } : null;
                           const tippe = k => {
                             if (wahl.includes(k)) return;
                             const neu = [...wahl, k];
                             if (neu.length < n) { setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: neu })); return; }
                             let q = 0; const wort = [...ziel].map(c => FESTES_ZEICHEN.test(c) ? c : kacheln[neu[q++]].z).join("");
                             setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: [] }));
+                            if (!isWeitere) merkeEigen({ felder: [...wort] });
                             pruefeAntwort(wort);
                           };
                           return (
@@ -714,8 +725,9 @@ export function AbfrageAnsicht(app) {
                         const eingabe = quiz.puzzleKey === key ? (quiz.lueckeText || "") : "";
                         const buchst = [...eingabe.replace(/\s/g, "")];
                         const zusammen = () => { let q = 0; return [...ziel].map((c, i) => pos.includes(i) ? (buchst[q++] || "") : c).join(""); };
+                        const felder = b => { let q = 0; return [...ziel].map((c, i) => pos.includes(i) ? (b[q++] || null) : c); }; if (!isWeitere) teil = { felder: felder(buchst), pos };
                         const pruefe = text => { const b = [...text.replace(/\s/g, "")]; let q = 0; const wort = [...ziel].map((c, i) => pos.includes(i) ? (b[q++] || "") : c).join("");
-                          setQuiz(prev => ({ ...prev, puzzleKey: key, lueckeText: "" })); pruefeAntwort(wort); };
+                          setQuiz(prev => ({ ...prev, puzzleKey: key, lueckeText: "" })); if (!isWeitere) merkeEigen({ felder: felder(b), pos }); pruefeAntwort(wort); };
                         let q = 0;
                         return (
                           <div data-luecke onClick={e => e.stopPropagation()}>
@@ -804,7 +816,10 @@ export function AbfrageAnsicht(app) {
                       {/* Lösung */}
                       {offen && !akzLoesung && <div className="loesung-wort"><div className="quiz-frage-text" style={{ fontSize: wortGroesse(ohneHinweis(ohneVerrat(antwortGanz, frageWert) || antwortGanz)) }}>{antwortText(quiz.antwortTeile, trefferJetzt)}</div></div>}
                       {/* 712: nach dem dritten Fehlversuch steht unter der Lösung, was zuletzt gewertet wurde */}
-                      {!quiz.flash && quiz.phase === "aufgedeckt" && ["puzzle", "luecke", "tippen"].includes(aktSpaltModus) && quiz.spaltenErgebnisse?.[quiz.antwortTypIndex] === "falsch" && quiz.versuche?.[quiz.antwortTypIndex]?.length > 0 && <div className="rueck-eingabe" data-deine-antwort>Deine Antwort: {quiz.versuche[quiz.antwortTypIndex].at(-1)}</div>}
+                      {offen && !quiz.flash && quiz.phase === "aufgedeckt" && ["puzzle", "luecke", "tippen"].includes(aktSpaltModus) && quiz.spaltenErgebnisse?.[quiz.antwortTypIndex] === "falsch" && quiz.versuche?.[quiz.antwortTypIndex]?.length > 0 && <div className="rueck-eingabe" data-deine-antwort>Deine Antwort: {quiz.versuche[quiz.antwortTypIndex].at(-1)}</div>}
+                      {korr && <><div className="nur-hoerbar loesung-wort"><div className="quiz-frage-text">{antwortText(quiz.antwortTeile, trefferJetzt)}</div></div>
+                        {!["mc", "hoeren", "artikel"].includes(aktSpaltModus) && aktSpaltModus !== "lueckensatz" && nurText(ohneHinweis(antwortGanz)) !== nurText(ersterTeil(ohneHinweis(quiz.antwortTeile[0]))) && !(aktSpaltModus === "tippen" && stimmt) && <div className="korr-ganz" data-korr-ganz>{antwortText(quiz.antwortTeile, trefferJetzt)}</div>}
+                        {(infoDa.length > 0 || (karteMitSyn && karteSynAn && synSpalten.length > 0)) && <>{!istMC(aktSpaltModus) && <Szene/>}<div className={`karten-fuss korr-info${istMC(aktSpaltModus) ? " drauf" : ""}`}>{infoKasten()}{synKasten()}</div></>}</>}
                       {offen && <><Szene/><LoesungsSzene/><div className="karten-fuss">
                       {SATZ_ARTEN.includes(aktSpaltModus) && (quiz.flash ? karteLetzte : quiz.phase !== "eingabe") && (() => {
                         const satz = satzFuer(aktVokRaw, `${quiz.index}|${quiz.antwortTypIndex}`, eigSatz, aktSpaltModus);
@@ -845,7 +860,6 @@ export function AbfrageAnsicht(app) {
                   <button className="btn btn-ghost" onClick={ueberspringeWeitere} {...tt("Vokabel ohne Wertung überspringen")}>Überspringen</button>
                 </>
               )}
-              {isKarteEingabe && !quiz.flash && <button className="btn btn-primary karte-umdrehen" data-karte-umdrehen onClick={deckeKarteAuf} {...tt("Karte umdrehen (auch: Karte antippen)")}><Zeichen art="drehen"/>Umdrehen</button>}
               {/* Karte (mehrere Spalten, nicht die letzte): Weiter ohne Bewertung */}
               {!quiz.flash && isKarteAufgedeckt && !karteLetzte && (
                 <button className="btn btn-primary app-ende" data-karte-weiter style={{width:"100%"}} onClick={karteWeiter}
@@ -869,7 +883,7 @@ export function AbfrageAnsicht(app) {
             </div>
           </div>
           {zugDa || (funkDa && quiz.phase === "eingabe" && !quiz.flash) ? null : <SpielFuss tt={tt} froh={!!(quiz.flash || richtigAufgedeckt)} traurig={!!(quiz.falschFlash || quiz.karteNeinFlash)} sagt={sagt.t} art={sagt.k} stufe={hilfe}
-            onHilfe={quiz.phase === "eingabe" && !quiz.flash && aktSpaltModus !== "karte" ? () => { if (hilfe || !hinweis) zeigeLosung(); else { setQuiz(prev => ({ ...prev, hilfeStufe: hilfeKey })); if (aktSpaltModus === "hoeren") sprich(frageWert, vokLang(aktVok, quiz.frageTyp)); } } : null}/>}
+            onHilfe={quiz.phase === "eingabe" && !quiz.flash && aktSpaltModus !== "karte" ? () => { if (hilfe || !hinweis) loese(); else { setQuiz(prev => ({ ...prev, hilfeStufe: hilfeKey })); if (aktSpaltModus === "hoeren") sprich(frageWert, vokLang(aktVok, quiz.frageTyp)); } } : null}/>}
         </div>
       </>
     );

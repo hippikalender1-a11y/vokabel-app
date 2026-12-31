@@ -1616,7 +1616,7 @@ export default function VokabelApp() {
     for (const { key, ok } of w.worte) { const e = von.get(key); if (e?.listeId && !e.fremd) jeListe.set(e.listeId, [...(jeListe.get(e.listeId) || []), { id: e.origId, ok }]); }
     for (const [id, l] of jeListe) { const liste = lsGet(SK.liste(id)), m = new Map(l.map(x => [x.id, x.ok])); if (liste?.vokabeln) lsSet(SK.liste(id), { ...liste, vokabeln: liste.vokabeln.map(v => m.has(v.id) ? { ...v, fortschritt: berechneNeuenScore(v.fortschritt, m.get(v.id) ? "richtig" : "falsch", undefined, true, undefined, true) } : v) }); }
     const neu = { ...r, erst: { ...(r.erst || {}), [spielKey(i)]: w.gut ? "richtig" : "nachgeholt" } }, oben = new Set(r.oben || []), unterwegs = sternZustaende(neu).map((z, j) => z && !oben.has(j) ? j : -1).filter(j => j >= 0);
-    setReise({ ...neu, spiel: null, idx: i + 1, startNr: (r.startNr || 0) + 1, oben: [...oben, ...unterwegs], unterwegs, einblenden: false, start: { modus: "rueck", von: i, nach: i + 1 } });
+    setReise({ ...neu, spiel: null, idx: i + 1, startNr: (r.startNr || 0) + 1, oben: [...oben, ...unterwegs], unterwegs, einblenden: false, start: { modus: "rueck", von: i, nach: i + 1, fahrt: !!erg } });   // 716: fahrt = die Rakete ist schon unterwegs
   };
   // 696: Raketenflug zwischendurch geschafft oder übersprungen – die Wörter hat reiseMini schon gewertet, ihre Sterne sind im Flug aufgestiegen
   const reiseFlugEnde = i => setReise(r => { if (!r) return r; const oben = new Set(r.oben || []); sternZustaende(r).forEach((z, j) => { if (z) oben.add(j); }); return { ...r, spiel: null, idx: i + 1, startNr: (r.startNr || 0) + 1, oben: [...oben], unterwegs: [], einblenden: false, start: { modus: "rueck", von: i, nach: i + 1 } }; });

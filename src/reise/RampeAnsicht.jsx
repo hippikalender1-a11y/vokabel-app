@@ -1,3 +1,4 @@
+import { haltFest } from "./ueberblenden.js";
 import { Besucher } from "./Besucher.jsx";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { heuteAbgefragt } from "../quiz.jsx";
@@ -95,7 +96,7 @@ export function RampeAnsicht({ app, ordner }) {
   const endeRef = useRef(null); endeRef.current = () => geschafft && plus ? h?.mehrStarten(plus) : h?.weiter();
   useEffect(() => {
     if (!cvRef.current) return;   // Statistik oder Malfläche offen
-    const b = starteRampe(cvRef.current, zRef.current, { groesse: (w, hh) => setMass({ b: w, h: hh }), ende: () => endeRef.current?.(), zurueck: () => setFlug(false) });
+    const b = starteRampe(cvRef.current, zRef.current, { groesse: (w, hh) => setMass({ b: w, h: hh }), ende: () => { haltFest(cvRef.current, { dauer: 700, zoom: 1.3, um: "50% 78%" }); endeRef.current?.(); }, zurueck: () => setFlug(false) });
     bRef.current = b; window.__rampe = b;   // für Tests
     return () => { b.stop(); if (window.__rampe === b) window.__rampe = null; };
   }, [statistik, !!malt]);
