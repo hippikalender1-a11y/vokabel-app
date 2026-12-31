@@ -38,13 +38,15 @@ export const CSS_SPIEL = `
   ${S} .karten-sprich{position:absolute;right:12px;top:12px;z-index:3;width:44px;height:44px;padding:0;border:none;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.15);cursor:pointer;}${S} .karten-sprich svg{width:22px;height:22px;}
   ${S} .hoer-symbol{display:grid;place-items:center;width:92px;height:92px;margin:0 auto;padding:0;border-radius:50%;color:#fff;${GUT}}${S} .hoer-symbol svg.nsym{width:46px;height:46px;color:#fff;}
   /* Lösung: gleich groß wie die Karte, unten auf dem Boden der Welt der Beispielsatz */
-  ${S} :is(.ek-offen,.ek-zu){display:flex;flex-direction:column;min-height:calc(var(--h)*53);text-align:center;}
+  ${S} :is(.ek-offen,.ek-zu){display:flex;flex-direction:column;height:calc(var(--h)*53);box-sizing:border-box;text-align:center;}${S} .ek-offen:has(.karten-vorige){height:auto;min-height:calc(var(--h)*53);}
+  ${S} .ek-offen .szene{flex:0 1 var(--sz);min-height:36px;}${S} .ek-offen .karten-fuss{flex:0 1 auto;min-height:22px;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(var(--k-grund),var(--k-grund)) 0 100%/100% 26px no-repeat local,linear-gradient(transparent,rgba(255,255,255,.2)) 0 100%/100% 20px no-repeat scroll,var(--k-grund);}
+  ${S} .karte-bewertung .karte-btn:disabled{opacity:1;cursor:default;}${S} .karte-bewertung .karte-btn{transition:opacity .2s;}${S} .karte-bewertung[data-bewertet="ja"] .karte-btn-nein,${S} .karte-bewertung[data-bewertet="nein"] .karte-btn-ja{opacity:.32;}
   ${S} .ek-zu>.quiz-frage-box{flex:1;position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;padding:56px 20px 10px;background:none;border:none;box-shadow:none;color:#fff;}${S} .ek-zu>.szene{z-index:0;}${S} .ek-zu::after{content:"";flex:none;height:clamp(20px,calc(var(--h)*7),60px);background:var(--k-grund);}
   ${S} .ek-zu [data-karte-verdeckt]{position:absolute !important;inset:0;z-index:0;opacity:0;cursor:pointer;margin:0;padding:0;min-height:0;}
   ${S} .ek-offen>.quiz-frage-box{flex:none;padding:24px 58px 0;background:none;border:none;box-shadow:none;color:var(--k-frage);}${S} .ek-offen>.quiz-frage-box .quiz-frage-text{font-size:1.25rem;font-weight:600;line-height:1.25;letter-spacing:0;}
   ${S} .ek-offen>.karten-vorige{flex:none;padding:12px 16px 0;}
   ${S} .ek-offen>.quiz-antwort-box{flex:1;display:flex;flex-direction:column;align-items:stretch;background:none !important;border:none;box-shadow:none !important;padding:0;margin:0;min-height:0;animation:none;}
-  ${S} .ek-offen>.quiz-antwort-box>*{flex:none;}${S} .ek-offen .loesung-wort{margin-top:auto;padding:16px 18px 0;animation:ekWort .3s cubic-bezier(.2,.9,.3,1.2);}@keyframes ekWort{from{transform:scale(.94);opacity:.3;}}
+  ${S} .ek-offen>.quiz-antwort-box>:not(.szene,.karten-fuss){flex:none;}${S} .ek-offen .loesung-wort{margin-top:auto;padding:16px 18px 0;animation:ekWort .3s cubic-bezier(.2,.9,.3,1.2);}@keyframes ekWort{from{transform:scale(.94);opacity:.3;}}
   ${S} .ek-offen .akzent-rahmen{margin-top:auto;padding:16px 12px 0;}${S} .ek-offen .akzent-rahmen+.loesung-wort{margin-top:0;}
   ${S} .ek-offen .quiz-antwort-box>.karten-kopf{order:2;display:flex;justify-content:center;gap:0;min-height:0;margin:0 0 auto;padding:14px 0 16px;}${S} .ek-offen .rueck-eingabe{order:1;}${S} .ek-offen .quiz-antwort-box>.szene{order:4;}${S} .ek-offen .karten-fuss{order:5;}
   ${S} .quiz-antwort-box>.karten-kopf .quiz-label{display:none;}
@@ -55,7 +57,7 @@ export const CSS_SPIEL = `
   ${S} .ek-offen .karten-kopf>.score-symbole{margin:0;gap:7px;}${S} .score-symbole .sym{width:12px;height:12px;border:none;background:rgba(255,255,255,.24);}${S} .score-symbole .sym.voll{background:#ffd670;box-shadow:0 0 10px rgba(255,214,112,.8);}
   ${S} .rueck-eingabe{align-self:center;margin:12px 16px 0;padding:7px 15px;border-radius:10px;font-size:1rem;font-weight:650;${ROT}}
   ${S} .quiz-vorig{${GUT}border:none;border-radius:10px;padding:8px 12px;margin:0;}${S} .quiz-vorig+.quiz-vorig{margin-top:8px;}${S} .quiz-vorig.nicht{${ROT}}${S} .quiz-vorig .quiz-vorig-label{color:rgba(255,255,255,.85);}
-  ${S} .ek-offen.dreht{animation:karteDreh .42s cubic-bezier(.2,.7,.3,1);}@keyframes karteDreh{from{transform:perspective(900px) rotateY(-88deg);}}
+  ${S} .ek-offen.dreht{animation:karteDreh .42s cubic-bezier(.2,.7,.3,1);}@keyframes karteDreh{from{transform:perspective(2600px) rotateY(-88deg);}}
   /* Auswahl: immer zwei mal zwei, alle gleich hoch */
   ${S} .mc-raster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:14px;margin:clamp(16px,calc(var(--h)*4),36px) 0 0;}${S} .mc-raster.tore{grid-template-columns:repeat(auto-fit,minmax(80px,1fr));}
   ${S} .wahl-knopf{${FLACH}min-height:clamp(62px,calc(var(--h)*12.5),112px);padding:8px 12px;border-radius:12px !important;font-family:inherit;font-size:clamp(1.05rem,5vw,1.32rem);font-weight:800;line-height:1.18;overflow-wrap:anywhere;hyphens:auto;cursor:pointer;transition:opacity .3s,transform .12s;}
