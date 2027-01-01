@@ -16,7 +16,7 @@ describe("720 kleine Welten mit Bergen", () => {
     for (const w of [0, 1, 2, 3, 4]) expect(Math.abs(r.h([Math.sin(.12) * Math.cos(w), Math.cos(.12), Math.sin(.12) * Math.sin(w)]))).toBeLessThan(.03);
     b.orte.forEach(o => { const l = Math.hypot(...o); expect(Math.abs(r.h(o.map(v => v / l)) - (l - .99))).toBeLessThan(.035); });
     expect(b.orte.length).toBeGreaterThan(17);
-    const n = bodenNetz(r); expect(n.every(Number.isFinite)).toBe(true); expect(n.length).toBe(20 * r.N.f ** 2 * 48);
+    const n = bodenNetz(r); expect(n.every(Number.isFinite)).toBe(true); expect(n.length).toBe(r.N.D.length * 48);
   }, 20000);
   it("dieselbe Welt sieht immer gleich aus", () => { const a = bauplan({ thema: "wiese", saat: 9 }, 60, 0), b = bauplan({ thema: "wiese", saat: 9 }, 60, 0); expect(a.ding).toEqual(b.ding); expect(a.relief.H).toEqual(b.relief.H); });
   it("vier verschiedene Mondfarben aus den Farben der Welt", () => { for (const t of Object.keys(THEMEN)) for (const ton of [0, 90]) { const P = palette(t, ton), l = mondFarben(P), alle = Object.values(P).flat(); expect(new Set(l).size).toBe(4); for (const c of l) expect(alle).toContain(c); for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) expect(Math.hypot(...hex(l[i]).map((v, k) => v - hex(l[j])[k]))).toBeGreaterThan(40); } });

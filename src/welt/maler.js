@@ -47,25 +47,25 @@ if(uFluss>0.){float b=uFluss*(1.-smoothstep(.5,.72,h)),meer=uSee>0.?1.-smoothste
 bool nass=spie>.02&&(uArt<1.5||uArt>2.5);float wel=0.;if(nass){float a=ra(w*7.5*uFein+vec3(uSaat*.1,0,0));wel=ra(w*vec3(30.,62.,30.)*uFein);f*=1.+spie*(.2*a+.13*wel);}   // 714: Wasser ist nie ganz eben: große Farbflecken, feine Wellen
 float di=dot(n,L),sch=di>-.1?hell(.01):1.,li=clamp(di*${LI[1]}+${LI[2]},0.,1.)*(${LI[7]}+(1.-${LI[7]})*sch);vec3 e=misch(f,li,gl);float gz=max(0.,dot(n,normalize(L+vec3(0,0,1))));if(nass){e=mix(e,vec3(1),clamp(pow(gz,11.)*spie*(.17+.3*wel),0.,.4)*sch);vec3 q=w*46.*uFein,c=fract(q)-.5;float z=fract(sin(dot(floor(q),vec3(12.9,78.2,37.7)))*4375.5);e=mix(e,vec3(1),smoothstep(.955,1.,sin(z*6.2832+gz*58.))*(1.-smoothstep(.12,.46,length(c)))*pow(gz,5.)*step(.45,z)*spie*sch*.95);}else e=mix(e,vec3(1),pow(gz,34.)*spie*.5*sch);
 if(uStufe>.5)e=mix(e,uLuft,clamp(pow(1.-n.z,2.6)*.9*clamp(di*.8+.5,0.,1.),0.,1.));o=vec4(e,1);}`;
-// 721 Planet aus ebenen Dreiecken. Küsten, Flüsse und Schneegrenzen folgen den Werten der Ecken, sind also in jedem Dreieck eine gerade Linie; je Bildpunkt wird kein Rauschen gerechnet
+// 721 Planet aus groben Dreiecken; 722: weich bis zum Glättungswinkel (relief.js), Wasser ganz glatt. Küsten, Flüsse und Schneegrenzen folgen den Werten der Ecken, sind also in jedem Dreieck eine gerade Linie; je Bildpunkt wird kein Rauschen gerechnet
 const V_POLY = `${KOPF}
-layout(location=0) in vec4 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aC;layout(location=3) in vec4 aD;uniform mat3 uM;uniform vec2 uMitte;uniform float uWeit,uBerg;out vec3 vP;out vec3 vS;flat out vec3 vN;flat out vec3 vC;flat out vec3 vZ;out vec4 vD;out vec3 vE;out float vG;   // vZ = Zufall, Rauschen der Mitte, Steilheit
-void main(){vec3 p=uM*(aP.xyz*(1.+aP.w*uBerg));vP=p;vS=zuSchatten(p);vN=uM*normalize(mix(aC.xyz,aN.xyz,uBerg));vC=uM*aC.xyz;vZ=vec3(aC.w,aD.z,(1.-dot(aN.xyz,aC.xyz))*uBerg);vD=vec4(aD.xy,aP.w*uBerg,aD.w*uBerg);int i=gl_VertexID%3;vE=vec3(i==0,i==1,i==2);vG=aN.w*uBerg;gl_Position=vec4((p.xy-uMitte)/uWeit,-p.z/3.,1);}`;
+layout(location=0) in vec4 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aC;layout(location=3) in vec4 aD;uniform mat3 uM;uniform vec2 uMitte;uniform float uWeit,uBerg;out vec3 vP;out vec3 vS;out vec3 vN;flat out vec3 vZ;out vec4 vD;out vec3 vE;out float vG;   // vZ = Zufall, Steilheit
+void main(){vec3 p=uM*(aP.xyz*(1.+aP.w*uBerg));vP=p;vS=zuSchatten(p);vN=uM*normalize(mix(aP.xyz,aN.xyz,uBerg));vZ=vec3(aC.w,0.,aD.z*uBerg);vD=vec4(aD.xy,aP.w*uBerg,aD.w*uBerg);int i=gl_VertexID%3;vE=vec3(i==0,i==1,i==2);vG=aN.w*uBerg;gl_Position=vec4((p.xy-uMitte)/uWeit,-p.z/3.,1);}`;
 const F_POLY = `${KOPF}${LEUCHTEN}
-in vec3 vP;flat in vec3 vN;flat in vec3 vC;flat in vec3 vZ;in vec4 vD;in vec3 vE;in float vG;uniform vec3 uFels,uGipfel,uHoch;uniform vec3 uB[3];uniform vec3 uLuft,uWasser,uInsel,uNatur,uNetz;uniform float uSee,uArt,uStufe,uFluss,uLava;out vec4 o;
+in vec3 vP;in vec3 vN;flat in vec3 vZ;in vec4 vD;in vec3 vE;in float vG;uniform vec3 uFels,uGipfel,uHoch;uniform vec3 uB[3];uniform vec3 uLuft,uWasser,uInsel,uNatur,uNetz;uniform float uSee,uArt,uStufe,uFluss,uLava;out vec4 o;
 float kl(float g,float v){float w=fwidth(v)*.75+1e-5;return smoothstep(g-w,g+w,v);}   // scharfe, geglättete Grenze
-void main(){vec3 n=normalize(vP),nb=normalize(vN),f;float spie=0.,gl=0.,zu=vZ.x,h=vD.x,hm=vZ.y+(zu-.5)*.03;
-if(uStufe<.5)f=vec3(.97,.973,1)*(.95+.05*zu);else if(uStufe<1.5)f=mix(mix(uB[1],uB[2],.45),vec3(1),.25)*(.94+.1*zu);else{
-f=mix(mix(uB[0],uB[1],smoothstep(.3,.47,hm)),uB[2],smoothstep(.58,.74,hm)*.8)*(.965+.07*zu);
-if(uArt>2.5){vec3 m=mix(mix(uB[0],uB[1],smoothstep(.34,.52,hm)),uB[2],.3*zu*smoothstep(.4,.55,hm));float fl=kl(.535,h),l=kl(.582,h);f=mix(mix(m,uB[2],fl*.75),mix(uInsel,uNatur,kl(.632,h))*(.93+.12*zu),l);spie=1.-l;}
+void main(){vec3 n=normalize(vP),nb=normalize(vN),f;float spie=0.,gl=0.,nass=0.,zu=vZ.x,h=vD.x,hm=h;
+if(uStufe<.5)f=vec3(.97,.973,1); else if(uStufe<1.5)f=mix(mix(uB[1],uB[2],.45),vec3(1),.25);else{
+f=mix(mix(uB[0],uB[1],.5*smoothstep(.3,.5,hm)+.5*kl(.43,hm)),uB[2],.45*smoothstep(.55,.78,hm)+.35*kl(.64,hm));
+if(uArt>2.5){vec3 m=mix(uB[0],uB[1],smoothstep(.3,.54,hm));float fl=kl(.535,h),l=kl(.582,h);f=mix(mix(m,uB[2],fl*.75),mix(uInsel,uNatur,kl(.632,h)),l);nass=spie=1.-l;}
 else if(uArt>1.5){float e=min(vE.x,min(vE.y,vE.z));gl=(1.-smoothstep(.022,.05,e))*.85;f=mix(f,uNetz,zu>.9?max(gl,.45):gl);spie=.4;}
-else if(uArt>.5){float t=1.-kl(uSee,h),s=1.-kl(uSee+.022,h);f=mix(mix(f,vec3(1),.34*s),mix(uWasser,mix(uLuft,vec3(1),.2),.08+.2*zu+.25*smoothstep(uSee-.14,uSee,h)),t);spie=t;}
-if(uFluss>0.){float b=uFluss*1.15*(1.-smoothstep(.5,.72,h)),meer=uSee>0.?1.-kl(uSee,h):0.;if(b>.002){float r=abs(vD.y),q=1.-kl(b,r),u=1.-kl(b*1.45,r);if(uLava>.5){f=mix(f,vec3(.16,.05,.14),u*.6);f=mix(f,mix(vec3(1.,.38,.12),vec3(1.,.8,.34),1.-kl(b*.45,r)),q);gl=max(gl,q*.92);}else{q*=1.-meer;f=mix(mix(f,vec3(1),.3*u*(1.-q)*(1.-meer)),mix(uWasser,uLuft,.1+.14*zu),q);spie=max(spie,q);}}}
-if(uHoch.x>0.){float x=vD.z/uHoch.x,fe=(vZ.z>.075||uHoch.z>.5&&x>.22)&&uArt!=2.?kl(.1,x):0.;vec3 c=uFels*(.88+.26*zu);if(uHoch.z>.5)c*=mix(.84,1.12,kl(.5,abs(fract(x*2.6)-.5)*2.));f=mix(f,c,fe);if(uHoch.y>0.)f=mix(f,uGipfel*(.95+.05*zu),kl(uHoch.y,vD.w));spie*=1.-fe;
-if(vG<0.)f=mix(f,uB[0]*(.78+.14*zu),kl(.5,-vG));if(vG>0.){float a=kl(.36,vG);f=mix(f,mix(vec3(1.,.38,.12),vec3(1.,.84,.38),kl(.68,vG)),a);gl=max(gl,a*.95);}}}
-float di=dot(nb,L)*smoothstep(-.25,.2,dot(n,L)),sch=di>-.1?hell(.014):1.,li=clamp(di*${LI[1]}+${LI[2]},0.,1.)*(${LI[7]}+(1.-${LI[7]})*sch);vec3 e=misch(f,li,gl);
-if(spie>.02)e=mix(e,vec3(1),smoothstep(.93,1.,dot(nb,normalize(L+vec3(0,0,1))))*spie*(.16+.3*zu)*sch);
-if(uStufe>.5)e=mix(e,uLuft,clamp(pow(1.-max(0.,normalize(vC).z),2.6)*.8*clamp(di*.8+.5,0.,1.),0.,1.)*(1.-.75*smoothstep(.02,.09,vD.z)));o=vec4(e,1);}`;
+else if(uArt>.5){float t=1.-kl(uSee,h),s=1.-kl(uSee+.022,h);f=mix(mix(f,vec3(1),.34*s),mix(uWasser,mix(uLuft,vec3(1),.2),.06+.34*smoothstep(uSee-.16,uSee,h)),t);nass=spie=t;}
+if(uFluss>0.){float b=uFluss*1.15*(1.-smoothstep(.5,.72,h)),meer=uSee>0.?1.-kl(uSee,h):0.;if(b>.002){float r=abs(vD.y),q=1.-kl(b,r),u=1.-kl(b*1.45,r);if(uLava>.5){f=mix(f,vec3(.16,.05,.14),u*.6);f=mix(f,mix(vec3(1.,.38,.12),vec3(1.,.8,.34),1.-kl(b*.45,r)),q);gl=max(gl,q*.92);}else{q*=1.-meer;f=mix(mix(f,vec3(1),.3*u*(1.-q)*(1.-meer)),mix(uWasser,uLuft,.16),q);nass=spie=max(spie,q);}}}
+if(uHoch.x>0.){float x=vD.z/uHoch.x,fe=(vZ.z>.075||uHoch.z>.5&&x>.22)&&uArt!=2.?kl(.1,x):0.;vec3 c=uFels*(.94+.14*zu);if(uHoch.z>.5)c*=mix(.84,1.12,kl(.5,abs(fract(x*2.6)-.5)*2.));f=mix(f,c,fe);if(uHoch.y>0.)f=mix(f,uGipfel,kl(uHoch.y,vD.w));spie*=1.-fe;nass*=1.-fe;
+if(vG<0.)f=mix(f,uB[0]*.84,kl(.5,-vG));if(vG>0.){float a=kl(.36,vG);f=mix(f,mix(vec3(1.,.38,.12),vec3(1.,.84,.38),kl(.68,vG)),a);gl=max(gl,a*.95);}}}
+nb=normalize(mix(nb,n,nass));float di=dot(nb,L)*smoothstep(-.25,.2,dot(n,L)),sch=di>-.1?hell(.014):1.,li=clamp(di*${LI[1]}+${LI[2]},0.,1.)*(${LI[7]}+(1.-${LI[7]})*sch);vec3 e=misch(f,li,gl);
+if(spie>.02){float g=max(0.,dot(nb,normalize(L+vec3(0,0,1))));e=mix(e,vec3(1),(pow(g,14.)*.2+pow(g,90.)*.45)*spie*sch);}
+if(uStufe>.5)e=mix(e,uLuft,clamp(pow(1.-max(0.,n.z),2.6)*.8*clamp(di*.8+.5,0.,1.),0.,1.)*(1.-.75*smoothstep(.02,.09,vD.z)));o=vec4(e,1);}`;
 // Lichtscheine (Fenster, Laternen) und der Ring
 const V_SCHEIN = `${KOPF}
 layout(location=0) in vec2 aE;layout(location=1) in vec4 aP;layout(location=2) in vec4 aF;uniform mat3 uM;uniform vec2 uMitte;uniform float uWeit,uZeit;out vec2 vE;out vec4 vF;out float vK;void main(){vec3 p=uM*aP.xyz;vE=aE;vF=aF;float nacht=clamp(.62-dot(normalize(p),L)*1.05,0.,1.),ph=floor(aF.a);vK=0.;   // 714: auf der Nachtseite leuchtet alles kräftiger; ganze Zahl in a = Takt eines Blinklichts
@@ -87,7 +87,7 @@ export function baueMaler(cv = document.createElement("canvas")) {
   const g = cv.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "low-power" }); if (!g) return null;
   const DING = programm(g, V_DING, F_DING), SCH = programm(g, V_SCH, F_SCH), KUGEL = programm(g, V_KUGEL, F_KUGEL), POLY = programm(g, V_POLY, F_POLY), SCHK = programm(g, V_SCHK, F_SCH), GLUT = programm(g, V_SCHEIN, F_SCHEIN), BAHN = programm(g, V_BAHN, F_BAHN);
   const feld = (daten, teile, schritt) => { const vao = g.createVertexArray(), b = g.createBuffer(); g.bindVertexArray(vao); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, daten, g.STATIC_DRAW); let o = 0; teile.forEach((n, i) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, schritt * 4, o * 4); o += n; }); g.bindVertexArray(null); return { vao, b, n: daten.length / schritt }; };
-  const kugel = feld(glatt(24), [3], 3);   // für das Startbild; Planeten haben ihr eigenes Netz (relief.js)
+  const kugel = feld(glatt(40), [3], 3);   // für das Startbild; Planeten haben ihr eigenes Netz (relief.js)
   const ecken = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, ecken); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), g.STATIC_DRAW);
   const perm = g.createTexture(); g.bindTexture(g.TEXTURE_2D, perm); g.pixelStorei(g.UNPACK_ALIGNMENT, 1); g.texImage2D(g.TEXTURE_2D, 0, g.R8, 512, 1, 0, g.RED, g.UNSIGNED_BYTE, PERM); for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, g.NEAREST);
   const st = g.createTexture(); g.bindTexture(g.TEXTURE_2D, st); g.texImage2D(g.TEXTURE_2D, 0, g.DEPTH_COMPONENT24, SCHATTEN, SCHATTEN, 0, g.DEPTH_COMPONENT, g.UNSIGNED_INT, null); for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, g.LINEAR); for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, k, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_COMPARE_MODE, g.COMPARE_REF_TO_TEXTURE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_COMPARE_FUNC, g.LEQUAL);

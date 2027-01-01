@@ -6138,3 +6138,11 @@ Wunsch: Berge wirkten rund wie Knete; weniger, dafuer groessere Dinge (Handy), c
 - maler.js: V_POLY/F_POLY, jedes Dreieck eine ebene Flaeche; Kuesten/Fluesse/Schnee aus Eckwerten, kein Rauschen je Bildpunkt (rund 4x schneller am PC). Startbild behaelt die glatte Kugel (KUGEL).
 - welt.js: hoechstens 22 statt 90 Dinge, etwa doppelt so gross (mehrMass), hoechstens ein Kleinkram je Ding; schoeneSeite beachtet das Licht.
 - netz.js: Modelle kantig (kantig), ausser der Startrakete. Zurueck auf 720: Commit eb237ca.
+
+== GESAMMELT (02.01.2027, nach 722) ==
+- Idee des Nutzers: Dass die Monde sichtbar aus Dreiecken bestanden, war gut (steinige Wirkung). Hartes Shading dort behalten, wo es rau/steinig ist, in sanften Ebenen nicht; Unterscheidung evtl. nach Hoehe. Noch nicht umgesetzt.
+
+== 722 GEBAUT (02.01.2027, nur Testversion) ==
+- Rueckmeldung zu 721: Groesse der Dinge gut; Wasser glatt; Dreiecke zu gleichmaessig; nicht alle Kanten scharf (Winkel).
+- relief.js: ungleichmaessiges Netz (Punkte mit wechselndem Abstand, dreiecke() = Huelle), RINGE setzt Punkte auf Gipfel, Kraterraender, Tafelkanten; WINKEL 27 Grad = Glaettungswinkel des Bodens; Gipfel nur mit festem Land ringsum (trocken).
+- maler.js: Wasser mit Kugelnormale und weichem Glanz, Boden ohne Zufallsfarbe je Dreieck. welt.js: KANTE 41 Grad fuer die Modelle; Dinge stehen genau auf dem fertigen Boden.

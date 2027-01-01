@@ -53,10 +53,15 @@ function gruppen(P, H, saat, key, viele, rho) {
   return l;
 }
 const klemm = v => Math.max(0, Math.min(1, v)), farbe = c => c.map(v => Math.min(1, v / 255));
+/** 722 Glättungswinkel der Modelle: flachere Übergänge (Baumkronen, Dächer runder Türme) sind weich, steilere Kanten scharf; null = Netz bringt eigene Richtungen mit */
+const KANTE = Math.cos(41 * Math.PI / 180), weich = netz => {
+  if (!netz.kantig) return null; const M = new Map(), key = p => p.map(v => Math.round(v * 2e3)).join(); for (const t of netz.t) for (const p of t.P) { const k = key(p); if (!M.has(k)) M.set(k, new Set()); M.get(k).add(t); }
+  return netz.t.map(t => t.P.map((p, k) => { if (t.N[0] !== t.N[1]) return t.N[k]; const e = t.N[0], n = [0, 0, 0]; for (const q of M.get(key(p))) { const u = q.N[0]; if (u[0] * e[0] + u[1] * e[1] + u[2] * e[2] > KANTE) for (let j = 0; j < 3; j++) n[j] += u[j]; } return norm(n); }));
+};
 /** Modell als Zahlenreihe: je Ecke Ort, Richtung, Farbe, Eigenlicht (10 Werte) – einmal je Modell */
 const gepackt = new WeakMap(), packe = netz => {
   let a = gepackt.get(netz); if (a) return a; a = new Float32Array(netz.t.length * 30); let o = 0;
-  for (const t of netz.t) { const f = farbe(t.f); for (let k = 0; k < 3; k++) { a.set(t.P[k], o); a.set(t.N[k], o + 3); a.set(f, o + 6); a[o + 9] = t.gl; o += 10; } } gepackt.set(netz, a); return a;
+  const N = weich(netz); for (const [i, t] of netz.t.entries()) { const f = farbe(t.f); for (let k = 0; k < 3; k++) { a.set(t.P[k], o); a.set(N ? N[i][k] : t.N[k], o + 3); a.set(f, o + 6); a[o + 9] = t.gl; o += 10; } } gepackt.set(netz, a); return a;
 };
 export const fuege = (l, n) => { const a = new Float32Array(n); let o = 0; for (const x of l) { a.set(x, o); o += x.length; } return a; };
 /** Modell auf die Kugel stellen: aus dem flachen Boden wird die Wölbung der Kugel */
@@ -98,7 +103,7 @@ export function bauplan({ thema = "wiese", saat = 1, ton = 0, ring = false }, n 
   const P = palette(thema, ton), key = thema + ton, S = versatz(saat), rho = groesse(n), grob = P.see || P.fluss || P.insel ? 1 : Math.max(.5, rho), D = [], L = [], enden = [0], scheinEnden = [0]; let ecken = 0;
   // 720: Dinge stehen in den Tälern und an den Füßen der Berge, nicht auf den Gipfeln
   const R0 = relief({ P, thema, S, saat, grob, rho, frei: Math.min(.5, POL / rho) }), H = p => { const h = R0.boden(p); return P.fluss && Math.abs(R0.fluss(p)) < P.fluss * (1 - klemm((h - .5) / .22)) * 1.3 ? -1 : Math.abs(R0.h(p)) > .05 + R0.a * (P.insel ? .4 : .16) ? -9 : h; }, O = gruppen(P, H, saat, key, dinge(n), rho);
-  for (const o of O) o.auf = R0.h(o.p); const R1 = ebne(R0, O);
+  for (const o of O) o.auf = R0.h(o.p); const R1 = ebne(R0, O); for (const o of O) o.auf = R1.h(o.p);
   O.forEach((o, i) => { const vorher = D.length; stelle(D, L, modell(o.art, P, key), o.p, o.s, o.gier, o.auf + (P.flach.includes(o.art) ? .012 : 0)); for (const k of kleinkram(P, o, i, O, H, saat, rho)) stelle(D, L, modell(k.art, P, key), k.p, k.s, k.gier, R1.h(k.p) - .002); glimmen(L, o, i, thema, saat, mehrMass(rho)); for (let j = vorher; j < D.length; j++) ecken += D[j].length / 10; enden.push(ecken); scheinEnden.push(L.length / 8); });
   const flug = KREIST.slice(0, mitFlug).map(([art, nr], i) => ({ art, daten: packe(modell(art, P, key, nr)), s: art === "mond" ? .3 - .025 * nr : art === "station" ? .3 : .26, w0: saat * .7 + i * 2.4, R: 1.6 + (i % 3) * .2, kipp: -.28 + (i % 3) * .26, tempo: 1 - (i % 3) * .18 }));
   return { P: Object.fromEntries(Object.entries(P).map(([k, v]) => [k, k === "boden" ? v.map(hex) : typeof v === "string" && v[0] === "#" ? hex(v) : v])), saat, versatz: S, fein: Math.max(.34, rho), grob, relief: R1,   // auch das Muster des Bodens bleibt gleich groß (Küsten bleiben, wo sie sind)
