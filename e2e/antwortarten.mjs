@@ -109,7 +109,7 @@ const a1 = mk[0], b1 = mk.find(k => k.id !== a1.id);
 await page.click(`[data-memory-karte="${a1.i}"]`); await sleep(100); await page.click(`[data-memory-karte="${b1.i}"]`); await sleep(150);
 const offen2 = await page.evaluate(() => [...document.querySelectorAll(".memory-karte.auf")].length);
 ok(offen2 === 2 && await page.$(".memory-karte.falsch"), "zwei verschiedene aufgedeckt: kurz rot");
-await sleep(1300);
+await sleep(3200);
 ok(await page.evaluate(() => document.querySelectorAll(".memory-karte.auf").length) === 0, "danach wieder verdeckt");
 const ids = [...new Set(mk.map(k => k.id))];
 for (const id of ids) {

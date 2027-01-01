@@ -1,5 +1,5 @@
 import { antwortTeileVon, kartenText, ueberschneidet } from "./antworten.js";
-import { RUNDE_AB, AKZENTE_FUER_LISTE, AKZENT_HINWEIS, LIGATUR_TEILE, MC_FEHLKLICK_HINWEIS, REKORDE_KEY, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, memoryPaare, akzentOhneAnteil, antwortSpaltenFuer, aufstiegGesperrt, berechneDiktatScore, berechneNeuenScore, ersteAlt, generiereButtons, gewichtetWaehlen, hatAkzente, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, loeseSpaltenModusAuf, tastaturZuLang, ohneHinweis, speichereAkzentScore, speichereDiktatScore, speichereScore } from "../quiz.jsx";
+import { RUNDE_AB, AKZENTE_FUER_LISTE, AKZENT_HINWEIS, LIGATUR_TEILE, MC_FEHLKLICK_HINWEIS, REKORDE_KEY, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, ZUORDNUNG_ZEITFAKTOR, akzentKacheln, memoryPaare, memoryZeit, akzentOhneAnteil, antwortSpaltenFuer, aufstiegGesperrt, berechneDiktatScore, berechneNeuenScore, ersteAlt, generiereButtons, gewichtetWaehlen, hatAkzente, istMC, istRichtigeAntwort, istRichtigeEinzeln, istRunde, loeseSpaltenModusAuf, tastaturZuLang, ohneHinweis, speichereAkzentScore, speichereDiktatScore, speichereScore } from "../quiz.jsx";
 import { aeusserung, aktiveStimmen, gewaehlteStimme, sprich, stimmenFuerSprache } from "../sprache.js";
 import { TYPEN } from "../speicher.js";
 import { istSynonymSpalte, synonymeAus } from "../saetze.js";
@@ -46,7 +46,10 @@ export function zuordnungRundeAus(app, q, ids, art = "zuordnung") {
 export function memoryTippe(app, i) {
   const { einstellungen, quiz, setQuiz, vokLang, zuordnungRundeEnde, zuordnungWerte } = app;
     const q = quiz, z = q?.zuordnung;
-    if (!z || z.art !== "memory" || z.anzeige || z.mOffen.length >= 2) return;
+    if (!z || z.art !== "memory" || z.anzeige) return;
+    // 717: zwei falsche Karten liegen offen – ein Tipp ins Freie (i = null) oder auf eine von ihnen deckt sie gleich zu, ein Tipp auf die nächste Karte macht direkt weiter
+    if (z.mOffen.length >= 2) { if (Date.now() - (z.mSeit || 0) < 350) return; const zu = { ...q, zuordnung: { ...z, mOffen: [] } }; if (i == null || z.mOffen.includes(i) || z.mKarten[i].id in z.erledigt) setQuiz(zu); else memoryTippe({ ...app, quiz: zu }, i); return; }
+    if (i == null) return;
     const k = z.mKarten[i];
     if (k.id in z.erledigt || z.mOffen.includes(i)) return;
     if (einstellungen.autoplay && z.spalten[k.seite].startsWith("E")) { const v = q.vokabeln.find(x => x.id === k.id); sprich(k.text, vokLang(v, z.spalten[k.seite])); }
@@ -60,8 +63,8 @@ export function memoryTippe(app, i) {
       if (alle(neu)) setTimeout(() => setQuiz(prev => alle(prev) ? zuordnungRundeEnde(prev) : prev), 1500);   // 696: das letzte Paar ist noch zu sehen
       return;
     }
-    setQuiz({ ...q, zuordnung: { ...z, mOffen: offen, mZuege: z.mZuege + 1 } });
-    setTimeout(() => setQuiz(prev => prev?.zuordnung?.mOffen?.length === 2 && prev.zuordnung.mOffen[1] === i ? { ...prev, zuordnung: { ...prev.zuordnung, mOffen: [] } } : prev), 1100);
+    const mSeit = Date.now(); setQuiz({ ...q, zuordnung: { ...z, mOffen: offen, mSeit, mZuege: z.mZuege + 1 } });
+    setTimeout(() => setQuiz(prev => prev?.zuordnung?.mOffen?.length === 2 && prev.zuordnung.mSeit === mSeit ? { ...prev, zuordnung: { ...prev.zuordnung, mOffen: [] } } : prev), memoryZeit(a.text, b.text));
   }
 
 export function mitZuordnungMix(app, q) {

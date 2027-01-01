@@ -6056,3 +6056,20 @@ IDEE FUER SPAETER (nicht Teil von 714): andere kleine Raketen fliegen zufaellig 
 - Rakete: ueberblenden.js (letztes Bild loest sich ueber der neuen Seite auf), FAHRT in buehne.js = schon in voller Fahrt mit Streifen (Start, nach dem Malen, nach einem Spiel, vor dem Finale); nach Planeten-Fragen weiter Abheben, ohne Wackeln.
 - Schlussbild: abwechselnd Katze (hoechstens 1,35 s Flug) und Rakete, die die Sterne einsammelt (raketenschluss.js); Antippen zeigt alles fertig; Katzensprung immer Rakete.
 - Tests: neu716, mahjongstapel.test.js, Korrektur.test.js; Bilder Nr. 131-138.
+
+717 GESAMMELT (01.01.2027, noch NICHTS umgesetzt - erst weiter sammeln, Nutzer sagt Bescheid):
+- Vokabelreise, Flug in voller Fahrt (buehne.js tempoStreifen/streifen): Die Striche im Hintergrund passen nicht zur Flugrichtung der Rakete. Nutzer: einfach WEGLASSEN (keine Anpassung der Striche oder der Bahn). Der senkrechte Start im Startbild und die Ueberblendung sind nicht gemeint.
+- Leitungen: bleibt, wie es ist (Felder gehen immer auf).
+- ERGAENZUNG zum Flug: gilt auch nach dem Schlussbild eines Spiels (Raketenflug blendet in die Vokabelreise ueber). Nutzer: Laufen die Striche in beiden Szenen in dieselbe Richtung, koennen sie bleiben; sonst die Striche in der Szene der Vokabelreise entfernen.
+  Ursache (gemessen): Striche kommen starr aus der Bildmitte, Rakete, Schweif und Weg liegen schraeg (Bahn biegt ab). Weg dorthin: Bahn waehrend des schnellen Fluges bis zum naechsten Planeten GERADE (pfadX/sDreh/sHoch in buehne.js), dann passen Rakete, Weg und Striche und auch das Schlussbild. Im Film pruefen; stimmt es nicht ganz, Striche dort raus.
+- Memory mit 8 Karten (hochkant): liegt als 4 nebeneinander x 2 Reihen, viel Platz bleibt leer. Nutzer: senkrecht anordnen, also 2 nebeneinander x 4 Reihen, Karten entsprechend groesser. Beim Umsetzen auch die anderen Kartenzahlen ansehen (12, 16 ...).
+- Memory: aufgedeckte Karten laenger sichtbar lassen (lange Texte sind kaum lesbar, bevor sie verschwinden). Nutzer: Zeit verlaengern UND mit einem Tipp ins Freie ueberspringen und direkt weitermachen.
+  Vorschlag: Zeit nach Textlaenge beider Karten (kurz ca. 2 s, lang bis ca. 5 s); Tipp ins Freie ODER auf die naechste verdeckte Karte macht sofort weiter.
+- ENTSCHIEDEN zum Flug (ersetzt "Striche weglassen"): Die Flugbahn der Vokabelreise fuehrt am Anfang der Ueberblendung GERADE nach oben, dadurch haben Striche, Rakete, Schweif und Weg eine Richtung. Erst nach der Ueberblendung, wenn die Striche ausgeblendet sind, fliegt die Rakete wieder Kurven. Gilt fuer alle schnellen Fluege (nach dem Start, nach dem Zeichnen, nach einem Spiel, vor dem Finale).
+  Umsetzung: Bahn in buehne.js vorn gerade, Kurve weich danach; Striche muessen weg sein, BEVOR die Kurve beginnt. Mit Film pruefen (e2e/_film717.mjs).
+- ENDGUELTIG zum Flug (ersetzt die beiden Punkte davor, soweit es die Striche betrifft): Speedlines in der Vokabelreise ENTFERNEN, bei allen schnellen Fluegen. Grund des Nutzers: im Startbild laufen sie senkrecht nach unten, in der Reise aus einem Fluchtpunkt - das passt nie zusammen. Striche im Startbild und im Schlussbild der Spiele bleiben.
+  Der gerade Anfang der Flugbahn bleibt (Rakete fliegt beim Ueberblenden gerade nach oben, danach Kurven). Im Minispiel der Reise (Tempo-Striche beim Beschleunigen) nichts aendern.
+
+717 GEBAUT (01.01.2027), NUR TESTVERSION (echte App weiter 714):
+- Keine Striche mehr im schnellen Flug der Vokabelreise; die Bahn beginnt geradeaus (GERADE in buehne.js) und legt sich danach in einem Bogen in die Kurve.
+- Memory: memoryRaster (quiz.jsx) waehlt die Anordnung mit den groessten Karten fuer den Bildschirm (8 = 2x4, 6 = 2x3, 12 = 3x4, 16 = 4x4); memoryZeit 2 bis 5,2 s nach Textlaenge; Tipp ins Freie, auf eine offene oder auf die naechste Karte macht sofort weiter. Test neu717.

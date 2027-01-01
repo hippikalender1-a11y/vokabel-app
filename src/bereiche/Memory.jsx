@@ -4,7 +4,7 @@ import { licht, machSterne, sterneMalen } from "../reise/spielbau.js";
 import { nach } from "../reise/strombild.js";
 import { Rund } from "../reise/Knoepfe.jsx";
 import { KleineKatze } from "./Funkspruch.jsx";
-import { memorySpalten, mitHinweis } from "../quiz.jsx";
+import { memoryRaster, mitHinweis } from "../quiz.jsx";
 
 // 696 Memory in zwei Gestaltungen, die sich von Runde zu Runde abwechseln (Wahl des Nutzers):
 //  fenster: Wand der Raumstation, vor jedem Fenster ein Rollo mit Pfote; ein gefundenes Paar = aus beiden Fenstern schaut dieselbe Katze heraus
@@ -55,15 +55,15 @@ const stilFuer = k => { if (!runden.has(k)) { zuletzt = zuletzt === "mond" ? "fe
 const ZAHL = ["", "ein Paar", "zwei Paare", "drei Paare", "vier Paare", "fünf Paare", "sechs Paare", "sieben Paare", "acht Paare"];
 
 export function MemorySeite({ z, stand, onPause, onKarte, tt }) {
-  const n = z.mKarten.length, sp = memorySpalten(n), zeilen = Math.ceil(n / sp), stil = stilFuer(z.mKarten.map(k => k.id + k.seite).join()), [mass, setMass] = useState([innerWidth, innerHeight]);
+  const n = z.mKarten.length, stil = stilFuer(z.mKarten.map(k => k.id + k.seite).join()), [mass, setMass] = useState([innerWidth, innerHeight]);
   useEffect(() => { const f = () => setMass([innerWidth, innerHeight]); addEventListener("resize", f); return () => removeEventListener("resize", f); }, []);
-  const [W, H] = mass, L = 10, kb = Math.floor(Math.min((Math.min(W, 640) - 28 - (sp - 1) * L) / sp, (H - 76 - 128 - (zeilen - 1) * L) / zeilen * KB / KH, 170)), kh = Math.round(kb * KH / KB), k = kb / KB;
+  const [W, H] = mass, L = 10, { sp, kb } = memoryRaster(n, W, H), kh = Math.round(kb * KH / KB), k = kb / KB;
   const reihe = Object.keys(z.paarFarbe || {}), offen = z.mKarten.length / 2 - Object.keys(z.erledigt).length, falsch = z.mOffen.length === 2, letztes = reihe.length ? z.mKarten.filter(x => String(x.id) === reihe[reihe.length - 1]) : [];
   const [sagt, setSagt] = useState("Finde die Paare!");
   useEffect(() => { if (!reihe.length) return; setSagt([...letztes].sort((a, b) => a.seite - b.seite).map(x => x.text).join(" – ")); const t = setTimeout(() => setSagt(offen ? `Noch ${ZAHL[offen] || `${offen} Paare`}!` : "Alle Paare gefunden!"), offen ? 1900 : 700); return () => clearTimeout(t); }, [reihe.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   const wand = useMemo(() => stil === "fenster" ? { left: -9, right: -9, top: -10, bottom: -10 } : null, [stil]);
   return (
-    <div className={`memory-seite ${stil}`} data-memory={stil} data-wisch-aus>
+    <div className={`memory-seite ${stil}`} data-memory={stil} data-wisch-aus onClick={e => { if (falsch && !e.target.closest("button")) onKarte(null); }}>
       <canvas key={stil + mass.join()} ref={cv => himmel(cv, stil)}/>
       <Rund art="pause" data-quiz-pause onClick={onPause} aria-label="Pausieren" {...tt("Abfrage pausieren – Beantwortetes ist gespeichert, beim nächsten Start geht es weiter")}/>
       <span className="quiz-fortschritt" data-zuo-fortschritt>{stand}</span>

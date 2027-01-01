@@ -1,6 +1,6 @@
 // 446: schnelle Tests der Score-Regeln, Stufen, Fälligkeit und des Tagesanteils (npm test)
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { berechneDiktatScore, berechneNeuenScore, heuteAnteil, istFaellig, stufeVon, vokStand, wiederholTage, memoryPaare, memorySpalten, satzFindenWoerter } from "./quiz.jsx";
+import { berechneDiktatScore, berechneNeuenScore, heuteAnteil, istFaellig, stufeVon, vokStand, wiederholTage, memoryPaare, memoryRaster, memoryZeit, satzFindenWoerter } from "./quiz.jsx";
 
 const JETZT = new Date(2026, 11, 6, 15, 0).getTime();
 const vorTagen = d => new Date(JETZT - d * 86400000).toISOString();
@@ -110,9 +110,10 @@ describe("586 Memory als Rechteck", () => {
     }
   });
   it("Spalten ergeben ein volles Rechteck", () => {
-    for (const p of [2, 3, 4, 6, 8]) expect((p * 2) % memorySpalten(p * 2)).toBe(0);
-    expect(memorySpalten(12)).toBe(3);
-    expect(memorySpalten(16)).toBe(4);
+    for (const p of [2, 3, 4, 6, 8]) expect((p * 2) % memoryRaster(p * 2).sp).toBe(0);
+    expect(memoryRaster(6).sp).toBe(2); expect(memoryRaster(8).sp).toBe(2); expect(memoryRaster(12).sp).toBe(3); expect(memoryRaster(16).sp).toBe(4);
+    expect(memoryRaster(8, 844, 500).sp).toBe(4);   // quer
+    expect(memoryZeit("dog", "Hund")).toBe(2000); expect(memoryZeit("to post", "online stellen; posten")).toBeGreaterThan(3000); expect(memoryZeit("x".repeat(60), "y".repeat(60))).toBe(5200);
   });
 });
 

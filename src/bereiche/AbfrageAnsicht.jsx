@@ -1,5 +1,5 @@
 import { durchlaufLesen } from "../logik/durchlauf.ts";
-import { BLITZ_SEKUNDEN, FESTES_ZEICHEN, SATZ_ARTEN, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, memorySpalten, akzentVarianten, alternativen, antwortStatus, artikelInfo, eigenerSatz, ersterTeil, getQuizFeedback, istMC, istRichtigeAntwort, istRichtigeEinzeln, modiVon, jubelText, lueckenPositionen, mitHinweis, ohneHinweis, puzzleKacheln, satzFindenWoerter, satzFuer, scoreSymbole, ScoreSymbolePuls, umbruch, vokSprache, zufallMitSeed } from "../quiz.jsx";
+import { BLITZ_SEKUNDEN, FESTES_ZEICHEN, SATZ_ARTEN, STANDARD_ANTWORT_MODUS, ZUORDNUNG_FARBEN, akzentVarianten, alternativen, antwortStatus, artikelInfo, eigenerSatz, ersterTeil, getQuizFeedback, istMC, istRichtigeAntwort, istRichtigeEinzeln, modiVon, jubelText, lueckenPositionen, mitHinweis, ohneHinweis, puzzleKacheln, satzFindenWoerter, satzFuer, scoreSymbole, ScoreSymbolePuls, umbruch, vokSprache, zufallMitSeed } from "../quiz.jsx";
 import { CSS } from "../stil.js";
 import { NSym, SymWdh } from "../symbole.jsx";
 import { Fragment } from "react";
@@ -270,23 +270,7 @@ export function AbfrageAnsicht(app) {
               <div className="zuo-zeit" data-zuo-zeit={z.zeitBis ? "an" : "aus"}>
                 {z.zeitBis && !z.anzeige && <><div key={z.zeitBis} className="zuo-zeit-balken" style={{animationDuration:`${dauer}ms`}}/><ZeitRakete key={`r${z.zeitBis}`} dauer={dauer} start={z.zeitBis}/></>}
               </div>
-              {z.art === "memory" && !z.anzeige ? (
-                <div className="memory-raster" data-memory style={{gridTemplateColumns:`repeat(${memorySpalten(z.mKarten.length)}, minmax(0, 1fr))`}}>
-                  {z.mKarten.map((k, i) => {
-                    const gefunden = k.id in z.erledigt, auf = gefunden || z.mOffen.includes(i);
-                    const farbe = gefunden && z.paarFarbe?.[k.id] != null ? ZUORDNUNG_FARBEN[z.paarFarbe[k.id]] : null;
-                    const falsch = z.mOffen.length === 2 && z.mOffen.includes(i) && z.mKarten[z.mOffen[0]].id !== z.mKarten[z.mOffen[1]].id;
-                    return (
-                      <button key={i} className={`memory-karte${auf ? " auf" : ""}${falsch ? " falsch" : ""}`} data-memory-karte={i} data-memory-id={k.id} data-memory-seite={k.seite}
-                        style={{fontSize: schrift, ...(farbe ? { borderColor: farbe, background: `${farbe}26` } : {})}} onClick={() => memoryTippe(i)}
-                        {...tt("Antippen: Karte aufdecken – zwei zusammengehörige (Frage und Antwort) bilden ein Paar")}>
-                        {gefunden && <span className="zuo-nr" style={{background:"var(--richtig)"}}>✓</span>}
-                        {auf ? mitHinweis(k.text) : <span className="memory-rueck">?</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : zeilenAnsicht && z.art === "memory" ? (
+              {zeilenAnsicht && z.art === "memory" ? (
                 <MemoryEnde tt={tt} paare={z.ids.map(id => { const v = vokVon(id); return { id, status: statusVon(id), a: v?.[z.spalten[0]]?.wert || "", b: v?.[z.spalten[1]]?.wert || "" }; })} onLies={p => { const v = vokVon(p.id), t = z.spalten.find(x => x.startsWith("E")) || z.spalten[1]; sprich(v?.[t]?.wert || "", vokLang(v, t)); }}/>
               ) : zeilenAnsicht && n === 2 && !z.amEnde ? <div data-zuo-ergebnis><Andocken z={z} ende tippe={(sp, i) => { const k = z.karten[sp][i], v = vokVon(k.id), t = k.typ || z.spalten[sp]; sprich(v?.[t]?.wert || "", vokLang(v, t)); }} tt={tt}/></div> : zeilenAnsicht ? (
                 <div className="zuo-ergebnis" data-zuo-ergebnis>

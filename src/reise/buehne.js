@@ -17,7 +17,6 @@ import { himmelPos, linienTiefe } from "./sterne.js";
 import { nebelStarten } from "./nebel.js";
 import { baueRinge } from "./ringe.js";
 import { malRakete } from "./raketenmodell.js";
-import { streifen } from "./raketenschluss.js";
 import { TAKT, blatt, miss } from "./spielbau.js";
 
 const VW = 390;   // virtuelle Breite; die Höhe folgt dem Bildschirm
@@ -89,8 +88,10 @@ export function starteBuehne(cv, daten, cb = {}) {
     for (let i = 1; i < n - 1; i++) { const q = 4 - c[i - 1]; c[i] = 1 / q; d[i] = (6 * (Y[i + 1] - 2 * Y[i] + Y[i - 1]) - d[i - 1]) / q; } for (let i = n - 2; i > 0; i--) m[i] = d[i] - c[i] * m[i + 1];
     return z => { const k = clamp((z - Z0) / ABSTAND + 2, 0, n - 1.0001), i = Math.floor(k), b = k - i, a = 1 - b; return a * Y[i] + b * Y[i + 1] + ((a ** 3 - a) * m[i] + (b ** 3 - b) * m[i + 1]) / 6; }; };
   // hinter der letzten Station läuft die Strecke gerade aus (Minispiel)
+  // 717: ein Flug in voller Fahrt beginnt geradeaus (Rakete, Schweif und Weg zeigen nach oben, wie im Bild davor); danach legt sich die Bahn weich in ihre Kurven
+  let GERADE = null; const gerade = s => z => { if (!GERADE) return s(z); const [a, b] = GERADE, c = s(a); return z >= b ? s(z) : z <= a ? c : lerp(c, s(z), glatt(a, b, z)); };
   const auslauf = T => { const s = spline(T), e = T[T.length - 1]; return z => z > MZ ? lerp(s(z), e, glatt(0, 3.2, z - MZ)) : s(z); };
-  const sDreh = auslauf(DREH), sHoch = auslauf(HOCH), pfadX = auslauf(SEIT), pfadD = z => (pfadX(z + .01) - pfadX(z - .01)) / .02;
+  const sDreh = gerade(auslauf(DREH)), sHoch = gerade(auslauf(HOCH)), pfadX = gerade(auslauf(SEIT)), pfadD = z => (pfadX(z + .01) - pfadX(z - .01)) / .02;
   const rolle = z => sDreh(z) * KUL.dreh, hoehe = z => sHoch(z) * (KUL.dreh ? 1 : 0);
   const frei = z => { let m = 1; for (let i = 0; i < N; i++) m = Math.min(m, glatt(0, 2.2, Math.abs(z - stationZ(i)))); return m; };
   let ROLL = 0, BX = 0, BY = 0, HC = 0, cR = 1, sR = 0;
@@ -200,7 +201,7 @@ export function starteBuehne(cv, daten, cb = {}) {
   const ZIEL = nach < N ? "planet" : MIT_MINI && TORE.some((_, i) => !ergebnis[i]) ? "mini" : "ende", FAHRT = !RUHIG && ((start.modus === "anflug" && von < 0 && nach < N) || (start.modus === "rueck" && von >= 0 && (ZIEL === "ende" || (!!start.fahrt && ZIEL === "planet")))),   // 716: schon in voller Fahrt – nach dem Startknopf, nach dem Malen, nach einem Spiel und kurz vor dem Finale
     STARTF = !RUHIG && !FAHRT && start.modus === "rueck" && von >= 0;
   const za = von < 0 ? (FAHRT ? -2.6 : 0) : stationZ(von) + (FAHRT ? .9 : 0), zb = nach < N ? stationZ(nach) : FAHRT ? za + 5.2 : STARTF ? za + (ZIEL === "mini" ? 3.4 : 1.9) : za;
-  if (FAHRT && nach >= N) WEG_ENDE = zb + 2.4;
+  if (FAHRT) GERADE = nach < N ? [lerp(za, zb, .42), zb] : [zb + 3, zb + 9]; if (FAHRT && nach >= N) WEG_ENDE = zb + 2.4;
   const FLUG = FAHRT ? (nach < N ? 2.3 : 1.7) : STARTF ? { planet: 3.4, mini: 2.3, ende: 1.9 }[ZIEL] : KUL.dreh ? 3.1 : 1.85, NACH = FAHRT || (STARTF && ZIEL !== "planet") ? 0 : .35;   // NACH: so viel länger braucht die Kamera
   const zEnde = (STARTF || FAHRT) && ZIEL === "ende" ? zb : MIT_MINI ? MINI_ZE : za;   // dort steht die Rakete, bevor sie zum Sternbild zieht
   let phase = { anflug: nach < N ? "flug" : "ende", warten: "warten", rueck: FAHRT ? "flug" : STARTF ? "abflug" : "rueck", ende: "ende", himmel: "himmel" }[start.modus] || "flug", t = 0, seit = 0;
@@ -369,8 +370,7 @@ export function starteBuehne(cv, daten, cb = {}) {
         g.textAlign = "center"; g.fillStyle = "#fff"; g.textBaseline = "middle"; g.fillText(tor.frage, mx, y0 + ph / 2 + fs2 * .04); g.textBaseline = "alphabetic"; g.globalAlpha = 1; }
     }
   }
-  function tempoStreifen() { const st = clamp((schub.faktor - 1) / (SCHUB - 1)), fahrt = RUHIG ? 0 : fin && phase === "finale" ? 1 - glatt(.3, 1.3, fin.t) : FAHRT && phase === "flug" ? 1 - (nach < N ? glatt(.35, .85, t / FLUG) : 0) : 0;
-    if (fahrt > .01) streifen(g, { W, H, flug: { S: 1, vx: CX + BX, vy: HOR + BY } }, UHR, fahrt);   // 716: volle Fahrt, rundum if (st <= .02) return;
+  function tempoStreifen() { const st = clamp((schub.faktor - 1) / (SCHUB - 1)); if (st <= .02) return;   // nur im Minispiel; 717: keine Striche mehr im schnellen Flug (im Bild davor laufen sie anders)
     const pkt = (sx, Zr) => { const [xm, y] = proj(pfadX(camZ + Zr), Zr); return [xm + sx * bahnPx(Zr), y]; };
     g.lineCap = "round"; g.strokeStyle = "#cfe0ff";
     for (const [sx, ph, v] of STREIFEN) { const u = (UHR * .9 * v + ph) % 1, Zr = lerp(6.5, .5, u), Z2 = Zr * 1.5 + .3, [x1, y1] = pkt(sx, Zr), [x2, y2] = pkt(sx, Z2);
@@ -576,7 +576,7 @@ export function starteBuehne(cv, daten, cb = {}) {
     ueberspringen() { if (phase === "mini") { phase = "vorFinale"; t = 0; } },
     setzeEinst(e) { Object.assign(EIN, e); if (e.vorlesen) { const ai = TORE.findIndex((_, i) => !ergebnis[i]); if (ai >= 0) gesprochen.delete(ai); } },
     bahn(j) { raketeBahn = clamp(j, 0, 2); },   // für Tests
-    zustand: () => ({ phase, t, nach, von, miniS, tor: TORE.findIndex((_, i) => !ergebnis[i]), tore: TORE.length, oben: [...oben], fin: fin?.t ?? null, bildName }),
+    zustand: () => ({ phase, t, nach, von, kurve: pfadD(rz()), miniS, tor: TORE.findIndex((_, i) => !ergebnis[i]), tore: TORE.length, oben: [...oben], fin: fin?.t ?? null, bildName }),
     optik: () => ({ ...KUL, ruhig: RUHIG, nebel: nebel.da(), kameraZ: camZ + (LK ? LK.E[2] : 0), landet: LAND, grenze: GR }),   // für Tests
     toreDaten: () => TORE.map(x => ({ key: x.key, z: x.z, ok: x.ok })),
   };

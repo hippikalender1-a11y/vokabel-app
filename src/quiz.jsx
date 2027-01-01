@@ -586,7 +586,13 @@ export const ZUORDNUNG_FARBEN = ["#4363d8", "#f58231", "#911eb4", "#16a5c4", "#f
 export const ZUORDNUNG_ZEITFAKTOR = { 2: 1, 3: 1.6, 4: 2 };
 // 586: Memory liegt immer als Rechteck – nur 2, 3, 4, 6 oder 8 Paare (2×2, 3×2, 4×2, 3×4, 4×4)
 export const MEMORY_PAARE = [8, 6, 4, 3, 2];
-export const memorySpalten = karten => karten <= 4 ? 2 : karten === 8 || karten >= 16 ? 4 : 3;
+/** 717: Anordnung mit den größten Karten für diesen Bildschirm (hochkant 2 × 4 statt 4 × 2); nur volle Reihen. Ergebnis { sp: Spalten, kb: Kartenbreite } */
+export function memoryRaster(karten, W = 390, H = 844) {
+  let b = null; for (let sp = 2; sp <= Math.max(2, karten / 2); sp++) { if (karten % sp && karten > 2) continue; const z = Math.ceil(karten / sp), kb = Math.floor(Math.min((Math.min(W, 640) - 28 - (sp - 1) * 10) / sp, (H - 204 - (z - 1) * 10) / z * 108 / 124, 170)); if (!b || kb > b.kb) b = { sp, kb }; }
+  return b;
+}
+/** 717: so lange bleiben zwei falsche Karten offen (ms) – je mehr Text, desto länger */
+export const memoryZeit = (a, b) => Math.round(Math.min(5200, 2000 + 70 * Math.max(0, String(a).length + String(b).length - 12)));
 // Paare der nächsten Memory-Runde: Einstellung abgerundet auf eine passende Zahl; der Rest wird so geteilt,
 // dass möglichst wenige Runden entstehen, jede mit passender Zahl (5 → 3+2, 7 → 4+3, 9 → 6+3). Einzelpaar nur bei 1.
 export function memoryPaare(soll, rest) {
