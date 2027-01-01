@@ -2,10 +2,11 @@
 // Startbilds werden einmal gemalt und gemerkt; nur der große Planet der Tagesansicht läuft live (PlanetLive.jsx).
 import { landDinge, landSicht, landschaft } from "./landschaft.js";
 import { baueMaler } from "./maler.js";
+import { mondFarben } from "./modelle.js";
 import { hex } from "./rauschen.js";
 import { weltVon } from "./tag.js";
 import { palette } from "./themen.js";
-import { BROCKEN_SICHT, aufPol, bauplan, brocken, dinge, flugLage, kreist, lage, raketenNetz, sichtbar, weitVon } from "./welt.js";
+import { BROCKEN_SICHT, GROB, aufPol, bauplan, brocken, dinge, flugLage, kreist, lage, raketenNetz, sichtbar, weitVon } from "./welt.js";
 
 let MALER = null, versucht = 0; const bilder = new Map();
 // 707: fertig aufgebaute Welten bleiben eine Weile geladen – der Aufbau dauert, die Tagesansicht soll sich aber ohne Stocken öffnen
@@ -33,13 +34,13 @@ const merke = (key, c) => { LIVE.neu?.(); if (bilder.size > 90) bilder.clear(); 
 export function malEinfach(cv, px, weit, plan, n, monde = 0) {
   const P = palette(plan.thema, plan.ton), g = cv.getContext("2d"), r = px / 2 / weit, m = px / 2; cv.width = cv.height = px; const v = g.createRadialGradient(m - r * .4, m - r * .45, r * .1, m, m, r * 1.05), [a, b, c] = P.boden; v.addColorStop(0, n < 3 ? "#ffffff" : c); v.addColorStop(.5, n < 3 ? "#dfe4ff" : b); v.addColorStop(1, n < 3 ? "#7c84c4" : a); g.fillStyle = v; g.beginPath(); g.arc(m, m, r, 0, 7); g.fill();
   if (n >= 6) { g.save(); g.clip(); g.fillStyle = `rgba(${hex(P.natur)},.55)`; for (let i = 0; i < dinge(n) / 2; i++) { const w = i * 2.4 + plan.saat, d = Math.sqrt((i + .5) / 24) * r; g.beginPath(); g.ellipse(m + Math.cos(w) * d, m + Math.sin(w) * d, r * .16, r * .1, w, 0, 7); g.fill(); } g.restore(); }
-  for (let i = 0; i < monde; i++) { const w = plan.saat + i * 2.4; g.fillStyle = "#dfe4ff"; g.beginPath(); g.arc(m + Math.cos(w) * r * 1.6, m + Math.sin(w) * r * .6, r * .12, 0, 7); g.fill(); }
+  for (let i = 0; i < monde; i++) { const w = plan.saat + i * 2.4; g.fillStyle = mondFarben(P)[i % 4]; g.beginPath(); g.arc(m + Math.cos(w) * r * 1.6, m + Math.sin(w) * r * .6, r * .12, 0, 7); g.fill(); }
 }
 /** Planet eines Tages als stehendes Bild: n = Vokabeln (so viel wächst darauf), px = Kantenlänge, weit = halbe Bildbreite in Planetenradien, mehr = Vokabeln über das Wachsen hinaus (Monde) */
 export function weltBild(ordnerId, { datum, n, mehr = 0 }, px, weit = weitVon(n)) {
   const key = `${ordnerId}|${datum}|${n}|${mehr}|${px}|${weit}`, alt = bilder.get(key); if (alt) return alt;
   const c = document.createElement("canvas"), plan = weltVon(ordnerId, datum), m = holeMaler(); c.width = c.height = px;
-  if (m) { const b = bauplan(plan, n, kreist(mehr)), w = m.lade(b); m.male(w, px, weit, lage(b.start), q => flugLage(q, 0), sichtbar(b, n, mehr)); c.getContext("2d").drawImage(m.cv, 0, 0); m.wirfWeg(w); } else malEinfach(c, px, weit, plan, n, kreist(mehr));
+  if (m) { const b = bauplan(plan, n, kreist(mehr), px < 260 ? GROB : 60), w = m.lade(b); m.male(w, px, weit, lage(b.start), q => flugLage(q, 0), sichtbar(b, n, mehr)); c.getContext("2d").drawImage(m.cv, 0, 0); m.wirfWeg(w); } else malEinfach(c, px, weit, plan, n, kreist(mehr));
   return merke(key, c);
 }
 /** 705: Brocken eines leeren Tages als stehendes Bild (Kantenlänge px, füllt es fast) */

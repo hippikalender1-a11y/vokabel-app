@@ -6124,3 +6124,10 @@ IDEE FUER SPAETER (nicht Teil von 714): andere kleine Raketen fliegen zufaellig 
 - Monde farblich passend zum jeweiligen Planeten, aber trotzdem bunt: jeder Mond nimmt eine andere Farbe des Hauptplaneten in aehnlichem Ton auf.
 - Generell mehr Objekte auf den Planeten.
 - Echte Berge in die Planeten modellieren: sanfte Huegel ueberall, wenige Bergketten je Welt (Schneegipfel, Krater, Duenen). Kugelnetz einmal beim Aufbau verschieben (maler.js), Schatten der Berge, Dinge auf der neuen Hoehe, Wasser im Tal, flacher Landeplatz, Abstand zum Ring. Erst EIN Planet als Probe in der Testversion, Leistung messen.
+
+720 GEBAUT (01.01.2027, nur Testversion)
+- Berge: src/welt/relief.js (BERGE je Thema: grat, tafel, kegel, kuppen, zacken, krater). Hoehen einmal auf einem Gitter (GROB fuer die Orte, 60 fuer den grossen Planeten); ebne() macht den Boden unter Dingen, Wasser und Landeplatz eben. Zeichner: Fels, Gipfel, Schatten der Berge; Boden zuletzt und ohne Rueckseite.
+- Mehr Dinge: dinge() bis 90 (vorher 64), 17 neue Modelle, dazu Kleinkram (k in themen.js) um jedes Ding.
+- Monde: mondFarben(P) in modelle.js, vier verschiedene Farben der eigenen Welt.
+- PlanetLive: Berge wachsen mit; ist das Geraet zu langsam, wird mit 72 Prozent Schaerfe gezeichnet (zustand().scharf).
+- Aufbau am PC: kleiner Planet 12-15 ms, grosser rund 50 ms (vorher 8-17). Tests: relief720.test.js, e2e/neu720. Startbild-Landschaft unveraendert (glatte Kuppe).
