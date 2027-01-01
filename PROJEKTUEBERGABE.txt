@@ -6149,3 +6149,7 @@ Wunsch: Berge wirkten rund wie Knete; weniger, dafuer groessere Dinge (Handy), c
 
 == 723 GEBAUT (02.01.2027, nur Testversion) ==
 - Hartes Shading, wo es steinig ist: BERGE.rau (mond, vulkan) ganz, sonst nach Hoehe und Steilheit (steinig() in relief.js); Zufallston je Dreieck nur dort. STEINIG in modelle.js: Felsen, Kristalle, Eis und Monde bleiben kantig, Monde groeber (n 9). Kein Schnee mehr auf eingeebneten Stellen.
+
+== 724 GEBAUT (02.01.2027, nur Testversion) ==
+- Wunsch: katzenartige Gebaeude, als haette sich die Katze ihren Planeten selbst gebaut.
+- src/welt/katzenbau.js: Katzenturm, -burg, -statue, -kuppel, Kratzturm, Napf, Katzenbogen, Pfotensee, dazu Pfotchen, Fischfahne, Katzenkopf als Kleinkram. themen.js: c = Katzenbauten je Welt. welt.js: je Gruppe das 2. und 4. Ding ist ein Katzenbau, blickt() dreht Gesichter zum Betrachter, schoeneSeite zeigt sie. Erster Mond hat Katzenohren.
