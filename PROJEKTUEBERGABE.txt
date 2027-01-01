@@ -6118,3 +6118,4 @@ IDEE FUER SPAETER (nicht Teil von 714): andere kleine Raketen fliegen zufaellig 
 - Monde drehen nicht mit, wenn man den Planeten von Hand dreht (PlanetLive.jsx, flugLage).
 - Sternbild noch dezenter; auf dem Startbild ohne Namen und hoeher. Tipp aufs Sternbild: Startbild <-> Planetenansicht; Tipp in den freien Himmel (beide Ansichten): Sternenhimmel.
 - Offen: Katzensaetze in den Aufgaben behalten? Echte App weiter 714; 715-719 warten auf Freigabe.
+- 719 in der Testversion live und geprueft. neu700 bricht am PC manchmal ab, weil der Grafikprozess des Testbrowsers abstuerzt (auch mit 718).
