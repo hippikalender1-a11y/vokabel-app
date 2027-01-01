@@ -6110,3 +6110,4 @@ IDEE FUER SPAETER (nicht Teil von 714): andere kleine Raketen fliegen zufaellig 
 - Sternbild zart mit Lichtstreifen (.hb in SternAhnung.jsx), auf dem Startbild hoeher (himmelHoch).
 - Nach der Reise: Karte mit Luecken schliessen (LueckenQuiz.jsx) und Weiter direkt zum Planeten; Sternenhimmel nur auf Wunsch, Zurueck unten Mitte.
 - Neuer Test neu718; angepasst himmel591, punkte618, reise587. Offen: Katzensaetze in den anderen Aufgaben behalten?
+- 718 in der Testversion live und geprueft (01.01.2027). Echte App weiter 714; 715-718 warten auf Freigabe.
