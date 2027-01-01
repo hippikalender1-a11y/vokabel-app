@@ -7,6 +7,7 @@ const verlauf = (g, y0, y1, a, b) => { const v = g.createLinearGradient(0, y0, 0
 /** Knopf um (x, y). o: { haupt: türkis, bringt weiter | sonst ruhig violett, rund: runde Enden (App-Steuerung), aus: blass, licht: 0..1 zusätzliches Leuchten, fs } */
 export function knopf(g, t, x, y, b, h = HOCH, o = {}) {
   const x0 = x - b / 2, y0 = y - h / 2, r = o.rund ? h / 2 : ECKE; g.save(); if (o.aus) g.globalAlpha *= .42;
+  if (o.rund) { g.fillStyle = o.haupt ? "rgba(64,222,212,.3)" : "rgba(190,200,255,.17)"; g.beginPath(); g.roundRect(x0, y0, b, h, r); g.fill(); textFeld(g, t, x, y + 1, b - 20, h - 8, o.fs || 18, "#fff", 800); g.restore(); return; }   // 719: wie .app-weiter – flache, durchscheinende Fläche
   g.shadowColor = o.licht ? `rgba(255,215,106,${o.licht})` : o.haupt ? "rgba(60,230,220,.5)" : "rgba(5,4,40,.4)"; g.shadowBlur = o.licht ? 30 : o.haupt ? 24 : 14; g.shadowOffsetY = o.haupt || o.licht ? 0 : 5;
   g.fillStyle = o.haupt ? verlauf(g, y0, y0 + h, "#7ff5e6", "#22bfc4") : verlauf(g, y0, y0 + h, "#625eb0", "#3f3b8a"); g.beginPath(); g.roundRect(x0, y0, b, h, r); g.fill(); g.shadowColor = "transparent"; g.shadowBlur = g.shadowOffsetY = 0;
   g.save(); g.clip(); g.strokeStyle = o.haupt ? "rgba(255,255,255,.75)" : "rgba(255,255,255,.3)"; g.lineWidth = 2; g.beginPath(); g.roundRect(x0 - 1, y0, b + 2, h + 8, r); g.stroke(); g.restore();   // heller Saum nur oben, kein Umriss

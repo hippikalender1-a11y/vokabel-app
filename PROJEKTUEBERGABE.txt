@@ -6111,3 +6111,10 @@ IDEE FUER SPAETER (nicht Teil von 714): andere kleine Raketen fliegen zufaellig 
 - Nach der Reise: Karte mit Luecken schliessen (LueckenQuiz.jsx) und Weiter direkt zum Planeten; Sternenhimmel nur auf Wunsch, Zurueck unten Mitte.
 - Neuer Test neu718; angepasst himmel591, punkte618, reise587. Offen: Katzensaetze in den anderen Aufgaben behalten?
 - 718 in der Testversion live und geprueft (01.01.2027). Echte App weiter 714; 715-718 warten auf Freigabe.
+
+719 GEBAUT (01.01.2027, nur Testversion)
+- Knoepfe flach ohne Linie (145): Farbrollen --rk-flaeche/--rk-an/--rk-gold in stil.js; auch Weiter, Luecken schliessen, OK/Heute (.ta-ok) und Weiter in den Aufgaben.
+- Kuenftige Monde als feste Umrisse (MONDE in TagAnsicht.jsx), ab 150 Woertern; darunter Umriss des Planeten (147/148). Umlaufbahnen entfernt.
+- Monde drehen nicht mit, wenn man den Planeten von Hand dreht (PlanetLive.jsx, flugLage).
+- Sternbild noch dezenter; auf dem Startbild ohne Namen und hoeher. Tipp aufs Sternbild: Startbild <-> Planetenansicht; Tipp in den freien Himmel (beide Ansichten): Sternenhimmel.
+- Offen: Katzensaetze in den Aufgaben behalten? Echte App weiter 714; 715-719 warten auf Freigabe.

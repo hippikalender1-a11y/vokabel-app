@@ -459,15 +459,15 @@ export const CSS_BASIS = `
   .reise-kopf{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;color:var(--text-stark);font-size:17px;pointer-events:none;}
   .reise-kopf button{pointer-events:auto;}
   /* 696 Knöpfe der Reise: was die App steuert, ist rund (Kreis nur mit Symbol, sonst runde Enden), alle gleich hoch; was zum Spiel gehört, hat abgerundete Ecken. Die Bühnen sind immer dunkel, daher feste Farben */
-  .app-rund{flex:none;width:46px;height:46px;padding:0;border:none;border-radius:50%;display:grid;place-items:center;font:800 16px/1 system-ui,sans-serif;color:rgba(240,243,255,.92);background:var(--rk-flaeche);box-shadow:inset 0 0 0 1.5px var(--rk-linie);-webkit-tap-highlight-color:transparent;}
+  .app-rund{flex:none;width:46px;height:46px;padding:0;border:none;border-radius:50%;display:grid;place-items:center;font:800 16px/1 system-ui,sans-serif;color:rgba(240,243,255,.92);background:var(--rk-flaeche);-webkit-tap-highlight-color:transparent;}
   .app-rund:active,.app-weiter:active{transform:scale(.95);}
   .app-rund:disabled{opacity:.4;}
-  .app-rund.an{color:#7ff0e6;box-shadow:inset 0 0 0 1.5px #7ff0e6;}
+  .app-rund.an{color:#8ff5ec;background:var(--rk-an);}
   .app-rund.aus{color:rgba(225,230,255,.55);}
-  :root{--rk-flaeche:rgba(12,9,52,.28);--rk-linie:rgba(214,222,255,.42);}   /* 718: runde Knöpfe flach, nur eine feine Linie */
-  .app-weiter{height:46px;min-width:150px;padding:0 26px;border:none;border-radius:23px;display:inline-flex;align-items:center;justify-content:center;gap:9px;font:800 18px/1 system-ui,sans-serif;white-space:nowrap;color:#04303a;background:linear-gradient(#7ff5e6,#22bfc4);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 0 24px rgba(60,230,220,.4);animation:malKnopf .22s ease-out;}
-  .app-weiter.bunt{color:#fff;padding:0 18px 0 12px;background:linear-gradient(100deg,#9468f8,#dd62ac 62%,#f3a557);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 22px rgba(220,110,220,.35);}
-  .app-weiter.ruhig{color:#fff;background:linear-gradient(rgba(190,198,255,.34),rgba(140,150,240,.18));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(5,4,40,.35);}
+  :root{--rk-flaeche:rgba(190,200,255,.17);--rk-an:rgba(64,222,212,.3);--rk-gold:rgba(255,205,96,.26);}   /* 719 (Wahl 145): was die App steuert, ist eine flache, durchscheinende Fläche ohne Linie, Glanz und Schatten */
+  .app-weiter{height:46px;min-width:150px;padding:0 26px;border:none;border-radius:23px;display:inline-flex;align-items:center;justify-content:center;gap:9px;font:800 18px/1 system-ui,sans-serif;white-space:nowrap;color:#fff;background:var(--rk-an);animation:malKnopf .22s ease-out;}
+  .app-weiter.bunt{color:#fff;padding:0 18px 0 12px;background:rgba(190,110,245,.36);}
+  .app-weiter.ruhig{background:var(--rk-flaeche);}
   .reise-stand{color:var(--text2);font-size:14px;}
   .reise-zurueck-unten{position:absolute;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;}   /* 678 */
   body:has([data-reise-idx]) [data-testleiste]{left:auto !important;right:116px;top:calc(12px + env(safe-area-inset-top));bottom:auto !important;}
@@ -591,7 +591,7 @@ export const CSS_BASIS = `
   .rampe-rede button{border:none;border-radius:16px;background:var(--haupt);color:var(--auf-haupt);font:750 .95em/1.15 system-ui,sans-serif;padding:.6em .5em;margin-top:.15em;min-height:38px;}
   /* 711: Sternbild am Himmel (HimmelBild in SternAhnung.jsx) – im Startbild und in der Planetenansicht derselbe Baustein */
   .himmel-bild{position:absolute;z-index:1;border:none;padding:0;background:none;color:var(--text-stark);-webkit-tap-highlight-color:transparent;}.himmel-bild>svg{position:absolute;display:block;max-width:none;overflow:visible;}
-  .himmel-bild>b{position:absolute;width:max-content;top:calc(8px + clamp(16px,4.6vw,20px)*.84 - 13px);text-align:right;font:650 14px/1.2 system-ui,sans-serif;color:#d3dbff;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;hyphens:auto;}
+  .himmel-bild>b{position:absolute;width:max-content;top:calc(8px + clamp(16px,4.6vw,20px)*.84 - 13px);text-align:right;font:650 14px/1.2 system-ui,sans-serif;color:rgba(211,219,255,.72);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;hyphens:auto;}
   .himmel-bild>span{position:absolute;}.himmel-bild>span>*{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}
   .rampe-leiste{position:absolute;left:0;right:0;bottom:0;z-index:5;box-sizing:content-box;padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;border-radius:24px 24px 0 0;background:color-mix(in srgb,var(--hintergrund) 78%,transparent);transition:height .35s,background .35s,opacity .25s;}
   .rampe.auf .rampe-leiste{background:transparent;}
@@ -615,7 +615,7 @@ export const CSS_BASIS = `
   .ta-sterne{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
   .ta-mitte{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);}
   .ta-kopf{position:absolute;left:3.5%;right:3.5%;transform:translateY(-50%);display:flex;gap:9px;}.ta-kopf>span{flex:1;}
-  .ta-rund{width:48px;height:48px;flex:none;box-sizing:border-box;padding:0;border:none;border-radius:50%;display:grid;place-items:center;line-height:0;background:var(--rk-flaeche);box-shadow:inset 0 0 0 1.5px var(--rk-linie);color:rgba(240,243,255,.86);}.ta-rund:has(canvas){overflow:hidden;}.ta-rund canvas{width:52px;height:41px;}
+  .ta-rund{width:48px;height:48px;flex:none;box-sizing:border-box;padding:0;border:none;border-radius:50%;display:grid;place-items:center;line-height:0;background:var(--rk-flaeche);color:rgba(240,243,255,.86);}.ta-rund:has(canvas){overflow:hidden;}.ta-rund canvas{width:52px;height:41px;}
   .ta-titel{position:absolute;left:4.5%;display:grid;gap:7px;font-size:clamp(16px,4.6vw,20px);line-height:1;}.ta-titel b{font-weight:750;}.ta-titel span{font-size:13px;color:var(--text);display:flex;align-items:baseline;gap:5px;}.ta-titel i{font-style:normal;font-weight:800;font-size:19px;color:var(--gelernt);}
   .ta-zahl{position:absolute;left:50%;transform:translateX(-50%);border:none;background:none;padding:0 14px;color:var(--text-stark);font-family:system-ui,sans-serif;font-weight:800;line-height:.74;margin-top:0;padding-bottom:12px;}.ta-zahl.gruen{color:var(--gelernt);}.ta-zahl:disabled{opacity:1;}
   .ta-planet{position:absolute;left:50%;transform:translate(-50%,-50%);border:none;background:none;padding:0;display:grid;place-items:center;border-radius:50%;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent;}
@@ -629,7 +629,7 @@ export const CSS_BASIS = `
   .ta-buch{position:absolute;left:3.5%;}.ta-planet>.ta-griff{pointer-events:auto;border-radius:22px;z-index:2;}.ta-fuss{position:absolute;left:7%;right:7%;transform:translateY(-50%);min-height:46px;display:flex;gap:10px;justify-content:flex-end;}
   .ta-worte,.ta-termin,.ta-ok{border:none;border-radius:16px;font:650 clamp(13px,3.7vw,16px)/1.15 system-ui,sans-serif;min-height:46px;padding:0 12px;}.ta-worte,.ta-termin{flex:1;min-width:0;background:color-mix(in srgb,var(--haupt-hell) 26%,var(--flaeche));color:var(--text-stark);}.ta-termin{position:absolute;left:7%;right:7%;transform:translateY(-50%);background:color-mix(in srgb,var(--gelb) 22%,var(--flaeche));}
   .heute-knopf{position:absolute;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:3;min-height:46px;box-shadow:0 6px 20px rgba(3,5,34,.4);}.reise.ts>.heute-knopf{position:sticky;display:block;margin:14px 0 0 auto;right:0;bottom:8px;}
-  .ta-ok{flex:none;min-width:76px;background:#e4e8ff;color:#141b45;font-weight:800;}
+  .ta-ok{flex:none;min-width:76px;background:var(--rk-an);color:var(--text-stark);font-weight:800;}
   .rampe-tag:has(.ta-liste){z-index:9;}   /* 706: liegt auch über Leiste und Ordnername */
   .ta-liste{position:absolute;inset:0;z-index:9;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,5,24,.66);}.ta-liste>div{width:min(100%,440px);max-height:78%;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:24px;background:var(--karte);}.ta-liste h2{margin:0;font-size:20px;}.ta-liste>div>div{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;}.ta-liste h2,.ta-liste .ta-ok{flex:none;}
   .ta-liste p{margin:0;padding:9px 2px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--rahmen);font-size:15px;}.ta-liste p span{display:grid;}.ta-liste p b{font-weight:700;}.ta-liste em{font-style:normal;font-size:13px;color:var(--text2);white-space:nowrap;}.ta-liste em.gut{color:var(--gelernt);}.ta-liste em.schwer{color:var(--falsch);}
@@ -643,7 +643,7 @@ export const CSS_BASIS = `
   .staub,.ahnung{display:block;pointer-events:none;}.ahnung{position:relative;}.ahnung>*{position:absolute;inset:0;}
   .planet-ring.geht{animation:ringWeg .5s .9s ease-out forwards;}@keyframes ringWeg{to{opacity:0;}}.ta-landung{z-index:3;line-height:0;}.besucher{position:absolute;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;padding:0;border:none;background:none;z-index:2;cursor:pointer;-webkit-tap-highlight-color:transparent;will-change:transform;}.besucher>i{position:absolute;left:50%;top:50%;line-height:0;filter:hue-rotate(var(--ton));}.besucher-rede{position:absolute;left:50%;top:-34px;transform:translate(-50%,-50%);z-index:1;padding:6px 14px;border-radius:12px;background:#eef1ff;color:#15123f;font:800 1.02rem/1.15 system-ui,sans-serif;white-space:nowrap;}.besucher-rede.l{left:0;transform:translate(0,-50%);}.besucher-rede.r{left:auto;right:0;transform:translate(0,-50%);}.besucher-rede small,.rampe-rede small{display:block;font-size:.72em;font-weight:650;opacity:.62;}.ta-staub{position:absolute;left:50%;width:0;height:0;z-index:3;pointer-events:none;}.ta-staub i{position:absolute;left:0;top:0;width:var(--g);height:var(--g);border-radius:50%;opacity:0;background:radial-gradient(rgba(236,226,255,.9),rgba(236,226,255,0) 70%);}
   @keyframes blinken{0%,19%,100%{opacity:.42;transform:none}6%{opacity:1;transform:scale(1.75)}}@keyframes gleiten{0%{transform:translateY(calc(var(--r)*-.25)) rotate(-17deg)}38%,100%{transform:translateY(calc(var(--r)*1.25)) rotate(-17deg)}}
-  .hb{position:absolute;display:block;pointer-events:none;}.hb>*{position:absolute;inset:0;}.hb-stern{animation:hbFunkeln 8s infinite ease-in-out;}@keyframes hbFunkeln{0%,70%,100%{opacity:.68}82%{opacity:1}}
+  .hb{position:absolute;display:block;pointer-events:none;}.hb>*{position:absolute;inset:0;}.hb-stern{animation:hbFunkeln 8s infinite ease-in-out;}@keyframes hbFunkeln{0%,70%,100%{opacity:.5}82%{opacity:.95}}
   .ahnung circle{fill:#e8fbff;opacity:.42;animation:blinken 9s infinite ease-in-out;transform-box:fill-box;transform-origin:center;}
   .glas{overflow:hidden;}.glas b{position:absolute;left:-50%;width:200%;top:calc(var(--r)*-.24);height:calc(var(--r)*.48);background:linear-gradient(180deg,#d8fffb00,#d8fffb14 25%,#e6fffc78 50%,#d8fffb14 75%,#d8fffb00);transform:translateY(calc(var(--r)*1.25)) rotate(-17deg);animation:gleiten 16s infinite linear;}
   @media (prefers-reduced-motion:reduce){.hb-stern{animation:none;}.ahnung circle{animation:none;opacity:.7;}.glas b,.rakete-klein .feuer{animation:none;}.umlauf>i{animation:none;transform:rotate(50deg);}.rampe-tag,.rampe-name,.rampe-leiste{transition:none;}}
@@ -1168,9 +1168,9 @@ export const CSS_NEBULA = `
   .ober-nebula .karten-knopf svg.nsym,.ober-nebula .rundknopf svg.nsym{width:22px;height:22px;}
   /* Symbolknopf (abgerundet): Stimme 1/3 */
   .ober-nebula .karten-laut-spalte > .karten-knopf.stimme{width:auto;min-width:40px;height:32px;padding:0 8px;border-radius:var(--ecke);font-size:var(--schrift-klein);font-weight:800;}
-  .ober-nebula .btn.app-ende{min-height:46px;border-radius:23px;padding:0 28px;font-size:1.08rem;font-weight:800;}   /* 696: „Weiter“ steuert die App */
+  .ober-nebula .btn.app-ende{min-height:46px;border-radius:23px;padding:0 28px;font-size:1.08rem;font-weight:800;color:#fff;border:none;background:var(--rk-an);box-shadow:none;text-shadow:none;}   /* 696: „Weiter“ steuert die App */
   .ober-nebula .app:has([data-quiz-pause]) .btn-ghost{border-color:transparent;border-radius:14px;min-height:44px;font-weight:700;}
-  .ober-nebula .topbar-back[data-quiz-pause]:has(svg){width:46px;height:46px;padding:0;font-size:0;border-radius:50%;color:rgba(240,243,255,.92);background:var(--rk-flaeche);box-shadow:inset 0 0 0 1.5px var(--rk-linie);}   /* 696: App-Steuerung = Kreis */
+  .ober-nebula .topbar-back[data-quiz-pause]:has(svg){width:46px;height:46px;padding:0;font-size:0;border-radius:50%;color:rgba(240,243,255,.92);background:var(--rk-flaeche);}   /* 696: App-Steuerung = Kreis */
   .ober-nebula .topbar-back[data-quiz-pause] svg.nsym{width:26px;height:26px;margin:0;}
   .ober-nebula .topbar-back svg.nsym{width:18px;height:18px;margin-right:6px;}
   /* Punkte des Lernstands: eigene Rolle */

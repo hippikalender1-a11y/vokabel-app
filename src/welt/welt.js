@@ -71,9 +71,6 @@ export function schoeneSeite(O, neig = NEIGUNG) { let best = 0, wert = -9; for (
 /** was nacheinander um die Welt kreist: je UM_JE Wörter über das Tagesziel hinaus eines */
 export const KREIST = [["mond", 0], ["mond", 1], ["satellit"], ["mond", 2], ["station"], ["mond", 3], ["ufo"]], UM_JE = 20;
 export const kreist = mehr => Math.max(0, Math.min(KREIST.length, Math.floor(mehr / UM_JE)));
-const bahnForm = i => ({ R: 1.6 + (i % 3) * .2, kipp: -.28 + (i % 3) * .26 });
-/** 718: Bahn des i-ten Begleiters, wie man sie sieht: Punkte in Halbmessern des Planeten, y nach unten */
-export const bahnPunkte = i => { const q = bahnForm(i), c = Math.cos(q.kipp), s = Math.sin(q.kipp); return Array.from({ length: 72 }, (_, k) => { const a = k / 72 * 2 * Math.PI, x = Math.cos(a) * q.R, z = Math.sin(a) * q.R * .36; return [x * c + z * s, z * c - x * s]; }); };
 /** 718: liegt an diesem Punkt der Kugel offenes Wasser (Meer, See, sonst ein Fluss)? null = diese Welt hat keines */
 export const wasserVon = b => { const { P, versatz: S } = b; if (!P.insel && !P.see && !(P.fluss && !P.lava)) return null; const H = hoehe(S), tief = P.insel ? .55 : P.see ? P.see - .025 : -9; return p => { const h = H(p); return h < tief || (!P.see && !P.insel && imFluss([p[0] + S[0], p[1] + S[1], p[2] + S[2]], h, P.fluss * .5)); }; };
 /** so viel davon ist bei n Wörtern zu sehen (mehr = Wörter über das Tagesziel hinaus) – der Bauplan selbst bleibt gleich, beim Üben muss nichts neu gebaut werden */
@@ -88,7 +85,7 @@ function glimmen(L, o, i, thema, saat, rho) {
 export function bauplan({ thema = "wiese", saat = 1, ton = 0, ring = false }, n = VOLL, mitFlug = KREIST.length) {
   const P = palette(thema, ton), key = thema + ton, S = versatz(saat), O = gruppen(P, bodenHoehe(S, P), saat, key, dinge(n), groesse(n)), D = [], L = [], enden = [0], scheinEnden = [0]; let ecken = 0;
   O.forEach(o => { stelle(D, L, modell(o.art, P, key), o.p, o.s, o.gier); glimmen(L, o, enden.length - 1, thema, saat, groesse(n)); enden.push(ecken += D[D.length - 1].length / 10); scheinEnden.push(L.length / 8); });
-  const flug = KREIST.slice(0, mitFlug).map(([art, nr], i) => ({ art, daten: packe(modell(art, P, key, nr)), s: art === "mond" ? .3 - .025 * nr : art === "station" ? .3 : .26, w0: saat * .7 + i * 2.4, ...bahnForm(i), tempo: 1 - (i % 3) * .18 }));
+  const flug = KREIST.slice(0, mitFlug).map(([art, nr], i) => ({ art, daten: packe(modell(art, P, key, nr)), s: art === "mond" ? .3 - .025 * nr : art === "station" ? .3 : .26, w0: saat * .7 + i * 2.4, R: 1.6 + (i % 3) * .2, kipp: -.28 + (i % 3) * .26, tempo: 1 - (i % 3) * .18 }));
   return { P: Object.fromEntries(Object.entries(P).map(([k, v]) => [k, k === "boden" ? v.map(hex) : typeof v === "string" && v[0] === "#" ? hex(v) : v])), saat, versatz: S, fein: Math.max(.34, groesse(n)), grob: P.see || P.fluss || P.insel ? 1 : Math.max(.5, groesse(n)),   // auch das Muster des Bodens bleibt gleich groß (Küsten bleiben, wo sie sind)
     enden, scheinEnden, orte: O.map(o => o.p.map(v => v * .99)), hoch: HOCH, ding: fuege(D, ecken * 10), scheine: new Float32Array(L), flug, ring: ring ? hex(P.akzent) : null, start: schoeneSeite(O), dreiecke: ecken / 3 };
 }
