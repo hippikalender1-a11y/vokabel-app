@@ -96,9 +96,8 @@ await klick("[data-reise-bild-name]"); await sleep(200);
 if (await page.$("[data-reise-bild-name-feld]")) { await setze("[data-reise-bild-name-feld]", "Feuerdrache"); await page.keyboard.press("Enter"); await sleep(300); }
 ok((await himmelLs())[0]?.n === "Feuerdrache" && await page.evaluate(() => document.querySelector("[data-reise-bild-name]")?.textContent) === "Feuerdrache", "Karte: antippen ändert den Namen, auch im Himmel");
 ok(await page.evaluate(() => window.__reiseBuehne.zustand().bildName) === "Feuerdrache", "… und unter dem Sternbild dahinter");
-await klick("[data-reise-fertig]"); await warteAuf(() => page.$("[data-himmel-schild]"), 12000);
+await klick("[data-reise-fertig]"); await sleep(900); await zumHimmel(page); await warteAuf(() => page.$("[data-himmel-schild]"), 12000);
 ok(await page.evaluate(() => document.querySelector("[data-himmel-name]")?.textContent) === "Feuerdrache", "Himmel zeigt den geänderten Namen"); await sleep(4500); if (SHOT) await page.screenshot({ path: `${SHOT}/675_himmel_neu.png` });
-ok(await page.evaluate(() => { const r = document.querySelector("[data-himmel-weiter]")?.getBoundingClientRect(); return !!r && Math.abs((r.left + r.right) / 2 - innerWidth / 2) < 3 && innerHeight - r.bottom < 40 && document.querySelectorAll("[data-himmel-zurueck]").length === 1; }), "696: am Tagesende „Weiter“ unten in der Mitte, kein Zurück");
 await klick("[data-himmel-name]"); await sleep(200); await setze("[data-himmel-name-feld]", "Verworfen"); await page.keyboard.press("Escape"); await sleep(200);
 ok((await himmelLs())[0]?.n === "Feuerdrache", "Escape verwirft");
 await wische(-200); await klick("[data-himmel-zurueck]"); await sleep(900);

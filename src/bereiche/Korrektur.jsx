@@ -1,3 +1,8 @@
+// 718 Kacheln der Reihe nach legen: eine zurückgenommene Stelle (null) wird als Nächstes gefüllt, alles andere bleibt stehen
+export const gelegtVon = wahl => wahl.filter(x => x != null).length;
+export const lege = (wahl, k) => { const i = wahl.indexOf(null); return i < 0 ? [...wahl, k] : wahl.map((x, j) => j === i ? k : x); };
+export const nimm = (wahl, j) => { const n = wahl.map((x, i) => i === j ? null : x); while (n.length && n.at(-1) == null) n.pop(); return n; };
+
 // 716 Korrektur an Ort und Stelle: die eigene Eingabe bleibt stehen, die Lösung erscheint Buchstabe unter Buchstabe darunter.
 const gleich = (a, b) => a != null && b != null && a.toLowerCase() === b.toLowerCase();
 /** kürzester Weg von der Eingabe zur Lösung, Spalte für Spalte: [{ e: Zeichen der Eingabe | null, l: Zeichen der Lösung | null, gut }] */

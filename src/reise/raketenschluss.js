@@ -19,8 +19,8 @@ export function streifen(g, m, UHR, a) {
   g.restore();
 }
 /** Rakete: kommt von unten ins Bild und bleibt an ihrem Platz; leuchtet auf, wenn sie einen Stern einsammelt (zahl Sterne) */
-export function fliege(g, m, t, UHR, zahl) {
-  const f = m.flug, e = hin(clamp((t - .05) / .7)), x = f.rx + Math.sin(UHR * 1.4) * 5 * f.S * e, y = lerp(m.H + f.l * 1.6, f.ry, e) + Math.sin(UHR * 2.1) * 3 * f.S * e; let hell = 0;
+export function fliege(g, m, t, UHR, zahl, fort = 0) {
+  const f = m.flug, e = hin(clamp((t - .05) / .7)), x = f.rx + Math.sin(UHR * 1.4) * 5 * f.S * e, y = lerp(m.H + f.l * 1.6, f.ry, e) + Math.sin(UHR * 2.1) * 3 * f.S * e - m.H * 1.5 * Math.max(0, fort - .05) ** 2; let hell = 0;
   for (let n = 0; n < zahl; n++) { const s = t - SAMMELN.ab - n * SAMMELN.abst - (n === 4 ? SAMMELN.mitte : 0) - SAMMELN.d * (n === 4 ? .62 : .5); if (s > -.04) hell = Math.max(hell, weich(clamp((s + .04) / .06)) * Math.exp(-Math.max(0, s) * 7)); }
   licht(g, x, y, f.l * 1.9, "140,170,255", .3 * e); if (hell > .02) licht(g, x, y - f.l * .3, f.l * 1.7, "255,220,130", .9 * hell);
   malRakete(g, x, y, f.l * (1.12 + .1 * hell) * (1 + .5 * (1 - e)), Math.cos(UHR * 1.4) * .1, 40);

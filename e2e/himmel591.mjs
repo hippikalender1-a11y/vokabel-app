@@ -127,18 +127,11 @@ ok(luecken.length >= 1 && luecken.every(x => x.f && x.a && x.w?.length === 3 && 
 ok(e0?.c?.w === TAG && e0.c.a === TAG - 2 && e0.c.n === 2, `Zahlen des Tages gespeichert (${JSON.stringify(e0?.c)})`);
 const scoreVor = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_liste_l_en")).vokabeln.map(v => JSON.stringify(v.fortschritt || null)).join("|"));
 
-await page.evaluate(() => document.querySelector("[data-reise-fertig]").click());
-ok(!!(await warteAuf(() => page.$("[data-himmel]"), 3000)), "Fertig: der Sternenhimmel geht auf");
-ok(await page.evaluate(() => window.__himmel?.zustand().ende), "Tagesende: das neue Bild schwebt an seinen Platz");
-await sleep(1500); await foto("himmel_1_ende");
-ok(!!(await warteAuf(async () => !(await page.evaluate(() => window.__himmel?.zustand().ende)) && await page.$("[data-himmel-schild]"), 6000)), "danach: Name, Datum und Sterne des neuen Bildes unten");
-await sleep(500); await foto("himmel_2_schild");
-const schild = await page.evaluate(() => ({ name: document.querySelector("[data-himmel-name]")?.textContent, zahlen: document.querySelector("[data-himmel-zahlen]")?.dataset.himmelZahlen,
-  knopf: document.querySelector("[data-himmel-nachholen]")?.dataset.himmelNachholen }));
-ok(schild.name === e0?.n && schild.zahlen === `${hell}/${schwach}/${offen}` && +schild.knopf === offen, `Schild: ${JSON.stringify(schild)}`);
+// 718: die Lücken lassen sich gleich hier schließen
+ok(+(await page.evaluate(() => document.querySelector("[data-reise-luecken]")?.dataset.reiseLuecken)) === offen && await page.evaluate(() => document.querySelector("[data-reise-fertig]").textContent) === "Weiter", `gleich nach der Reise: „${offen} Lücken schließen“ und „Weiter“`);
 // Lücken schließen: die erste Frage falsch, alle weiteren richtig (Frage = deutsches Wort, Antwort = englisch)
-await page.evaluate(() => document.querySelector("[data-himmel-nachholen]").click());
-ok(!!(await warteAuf(() => page.$("[data-himmel-quiz]"), 2000)) && !(await page.$("[data-himmel-schild]")), "Knopf startet das Quiz unten, das Schild verschwindet");
+await page.evaluate(() => document.querySelector("[data-reise-luecken]").click());
+ok(!!(await warteAuf(() => page.$("[data-himmel-quiz]"), 2000)) && !(await page.$("[data-reise-ziel]")), "Knopf startet das Quiz unten, die Karte verschwindet");
 await sleep(700); await foto("himmel_3_quiz");
 let fragen = 0;
 for (let i = 0; i < 30; i++) {
@@ -157,7 +150,12 @@ ok(offeneWoerter > 1 ? restWoerter === 1 && offenNach >= 1 && offenNach < offen 
 ok((e1?.z.match(/h/g) || []).length === hell + offen - offenNach && (e1?.z.match(/s/g) || []).length === schwach, `geschlossene Sterne sind voll hell (${e1?.z})`);
 const scoreNach = await page.evaluate(() => JSON.parse(localStorage.getItem("vokabel_liste_l_en")).vokabeln.map(v => JSON.stringify(v.fortschritt || null)).join("|"));
 ok(scoreNach === scoreVor, "Lücken schließen ändert den Lernstand nicht");
+ok(!(await page.$("[data-himmel-quiz]")) && await page.evaluate(() => document.querySelector("[data-reise-sterne]")?.dataset.reiseSterne) === `${hell + offen - offenNach}/${schwach}/${offenNach}`, "danach wieder die Karte mit dem neuen Stand");
+await page.evaluate(() => document.querySelector("[data-reise-fertig]").click()); await sleep(900);
+ok(!(await page.$("[data-himmel]")) && !!(await page.$("[data-plan-heute]")), "Weiter: gleich zurück zum Planeten, ohne die Übersicht aller Sternbilder");
+await zumHimmel(page); await warteAuf(() => page.$("[data-himmel-schild]"), 4000);
 ok(await page.evaluate(() => window.__himmel.zustand().z[0]) === e1?.z, "Himmel zeigt den neuen Stand");
+ok(await page.evaluate(() => { const r = document.querySelector("[data-himmel-zurueck]")?.getBoundingClientRect(); return !!r && Math.abs((r.left + r.right) / 2 - innerWidth / 2) < 3 && innerHeight - r.bottom < 40; }), "Zurück unten in der Mitte");
 await foto("himmel_5_fertig");
 // Umbenennen nur per Klick auf den Namen
 await page.evaluate(() => document.querySelector("[data-himmel-name]").click()); await sleep(200);
@@ -171,7 +169,7 @@ await page.evaluate(() => document.querySelector("[data-himmel-zurueck]").click(
 ok(!(await page.$("[data-himmel]")) && !!(await page.$("[data-plan-heute]")), "‹ zurück in den Schulordner");
 ok(await page.evaluate(() => document.querySelector("[data-rampe-feld]")?.dataset.rampeFeld) === "bild", "Startbild: das Sternbild von heute");
 await zumHimmel(page);
-ok(!!(await warteAuf(() => page.$("[data-himmel-schild]"), 3000)) && !(await page.evaluate(() => window.__himmel?.zustand().ende)), "der Planet von heute öffnet den Himmel (ohne Tagesende), das Bild steht vorne");
+ok(!!(await warteAuf(() => page.$("[data-himmel-schild]"), 3000)), "der Planet von heute öffnet den Himmel, das Bild steht vorne");
 ok(await page.evaluate(() => document.querySelector("[data-himmel-name]")?.textContent) === "Mein Dreieck" && await page.evaluate(() => document.querySelector("[data-himmel-milch]")?.dataset.himmelMilch) === "aus", "Name und Schalter bleiben");
 // langer Druck = Auswertung des Tages
 await sleep(800);

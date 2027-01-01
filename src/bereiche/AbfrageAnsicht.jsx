@@ -12,7 +12,7 @@ import { testAntwortArt } from "../testmodus.js";
 import { istSynonymSpalte, synonymeAus } from "../saetze.js";
 import { Funkspruch } from "./Funkspruch.jsx";
 import { MemorySeite } from "./Memory.jsx";
-import { FelderKorrektur, Vergleich } from "./Korrektur.jsx";
+import { FelderKorrektur, Vergleich, gelegtVon, lege, nimm } from "./Korrektur.jsx";
 import { KartenGrund, LoesungsSzene, SpielFuss, SpielHimmel, Szene, Zeichen, wortGroesse } from "./Spielseite.jsx";
 import { szeneHeute, szenenStil } from "./szenen.js";
 import { Andocken, MemoryEnde, ZeitRakete } from "./Andocken.jsx";
@@ -628,16 +628,15 @@ export function AbfrageAnsicht(app) {
                             merkeEigen({ txt: t }); antworte(gut); };
                           // 713: fehlen mehrere Wörter, werden sie aus Kacheln eingesetzt statt getippt
                           const mehrere = satz.form.trim().split(/\s+/).length > 1, zk = zufallMitSeed(key + satz.satz), K = mehrere ? wortKacheln(satz.form, quiz.vokabeln.flatMap(v => v.id === aktVokRaw.id ? [] : (v[aktAntwortTyp]?.wert || "").split(/[\s/;,]+/)).slice(0, 60), vokSprache(aktVokRaw), zk) : null;
-                          const setze = k => { if (wahl.includes(k)) return; const neu = [...wahl, k]; if (neu.length < K.woerter.length) { setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: neu })); return; } merkeEigen({ txt: neu.map(x => K.kacheln[x]).join(" ") }); antworte(neu.map(x => K.kacheln[x].toLowerCase()).join(" ") === K.woerter.join(" ").toLowerCase()); };
-                          if (!korr) teil = mehrere ? wahl.length ? { txt: wahl.map(x => K.kacheln[x]).join(" ") } : null : txt.trim() ? { txt } : null;
+                          const setze = k => { if (wahl.includes(k)) return; const neu = lege(wahl, k); if (gelegtVon(neu) < K.woerter.length) { setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: neu })); return; } merkeEigen({ txt: neu.map(x => K.kacheln[x]).join(" ") }); antworte(neu.map(x => K.kacheln[x].toLowerCase()).join(" ") === K.woerter.join(" ").toLowerCase()); };
+                          if (!korr) teil = mehrere ? gelegtVon(wahl) ? { txt: wahl.filter(x => x != null).map(x => K.kacheln[x]).join(" ") } : null : txt.trim() ? { txt } : null;
                           return (
                             <div data-lueckensatz={mehrere ? "kacheln" : "tippen"} onClick={e => e.stopPropagation()}>
-                              <div className="spiel-satz">
-                              <div className="satz-text" data-lueckensatz-text>{satz.woerter.map((w, i) => <span key={i}>{w.ziel ? <>{w.text.split(w.kern)[0]}{korr ? <span className="satz-luecke voll" data-luecke-geloest>{w.kern}</span> : mehrere ? K.woerter.map((_, j) => <span key={j} className={`satz-luecke${wahl[j] != null ? " voll" : ""}`}>{wahl[j] != null ? K.kacheln[wahl[j]] : ""}</span>) : <span className={`satz-luecke${txt ? " voll" : ""}`}>{txt || "_".repeat(Math.max(4, w.kern?.length || 0))}</span>}{w.text.split(w.kern).slice(1).join(w.kern)}</> : w.text}{" "}</span>)}</div>
-                              {(einstellungen.satzUebLuecke ?? true) ? <div className="satz-ueb">{satzDeutsch(satz.ueb)}</div> : <small className="satz-vokabel" data-satz-vokabel>{mitHinweis(umbruch(frageGezeigt))}</small>}
+                              <div className="spiel-satz">{/* 718: erst der deutsche Satz, darunter der mit den Lücken */}
+                              {(einstellungen.satzUebLuecke ?? true) ? <div className="satz-ueb"><i className="satz-rand l"/><i className="satz-rand r"/>{satzDeutsch(satz.ueb)}</div> : <small className="satz-vokabel" data-satz-vokabel>{mitHinweis(umbruch(frageGezeigt))}</small>}
+                              <div className="satz-text" data-lueckensatz-text>{satz.woerter.map((w, i) => <span key={i}>{w.ziel ? <>{w.text.split(w.kern)[0]}{korr ? <span className="satz-luecke voll" data-luecke-geloest>{w.kern}</span> : mehrere ? K.woerter.map((_, j) => wahl[j] != null ? <button key={j} className="satz-luecke voll" data-zuruecknehmen={j} onClick={() => setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: nimm(wahl, j) }))} {...tt("Antippen: dieses Wort zurücknehmen")}>{K.kacheln[wahl[j]]}</button> : <span key={j} className="satz-luecke"/>) : <span className={`satz-luecke${txt ? " voll" : ""}`}>{txt || "_".repeat(Math.max(4, w.kern?.length || 0))}</span>}{w.text.split(w.kern).slice(1).join(w.kern)}</> : w.text}{" "}</span>)}</div>
                               </div>
-                              {korr ? !stimmt && eigen?.txt && <Vergleich loesung={satz.form} eingabe={eigen.txt}/> : mehrere ? <><div className="puzzle-kacheln">{K.kacheln.map((w, i) => <button key={i} className="puzzle-kachel satz-kachel" data-luecken-kachel={i} disabled={wahl.includes(i)} {...fingerTipp(() => setze(i))} aria-label={`${w} einsetzen`}>{w}</button>)}</div>
-                                {wahl.length > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: wahl.slice(0, -1) }))} {...tt("Letztes Wort zurücknehmen")}>⌫ zurück</button>}</> : <>
+                              {korr ? !stimmt && eigen?.txt && <Vergleich loesung={satz.form} eingabe={eigen.txt}/> : mehrere ? <><div className="puzzle-kacheln">{K.kacheln.map((w, i) => <button key={i} className="puzzle-kachel satz-kachel" data-luecken-kachel={i} disabled={wahl.includes(i)} {...fingerTipp(() => setze(i))} aria-label={`${w} einsetzen`}>{w}</button>)}</div></> : <>
                               <input {...tf} ref={eingabeRef} className="inp" data-lueckensatz-eingabe value={txt} autoCapitalize="none" autoCorrect="off" spellCheck={false}
                                 placeholder="fehlendes Wort eintippen…" onChange={e => setQuiz(prev => ({ ...prev, puzzleKey: key, lueckeText: e.target.value }))}
                                 onKeyDown={e => { if (e.key === "Enter") pruefe(); }} {...ttFeld("Das fehlende Wort in der passenden Form eintippen, Enter prüft")}/>
@@ -670,14 +669,14 @@ export function AbfrageAnsicht(app) {
                         if (aktSpaltModus === "puzzle") {
                           const kacheln = puzzleKacheln(ziel, key + ziel);
                           const n = kacheln.length;
-                          const gelegt = wahl.map(k => kacheln[k].z);
+                          const gelegt = wahl.map(k => k == null ? null : kacheln[k].z);   // 718: null = zurückgenommen, wird als Nächstes gefüllt
                           let p = 0;
                           const anzeige = [...ziel].map(c => FESTES_ZEICHEN.test(c) ? c : (gelegt[p++] ?? "_"));
-                          if (!isWeitere) teil = wahl.length ? { felder: anzeige.map(c => c === "_" ? null : c) } : null;
+                          if (!isWeitere) teil = gelegtVon(wahl) ? { felder: anzeige.map(c => c === "_" ? null : c) } : null;
                           const tippe = k => {
                             if (wahl.includes(k)) return;
-                            const neu = [...wahl, k];
-                            if (neu.length < n) { setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: neu })); return; }
+                            const neu = lege(wahl, k);
+                            if (gelegtVon(neu) < n) { setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: neu })); return; }
                             let q = 0; const wort = [...ziel].map(c => FESTES_ZEICHEN.test(c) ? c : kacheln[neu[q++]].z).join("");
                             setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: [] }));
                             if (!isWeitere) merkeEigen({ felder: [...wort] });
@@ -686,20 +685,19 @@ export function AbfrageAnsicht(app) {
                           return (
                             <div data-puzzle onClick={e => e.stopPropagation()}>
                               <div className="puzzle-zeile" data-puzzle-wort>{falschWort ? falschZeile() : jeWort(anzeige, (c, i) => { const jetzt = c === "_" && i === anzeige.indexOf("_");   // 508: nächstes freies Feld hervorgehoben
+                                if (c !== "_" && !FESTES_ZEICHEN.test([...ziel][i])) { const j = [...ziel].slice(0, i).filter(x => !FESTES_ZEICHEN.test(x)).length; return <button key={i} className="puzzle-feld" data-zuruecknehmen={j} onClick={() => setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: nimm(wahl, j) }))} aria-label={`${c} zurücknehmen`} {...tt("Antippen: diesen Buchstaben zurücknehmen")}>{c}</button>; }
                                 return <span key={i} className={`puzzle-feld${c === "_" ? " frei" : ""}${c === " " ? " luecke-leer" : ""}${jetzt ? " jetzt" : ""}`} data-puzzle-jetzt={jetzt ? "" : undefined}>{c === "_" ? "" : c}</span>; })}</div>
                               {einstellungen.puzzleTastatur ? (() => {   // 505: Puzzle als Tastatur – die Buchstaben des Worts eingefärbt
                                 const frei = new Map();
                                 kacheln.forEach(k => frei.set(k.z.toLowerCase(), []));
                                 kacheln.forEach((k, i) => { if (!wahl.includes(i)) frei.get(k.z.toLowerCase()).push({ z: k.z, i }); });
-                                return <Tastatur puzzle={{ frei, waehle: tippe, kannZurueck: wahl.length > 0, zurueck: () => setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: wahl.slice(0, -1) })) }} />;
+                                return <Tastatur puzzle={{ frei, waehle: tippe, kannZurueck: gelegtVon(wahl) > 0, zurueck: () => setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: nimm(wahl, wahl.length - 1) })) }} />;
                               })() : (
                               <div className="puzzle-kacheln">
                                 {kacheln.map((k, i) => (
                                   <button key={i} className="puzzle-kachel" data-puzzle-kachel={i} disabled={wahl.includes(i)} {...fingerTipp(() => tippe(i))} aria-label={`${k.z} einsetzen`}>{k.z}</button>
                                 ))}
                               </div>)}
-                              {wahl.length > 0 && !einstellungen.puzzleTastatur && <button className="btn btn-ghost btn-sm" data-puzzle-zurueck style={{marginTop:6}}
-                                onClick={() => setQuiz(prev => ({ ...prev, puzzleKey: key, puzzleWahl: wahl.slice(0, -1) }))} {...tt("Letzten Buchstaben zurücknehmen")}>⌫ zurück</button>}
                             </div>
                           );
                         }

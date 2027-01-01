@@ -1,4 +1,4 @@
-import { haltFest } from "./ueberblenden.js";
+import { haltFest, laufWeiter } from "./ueberblenden.js";
 import { Besucher } from "./Besucher.jsx";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { heuteAbgefragt } from "../quiz.jsx";
@@ -12,7 +12,7 @@ import { SK, lsGet, lsLesen, lsSet } from "../speicher.js";
 import { LIVE, bereiteVor, landBild } from "../welt/bilder.js";
 import { galaxieBild, rampeMasse, starteRampe } from "./rampeBuehne.js";
 import { MalAnsicht } from "./ReiseAnsicht.jsx";
-import { GROSS, HimmelBild, ahnungG, bildOrte } from "./SternAhnung.jsx";
+import { GROSS, HimmelBild, ahnungG, bildOrte, himmelHoch } from "./SternAhnung.jsx";
 import { ReglerFeld, TagAnsicht, tagMasse } from "./TagAnsicht.jsx";
 import { RUNDE, TageLeiste } from "./TageLeiste.jsx";
 import { TagesStatistik } from "./TagesStatistik.jsx";
@@ -95,10 +95,10 @@ export function RampeAnsicht({ app, ordner }) {
   const zustand = { n: laeuft ? flugN - offen : 0, ziel: laeuft ? flugN : imTank, matt: false, laune, worte: imTank ? worte : "", zahl: imTank || (grenze > 0 ? "+" : "–"), land, zu: offenerTag }, zRef = useRef(zustand); zRef.current = zustand;
   const endeRef = useRef(null); endeRef.current = () => geschafft && plus ? h?.mehrStarten(plus) : h?.weiter();
   useEffect(() => {
-    if (!cvRef.current) return;   // Statistik oder Malfläche offen
-    const b = starteRampe(cvRef.current, zRef.current, { groesse: (w, hh) => setMass({ b: w, h: hh }), ende: () => { haltFest(cvRef.current, { dauer: 700, zoom: 1.3, um: "50% 78%" }); endeRef.current?.(); }, zurueck: () => setFlug(false) });
+    const cv = cvRef.current; if (!cv) return;   // Statistik oder Malfläche offen
+    const b = starteRampe(cv, zRef.current, { groesse: (w, hh) => setMass({ b: w, h: hh }), ende: () => { haltFest(cv, { dauer: 760, zoom: 1.12, um: "50% 78%" }); endeRef.current?.(); }, zurueck: () => setFlug(false) });
     bRef.current = b; window.__rampe = b;   // für Tests
-    return () => { b.stop(); if (window.__rampe === b) window.__rampe = null; };
+    return () => { laufWeiter(cv, b.stop); if (window.__rampe === b) window.__rampe = null; };
   }, [statistik, !!malt]);
   useEffect(() => { bRef.current?.setze(zustand); });
   // neue Wörter strömen durch den Schlauch in den Tank
@@ -109,7 +109,7 @@ export function RampeAnsicht({ app, ordner }) {
     setFeld(null); setEntwurf(null); if (offen > 0 || plus > 0) { if (ruhig()) { endeRef.current(); return; } setFlug(true); bRef.current?.starte(unterwegs); return; }
     if (falsch) { zeigeBild(heute); return; } if (grenze > 0) setFeld({ art: "tank" }); else if (h?.wdhKeys.length && woerter.length) setFeld({ art: "alles" }); else buchTipp();
   };
-  const zeigeBild = (d, tagD = d) => { MERK = { id: ordner.id, datum: tagD, offen: offenerTag }; app.oeffneHimmel(ordner.id, false, d); };
+  const zeigeBild = (d, tagD = d) => { MERK = { id: ordner.id, datum: tagD, offen: offenerTag }; app.oeffneHimmel(ordner.id, d); };
   // 705: neben den Planeten getippt – in den Sternenhimmel; hat der Tag kein Bild, zum nächstgelegenen
   const himmelTipp = () => { if (!bilder.length) { planetTipp(); return; } const n = x => Math.abs(tageAb(x, tag.datum)); zeigeBild([...bilder].sort((a, b) => n(a.d) - n(b.d))[0].d, tag.datum); };
 
@@ -155,7 +155,7 @@ export function RampeAnsicht({ app, ordner }) {
     const mach = (e, b, o) => { if (!e) return null; const a = e.animate(b, { fill: "both", ...o }); F.laeuft.push(a); return a; }, worte = el.querySelectorAll(`.ta-kopf,.ta-titel,.ta-zahl,.ta-fuss,.ta-termin,.ta-buch${gleich ? "" : ",.ta-bild"}`), rede = R.querySelector(".rampe-rede"), sterne = el.querySelector(".ta-sterne"), REIN = "cubic-bezier(.5,0,.85,.6)", RAUS = "cubic-bezier(.15,.55,.3,1)"; let letzte;
     if (stern && fr) { const f = feldE.getBoundingClientRect(); feldE.style.transformOrigin = `${fr.left + fr.width / 2 - f.left}px ${fr.top + fr.height / 2 - f.top}px`; }
     // 711: zeigen beide Ansichten dasselbe Sternbild, bleibt es über der Blende stehen – der Name rührt sich nicht, das Bild wächst oder schrumpft nur um seine Ecke oben rechts
-    const feldFahrt = () => { const auf = offenerTag, o = { duration: 460, delay: auf ? 60 : 120, easing: "cubic-bezier(.4,0,.2,1)" }, s = [{ transform: "none" }, { transform: `scale(${1 / GROSS})` }]; mach(feldE, [{ zIndex: 5 }, { zIndex: 5 }], { duration: 640 }); mach(feldE?.querySelector("svg"), auf ? s : s.reverse(), o); mach(el.querySelector(".ta-bild"), [{ opacity: 0 }, { opacity: 0 }], { duration: 640 }); };
+    const feldFahrt = () => { const auf = offenerTag, o = { duration: 460, delay: auf ? 60 : 120, easing: "cubic-bezier(.4,0,.2,1)" }, s = [{ transform: "none" }, { transform: `scale(${1 / GROSS})` }]; const hh = [{ zIndex: 5, transform: "none" }, { zIndex: 5, transform: `translateY(${himmelHoch(mass)}px)` }]; mach(feldE, auf ? hh : hh.reverse(), o); mach(feldE?.querySelector(".hb"), auf ? s : s.reverse(), o); mach(el.querySelector(".ta-bild"), [{ opacity: 0 }, { opacity: 0 }], { duration: 640 }); };
     if (offenerTag) {
       setGeht(false); mach(cv, [startNah, startFern], { duration: 320, easing: REIN }); mach(rede, weich, { duration: 110 }); if (gleich) feldFahrt(); else mach(feldE, stern ? [FE(1, 0), FE(1.9, .1)] : weich, { duration: stern ? 320 : 160, easing: stern ? REIN : "linear" });
       mach(el, blass, { duration: 220, delay: 150 }); letzte = mach(planet, [tagNah, tagDa], { duration: 500, delay: 140, easing: RAUS }); worte.forEach(e => mach(e, blass, { duration: 220, delay: 400 })); mach(sterne, [{ transform: `scale(${stern ? .85 : 1.25})` }, { transform: "none" }], { duration: 500, delay: 140, easing: RAUS });

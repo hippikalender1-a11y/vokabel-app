@@ -1511,7 +1511,7 @@ export default function VokabelApp() {
     const e = himmelEintrag(r, tor); if (!e) return;
     lsSet(SK.himmel(r.ordnerId), { bilder: merkeImHimmel(lsGet(SK.himmel(r.ordnerId), null)?.bilder, e, !!r.dazu) });
   }
-  const [himmel, setHimmel] = useState(null);   // 591: { ordnerId, neu } – Sternenhimmel offen
+  const [himmel, setHimmel] = useState(null);   // 591: { ordnerId, ab } – Sternenhimmel offen
   // 618: Himmel oder Reise liegen über allem – Wischen (Himmel drehen, malen, steuern) darf dahinter nicht den Bereich wechseln
   if (himmel || reise?.sichtbar || lernen) wischRef.current.erlaubt = false;
   // 630: Tagebuch der Schulordner (was an welchem Tag gelernt wurde) – nach jeder Runde und beim Zurückkommen; dazu die Lernzeit
@@ -1533,7 +1533,7 @@ export default function VokabelApp() {
   }, []);
   const kombiRef = useRef(null);   // 591: Wortliste des Quiz-Tabs aus dem letzten vollen Zeichnen (die Reise kehrt vorher zurück)
   const himmelBilder = id => (lsLesen(SK.himmel(id), null)?.bilder || []).map(b => b.z?.includes("s") ? { ...b, z: b.z.replaceAll("s", "h") } : b);   // 698: kein schwächeres Leuchten mehr
-  const oeffneHimmel = (ordnerId, neu = false, ab = null) => setHimmel({ ordnerId, neu, ab, nr: Date.now() });
+  const oeffneHimmel = (ordnerId, ab = null) => setHimmel({ ordnerId, ab, nr: Date.now() });
   function aendereHimmelBild(ordnerId, kennung, f) {
     const alt = lsGet(SK.himmel(ordnerId), null); if (!alt?.bilder) return;
     lsSet(SK.himmel(ordnerId), { ...alt, bilder: alt.bilder.map(b => bildKennung(b) === kennung ? f(b) : b) });
@@ -1626,7 +1626,7 @@ export default function VokabelApp() {
   // 619: Name des eigenen Bildes auf der Karte „Tagesziel erreicht“ – steht im Himmel (dort ggf. mit Nummer)
   const reiseBildName = reise?.ziel ? himmelBilder(reise.ordnerId).find(b => bildKennung(b) === (reise.id || reise.datum))?.n || "" : "";
   const benenneReiseBild = n => { aendereHimmelBild(reise.ordnerId, reise.id || reise.datum, b => ({ ...b, n })); setReise(r => r && { ...r, bild: { ...r.bild, titel: n } }); };
-  const reiseFertig = () => { const id = reise?.ordnerId; setReise(r => r && { ...r, sichtbar: false, fertig: true }); zuPlanZurueck(); zeigeHeute(id); if (id && himmelBilder(id).length) oeffneHimmel(id, true); };
+  const reiseFertig = () => { const id = reise?.ordnerId; setReise(r => r && { ...r, sichtbar: false, fertig: true }); zuPlanZurueck(); zeigeHeute(id); };   // 718: zurück zum Planeten; der Sternenhimmel kommt nur noch auf Wunsch
 
   function startePlanRunde(keys, { heute = false, lernen = null } = {}) {
     if (!keys.length) return;
@@ -2952,7 +2952,7 @@ export default function VokabelApp() {
     return LernenAnsicht({ beendeLernen, farbModusUI, farbRadUI, lernEinstellungen, lernPause, lernen, lernenVor, lernenWeiter, lernenZurueck, naechstesLernPaket, setLernen, setzeLernEinst, starteLernQuiz, tt, ttFeld, vokLang, wechsleStimme });
   }
 
-  if (himmel) return <><style>{CSS}</style><HimmelAnsicht key={himmel.nr} bilder={himmelBilder(himmel.ordnerId)} neu={himmel.neu} ab={himmel.ab} tt={tt}
+  if (himmel) return <><style>{CSS}</style><HimmelAnsicht key={himmel.nr} bilder={himmelBilder(himmel.ordnerId)} ab={himmel.ab} tt={tt}
     einst={lsGet(SK.himmelEinst, null)} onEinst={e => lsSet(SK.himmelEinst, e)}
     onZurueck={d => { merkeTag(d); setHimmel(null); }} onUmbenennen={(d, n) => aendereHimmelBild(himmel.ordnerId, d, b => ({ ...b, n }))}
     onLuecke={(d, k) => aendereHimmelBild(himmel.ordnerId, d, b => schliesseLuecke(b, k))}/></>;   // 591
@@ -2961,7 +2961,7 @@ export default function VokabelApp() {
   if (reise?.sichtbar && reise.spiel && !(ansicht === "quiz" && quiz)) return <><style>{CSS}</style><SpielStation key={"s" + reise.startNr} reise={reise} tt={tt}
     onFertig={erg => reiseSpielEnde(reise.spiel.i, erg)} onZurueck={() => reiseSpielPause(reise.spiel.i)}/></>;   // 594
   const reiseKarte = () => <><style>{CSS}</style><ReiseAnsicht key={reise.startNr} reise={reise} tt={tt} onPlanet={starteAbschnitt}
-    onZiel={() => { archiviereHimmel({ ...reise, ziel: true }); setReise(r => r && { ...r, ziel: true }); }} onZurueck={reiseZurueck} onFertig={reiseFertig} onBild={reiseBild} onMini={reiseMini} bildName={reiseBildName} onName={benenneReiseBild}
+    onZiel={() => { archiviereHimmel({ ...reise, ziel: true }); setReise(r => r && { ...r, ziel: true }); }} onZurueck={reiseZurueck} onFertig={reiseFertig} onBild={reiseBild} onMini={reiseMini} bildName={reiseBildName} onName={benenneReiseBild} himmel={{ bilder: () => himmelBilder(reise.ordnerId), onLuecke: (d, k) => aendereHimmelBild(reise.ordnerId, d, b => schliesseLuecke(b, k)) }}
     onEinst={e => { lsSet(SK.reiseMini, e); setReise(r => r && { ...r, miniEinst: e }); }}/>
     {reiseFehler && <div className="reise-fehler" data-reise-fehler onClick={() => setReiseFehler(null)}><b>Das Quiz startet gerade nicht.</b><span>Deine Wörter bleiben erhalten. Bitte mach ein Bild davon:</span><code>{reiseFehler}</code><button className="btn btn-primary">OK</button></div>}</>;   // 587
   if (reise?.sichtbar && !reiseLaedt && !(ansicht === "quiz" && quiz)) return reiseKarte();

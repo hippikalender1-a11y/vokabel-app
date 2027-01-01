@@ -1,17 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ANTWORT_MODUS_NAMEN } from "../quiz.jsx";
 import { sprich } from "../sprache.js";
 import { reiseFarbe, starteBuehne } from "./buehne.js";
 import { starteMalen } from "./malen.js";
 import { bildAus, sternZustaende, wortZustand } from "./sterne.js";
 import { waehleMotiv } from "./motive.js";
-import { bildTitel } from "./himmel.js";
 import { SK, lsGet } from "../speicher.js";
 import { Anleitung } from "./Anleitung.jsx";
 import { NameFeld } from "./NameFeld.jsx";
 import { MalFuss, MalKopf, SymLoeschen, SymRueckgaengig } from "./MalFuss.jsx";
 import { Rund } from "./Knoepfe.jsx";
-import { haltFest, loese } from "./ueberblenden.js";
+import { bildKennung, bildTitel, himmelFragen, schliesseLuecke, zaehleSterne } from "./himmel.js";
+import { abflug } from "./schlussbild.js";
+import { LueckenQuiz } from "./LueckenQuiz.jsx";
+import { haltFest, laufWeiter, loese } from "./ueberblenden.js";
 import { lernRegeln } from "../logik/lernstand.ts";
 import { spielInhalt } from "../logik/spielstation.js";
 import { starteBallons } from "./ballons.js";
@@ -41,10 +43,10 @@ export const SPIELE = { labyrinth: { name: "Labyrinth", h: 262, starte: starteLa
 //  phase "malen": Bild zu Tagesbeginn malen (oder Überraschung) -> onBild(bild)
 //  sonst: Planet antippen -> onPlanet(i) startet die Abfrage des Abschnitts; Minispiel (onMini); am Tagesziel die Auswertung.
 // Die Bühne (Canvas) läuft unabhängig von React; neu gestartet wird sie über key (startNr).
-export function ReiseAnsicht({ reise, onPlanet, onZiel, onZurueck, onFertig, onBild, onMini, onEinst, bildName = "", onName, tt = () => ({}) }) {
+export function ReiseAnsicht({ reise, onPlanet, onZiel, onZurueck, onFertig, onBild, onMini, onEinst, bildName = "", onName, himmel, tt = () => ({}) }) {
   return reise.phase === "malen"
     ? <Malen reise={reise} onBild={onBild} onZurueck={onZurueck} tt={tt}/>
-    : <Flug reise={reise} onPlanet={onPlanet} onZiel={onZiel} onZurueck={onZurueck} onFertig={onFertig} onMini={onMini} onEinst={onEinst} bildName={bildName} onName={onName} tt={tt}/>;
+    : <Flug reise={reise} onPlanet={onPlanet} onZiel={onZiel} onZurueck={onZurueck} onFertig={onFertig} onMini={onMini} onEinst={onEinst} bildName={bildName} onName={onName} himmel={himmel} tt={tt}/>;
 }
 
 /** Knöpfe oben (696: ohne Schulordner und Datum): Zurück steht nur in den Spielen hier (unten links ist dort die Katze), sonst unten links (678) */
@@ -87,7 +89,7 @@ function Malen({ reise, teile = null, fertigText, platz = null, onBild, onZuruec
   );
 }
 
-function Flug({ reise, nur = null, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, bildName, onName, tt }) {
+function Flug({ reise, nur = null, onPlanet, onZiel, onZurueck, onFertig, onMini, onEinst, bildName, onName, himmel, tt }) {
   const ref = useRef(null), cbRef = useRef({}), bRef = useRef(null);
   const [phase, setPhase] = useState(null);
   const [einst, setEinst] = useState(() => ({ zeigen: true, vorlesen: false, ...(reise.miniEinst || {}) }));
@@ -114,6 +116,10 @@ function Flug({ reise, nur = null, onPlanet, onZiel, onZurueck, onFertig, onMini
   const anhieb = keys.filter(k => erst[k] === "richtig").length, nachgeholt = keys.filter(k => erst[k] === "nachgeholt").length;
   const gew = (reise.miniTore || []).filter(x => x.gewertet), hoch = gew.filter(x => reise.mini?.[x.key] === true).length, zurueck = gew.filter(x => reise.mini?.[x.key] === false).length;
   const sz = reise.ziel ? sternZustaende(reise, true) : [], zahl = z => sz.filter(x => x === z).length;
+  // 718: das Sternbild von eben mit seinen Lücken – sie lassen sich gleich hier schließen, ohne Umweg über den Sternenhimmel
+  const [tagBild, setTagBild] = useState(null), [luecken, setLuecken] = useState(null);
+  useEffect(() => { if (!reise.ziel || !himmel) return; const l = himmel.bilder(); setTagBild(l.findLast(x => reise.id && x.id === reise.id) || l.findLast(x => x.d === reise.datum) || null); }, [!!reise.ziel]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const zs = zaehleSterne(tagBild), fragen = useMemo(() => tagBild && himmel ? himmelFragen(tagBild, himmel.bilder()) : [], [tagBild]);   // eslint-disable-line react-hooks/exhaustive-deps
   const imMini = phase === "mini";
   // 605: hält die Rakete an einer Spielstation, erscheint die Anleitung im Himmel (beim Antippen der Station blendet sie aus)
   const station = nur ? null : phase === "warten" || phase === "zoom" ? reise.abschnitte[bRef.current?.zustand().nach] : null, spiel = station?.art === "spiel" ? station.spiel : null;
@@ -123,7 +129,7 @@ function Flug({ reise, nur = null, onPlanet, onZiel, onZurueck, onFertig, onMini
       <Kopf tt={tt} rechts={imMini
         ? <Rund art="ueberspringen" data-reise-ueberspringen onClick={() => bRef.current?.ueberspringen()} aria-label="Überspringen" {...tt("Überspringen – die übrigen Wiederholungen bleiben fällig")}/>
         : !nur && gesamtN > 0 && !reise.ziel && <span className="reise-stand" data-reise-stand={`${fertigN}/${gesamtN}`}>{fertigN} / {gesamtN}</span>}/>
-      {onZurueck && <Rund art="zurueck" className="reise-zurueck-unten" data-reise-zurueck onClick={onZurueck} aria-label="Zurück" {...tt(nur ? "Zurück zur Reise – der Flug wartet" : "Zurück zum Schulordner – die Reise bleibt stehen und geht mit „Weiter ▶“ weiter")}/>}
+      {onZurueck && !reise.ziel && <Rund art="zurueck" className="reise-zurueck-unten" data-reise-zurueck onClick={onZurueck} aria-label="Zurück" {...tt(nur ? "Zurück zur Reise – der Flug wartet" : "Zurück zum Schulordner – die Reise bleibt stehen und geht mit „Weiter ▶“ weiter")}/>}
       {spiel && !reise.ziel && <Anleitung key={spiel} spiel={spiel} name={SPIELE[spiel]?.name || ""} hor={bRef.current?.ort()?.hor} geht={phase === "zoom"}/>}
       {imMini && (
         <div className="reise-frag-knoepfe">
@@ -131,7 +137,9 @@ function Flug({ reise, nur = null, onPlanet, onZiel, onZurueck, onFertig, onMini
           <Rund art="ton" an={einst.vorlesen} data-reise-vorlesen={einst.vorlesen ? "an" : "aus"} onClick={() => schalte("vorlesen")} aria-label="Frage vorlesen" {...tt("Frage vorlesen")}/>
         </div>
       )}
-      {reise.ziel && (
+      {reise.ziel && luecken && <LueckenQuiz name={bildName} fragen={luecken} onEnde={() => setLuecken(null)}
+        onRichtig={f => { bRef.current?.zuende(f.k); setTagBild(b => schliesseLuecke(b, f.k)); himmel.onLuecke(bildKennung(tagBild), f.k); }}/>}
+      {reise.ziel && !luecken && (
         <div className="reise-ziel" data-reise-ziel>
           <div className="reise-ziel-titel">Tagesziel erreicht</div>
           {bildName && <NameFeld name={bildName} onName={onName} tt={tt} attr="data-reise-bild-name"/>}
@@ -142,8 +150,10 @@ function Flug({ reise, nur = null, onPlanet, onZiel, onZurueck, onFertig, onMini
             {(reise.ruht || []).length > 0 && <div><b>{reise.ruht.length}</b><span>morgen wieder</span></div>}
           </div>
           {gew.length > 0 && <div className="reise-ziel-zeile" data-reise-minispiel={`${hoch}/${gew.length}`}>Minispiel: {hoch} von {gew.length} Wiederholungen · {hoch} Stufen hoch · {zurueck} zurück</div>}
-          {sz.length > 0 && <div className="reise-ziel-zeile" data-reise-sterne={`${zahl("hell")}/${zahl("schwach")}/${zahl("offen")}`}>★ {zahl("hell")} hell{zahl("schwach") > 0 && ` · ${zahl("schwach")} schwach`} · {zahl("offen")} offen</div>}
-          <button className="app-weiter" data-reise-fertig onClick={onFertig}>Fertig</button>
+          {sz.length > 0 && !tagBild && <div className="reise-ziel-zeile" data-reise-sterne={`${zahl("hell")}/${zahl("schwach")}/${zahl("offen")}`}>★ {zahl("hell")} hell{zahl("schwach") > 0 && ` · ${zahl("schwach")} schwach`} · {zahl("offen")} offen</div>}
+          {tagBild && <div className="reise-ziel-zeile" data-reise-sterne={`${zs.h}/${zs.s}/${zs.o}`}>★ {zs.h} hell{zs.o > 0 && ` · ${zs.o} offen`}</div>}
+          {fragen.length > 0 && <button className="app-weiter" data-reise-luecken={zs.o} onClick={() => setLuecken(fragen)} {...tt("Die fehlenden Wörter wiederholen – richtig beantwortet, leuchtet der Stern. Zählt nicht im Lernstand.")}>✦ {zs.o} {zs.o === 1 ? "Lücke" : "Lücken"} schließen</button>}
+          <button className={`app-weiter${fragen.length ? " ruhig" : ""}`} data-reise-fertig onClick={onFertig} {...tt("Weiter zum Planeten")}>Weiter</button>
         </div>
       )}
     </div>
@@ -165,11 +175,11 @@ export function SpielStation({ reise, onFertig, onZurueck, tt = () => ({}) }) {
   useEffect(() => { document.body.dataset.spiel = a.spiel || ""; return () => { delete document.body.dataset.spiel; }; }, [a.spiel]);   // Testversion: das Schild unten links weicht
   useEffect(() => {
     // Inhalt erst beim Öffnen: Wörter, die auf den Planeten falsch waren, kommen zuerst
-    let s = null, weg = false; const cb = { fertig: erg => { if (erg) haltFest(ref.current, { um: "50% 70%" }); fertigRef.current?.(erg); } };
+    let s = null, weg = false; const cv = ref.current, cb = { fertig: erg => { if (erg) { abflug(cv); haltFest(cv, { zoom: 1.08, um: "50% 70%" }); } fertigRef.current?.(erg); } };
     const los = (starte, inhalt) => { if (weg) return; s = starte(ref.current, inhalt, cb); window.__reiseSpiel = s; };   // __reiseSpiel: für Tests
     if (a.spiel === "flagge" && a.vorrat) flaggeInhalt(a.vorrat, reise.erst).then(inhalt => los(starteWortlegen, inhalt));   // lädt die Wortliste nach
     else { const inhalt = a.vorrat ? spielInhalt(a.spiel, a.vorrat, reise.erst) : { fragen: a.fragen || [] }; los(inhalt.fragen && !inhalt.woerter && !inhalt.rubbeln && !inhalt.paare ? starteLabyrinth : SPIELE[a.spiel].starte, inhalt); }
-    return () => { weg = true; s?.stop(); if (window.__reiseSpiel === s) window.__reiseSpiel = null; };
+    return () => { weg = true; laufWeiter(cv, () => s?.stop()); if (window.__reiseSpiel === s) window.__reiseSpiel = null; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="reise" data-reise data-reise-spiel={a.spiel || ""}>

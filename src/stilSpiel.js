@@ -12,8 +12,8 @@ export const CSS_SPIEL = `
   ${S}{--text-stark:#fff;--text:#e6e6ff;--text2:#c9c8f2;--text3:#a9a7dc;--karte:#3d3590;--rahmen:rgba(190,195,255,.28);--knopf:rgba(200,205,255,.16);--haupt:#4beeda;--auf-haupt:#04303a;--haupt-zart:rgba(75,238,218,.28);--haupt-flaeche:rgba(75,238,218,.12);--beschriftung:#b9b7ea;--richtig:#4beeda;--richtig-dunkel:#8ff5e6;--falsch:#f0607c;--falsch-dunkel:#ffb3c0;--abfrage-schrift:#fff;--abfrage-karte:transparent;--h:1vh;--sz:clamp(60px,calc(var(--h)*13),124px);--gelb:#ffd670;--gelb-zart:rgba(255,214,112,.35);--gelb-flaeche:rgba(255,214,112,.12);--orange:#ffd670;--punkte:#ffd670;--balken-voll:#4beeda;--balken-leer:rgba(255,255,255,.14);--info:#9fd8ff;--info-kasten:rgba(200,205,255,.14);--app-kopf:transparent;
     position:relative;z-index:1;color:#fff;box-sizing:border-box;min-height:100vh;min-height:100dvh;padding:0 0 calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;}
   ${S} .topbar{background:none;border:none;padding:calc(10px + env(safe-area-inset-top)) 14px 6px;gap:10px;}
-  ${S} .rundknopf,${S} .topbar .karten-knopf.markier{width:46px;min-width:46px;height:46px;border:none;border-radius:50%;color:rgba(235,238,255,.62);background:linear-gradient(rgba(190,198,255,.3),rgba(140,150,240,.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 18px rgba(5,4,40,.35);}
-  ${S} .rundknopf.an{color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(5,4,40,.35);}${S} .topbar .karten-knopf.markier.an{color:#3a2600;background:linear-gradient(#ffe39a,#f7b944);}
+  ${S} .rundknopf,${S} .topbar .karten-knopf.markier{width:46px;min-width:46px;height:46px;border:none;border-radius:50%;color:rgba(235,238,255,.7);background:var(--rk-flaeche);box-shadow:inset 0 0 0 1.5px var(--rk-linie);}
+  ${S} .rundknopf.an{color:#fff;box-shadow:inset 0 0 0 1.5px var(--rk-linie);}${S} .topbar .karten-knopf.markier.an{color:#ffd670;background:var(--rk-flaeche);box-shadow:inset 0 0 0 1.5px #ffd670;}
   ${S} .topbar-title{text-align:right;font-size:17px;font-weight:800;color:#e6e9ff;letter-spacing:0;}
   ${S} .kopf-balken{display:none;}${S} .paket-leiste{background:none;border:none;padding-top:0;}
   ${S} .sektion{flex:1;padding:8px 14px 0;display:flex;flex-direction:column;min-height:0 !important;}
@@ -22,7 +22,7 @@ export const CSS_SPIEL = `
   @supports (height:1svh){${S}{--h:1svh;}}
   /* 714 Die Karte. Drei Lagen: .ek-zu = verdeckte Karte, .ek-offen = Lösung (die ganze Spalte ist die Karte), .ek-frage = Frage oben auf der Karte, Antworten darunter */
   ${S} .frage-spalte{position:relative;gap:0;}
-  ${S} .szene{position:relative;flex:none;height:var(--sz);margin-bottom:-1px;background:var(--k-szene) center bottom -1.5px/cover no-repeat,linear-gradient(var(--k-grund),var(--k-grund)) 0 100%/100% 3px no-repeat;pointer-events:none;}
+  ${S} .szene{position:relative;flex:none;height:var(--sz);margin-bottom:-1px;background:linear-gradient(transparent,var(--k-grund) 88%) 0 100%/100% 22px no-repeat,var(--k-szene) center bottom -1.5px/cover no-repeat,linear-gradient(var(--k-grund),var(--k-grund)) 0 100%/100% 3px no-repeat;pointer-events:none;}
   ${S} .szene::after{content:"";position:absolute;inset:0 0 auto;height:min(38px,50%);background:linear-gradient(var(--k-himmel),transparent);}   /* 716: keine Kante – wird das Bild oben beschnitten, läuft der Himmel weich hinein */
   ${S} .szene::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:110px;background:linear-gradient(transparent,var(--k-himmel));z-index:-1;}
   ${S} .karten-grund{grid-area:1/1/5/2;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;}
@@ -87,7 +87,7 @@ export const CSS_SPIEL = `
   ${S} .wahl-knopf:nth-child(4n+1){background:${schein(1, LILA)};}${S} .wahl-knopf:nth-child(4n+2){background:${schein(3, LILA)};}${S} .wahl-knopf:nth-child(4n+3){background:${schein(4, LILA)};}${S} .wahl-knopf:nth-child(4n){background:${schein(2, LILA)};}
   ${S} .wahl-knopf:active{transform:scale(.97);}${S} .mc-raster .wahl-knopf.richtig{${GUT}}${S} .mc-raster .wahl-knopf.falsch{${ROT}}${S} .wahl-knopf.weg{opacity:.22;pointer-events:none;}
   ${S} .artikel-wort{text-align:center;font-size:clamp(1.7rem,9vw,2.5rem);font-weight:850;}
-  ${S} .spiel-satz .satz-text{color:#fff;font-size:clamp(1.2rem,6vw,1.55rem);font-weight:700;line-height:1.5;text-align:center;}${S} .spiel-satz b{color:#ffd670;font-weight:850;}${S} .spiel-satz .satz-ueb{margin-top:10px;color:var(--k-frage);font-size:1rem;line-height:1.4;text-align:center;}${S} .satz-vokabel{display:block;margin-top:8px;font-size:1rem;font-weight:700;color:#ffd670;}
+  ${S} .spiel-satz .satz-text{color:#fff;font-size:clamp(1.2rem,6vw,1.55rem);font-weight:700;line-height:1.5;text-align:center;}${S} .spiel-satz b{color:#ffd670;font-weight:850;}${S} .spiel-satz .satz-ueb{margin:0 0 14px;color:#fff;font-size:clamp(1.1rem,5.2vw,1.35rem);font-weight:600;line-height:1.4;text-align:center;}${S} .satz-rand{width:42px;height:clamp(20px,calc(56px - var(--h)*3),44px);}${S} .satz-rand.l{float:left;}${S} .satz-rand.r{float:right;}${S} .satz-vokabel{display:block;margin:0 0 12px;font-size:1.25rem;font-weight:700;color:#ffd670;}
   ${S} .satz-luecke{display:inline-block;min-width:62px;height:1.3em;margin:0 3px;vertical-align:-.28em;border-radius:7px;color:transparent;${FELD}border:none;text-decoration:none;overflow:hidden;}${S} .satz-luecke:is(.satz-luecke+.satz-luecke,:has(+.satz-luecke)){min-width:46px;}${S} .satz-luecke.voll{min-width:0;padding:0 10px;color:#fff;font-weight:850;line-height:1.3;background:#268d93;}
   ${S} .satz-form-hinweis{color:#ffd670;text-align:center;font-weight:700;}
   /* Eintippen: das Feld auf der Karte, die Tastatur ganz unten, dazwischen nur die Sprechblase */
@@ -97,6 +97,7 @@ export const CSS_SPIEL = `
   ${S} .tast-leer{font-size:.85rem;color:rgba(230,230,255,.7);}
   ${S}:has(.tastatur){--sz:clamp(48px,calc(var(--h)*11.500),100px);padding-bottom:calc(4*clamp(40px,calc(var(--h)*6.300),54px) + 50px + env(safe-area-inset-bottom));}${S}:has(.tastatur) .sektion{flex:none;}${S}:has(.tastatur) .spiel-fuss{margin:0;padding-top:14px;}${S}:has(.tastatur) .spiel-fuss>canvas{display:none;}${S}:has(.tastatur) .katzen-blase::before{left:50%;top:-11px;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom:11px solid #eef1ff;}
   /* Buchstaben und Wörter */
+  ${S} button.puzzle-feld,${S} button.satz-luecke{font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}${S} button.satz-luecke{padding-block:0;font-size:inherit;}${S} button.puzzle-feld:active{transform:scale(.94);}
   ${S} .puzzle-zeile{gap:8px 14px;}${S} .puzzle-wortgruppe{gap:min(6px,1.4cqw);width:calc(var(--n)*54px - 6px) !important;}${S} .puzzle-wortgruppe .puzzle-feld{flex:0 1 48px;height:clamp(40px,calc(100cqw/var(--n)*1.2),54px);border-radius:9px;font-size:min(1.7rem,calc(100cqw/var(--n)*.66));font-weight:850;${FLACH}}
   ${S} .puzzle-feld.luecke-leer{background:none;box-shadow:none;}${S} .puzzle-wortgruppe .puzzle-feld.frei{${FELD}}
   ${S} [data-puzzle-wort] .puzzle-feld:not(.frei):not(.daneben):not(.luecke-leer),${S} [data-luecke-feld].puzzle-feld:not(.frei){${GUT}}${S} .puzzle-wortgruppe .puzzle-feld.jetzt{background:rgba(127,240,230,.2);box-shadow:inset 0 0 0 2px #7ff0e6;border:none;}${S} .puzzle-wortgruppe .puzzle-feld.daneben{${ROT}}
@@ -139,7 +140,7 @@ export const CSS_SPIEL = `
   ${S} .funk{flex:1;grid-template-rows:auto auto auto var(--sz) auto 1fr;}${S} .funk .funk-ueb{grid-row:6;grid-column:1;align-self:start;margin:6px 0 0;text-align:center;font-size:1.02rem;font-weight:500;color:#cfcaf5;}${S} .funk .funk-katze{grid-row:6;grid-column:1;align-self:end;padding:16px 0 0;}
   ${S} .funk .satz-band{grid-row:5;grid-column:1;margin:clamp(18px,calc(var(--h)*4),40px) 0 0;padding:0 6px;text-align:center;color:#fff;font:750 clamp(1.5rem,7.700vw,2rem)/1.6 inherit;font-family:inherit;font-size:clamp(1.5rem,7.700vw,2rem);font-weight:750;line-height:1.62;letter-spacing:-.005em;text-shadow:none;overflow-wrap:break-word;}${S} .funk .satz-band.lang{font-size:clamp(1.25rem,6vw,1.55rem);}
   @media (max-height:700px){${S} .funk .funk-wort{min-height:calc(var(--h)*31 - var(--sz));}${S} .funk .satz-band{margin-top:12px;}${S}:has(.funk) .quiz-aktionen{margin-bottom:0;padding-top:10px;}}
-  ${S} .spiel-satz .satz-text::before{content:"";float:right;width:42px;height:clamp(20px,calc(56px - var(--h)*3),44px);}${S} .spiel-satz .satz-text>span:first-child::before{content:"";float:left;width:42px;height:clamp(20px,calc(56px - var(--h)*3),44px);}
+  
   ${S} .funk .satz-wort{padding:7px 0;margin:0;}${S} .funk .satz-wort u{background:none;padding:0;}${S} .funk .satz-wort:active u{background:rgba(255,255,255,.16);border-radius:7px;}
   ${S} .funk .satz-wort:is(.gewaehlt,.leuchtet) u{background:#268d93;color:#fff;border-radius:8px;padding:1px 8px;margin:0 -3px;box-shadow:none;}
   /* Rückblick, Auswertung, Lernen: ruhige Glasflächen */

@@ -425,11 +425,13 @@ export function starteBuehne(cv, daten, cb = {}) {
       if ((!z || z === "offen" || unterwegs) && !(ft > reicht)) { kreis(x, y, 1.2, "#c9d3ff", .2 * (boden < 1 ? 1 : .9)); continue; }
       const zz = z || endZ(i);
       if (zz === "schwach") schwachStern(x, y); else if (zz === "hell") hellStern(x, y, (1 + auf * .9) * (BILD.GR[i] || 1));
+      const neu = gezuendet.has(i) ? clamp(1 - (UHR - gezuendet.get(i)) / 1.1) : 0; if (neu > 0) { schein(x, y, 34 * neu, "255,236,170", neu); hellStern(x, y, 1 + 1.3 * neu); }
       if (auf > 0) schein(x, y, 16 * auf, "255,255,255", .7 * auf);
     }
     if (ft > T_NAME && bildName) { const a = easeOut(clamp((ft - T_NAME) / .6)); g.globalAlpha = a; g.fillStyle = "#fff"; g.font = `900 26px ${SCHRIFT}`; const br = g.measureText(bildName).width; if (br > W - 40) g.font = `900 ${26 * (W - 40) / br}px ${SCHRIFT}`; g.textAlign = "center";
       const ys = BILD.S.length ? Math.max(...BILD.S.map((_, i) => pos(i)[1])) : 200; g.fillText(bildName, CX, ys + 34 + (1 - a) * 8); g.globalAlpha = 1; }
   }
+  const gezuendet = new Map();   // Stern -> Zeitpunkt, zu dem seine Lücke geschlossen wurde
   const endZ = i => sternZ(i) || "offen";
   function aufsteigende() {
     for (const s of steigt) { const u = (UHR - s.t0) / FLUGZEIT; if (u < 0 || u > 1) continue;
@@ -568,6 +570,8 @@ export function starteBuehne(cv, daten, cb = {}) {
   return {
     stop() { lauf = false; nebel.stop(); cancelAnimationFrame(id); removeEventListener("resize", groesse); cv.removeEventListener("contextrestored", groesse); removeEventListener("keydown", taste);
       cv.removeEventListener("pointerdown", runter); cv.removeEventListener("pointermove", bewegt); cv.removeEventListener("pointerup", hoch); },
+    /** 718: eine Lücke ist geschlossen – der Stern dieses Worts leuchtet auf */
+    zuende(key) { if (key in wortZ) wortZ[key] = "hell"; sternKeys.forEach((ks, i) => { if (ks.includes(key) && endZ(i) === "hell") { oben.add(i); gezuendet.set(i, UHR); } }); },
     setzeBildName(n) { bildName = n; },   // auf der Karte umbenannt
     antippen() { if (phase === "warten") { phase = "zoom"; t = 0; } },
     /** 605: Lage der Station, an der die Rakete hielt, und der untere Rand des Himmels (dort beginnt die Bahn) – in Bildpunkten der Leinwand (für die Anleitung) */

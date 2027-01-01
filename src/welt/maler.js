@@ -3,21 +3,22 @@
 import { FLUSS, PERM } from "./rauschen.js";
 export const LICHT = (() => { const l = [-.5, .62, .6], k = Math.hypot(...l); return l.map(v => v / k); })();
 const QU = (() => { const a = [LICHT[1], -LICHT[0], 0], l = Math.hypot(...a), u = a.map(v => v / l); return [u, [LICHT[1] * u[2] - LICHT[2] * u[1], LICHT[2] * u[0] - LICHT[0] * u[2], LICHT[0] * u[1] - LICHT[1] * u[0]]]; })();
+const LI = [.1, 1.1, 0, 1.15, .28, .09, 1.13, .28].map(v => v.toFixed(3));   // 718: Nacht = Rest der eigenen Farbe, Anstieg und Grund am Boden, bei den Dingen, kleinster Wert, Kraft der Tagseite, Schlagschatten
 const SCHATTEN = 1024, v3 = a => `vec3(${a.map(v => v.toFixed(6)).join()})`;
 const KOPF = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
-const vec3 L=${v3(LICHT)},QA=${v3(QU[0])},QB=${v3(QU[1])},NACHT=vec3(.102,.063,.329);
+const vec3 L=${v3(LICHT)},QA=${v3(QU[0])},QB=${v3(QU[1])},NACHT=vec3(.075,.07,.335);
 vec3 zuSchatten(vec3 p){return vec3(dot(p,QA)/2.2,dot(p,QB)/2.2,-dot(p,L)/2.6)*.5+.5;}`;
 const LEUCHTEN = `
 uniform sampler2DShadow uSch; in vec3 vS;
 float hell(float b){float s=0.;for(int i=0;i<9;i++){vec2 o=vec2(float(i%3)-1.,float(i/3)-1.)*1.3/${SCHATTEN}.;s+=texture(uSch,vec3(vS.xy+o,vS.z-b));}return s/9.;}
-vec3 misch(vec3 f,float li,float gl){vec3 d=mix(NACHT,f,.32);return mix(mix(d,min(f*1.06,vec3(1)),pow(li,.85)),f,gl);}`;
+vec3 misch(vec3 f,float li,float gl){vec3 d=mix(NACHT,f,${LI[0]});return mix(mix(d,min(f*${LI[6]},vec3(1)),pow(li,.85)),f,gl);}`;
 const V_DING = `${KOPF}
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aF;uniform mat3 uM;uniform vec3 uT;uniform vec2 uMitte;uniform float uWeit;out vec3 vP;out vec3 vN;out vec4 vF;out vec3 vS;
 void main(){vec3 p=uM*aP+uT;vP=p;vN=uM*aN;vF=aF;vS=zuSchatten(p);gl_Position=vec4((p.xy-uMitte)/uWeit,-p.z/3.,1);}`;
 const F_DING = `${KOPF}${LEUCHTEN}
 in vec3 vP;in vec3 vN;in vec4 vF;uniform float uFrei;out vec4 o;
-void main(){vec3 n=normalize(vN);if(n.z<0.)n=-n;float di=dot(n,L),tag=uFrei>.5?1.:clamp(dot(normalize(vP),L)*.9+.55,.3,1.),sch=vF.a>.6?1.:hell(.012);o=vec4(misch(vF.rgb,clamp(di*.62+.36,0.,1.)*tag*(.5+.5*sch),vF.a),1);}`;
+void main(){vec3 n=normalize(vN);if(n.z<0.)n=-n;float di=dot(n,L),tag=uFrei>.5?1.:clamp(dot(normalize(vP),L)*${LI[3]}+${LI[4]},${LI[5]},1.),sch=vF.a>.6?1.:hell(.012);o=vec4(misch(vF.rgb,clamp(di*.62+.36,0.,1.)*tag*(.5+.5*sch),vF.a),1);}`;
 const V_SCH = `${KOPF}
 layout(location=0) in vec3 aP;uniform mat3 uM;uniform vec3 uT;void main(){vec3 s=zuSchatten(uM*aP+uT);gl_Position=vec4(s*2.-1.,1);}`;
 const F_SCH = `${KOPF}
@@ -40,9 +41,9 @@ else if(uArt>1.5){float b=w.y*6.5*uFein,z=floor(b),m=z+.5,c=max(3.,round(16.*uFe
 else if(uArt>.5){float t=g2(uSee+.004,uSee-.05,h);f=mix(mix(f,vec3(1),.3*t),mix(uWasser,mix(uLuft,vec3(1),.25),.1+.42*(1.-g2(.35,1.,t))),g2(.12,.6,t));spie=t;}
 if(uFluss>0.){float b=uFluss*(1.-smoothstep(.5,.72,h)),meer=uSee>0.?1.-smoothstep(uSee-.02,uSee+.012,h):0.;if(b>.001){float r=abs(fbm((w+uS/uGrob)*FLF*uGrob+FLV,3)),q=1.-smoothstep(b*.72,b,r),u=1.-smoothstep(b,b*1.5,r);if(uLava>.5){f=mix(f,vec3(.16,.05,.14),u*.55);f=mix(f,mix(vec3(1.,.38,.12),vec3(1.,.84,.38),1.-smoothstep(0.,b*.5,r)),q);gl=max(gl,q*.92);}else{q*=1.-meer;f=mix(mix(f,vec3(1),.3*u*(1.-q)*(1.-meer)),mix(uWasser,uLuft,.12),q);spie=max(spie,q);}}}}
 bool nass=spie>.02&&(uArt<1.5||uArt>2.5);float wel=0.;if(nass){float a=ra(w*7.5*uFein+vec3(uSaat*.1,0,0));wel=ra(w*vec3(30.,62.,30.)*uFein);f*=1.+spie*(.2*a+.13*wel);}   // 714: Wasser ist nie ganz eben: große Farbflecken, feine Wellen
-float di=dot(n,L),sch=di>-.1?hell(.01):1.,li=clamp(di*.86+.24,0.,1.)*(.42+.58*sch);vec3 e=misch(f,li,gl);float gz=max(0.,dot(n,normalize(L+vec3(0,0,1))));if(nass){e=mix(e,vec3(1),clamp(pow(gz,11.)*spie*(.17+.3*wel),0.,.4)*sch);vec3 q=w*46.*uFein,c=fract(q)-.5;float z=fract(sin(dot(floor(q),vec3(12.9,78.2,37.7)))*4375.5);e=mix(e,vec3(1),smoothstep(.955,1.,sin(z*6.2832+gz*58.))*(1.-smoothstep(.12,.46,length(c)))*pow(gz,5.)*step(.45,z)*spie*sch*.95);}else e=mix(e,vec3(1),pow(gz,34.)*spie*.5*sch);
+float di=dot(n,L),sch=di>-.1?hell(.01):1.,li=clamp(di*${LI[1]}+${LI[2]},0.,1.)*(${LI[7]}+(1.-${LI[7]})*sch);vec3 e=misch(f,li,gl);float gz=max(0.,dot(n,normalize(L+vec3(0,0,1))));if(nass){e=mix(e,vec3(1),clamp(pow(gz,11.)*spie*(.17+.3*wel),0.,.4)*sch);vec3 q=w*46.*uFein,c=fract(q)-.5;float z=fract(sin(dot(floor(q),vec3(12.9,78.2,37.7)))*4375.5);e=mix(e,vec3(1),smoothstep(.955,1.,sin(z*6.2832+gz*58.))*(1.-smoothstep(.12,.46,length(c)))*pow(gz,5.)*step(.45,z)*spie*sch*.95);}else e=mix(e,vec3(1),pow(gz,34.)*spie*.5*sch);
 if(uStufe>.5)e=mix(e,uLuft,clamp(pow(1.-n.z,2.6)*.9*clamp(di*.8+.5,0.,1.),0.,1.));o=vec4(e,1);}`;
-// Lichtscheine (Fenster, Laternen) und Umlaufbahnen
+// Lichtscheine (Fenster, Laternen) und der Ring
 const V_SCHEIN = `${KOPF}
 layout(location=0) in vec2 aE;layout(location=1) in vec4 aP;layout(location=2) in vec4 aF;uniform mat3 uM;uniform vec2 uMitte;uniform float uWeit,uZeit;out vec2 vE;out vec4 vF;out float vK;void main(){vec3 p=uM*aP.xyz;vE=aE;vF=aF;float nacht=clamp(.62-dot(normalize(p),L)*1.05,0.,1.),ph=floor(aF.a);vK=0.;   // 714: auf der Nachtseite leuchtet alles kräftiger; ganze Zahl in a = Takt eines Blinklichts
 vF.a=fract(aF.a)*(.75+.8*nacht);if(ph>0.){float s=.5+.5*sin(uZeit*(1.1+mod(ph,5.)*.34)+ph*2.4);vF.a*=(.22+.78*nacht)*(.16+.84*s*s);vK=1.;}gl_Position=vec4((p.xy-uMitte+aE*aP.w)/uWeit,-(p.z+.12)/3.,1);}`;
@@ -75,12 +76,11 @@ export function baueMaler(cv = document.createElement("canvas")) {
     lade(b) {
       const w = { b, ding: feld(b.ding, [3, 3, 4], 10), flug: b.flug.map(q => ({ ...q, f: feld(q.daten, [3, 3, 4], 10) })) };
       if (b.scheine.length) { const vao = g.createVertexArray(), p = g.createBuffer(); g.bindVertexArray(vao); g.bindBuffer(g.ARRAY_BUFFER, ecken); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.bindBuffer(g.ARRAY_BUFFER, p); g.bufferData(g.ARRAY_BUFFER, b.scheine, g.STATIC_DRAW); for (const [i, o] of [[1, 0], [2, 16]]) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, 4, g.FLOAT, false, 32, o); g.vertexAttribDivisor(i, 1); } g.bindVertexArray(null); w.schein = { vao, b: p, n: b.scheine.length / 8 }; }
-      const kreis = []; for (let i = 0; i <= 120; i++) kreis.push(Math.cos(i / 120 * 6.28319), 0, Math.sin(i / 120 * 6.28319)); w.kreis = feld(new Float32Array(kreis), [3], 3);
       if (b.ring) { const l = []; for (let i = 0; i < 120; i++) { const [a, c] = [i, i + 1].map(k => k / 120 * 6.28319), P = (r, q) => [Math.cos(q) * r, 0, Math.sin(q) * r]; l.push(...P(1.25, a), ...P(2.02, a), ...P(2.02, c), ...P(1.25, a), ...P(2.02, c), ...P(1.25, c)); } w.ring = feld(new Float32Array(l), [3], 3); } return w;
     },
     /** einzelnes Netz (Rakete auf dem Pol): bleibt für die ganze Laufzeit */
     netz(daten) { return feld(daten, [3, 3, 4], 10); },
-    wirfWeg(w) { for (const f of [w.ding, ...w.flug.map(q => q.f), w.schein, w.kreis, w.ring]) if (f) { g.deleteVertexArray(f.vao); g.deleteBuffer(f.b); } },
+    wirfWeg(w) { for (const f of [w.ding, ...w.flug.map(q => q.f), w.schein, w.ring]) if (f) { g.deleteVertexArray(f.vao); g.deleteBuffer(f.b); } },
     /** px: Kantenlänge in Bildpunkten, M: Drehung der Welt (Spalten), flugLage(q) → { M, T }, z: was zu sehen ist (sichtbar() in welt.js), dazu z.extra = [{ f: Netz, M, T }] (705: Rakete) und z.teile = [{ von, bis, M, T }] (710: jedes Ding einzeln, solange der Planet wächst), mitte: Punkt der Ansicht in der Bildmitte (700, sonst die Kugelmitte) */
     male(w, px, weit, M, flugLage, z, mitte = NULL) {
       const { b } = w, flug = w.flug.slice(0, z.flug), extra = z.extra || []; if (cv.width !== px || cv.height !== px) cv.width = cv.height = px; const lagen = flug.map(q => flugLage(q)); g.enable(g.DEPTH_TEST); g.depthMask(true); g.disable(g.BLEND);
@@ -93,7 +93,7 @@ export function baueMaler(cv = document.createElement("canvas")) {
       for (const q of extra) { g.uniformMatrix3fv(DING.u.uM, false, q.M); g.uniform3fv(DING.u.uT, q.T); g.bindVertexArray(q.f.vao); g.drawArrays(g.TRIANGLES, 0, q.f.n); }
       g.uniform1f(DING.u.uFrei, 1); flug.forEach((q, i) => { g.uniformMatrix3fv(DING.u.uM, false, lagen[i].M); g.uniform3fv(DING.u.uT, lagen[i].T); g.bindVertexArray(q.f.vao); g.drawArrays(g.TRIANGLES, 0, q.f.n); });
       g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false);
-      if (flug.length || w.ring) { g.useProgram(BAHN.p); g.uniform1f(BAHN.u.uWeit, weit); g.uniform1f(BAHN.u.uRing, 0); g.uniform4f(BAHN.u.uF, .75, .82, 1, .3); g.bindVertexArray(w.kreis.vao); flug.forEach((q, i) => { g.uniformMatrix3fv(BAHN.u.uM, false, lagen[i].B); g.drawArrays(g.LINE_STRIP, 0, w.kreis.n); }); if (w.ring) { g.uniform1f(BAHN.u.uRing, 1); g.uniform4f(BAHN.u.uF, ...rgb(b.ring), .85); g.uniformMatrix3fv(BAHN.u.uM, false, b.ringLage || EINS); g.bindVertexArray(w.ring.vao); g.drawArrays(g.TRIANGLES, 0, w.ring.n); } }
+      if (w.ring) { { g.useProgram(BAHN.p); g.uniform1f(BAHN.u.uWeit, weit); g.uniform1f(BAHN.u.uRing, 1); g.uniform4f(BAHN.u.uF, ...rgb(b.ring), .85); g.uniformMatrix3fv(BAHN.u.uM, false, b.ringLage || EINS); g.bindVertexArray(w.ring.vao); g.drawArrays(g.TRIANGLES, 0, w.ring.n); } }
       if (w.schein && z.schein) { g.useProgram(GLUT.p); g.uniformMatrix3fv(GLUT.u.uM, false, M); g.uniform1f(GLUT.u.uWeit, weit); g.uniform2fv(GLUT.u.uMitte, mitte); g.uniform1f(GLUT.u.uZeit, z.zeit || 0); g.bindVertexArray(w.schein.vao); g.drawArraysInstanced(g.TRIANGLES, 0, 6, z.schein); }
       g.bindVertexArray(null);
     },

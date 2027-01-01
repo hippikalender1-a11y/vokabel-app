@@ -4,7 +4,6 @@
 // langer Druck = cb.lang(i). Sternbilder in Ringen über dem Horizont (Abstand zur Landschaft), neuestes vorne (Index 0).
 // Landschaft in drei Schichten, darunter Verlauf ins Dunkle; Milchstraße und Sternschnuppen schaltbar.
 // Lücken: fehlende Linien und offene Sterne flackern ab und zu; zuenden(i, stern) lässt einen Stern hell aufgehen.
-// Tagesende (daten.neu): nah am neuen Bild, es schwebt an seinen Platz, die Kamera zoomt heraus; Antippen überspringt.
 
 const RAD = Math.PI / 180, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, easeOut = t => 1 - Math.pow(1 - t, 3);
@@ -67,7 +66,7 @@ const HINTER = [], MILCH = [], MILCH_GLANZ = [];
 })();
 
 /**
- * daten: { bilder: [{ S, L, G, z }] (neuestes zuerst), start: Index, neu: true = Tagesende für Bild 0, einst: { milch, schnuppe } }
+ * daten: { bilder: [{ S, L, G, z }] (neuestes zuerst), start: Index, einst: { milch, schnuppe } }
  * cb: { fokus(i | null), lang(i), nochmal(i) = das Bild in der Mitte angetippt (700) }
  */
 export function starteHimmel(cv, daten, cb = {}) {
@@ -114,11 +113,7 @@ export function starteHimmel(cv, daten, cb = {}) {
     return best;
   }
 
-  // ── Tagesende ──
-  let ende = null;
-  if (daten.neu && bilder[0]) { const t = bilder[0]; ende = { t: 0, az0: t.az - 38 * RAD, alt0: t.alt + 20 * RAD }; cam.yaw = ende.az0; cam.pitch = ende.alt0; cam.fov = naeher(22 * RAD); }
-  else { const t = bilder[clamp(daten.start || 0, 0, Math.max(0, bilder.length - 1))]; if (t) { cam.yaw = t.az; cam.pitch = blickHoehe(t); } }
-  const endeFertig = () => { if (!ende) return; const t = bilder[0]; legeBild(t, plaetze[0].az, plaetze[0].alt); ende = null; t.voll = zeit; cam.yaw = t.az; cam.pitch = blickHoehe(t); cam.fov = 64 * RAD; };
+  { const t = bilder[clamp(daten.start || 0, 0, Math.max(0, bilder.length - 1))]; if (t) { cam.yaw = t.az; cam.pitch = blickHoehe(t); } }
 
   // ── Bedienung ──
   const zeiger = new Map(); let zug = null, pinch = null, letzteBew = 0, langTimer = null;
@@ -126,7 +121,6 @@ export function starteHimmel(cv, daten, cb = {}) {
   const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   const ab = e => {
     cv.setPointerCapture?.(e.pointerId); const p = pos(e); zeiger.set(e.pointerId, p);
-    if (ende) { endeFertig(); zug = null; return; }   // Tagesende überspringen
     if (zeiger.size === 1) { zug = { x0: p.x, y0: p.y, x: p.x, y: p.y, t0: performance.now(), weg: 0 }; tween = null; vel = { y: 0, p: 0 };
       clearTimeout(langTimer); langTimer = setTimeout(() => { if (zug && zug.weg < 10) { const t = trefferBei(zug.x, zug.y); if (t) cb.lang?.(t.i); zug = null; } }, 550); }
     else if (zeiger.size === 2) { const [a, b] = [...zeiger.values()]; pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y), f0: cam.fov }; zug = null; clearTimeout(langTimer); }
@@ -168,13 +162,7 @@ export function starteHimmel(cv, daten, cb = {}) {
   function bild(now) {
     if (!lauf) return;
     const dt = Math.min(.05, (now - tAlt) / 1000); tAlt = now; zeit += dt;
-    if (ende) {
-      ende.t += dt; const t0 = bilder[0], u = ease(clamp(ende.t / 2.6));
-      legeBild(t0, ende.az0 + winkelDiff(ende.az0, plaetze[0].az) * u, ende.alt0 + (plaetze[0].alt - ende.alt0) * u);
-      cam.yaw = t0.az; cam.pitch = clamp(t0.alt + BLICK * u, PITCH_MIN, PITCH_MAX); cam.fov = naeher(22 * RAD) + (64 * RAD - naeher(22 * RAD)) * easeOut(clamp(ende.t / 3.2));
-      if (ende.t > 3.4 && t0.voll == null) t0.voll = zeit;
-      if (ende.t > 4.6) ende = null;
-    } else if (tween) {
+    if (tween) {
       tween.t += dt; const u = ease(clamp(tween.t / tween.d));
       cam.yaw = tween.y0 + tween.dy * u; cam.pitch = tween.p0 + (tween.p1 - tween.p0) * u; cam.fov = tween.f0 + (tween.f1 - tween.f0) * u;
       if (tween.t >= tween.d) tween = null;
@@ -211,13 +199,12 @@ export function starteHimmel(cv, daten, cb = {}) {
       const pc = proj(t.c); if (!pc) continue;
       const rad = Math.tan(BILD) * F / pc[2]; if (pc[0] < -rad * 1.5 || pc[0] > W + rad * 1.5 || pc[1] < -rad * 1.5 || pc[1] > H + rad * 1.5) continue;
       const P = t.P.map(proj); if (P.some(p => !p)) continue;
-      const fokus = t === nah, neu = t.i === 0 && ende;
+      const fokus = t === nah;
       const voll = t.voll != null && zeit > t.voll ? Math.sin(clamp((zeit - t.voll) / 1.4) * Math.PI) : 0;
-      const glanz = Math.max(neu ? clamp((ende.t - 2.2) / 1.2) : 0, voll);
+      const glanz = voll;
       const k = clamp(rad / 70, .1, 2.2);   // 622: Sterne und Linien im gleichen Verhältnis zum Bild, auch weit herausgezoomt
-      const dimm = ende && t.i !== 0 ? .25 + .75 * clamp((ende.t - 2.2) / 1.2) : 1;
       const zuendAlter = j => t.zuend[j] != null ? zeit - t.zuend[j] : 1e9;
-      g.globalAlpha = dimm; g.lineWidth = Math.max(.5, (fokus ? 1.4 : 1) * k); g.lineCap = "round";
+      g.globalAlpha = 1; g.lineWidth = Math.max(.5, (fokus ? 1.4 : 1) * k); g.lineCap = "round";
       for (const [a, b] of t.L) {
         if (!P[a] || !P[b]) continue;
         const off = t.z[a] === "o" || t.z[b] === "o";
@@ -229,10 +216,10 @@ export function starteHimmel(cv, daten, cb = {}) {
       }
       g.setLineDash([]);
       // 696: vollständiges Sternbild – leuchtendes Häkchen unten rechts am Bild, klein auch von weitem zu sehen
-      if (t.z.length && !t.z.includes("o") && !(t.i === 0 && ende && ende.t < 2.4)) {
+      if (t.z.length && !t.z.includes("o")) {
         const xs = P.map(p => p[0]), ys = P.map(p => p[1]), hr = clamp(11 * k, 5, 15) * (fokus ? 1.12 : 1), hx = Math.max(...xs) + hr * 1.1, hy2 = Math.max(...ys) + hr * .6, la = t.voll != null ? clamp((zeit - t.voll) / .5) : 1;
-        const gl = g.createRadialGradient(hx, hy2, 0, hx, hy2, hr * 2.8); gl.addColorStop(0, `rgba(90,240,220,${.42 * la})`); gl.addColorStop(1, "rgba(90,240,220,0)"); g.globalAlpha = dimm; g.fillStyle = gl; g.fillRect(hx - hr * 2.8, hy2 - hr * 2.8, hr * 5.6, hr * 5.6);
-        g.globalAlpha = dimm * la * (fokus ? 1 : .82); g.fillStyle = "#35dccb"; g.beginPath(); g.arc(hx, hy2, hr * (.6 + .4 * la), 0, 7); g.fill(); g.strokeStyle = "#04303a"; g.lineWidth = hr * .27; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(hx - hr * .44, hy2 + hr * .04); g.lineTo(hx - hr * .1, hy2 + hr * .38); g.lineTo(hx + hr * .48, hy2 - hr * .34); g.stroke(); g.globalAlpha = dimm;
+        const gl = g.createRadialGradient(hx, hy2, 0, hx, hy2, hr * 2.8); gl.addColorStop(0, `rgba(90,240,220,${.42 * la})`); gl.addColorStop(1, "rgba(90,240,220,0)"); g.globalAlpha = 1; g.fillStyle = gl; g.fillRect(hx - hr * 2.8, hy2 - hr * 2.8, hr * 5.6, hr * 5.6);
+        g.globalAlpha = la * (fokus ? 1 : .82); g.fillStyle = "#35dccb"; g.beginPath(); g.arc(hx, hy2, hr * (.6 + .4 * la), 0, 7); g.fill(); g.strokeStyle = "#04303a"; g.lineWidth = hr * .27; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(hx - hr * .44, hy2 + hr * .04); g.lineTo(hx - hr * .1, hy2 + hr * .38); g.lineTo(hx + hr * .48, hy2 - hr * .34); g.stroke(); g.globalAlpha = 1;
       }
       t.S.forEach((_, j) => {
         const [x, y] = P[j], z = t.z[j], gr = t.G?.[j] || 1, fu = .85 + .15 * Math.sin(zeit * 2.3 + j * 1.7 + t.i);
@@ -240,19 +227,19 @@ export function starteHimmel(cv, daten, cb = {}) {
         const za = zuendAlter(j);
         if (za < 1.4) {   // Zünden: Lichtring läuft nach außen, Stern blitzt
           const u = za / 1.4, rr = (3 + 22 * easeOut(u)) * k;
-          g.globalAlpha = (1 - u) * dimm; g.strokeStyle = "#ffe9c8"; g.lineWidth = 2 * (1 - u) + .5; g.beginPath(); g.arc(x, y, rr, 0, 7); g.stroke();
+          g.globalAlpha = 1 - u; g.strokeStyle = "#ffe9c8"; g.lineWidth = 2 * (1 - u) + .5; g.beginPath(); g.arc(x, y, rr, 0, 7); g.stroke();
           const bl = g.createRadialGradient(x, y, 0, x, y, 14 * k); bl.addColorStop(0, `rgba(255,240,210,${.9 * (1 - u)})`); bl.addColorStop(1, "rgba(255,240,210,0)");
-          g.fillStyle = bl; g.fillRect(x - 14 * k, y - 14 * k, 28 * k, 28 * k); g.globalAlpha = dimm;
+          g.fillStyle = bl; g.fillRect(x - 14 * k, y - 14 * k, 28 * k, 28 * k); g.globalAlpha = 1;
         }
         const hell = z !== "s", r = Math.max(.6, (hell ? 2.6 : 1.8) * k * gr), a = (hell ? 1 : .5) * fu;
         const hal = g.createRadialGradient(x, y, 0, x, y, r * 4.5); hal.addColorStop(0, `rgba(190,210,255,${(.45 + glanz * .5) * a})`); hal.addColorStop(1, "rgba(190,210,255,0)");
         g.fillStyle = hal; g.fillRect(x - r * 4.5, y - r * 4.5, r * 9, r * 9);
-        g.globalAlpha = a * dimm; g.fillStyle = hell ? "#ffffff" : "#c8d2ff"; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.globalAlpha = dimm;
+        g.globalAlpha = a; g.fillStyle = hell ? "#ffffff" : "#c8d2ff"; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.globalAlpha = 1;
       });
     }
     g.globalAlpha = 1;
 
-    if (einst.schnuppe && !ende) { naechsteSchnuppe -= dt; if (naechsteSchnuppe <= 0) { neueSchnuppe(); naechsteSchnuppe = 5 + Math.random() * 9; } }
+    if (einst.schnuppe) { naechsteSchnuppe -= dt; if (naechsteSchnuppe <= 0) { neueSchnuppe(); naechsteSchnuppe = 5 + Math.random() * 9; } }
     schnuppen = schnuppen.filter(s => (s.t += dt) < s.d);
     for (const s of schnuppen) {
       const u = s.t / s.d, kopf = proj(dir(s.az + s.daz * u, s.alt + s.dalt * u)), schw = proj(dir(s.az + s.daz * Math.max(0, u - .22), s.alt + s.dalt * Math.max(0, u - .22)));
@@ -300,7 +287,7 @@ export function starteHimmel(cv, daten, cb = {}) {
       g.fillStyle = dunkel; g.fillRect(0, hy, W, Math.max(0, H - hy));
     }
 
-    const f = ende && ende.t < 3.2 ? null : nah ? nah.i : null;
+    const f = nah ? nah.i : null;
     if (f !== fokusAlt) { fokusAlt = f; cb.fokus?.(f); }
     requestAnimationFrame(bild);
   }
@@ -312,14 +299,13 @@ export function starteHimmel(cv, daten, cb = {}) {
     geheZu,
     /** Nachholen: Bild über die Mitte holen und heranzoomen (i) bzw. zurück (null) */
     quiz(i) {
-      if (i != null) { const t = bilder[i]; if (!t) return; endeFertig(); quiz = { i, fov0: cam.fov }; tween = null; schwenke(t.az, clamp(t.alt - QUIZ_HOEHE, PITCH_MIN, PITCH_MAX), naeher(40 * RAD), .6); }
+      if (i != null) { const t = bilder[i]; if (!t) return; quiz = { i, fov0: cam.fov }; tween = null; schwenke(t.az, clamp(t.alt - QUIZ_HOEHE, PITCH_MIN, PITCH_MAX), naeher(40 * RAD), .6); }
       else if (quiz) { const t = bilder[quiz.i], fov0 = quiz.fov0; quiz = null; schwenke(t.az, blickHoehe(t), fov0, .9); }
     },
     /** Stern geht hell auf (Lücke geschlossen); alle = das Bild ist jetzt vollständig */
     zuenden(i, stern, alle = false) { const t = bilder[i]; if (!t) return; t.z[stern] = "h"; t.zuend[stern] = zeit; if (alle) t.voll = zeit + .3; },
     setzeEinst(e) { einst = { ...einst, ...e }; },
-    ueberspringen: endeFertig,
     bildPos: i => { basis(); const p = bilder[i] && proj(bilder[i].c); return p ? [p[0], p[1]] : null; },   // für Tests
-    zustand: () => ({ ende: !!ende, quiz: quiz?.i ?? null, fokus: fokusAlt, yaw: cam.yaw, pitch: cam.pitch, fov: cam.fov, z: bilder.map(t => t.z.join("")) }),
+    zustand: () => ({ quiz: quiz?.i ?? null, fokus: fokusAlt, yaw: cam.yaw, pitch: cam.pitch, fov: cam.fov, z: bilder.map(t => t.z.join("")) }),
   };
 }

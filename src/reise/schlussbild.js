@@ -19,7 +19,7 @@ let lauf = null;   // das laufende Schlussbild: Bahn oder Auftritt, Hintergrund,
 const FLIEGER = ["rakete", "katze"], EILIG = 1.35, EIL_A = 1.4;   // 716: höchstens so viele Sekunden fliegt die Katze (die Bahnen in schlussflug.js sind länger beschrieben); Auftritte laufen 1,4-mal so schnell
 function beginne(t, mitte, rakete, cv) {
   const war = lsGet(SK.schlussZuletzt, null) || {}, b = mitte ? war.bahn : naechste(Object.keys(BAHNEN), war.bahn), a = mitte ? naechste(Object.keys(AUFTRITTE), war.auftritt) : war.auftritt, e = naechste(Object.keys(EFFEKTE), war.effekt), st = naechste(Object.keys(STERNE), war.stern), fl = ruhig() ? { jetzt: "katze" } : rakete ? { jetzt: "rakete" } : naechste(FLIEGER, war.flieger); lsSet(SK.schlussZuletzt, { ...(b && { bahn: b }), ...(a && { auftritt: a }), effekt: e, stern: st, flieger: fl });
-  lauf = { t, bahn: b?.jetzt, auftritt: a?.jetzt, effekt: e.jetzt, stern: st.jetzt, flieger: fl.jetzt, vor: 0, ...window.__schluss }; const L = lauf; cv?.addEventListener?.("pointerdown", () => { L.schnell = true; }, { once: true });   /* 716: Antippen zeigt gleich alles fertig */ window.__schlussLauf = lauf;   // __schluss, __schlussLauf: für Tests
+  lauf = { t, bahn: b?.jetzt, auftritt: a?.jetzt, effekt: e.jetzt, stern: st.jetzt, flieger: fl.jetzt, vor: 0, cv, ...window.__schluss }; const L = lauf; cv?.addEventListener?.("pointerdown", () => { L.schnell = true; }, { once: true });   /* 716: Antippen zeigt gleich alles fertig */ window.__schlussLauf = lauf;   // __schluss, __schlussLauf: für Tests
 }
 function stern(g, x, y, r, f) { g.fillStyle = f; g.beginPath(); for (let k = 0; k < 10; k++) { const w = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * .5 : r; g.lineTo(x + Math.cos(w) * q, y + Math.sin(w) * q); } g.closePath(); g.lineJoin = "round"; g.lineWidth = r * .22; g.strokeStyle = f; g.stroke(); g.fill(); }
 
@@ -51,6 +51,8 @@ function sternbogen(g, m, t, UHR, zahl, art, { abst: STERN_ABST, d: STERN_D, mit
   });
 }
 
+/** 718: „Weiter“ ist getippt – Knopf und Sprechblase gehen weg, die Rakete gibt Gas und fliegt nach oben hinaus, während schon die Reise erscheint */
+export const abflug = cv => { if (lauf && lauf.cv === cv) lauf.fort = performance.now(); };
 /**
  * t = Sekunden seit dem Schluss. o: { satz (sagt die Katze), k von n Wörtern fehlerfrei, guete 0..1 (genauer, für Spiele mit wenigen Wörtern), von: [x, y, r] = Platz der Katze im Spiel, von dem sie losfliegt
  * (dort dann nicht mehr malen; ohne Angabe kommt sie von unten links ins Bild), ausMitte: sie ist im Spiel gerade weggeflogen und kommt aus der Mitte nach vorn (679), fell; dunkel wird seit 694 nicht mehr gebraucht }.
@@ -78,7 +80,7 @@ export function schlussBild(g, W, H, UHR, t, { satz = "", k = 0, n = 0, guete, v
   if (lauf.langsam && !F && (!lauf.figur || lauf.nr % 3 === 1)) { lauf.figur ||= blattNeu(Math.ceil(r * 5 * T.a), Math.ceil(r * 6.5 * T.a)); malKatze(stift(lauf.figur, new DOMMatrix([T.a, 0, 0, T.a, r * 2.5 * T.a, r * 2 * T.a])), r); }
   lauf.nr++; const kopie = lauf.langsam ? lauf.figur : null;
   const katze = (x, y, q, w) => { g.save(); g.translate(x, y + q); g.rotate(w + Math.sin(UHR * 1.3) * .04 * da); g.translate(0, -q); if (kopie) g.drawImage(kopie, -q * 2.5, -q * 2, q * 5, q * 6.5); else malKatze(g, q); g.restore(); };
-  if (F) { m.flug = F; const zahl = sterneVon(k, n, guete); streifen(g, m, UHR, fort); fliege(g, m, t, UHR, zahl); }
+  if (F) { m.flug = F; const zahl = sterneVon(k, n, guete); streifen(g, m, UHR, fort); fliege(g, m, t, UHR, zahl, lauf.fort ? (performance.now() - lauf.fort) / 1000 : 0); }
   else if (A) {
     const f = A.groesse(t * eil), an = weich(clamp((t - ab) / .5)); A.hinten(g, m, t * eil); if (f > .02) katze(cx + Math.sin(UHR * 1.1) * 4 * an, cy + Math.sin(UHR * 1.7) * 5 * an + r * .8 * (1 - f), r * f, (1 - Math.min(1, f)) * .5 - .1 * f); A.vorn(g, m, t * eil);
   } else {
@@ -89,6 +91,7 @@ export function schlussBild(g, W, H, UHR, t, { satz = "", k = 0, n = 0, guete, v
     katze(kx, ky, L.r, L.w); if (L.r < 9) licht(g, kx, ky + L.r, 16, "255,240,210", .9);
   }
   if (auf > 0 && !F) E.vorn?.(g, m, auf, UHR);
+  if (lauf.fort) { g.restore(); return undefined; }
   if (F) {   // Sterne oben, darunter die Sprechblase der Katze an Bord, die Rakete und unten „Weiter“
     const b = Math.min(W - 40, 330), yb = F.vy - HOCH * .5 - 4, yk = Math.min(F.ry + 104 * F.S, H - 40) + (1 - karte) * 18; if (karte > 0 && satz) sprechblase(g, satz, cx - b / 2, yb - HOCH / 2 + (1 - blase) * 8, b, HOCH, blase, cx + 3, H);
     sternbogen(g, m, t - SAMMELN.ab, UHR, sterneVon(k, n, guete), sammle, SAMMELN); if (karte <= 0) { g.restore(); return undefined; }

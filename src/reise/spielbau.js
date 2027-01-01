@@ -29,11 +29,11 @@ export const vorBild = g => { const f = TAKT.friert?.g === g ? TAKT.friert : nul
 export const nachBild = g => { if (TAKT.friert?.g === g) auftauen(g); };
 export function starteLeinwand(cv, { groesse, zeichne }) {
   const g = cv.getContext("2d"); let lauf = true, steht = false, alt = performance.now(), alt0 = alt; LEINWAENDE.add(g); const sofort = () => { vorBild(g); zeichne(0); nachBild(g); };
-  const messen = nurSchaerfe => { if (TAKT.friert?.g === g) { auftauen(g); TAKT.friert = null; } const dpr = Math.min(TAKT.schaerfe, window.devicePixelRatio || 1), W = cv.clientWidth || 390, H = cv.clientHeight || 780;   // 708: ohne die Vergrößerung während der Kamerafahrt
+  const messen = nurSchaerfe => { if (!cv.isConnected && cv.width > 300) return; /* 718: malt nur noch für die Überblendung */ if (TAKT.friert?.g === g) { auftauen(g); TAKT.friert = null; } const dpr = Math.min(TAKT.schaerfe, window.devicePixelRatio || 1), W = cv.clientWidth || 390, H = cv.clientHeight || 780;   // 708: ohne die Vergrößerung während der Kamerafahrt
    
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); if (nurSchaerfe !== true) groesse(W, H); if (steht) sofort(); };
   messen(); addEventListener("resize", messen); cv.addEventListener("contextrestored", messen);   // 681: Grafikprozess des Browsers neu gestartet – Größe und Skalierung wiederherstellen
-  const bild = jetzt => { if (!lauf) return; if (steht) { alt = alt0 = jetzt; requestAnimationFrame(bild); return; } const dt = Math.min(.05, Math.max(0, (jetzt - alt) / 1000)); const luecke = jetzt - alt0; alt0 = jetzt; if (miss(luecke) && !TAKT.friert) messen(true);
+  const bild = jetzt => { if (!lauf) return; if (steht) { alt = alt0 = jetzt; requestAnimationFrame(bild); return; } const dt = Math.min(.05, Math.max(0, (jetzt - alt) / 1000)); const luecke = jetzt - alt0; alt0 = jetzt; if (cv.isConnected && miss(luecke) && !TAKT.friert) messen(true);
     alt = jetzt; vorBild(g); zeichne(dt); nachBild(g); requestAnimationFrame(bild); };
   return { los: () => requestAnimationFrame(bild), sofort, /** 708: stehendes Bild – es wird nichts mehr gezeichnet, bis es weitergeht */ halte: v => { steht = v; }, stop: () => { lauf = false; if (TAKT.friert?.g === g) TAKT.friert = null; removeEventListener("resize", messen); cv.removeEventListener("contextrestored", messen); } };
 }

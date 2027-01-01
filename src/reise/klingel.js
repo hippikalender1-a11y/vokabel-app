@@ -31,7 +31,7 @@ export function starteKlingel(cv, inhalt, cb = {}) {
     const text = k => k.s ? paare[k.p].antwort : paare[k.p].frage; R.sag("Passt ein Paar? Klingeln, dann beide antippen!", 5, .4);
     function decke() {
       const zu = paar ? [paar.a, paar.b] : []; let i = offen.findIndex(k => !k); if (i < 0) do { i = REIHE[nr++ % 4]; } while (zu.includes(i));
-      const k = naechsteKarte(offen, i, !paar && seit >= geplant, fertig, n); if (offen[i]) weg.push({ k: offen[i], i, t: R.UHR, zu: "unter" }); offen[i] = { p: k.p, s: k.s, t: R.UHR, w: (Math.random() - .5) * .05, k: zaehler++ }; seit++;
+      const k = naechsteKarte(offen, i, !paar && seit >= geplant, fertig, n); if (offen[i]) weg.push({ k: offen[i], i, t: R.UHR, zu: "unter" }); offen[i] = { p: k.p, s: k.s, f: Math.random() < .5 ? 0 : 1, t: R.UHR, w: (Math.random() - .5) * .05, k: zaehler++ }; seit++;
       if (k.mit >= 0) paar = { a: k.mit, b: i, p: k.p, t: R.UHR, tipp: 0 }; naechst = R.UHR + (offen.some(x => !x) ? .75 : takt);
     }
     function geholt(w) {   // w: 0 ich, 1 die Katze
@@ -67,8 +67,8 @@ export function starteKlingel(cv, inhalt, cb = {}) {
     // ── Bild ──
     function karte(k, x, y, m, o = {}) {
       g.save(); g.translate(x, y); g.rotate((k.w || 0) * (welt.gestapelt ? .3 : 1) + (welt.neigung || 0)); const auf = o.auf ?? 1, w = welt.waechst, e = w ? weich(auf) * (1 + .12 * Math.sin(auf * Math.PI)) : Math.max(.03, Math.abs(auf * 2 - 1)), s = o.gr || 1, rueck = !w && auf < .5; g.scale(e * s, w ? e * s : s); g.globalAlpha = o.al ?? 1; const b = m.kb - 4, h = m.kh - 4, gut = o.gut || 0; if (o.falsch) licht(g, 0, 0, m.kb * .8, "255,60,100", o.falsch);
-      welt.karte(b, h, { s: rueck ? 2 : k.s, gut, wer: o.wer, li: o.li || 0, k: k.k }); if (rueck) pfotenAbdruck(g, 0, 0, h * .2, -.15, "rgba(255,255,255,.55)");
-      else { const [tb, th, ty, tx] = welt.feld || [.84, .8, 0, 0], F = welt.schrift?.(k.s, gut) || "#fff"; g.save(); g.translate((tx || 0) * b, (ty || 0) * h); g.save(); g.translate(0, 2.5); steinText(g, k, text(k), b * tb, h * th, "rgba(4,4,34,.6)", Math.min(32, h * (welt.gestapelt ? .4 : .26))); g.restore(); steinText(g, k, text(k), b * tb, h * th, F, Math.min(32, h * (welt.gestapelt ? .4 : .26))); g.restore(); }
+      welt.karte(b, h, { s: rueck ? 2 : k.f ?? k.s, gut, wer: o.wer, li: o.li || 0, k: k.k }); if (rueck) pfotenAbdruck(g, 0, 0, h * .2, -.15, "rgba(255,255,255,.55)");
+      else { const [tb, th, ty, tx] = welt.feld || [.84, .8, 0, 0], F = welt.schrift?.(k.f ?? k.s, gut) || "#fff"; g.save(); g.translate((tx || 0) * b, (ty || 0) * h); g.save(); g.translate(0, 2.5); steinText(g, k, text(k), b * tb, h * th, "rgba(4,4,34,.6)", Math.min(32, h * (welt.gestapelt ? .4 : .26))); g.restore(); steinText(g, k, text(k), b * tb, h * th, F, Math.min(32, h * (welt.gestapelt ? .4 : .26))); g.restore(); }
       if (gut > .05 && !rueck) { const [ax, ay] = welt.haken || [.37, -.36], q = weich(clamp(gut)) * 17; g.save(); g.translate(ax * b, ay * h); g.scale(q / 17, q / 17); licht(g, 0, 0, 34, o.wer ? "190,170,255" : "90,255,240", .8); g.fillStyle = o.wer ? "#2c2470" : "#0b4a66"; g.beginPath(); g.arc(0, 0, 17, 0, 7); g.fill(); g.beginPath(); g.arc(0, 0, 16, 0, 7); neon(g, o.wer ? 262 : 180, 1, .8); if (o.wer) { g.translate(0, 2); kopfMalen(g, 12, FELLE[katze], { t: R.UHR, freut: true }); } else { g.lineWidth = 4; g.lineCap = g.lineJoin = "round"; g.strokeStyle = "#fff"; g.beginPath(); g.moveTo(-7, .5); g.lineTo(-2, 5.5); g.lineTo(7.5, -5.5); g.stroke(); } g.restore(); }
       g.restore();
     }
