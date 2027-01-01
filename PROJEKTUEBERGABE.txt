@@ -6123,3 +6123,4 @@ IDEE FUER SPAETER (nicht Teil von 714): andere kleine Raketen fliegen zufaellig 
 720 GESAMMELT (noch nichts aendern, erst auf Zuruf)
 - Monde farblich passend zum jeweiligen Planeten, aber trotzdem bunt: jeder Mond nimmt eine andere Farbe des Hauptplaneten in aehnlichem Ton auf.
 - Generell mehr Objekte auf den Planeten.
+- Echte Berge in die Planeten modellieren: sanfte Huegel ueberall, wenige Bergketten je Welt (Schneegipfel, Krater, Duenen). Kugelnetz einmal beim Aufbau verschieben (maler.js), Schatten der Berge, Dinge auf der neuen Hoehe, Wasser im Tal, flacher Landeplatz, Abstand zum Ring. Erst EIN Planet als Probe in der Testversion, Leistung messen.
