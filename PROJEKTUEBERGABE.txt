@@ -6146,3 +6146,6 @@ Wunsch: Berge wirkten rund wie Knete; weniger, dafuer groessere Dinge (Handy), c
 - Rueckmeldung zu 721: Groesse der Dinge gut; Wasser glatt; Dreiecke zu gleichmaessig; nicht alle Kanten scharf (Winkel).
 - relief.js: ungleichmaessiges Netz (Punkte mit wechselndem Abstand, dreiecke() = Huelle), RINGE setzt Punkte auf Gipfel, Kraterraender, Tafelkanten; WINKEL 27 Grad = Glaettungswinkel des Bodens; Gipfel nur mit festem Land ringsum (trocken).
 - maler.js: Wasser mit Kugelnormale und weichem Glanz, Boden ohne Zufallsfarbe je Dreieck. welt.js: KANTE 41 Grad fuer die Modelle; Dinge stehen genau auf dem fertigen Boden.
+
+== 723 GEBAUT (02.01.2027, nur Testversion) ==
+- Hartes Shading, wo es steinig ist: BERGE.rau (mond, vulkan) ganz, sonst nach Hoehe und Steilheit (steinig() in relief.js); Zufallston je Dreieck nur dort. STEINIG in modelle.js: Felsen, Kristalle, Eis und Monde bleiben kantig, Monde groeber (n 9). Kein Schnee mehr auf eingeebneten Stellen.

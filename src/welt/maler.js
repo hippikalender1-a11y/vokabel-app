@@ -56,7 +56,7 @@ in vec3 vP;in vec3 vN;flat in vec3 vZ;in vec4 vD;in vec3 vE;in float vG;uniform 
 float kl(float g,float v){float w=fwidth(v)*.75+1e-5;return smoothstep(g-w,g+w,v);}   // scharfe, geglättete Grenze
 void main(){vec3 n=normalize(vP),nb=normalize(vN),f;float spie=0.,gl=0.,nass=0.,zu=vZ.x,h=vD.x,hm=h;
 if(uStufe<.5)f=vec3(.97,.973,1); else if(uStufe<1.5)f=mix(mix(uB[1],uB[2],.45),vec3(1),.25);else{
-f=mix(mix(uB[0],uB[1],.5*smoothstep(.3,.5,hm)+.5*kl(.43,hm)),uB[2],.45*smoothstep(.55,.78,hm)+.35*kl(.64,hm));
+f=mix(mix(uB[0],uB[1],.5*smoothstep(.3,.5,hm)+.5*kl(.43,hm)),uB[2],.45*smoothstep(.55,.78,hm)+.35*kl(.64,hm))*(.93+.14*zu);
 if(uArt>2.5){vec3 m=mix(uB[0],uB[1],smoothstep(.3,.54,hm));float fl=kl(.535,h),l=kl(.582,h);f=mix(mix(m,uB[2],fl*.75),mix(uInsel,uNatur,kl(.632,h)),l);nass=spie=1.-l;}
 else if(uArt>1.5){float e=min(vE.x,min(vE.y,vE.z));gl=(1.-smoothstep(.022,.05,e))*.85;f=mix(f,uNetz,zu>.9?max(gl,.45):gl);spie=.4;}
 else if(uArt>.5){float t=1.-kl(uSee,h),s=1.-kl(uSee+.022,h);f=mix(mix(f,vec3(1),.34*s),mix(uWasser,mix(uLuft,vec3(1),.2),.06+.34*smoothstep(uSee-.16,uSee,h)),t);nass=spie=t;}

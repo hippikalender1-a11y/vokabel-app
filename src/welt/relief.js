@@ -2,10 +2,10 @@
 // der Zeichner (maler.js) malt jedes Dreieck als ebene Fläche. Wasser liegt auf 0, unter jedem Ding und um die Rakete herum ist der Boden eben.
 import { FLUSS, fbm, rng } from "./rauschen.js";
 const klemm = v => Math.max(0, Math.min(1, v)), stufe = (a, b, v) => { const t = klemm((v - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, u) => a + (b - a) * u, norm = a => { const l = Math.hypot(...a); return a.map(v => v / l); }, punkt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-/** art: spitz = Gebirge, tafel = Tafelberge, kegel = Vulkane, kuppen = runde Hügel, zacken = Nadeln, krater; a = Höhe, h = sanfte Hügel dazwischen, gipfel/tief = Farbe oben und ab wo, band = Gesteinsschichten */
+/** art: spitz = Gebirge, tafel = Tafelberge, kegel = Vulkane, kuppen = runde Hügel, zacken = Nadeln, krater; a = Höhe, h = sanfte Hügel dazwischen, gipfel/tief = Farbe oben und ab wo, band = Gesteinsschichten, rau = überall steinig (harte Flächen) */
 export const BERGE = {
-  wiese: { art: "spitz", a: .36, h: .03, gipfel: "schnee" }, winter: { art: "spitz", a: .38, h: .035, gipfel: "schnee", tief: .34 }, wueste: { art: "tafel", a: .24, h: .015, duene: .035, band: 1 }, vulkan: { art: "kegel", a: .38, h: .03 },
-  meer: { art: "spitz", a: .32, h: .015, gipfel: "natur", tief: .3 }, mond: { art: "krater", a: .13, h: .03 }, zauber: { art: "zacken", a: .4, h: .03, gipfel: "akzent", tief: .55 }, bonbon: { art: "kuppen", a: .26, h: .03, gipfel: "schnee", tief: .55 },
+  wiese: { art: "spitz", a: .36, h: .03, gipfel: "schnee" }, winter: { art: "spitz", a: .38, h: .035, gipfel: "schnee", tief: .34 }, wueste: { art: "tafel", a: .24, h: .015, duene: .035, band: 1 }, vulkan: { art: "kegel", a: .38, h: .03, rau: 1 },
+  meer: { art: "spitz", a: .32, h: .015, gipfel: "natur", tief: .3 }, mond: { art: "krater", a: .13, h: .03, rau: 1 }, zauber: { art: "zacken", a: .4, h: .03, gipfel: "akzent", tief: .55 }, bonbon: { art: "kuppen", a: .26, h: .03, gipfel: "schnee", tief: .55 },
   hightech: { art: "tafel", a: .17, h: 0 }, kolonie: { art: "tafel", a: .3, h: .02, band: 1 }, stadt: { art: "kuppen", a: .2, h: .03, gipfel: "natur", tief: .2 }, katzen: { art: "kuppen", a: .25, h: .03, gipfel: "schnee", tief: .6 },
 };
 /** je Art: wie viele, Halbmesser von–bis, Abstand zueinander */
@@ -62,21 +62,24 @@ export function relief({ P, thema, S, saat, grob = 1, frei = .2, rho = 1 }) {
     }
     const V = L * rund; H[i] = (o * (1 - Math.min(1, Math.abs(berg) * 2)) + B.a * berg) * V; G[i] = gl * V; Sch[i] = berg * V + (fest.has(i) ? 0 : (zu - .5) * .16); R[i] += Math.sign(R[i] || 1) * Math.max(0, berg) * .5;
   });
-  const r = { N, P: O, H, G, B: A, R, S: Sch, a: B.a, tief: B.tief ?? .5, gipfel: B.gipfel, band: B.band || 0, kante, berge: E.length }; return { ...r, h: liest(N, H), boden: liest(N, A), fluss: liest(N, R) };
+  const r = { N, P: O, H, G, B: A, R, S: Sch, a: B.a, tief: B.tief ?? .5, gipfel: B.gipfel, band: B.band || 0, rau: B.rau || 0, netz: !!P.netz, kante, berge: E.length }; return { ...r, h: liest(N, H), boden: liest(N, A), fluss: liest(N, R) };
 }
 /** unter jedem Ding einebnen: D = [{ p, R, auf }] */
 export function ebne(r, D) {
   const E = D.map(({ p, R, auf }) => ({ p, auf, i: R + r.kante * .7, a: R + r.kante * 1.7 })), H = r.H.map((h, i) => { for (const e of E) { const d = punkt(r.P[i], e.p); if (d > .5) { const w = Math.acos(Math.min(1, d)); if (w < e.a) h = lerp(e.auf, h, stufe(e.i, e.a, w)); } } return h; });
-  return { ...r, H, h: liest(r.N, H) };
+  const Sch = r.S.map((v, i) => Math.min(v, H[i] / r.a + .1));   // wo eingeebnet wurde, liegt auch kein Schnee mehr
+  return { ...r, H, S: Sch, h: liest(r.N, H) };
 }
 /** 722 „Glättungswinkel“: Flächen, die flacher als das aneinanderstoßen, gehen weich ineinander über; nur steilere Kanten sind scharf. cos des Winkels */
-export const WINKEL = Math.cos(27 * Math.PI / 180);
+export const WINKEL = 27 * Math.PI / 180;
+/** 723: wie steinig eine Fläche ist (0 = weich, 1 = jede Kante scharf): ganze Steinwelten, Berghänge und Krater; sonst wird der Boden nach oben hin kantiger */
+const steinig = (r, t, steil) => r.rau ? 1 : Math.max(stufe(.1, .3, (Math.abs(r.H[t[0]]) + Math.abs(r.H[t[1]]) + Math.abs(r.H[t[2]])) / 3 / r.a), stufe(.04, .09, steil));
 /** Zahlen für die Grafikkarte, 16 je Ecke und jedes Dreieck für sich: Richtung und Höhe · Normale und Glut · Mitte der Fläche und Zufall · Rauschen, Fluss, Steilheit der Fläche, Bergstufe */
 export function bodenNetz(r) {
   const { P, D } = r.N, aus = new Float32Array(D.length * 48), Q = P.map((p, i) => p.map(v => v * (1 + r.H[i]))), um = P.map(() => []), roh = D.map(([a, b, c], i) => { um[a].push(i); um[b].push(i); um[c].push(i); return kreuz(Q[b].map((v, k) => v - Q[a][k]), Q[c].map((v, k) => v - Q[a][k])); }), ein = roh.map(norm); let o = 0, x = 7;
   D.forEach((t, j) => {
-    const e = ein[j], m = norm([0, 1, 2].map(k => P[t[0]][k] + P[t[1]][k] + P[t[2]][k])), steil = 1 - punkt(e, m); x = (x * 16807) % 2147483647; const zu = x / 2147483647;
-    for (let k = 0; k < 3; k++) { const i = t[k], n = [0, 0, 0]; for (const f of um[i]) if (punkt(ein[f], e) > WINKEL) { n[0] += roh[f][0]; n[1] += roh[f][1]; n[2] += roh[f][2]; } aus.set(P[i], o); aus[o + 3] = r.H[i]; aus.set(norm(n), o + 4); aus[o + 7] = r.G[i]; aus.set(m, o + 8); aus[o + 11] = zu; aus[o + 12] = r.B[i]; aus[o + 13] = r.R[i]; aus[o + 14] = steil; aus[o + 15] = r.S[i]; o += 16; }
+    const e = ein[j], m = norm([0, 1, 2].map(k => P[t[0]][k] + P[t[1]][k] + P[t[2]][k])), steil = 1 - punkt(e, m); x = (x * 16807) % 2147483647; const hart = steinig(r, t, steil), zu = .5 + (x / 2147483647 - .5) * (r.netz ? 1 : hart), grenze = Math.cos(WINKEL * (1 - hart));
+    for (let k = 0; k < 3; k++) { const i = t[k], n = [0, 0, 0]; for (const f of um[i]) if (f === j || punkt(ein[f], e) > grenze) { n[0] += roh[f][0]; n[1] += roh[f][1]; n[2] += roh[f][2]; } aus.set(P[i], o); aus[o + 3] = r.H[i]; aus.set(norm(n), o + 4); aus[o + 7] = r.G[i]; aus.set(m, o + 8); aus[o + 11] = zu; aus[o + 12] = r.B[i]; aus[o + 13] = r.R[i]; aus[o + 14] = steil; aus[o + 15] = r.S[i]; o += 16; }
   }); return aus;
 }
 /** glatte Kugel als Dreiecke (Startbild) */
