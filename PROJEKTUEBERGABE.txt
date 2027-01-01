@@ -6122,3 +6122,4 @@ IDEE FUER SPAETER (nicht Teil von 714): andere kleine Raketen fliegen zufaellig 
 
 720 GESAMMELT (noch nichts aendern, erst auf Zuruf)
 - Monde farblich passend zum jeweiligen Planeten, aber trotzdem bunt: jeder Mond nimmt eine andere Farbe des Hauptplaneten in aehnlichem Ton auf.
+- Generell mehr Objekte auf den Planeten.
