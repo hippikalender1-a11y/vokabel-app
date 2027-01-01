@@ -1,75 +1,73 @@
-// 720 Berge und Täler der kleinen Welten. Rein rechnend: eine Höhe über der Kugel (in Halbmessern) je Richtung. Der Zeichner verschiebt damit einmal beim Laden das Netz der
-// Kugel (bodenNetz), der Bauplan stellt die Dinge auf dieselbe Höhe. Wasser liegt immer auf 0, unter jedem Ding und um die Rakete herum ist der Boden eben.
+// 721 Die Oberfläche der kleinen Welten: eine Kugel aus groben Dreiecken (Low Poly), darauf wenige große Berge mit klaren Spitzen. Rein rechnend: je Ecke eine Höhe (in Halbmessern),
+// der Zeichner (maler.js) malt jedes Dreieck als ebene Fläche. Wasser liegt auf 0, unter jedem Ding und um die Rakete herum ist der Boden eben.
 import { FLUSS, fbm, rng } from "./rauschen.js";
-const klemm = v => Math.max(0, Math.min(1, v)), stufe = (a, b, v) => { const t = klemm((v - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, u) => a + (b - a) * u;
-/** art: grat = Gebirge mit Graten, tafel = Tafelberge, kegel = Vulkane, kuppen = runde Hügel, zacken = spitze Nadeln, krater; a = Höhe, h = sanfte Hügel dazwischen, gipfel/band = Farbe oben, Gesteinsschichten */
+const klemm = v => Math.max(0, Math.min(1, v)), stufe = (a, b, v) => { const t = klemm((v - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, u) => a + (b - a) * u, norm = a => { const l = Math.hypot(...a); return a.map(v => v / l); }, punkt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** art: spitz = Gebirge, tafel = Tafelberge, kegel = Vulkane, kuppen = runde Hügel, zacken = Nadeln, krater; a = Höhe, h = sanfte Hügel dazwischen, gipfel/tief = Farbe oben und ab wo, band = Gesteinsschichten */
 export const BERGE = {
-  wiese: { art: "grat", a: .17, h: .03, gipfel: "schnee" }, winter: { art: "grat", a: .2, h: .03, gipfel: "schnee", tief: .45 }, wueste: { art: "tafel", a: .13, h: .012, duene: .034, band: 1 }, vulkan: { art: "kegel", a: .27, h: .03 },
-  meer: { art: "grat", a: .15, h: .012, gipfel: "natur", tief: .3 }, mond: { art: "krater", a: .07, h: .03 }, zauber: { art: "zacken", a: .22, h: .03, gipfel: "akzent" }, bonbon: { art: "kuppen", a: .14, h: .03, gipfel: "schnee" },
-  hightech: { art: "tafel", a: .09, h: 0 }, kolonie: { art: "tafel", a: .15, h: .025, band: 1 }, stadt: { art: "kuppen", a: .1, h: .025, gipfel: "natur", tief: .2 }, katzen: { art: "kuppen", a: .13, h: .03, gipfel: "schnee" },
+  wiese: { art: "spitz", a: .36, h: .03, gipfel: "schnee" }, winter: { art: "spitz", a: .38, h: .035, gipfel: "schnee", tief: .34 }, wueste: { art: "tafel", a: .24, h: .015, duene: .035, band: 1 }, vulkan: { art: "kegel", a: .38, h: .03 },
+  meer: { art: "spitz", a: .32, h: .015, gipfel: "natur", tief: .3 }, mond: { art: "krater", a: .13, h: .03 }, zauber: { art: "zacken", a: .4, h: .03, gipfel: "akzent", tief: .55 }, bonbon: { art: "kuppen", a: .26, h: .03, gipfel: "schnee", tief: .55 },
+  hightech: { art: "tafel", a: .17, h: 0 }, kolonie: { art: "tafel", a: .3, h: .02, band: 1 }, stadt: { art: "kuppen", a: .2, h: .03, gipfel: "natur", tief: .2 }, katzen: { art: "kuppen", a: .25, h: .03, gipfel: "schnee", tief: .6 },
 };
-const RICHT = Array.from({ length: 220 }, (_, i) => { const y = 1 - (i + .5) / 110, r = Math.sqrt(1 - y * y), w = i * 2.39996; return [Math.cos(w) * r, y, Math.sin(w) * r]; });
-/** → { a: höchste Höhe, h(p), glut(p) } für die Richtung p (Länge 1); glut > 0 Lava im Krater, < 0 dunkler Kraterboden. frei = so weit um den Pol bleibt es eben */
-export function relief({ P, thema, S, saat, grob = 1, frei = .2 }) {
-  const B = BERGE[thema]; if (!B) return null;
-  const q = p => [p[0] * grob + S[0], p[1] * grob + S[1], p[2] * grob + S[2]], boden = ([x, y, z]) => fbm(x * 1.25, y * 1.25, z * 1.25, 3) * 1.5 + .5, z = rng(saat * 37 + 19); z();
-  const land = P.insel ? h => stufe(.585, .64, h) : P.see ? h => stufe(P.see + .005, P.see + .13, h) : () => 1;
-  const tal = ([x, y, w], h) => { const b = (P.fluss || 0) * (1 - stufe(.5, .72, h)); return b > .001 ? stufe(b * 1.35, b * 4, Math.abs(fbm(x * FLUSS.f + FLUSS.x, y * FLUSS.f + FLUSS.y, w * FLUSS.f + FLUSS.z, 3))) : 1; };
-  const alle = RICHT.map(p => boden(q(p))).sort((a, b) => a - b), bei = u => alle[Math.floor(u * 219)], von = Math.max(bei(.74), P.insel ? .63 : P.see ? P.see + .04 : 0), bis = Math.max(bei(.95), von + .06);   // jede Welt bekommt Gebirge: das höchste Viertel ihres Landes
-  // einzelne Berge oder Krater: Mitte m, Halbmesser r, Höhe k
-  const E = []; if (["kegel", "kuppen", "zacken", "krater"].includes(B.art)) {
-    const [zahl, r0, r1, eng] = { kegel: [8, .26, .46, .7], kuppen: [15, .2, .4, .55], zacken: [22, .11, .2, .5], krater: [20, .1, .34, .95] }[B.art];
-    for (let v = 0; v < 400 && E.length < zahl; v++) { const y = 1.8 * z() - .96, w = z() * 6.283, s = Math.sqrt(1 - y * y), m = [Math.cos(w) * s, y, Math.sin(w) * s], g = z(), r = lerp(r0, r1, E.length < 3 ? .7 + .3 * g : g * g), h = boden(q(m)); if (Math.acos(y) < frei + r * .7 || (P.see && h < P.see + .05) || !E.every(e => Math.hypot(...m.map((c, i) => c - e.m[i])) > (e.r + r) * eng)) continue; E.push({ m, r, k: lerp(.55, 1, g), c: Math.cos(Math.min(1.5, r * 1.5)) }); }
-  }
-  const einzeln = (p, Q) => { let o = 0, gl = 0; for (const { m, r, k, c } of E) { const d = p[0] * m[0] + p[1] * m[1] + p[2] * m[2]; if (d < c) continue; const x = Math.acos(Math.min(1, d)) / r;
-    if (B.art === "krater") { const t = k * (.5 + r * 1.6); if (x < 1) { o -= .55 * t * (1 - x ** 4); gl = Math.min(gl, -(1 - stufe(.6, .95, x))); } o += .5 * t * Math.exp(-(((x - 1) / .17) ** 2)); }
-    else if (x < 1) { const rau = 1 + .5 * fbm(Q[0] * 5, Q[1] * 5, Q[2] * 5, 2);
-      if (B.art === "kegel") { const w = k * (1 - x) ** 1.5 * rau * 1.35; o = Math.max(o, x < .2 ? k * .8 ** 1.5 * 1.35 * rau - .22 * k * (1 - (x / .2) ** 2) : w); gl = Math.max(gl, 1 - stufe(.08, .24, x)); }
-      else if (B.art === "kuppen") o = Math.max(o, k * (1 - x * x) ** 1.3 * (.94 + .06 * rau)); else o = Math.max(o, k * (1 - x) ** 1.15 * (.75 + .25 * rau)); } } return [o, gl]; };
-  const hoehe = (p, mitGlut) => {
-    const pol = Math.acos(Math.min(1, Math.max(-1, p[1]))); if (pol < frei) return mitGlut ? [0, 0, boden(q(p))] : 0;
-    const Q = q(p), h = boden(Q), L = land(h); if (L <= 0) return mitGlut ? [0, 0, h] : 0; const V = L * (B.art === "kegel" ? 1 : tal(Q, h)) * stufe(frei, frei + .16, pol), [x, y, w] = Q; let o = B.h ? B.h * (fbm(x * 2.7 + 5, y * 2.7, w * 2.7, 2) + .5) : 0, gl = 0;
-    if (B.duene) o += B.duene * (1 - Math.abs(Math.sin(x * 9 + w * 5 + 5 * fbm(x * 1.6, y * 1.6, w * 1.6, 2)))) ** 1.4 * (1 - stufe(von - .03, von, h));
-    if (B.art === "grat") { const m = stufe(von, bis, h); if (m > 0) { const r = 1 - Math.min(1, Math.abs(fbm(x * 2.6 + 31, y * 2.6, w * 2.6, 3)) * 3.4); o += B.a * m * (.3 + .7 * r ** 1.4); } }
-    else if (B.art === "tafel") { const k = .05 * fbm(x * 7, y * 7, w * 7, 2); o += B.a * (.62 * stufe(von, von + .035, h + k) + .38 * stufe(lerp(von, bis, .6), lerp(von, bis, .6) + .03, h + k)); }
-    else { const [e, g] = einzeln(p, Q); o += B.a * e; gl = g; }
-    return mitGlut ? [o * V, gl * stufe(.3, .9, V), h] : o * V;
-  };
-  return { a: B.a, tief: B.tief ?? .6, gipfel: B.gipfel, band: B.band || 0, h: hoehe, beide: p => hoehe(p, true) };
+/** je Art: wie viele, Halbmesser von–bis, Abstand zueinander */
+const FORM = { spitz: [7, .32, .48, .66], tafel: [5, .34, .5, .82], kegel: [5, .4, .56, .78], kuppen: [6, .3, .44, .7], zacken: [10, .2, .32, .66], krater: [8, .24, .42, 1] };
+
+// ── die Kugel: ein Zwanzigflächner, jede Seite in f × f Dreiecke geteilt ──
+const g5 = (1 + Math.sqrt(5)) / 2, E12 = [[-1, g5, 0], [1, g5, 0], [-1, -g5, 0], [1, -g5, 0], [0, -1, g5], [0, 1, g5], [0, -1, -g5], [0, 1, -g5], [g5, 0, -1], [g5, 0, 1], [-g5, 0, -1], [-g5, 0, 1]].map(norm);
+const F20 = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+const kreuz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], SEITEN = F20.map(q => { const [a, b, c] = q.map(i => E12[i]), d = punkt(a, kreuz(b, c)); return { a, b, c, m: norm([0, 1, 2].map(k => a[k] + b[k] + c[k])), inv: [kreuz(b, c), kreuz(c, a), kreuz(a, b)].map(v => v.map(w => w / d)) }; });
+const NETZE = new Map();
+/** { f, P: Ecken (Richtungen), D: Dreiecke (Nummern der Ecken), nr(seite, i, j): Nummer der Ecke } */
+function kugelNetz(f) {
+  let e = NETZE.get(f); if (e) return e; const P = [], D = [], K = new Map(), T = SEITEN.map(({ a, b, c }) => { const z = []; for (let i = 0; i <= f; i++) { z.push([]); for (let j = 0; j <= f - i; j++) { const p = norm([0, 1, 2].map(k => (a[k] * (f - i - j) + b[k] * i + c[k] * j) / f)), key = p.map(v => Math.round(v * 2e4)).join(); let n = K.get(key); if (n == null) { K.set(key, n = P.length); P.push(p); } z[i].push(n); } } return z; });
+  for (const z of T) for (let i = 0; i < f; i++) for (let j = 0; j < f - i; j++) { D.push([z[i][j], z[i + 1][j], z[i][j + 1]]); if (i + j < f - 1) D.push([z[i + 1][j], z[i + 1][j + 1], z[i][j + 1]]); }
+  NETZE.set(f, e = { f, P, D, T }); return e;
+}
+/** Wert an einer beliebigen Stelle: zwischen den drei Ecken des Dreiecks gemittelt – genau die Fläche, die gezeichnet wird */
+const liest = (N, W) => p => {
+  let s = 0, best = -9; for (let i = 0; i < 20; i++) { const d = punkt(p, SEITEN[i].m); if (d > best) { best = d; s = i; } } const { inv } = SEITEN[s], f = N.f, z = N.T[s]; let [u, v, w] = inv.map(q => Math.max(0, punkt(q, p))); const l = (u + v + w) / f; v /= l; w /= l;
+  const i = Math.min(f - 1, Math.floor(v)), j = Math.min(f - 1 - i, Math.floor(w)), a = v - i, b = w - j; return a + b <= 1 || i + j >= f - 1 ? W[z[i][j]] * (1 - a - b) + W[z[i + 1][j]] * a + W[z[i][j + 1]] * b : W[z[i + 1][j + 1]] * (a + b - 1) + W[z[i + 1][j]] * (1 - b) + W[z[i][j + 1]] * (1 - a);
+};
+/** so viele Dreiecke je Kante: auf kleinen Planeten gröber, damit die Flächen überall ähnlich groß wirken */
+export const feinheit = rho => Math.round(lerp(7, 10, rho));
+
+/** Boden einer Welt: f = Feinheit, frei = so weit um den Pol bleibt es eben, rho = Größe des Planeten → { N, P: Ecken, H: Höhe, G: Glut (> 0 Lava, < 0 Kraterboden), B: Rauschen des Bodens, R: Fluss, S: wie weit oben am Berg, h(p), boden(p) } */
+export function relief({ P, thema, S, saat, grob = 1, frei = .2, rho = 1, f = feinheit(rho) }) {
+  const B = BERGE[thema], N = kugelNetz(f), kante = 1.1 / f, z = rng(saat * 37 + 19), q = p => [p[0] * grob + S[0], p[1] * grob + S[1], p[2] * grob + S[2]], boden = ([x, y, w]) => fbm(x * 1.25, y * 1.25, w * 1.25, 3) * 1.5 + .5; z();
+  const ufer = P.insel ? .585 : P.see || -9, oben = N.P.map(p => boden(q(p))).sort((a, b) => a - b), hoch = Math.max(ufer + (P.insel ? .035 : .06), oben[Math.floor(oben.length * .42)]);
+  // einzelne Berge: Mitte m, Halbmesser r, Höhe k – möglichst auf hohem Land, nie an der Rakete
+  const E = [], [zahl, r0, r1, eng] = FORM[B.art], soll = Math.max(3, Math.round(zahl * lerp(.45, 1, rho)));
+  for (let v = 0; v < 500 && E.length < soll; v++) { const y = 1.8 * z() - .94, w = z() * 6.283, s = Math.sqrt(1 - y * y), m = [Math.cos(w) * s, y, Math.sin(w) * s], g = z(), r = lerp(r0, r1, E.length < 2 ? .7 + .3 * g : g) * (v > 250 ? .8 : 1); if (Math.acos(y) < frei + r * .8 || boden(q(m)) < hoch || !E.every(e => Math.hypot(...m.map((c, i) => c - e.m[i])) > (e.r + r) * eng)) continue; E.push({ m, r, k: lerp(.55, 1, (r - r0 * .8) / (r1 - r0 * .8)) * (.9 + .1 * g) }); }
+  // Ecken leicht verrücken, damit kein Muster zu sehen ist; je Berg rückt die nächste Ecke genau auf die Spitze
+  const O = N.P.map(p => norm(p.map(c => c + (z() - .5) * kante * .42))), fest = new Set(); for (const e of E) { let b = -1, d = -9; N.P.forEach((p, i) => { const c = punkt(p, e.m); if (c > d && !fest.has(i)) { d = c; b = i; } }); fest.add(b); O[b] = e.m; }
+  const M = O.length, H = new Float32Array(M), G = new Float32Array(M), A = new Float32Array(M), R = new Float32Array(M), Sch = new Float32Array(M);
+  O.forEach((p, i) => {
+    const [x, y, w] = q(p), b = A[i] = boden([x, y, w]), pol = Math.acos(Math.min(1, Math.max(-1, p[1]))), zu = z(), rund = stufe(frei, frei + .14, pol), L = P.insel ? stufe(.585, .625, b) : P.see ? stufe(P.see, P.see + .07, b) : 1;
+    R[i] = P.fluss ? fbm(x * FLUSS.f + FLUSS.x, y * FLUSS.f + FLUSS.y, w * FLUSS.f + FLUSS.z, 3) : 9; if (!rund || !L) return;
+    let o = B.h * (.3 + .9 * zu) * (1 - .6 * (Math.abs(R[i]) < (P.fluss || 0) * 2)), berg = 0, gl = 0; if (B.duene) o += B.duene * (1 - Math.abs(Math.sin(x * 6 + w * 4 + 4 * fbm(x * 1.6, y * 1.6, w * 1.6, 2))));
+    for (const { m, r, k } of E) {
+      const d = Math.acos(Math.min(1, punkt(p, m))) / r; if (d > 1.35) continue; const rau = fest.has(i) ? 1 : .74 + .52 * zu;
+      if (B.art === "krater") { const t = k * (.6 + r * 1.3); berg += d < .8 ? -.5 * t * (1 - (d / .8) ** 3) : t * Math.max(0, 1 - Math.abs(d - .95) / .34) * (.8 + .4 * zu); if (d < .7) gl = -1; }
+      else if (d < 1) { let v;
+        if (B.art === "spitz") v = (1 - d) ** 1.35 * rau; else if (B.art === "zacken") v = (1 - d) ** 1.3 * (.7 + .3 * rau); else if (B.art === "kuppen") v = (1 - d * d) ** .85 * (.9 + .1 * rau);
+        else if (B.art === "tafel") v = stufe(.98, .66, d); else { v = d < .14 ? .5 : (1 - d) ** .95 * 1.12 * (.9 + .2 * zu); if (d < .14) gl = 1; else if (d < .5) v = Math.min(v, .78 + .1 * zu); }
+        berg = Math.max(berg, v * k); }
+    }
+    const V = L * rund; H[i] = (o * (1 - Math.min(1, Math.abs(berg) * 2)) + B.a * berg) * V; G[i] = gl * V; Sch[i] = berg * V + (fest.has(i) ? 0 : (zu - .5) * .16); R[i] += Math.sign(R[i] || 1) * Math.max(0, berg) * .5;
+  });
+  const r = { N, P: O, H, G, B: A, R, S: Sch, a: B.a, tief: B.tief ?? .5, gipfel: B.gipfel, band: B.band || 0, kante, berge: E.length }; return { ...r, h: liest(N, H), boden: liest(N, A), fluss: liest(N, R) };
 }
 /** unter jedem Ding einebnen: D = [{ p, R, auf }] */
-export const ebne = (r, D) => {
-  const E = D.map(({ p, R, auf }) => ({ p, auf, i: R * 1.02, a: R * 1.55 + .03, c: Math.cos(Math.min(1.5, R * 1.55 + .03)) })), flach = (p, o) => { for (let i = 0; i < E.length; i++) { const e = E[i], d = p[0] * e.p[0] + p[1] * e.p[1] + p[2] * e.p[2]; if (d > e.c) o = lerp(e.auf, o, stufe(e.i, e.a, Math.acos(Math.min(1, d)))); } return o; };
-  return { ...r, h: p => flach(p, r.h(p)), flach };
-};
-// ── das Netz der Kugel: ein aufgeblasener Würfel, überall gleich fein ──
-const NETZE = new Map();
-/** Richtungen aller Gitterpunkte (je Seite (N + 3)², also mit einer Reihe über den Rand hinaus) – einmal je Feinheit */
-function gitter(N) {
-  let e = NETZE.get(N); if (e) return e; const M = N + 3; e = new Float32Array(6 * M * M * 3); let o = 0;
-  for (const [m, a, b] of SEITEN) for (let i = 0; i < M; i++) for (let j = 0; j < M; j++) { const u = Math.tan(((i - 1) / N - .5) * Math.PI / 2), v = Math.tan(((j - 1) / N - .5) * Math.PI / 2), l = Math.sqrt(1 + u * u + v * v); for (let k = 0; k < 3; k++) e[o++] = (m[k] + a[k] * u + b[k] * v) / l; }
-  NETZE.set(N, e); return e;
+export function ebne(r, D) {
+  const E = D.map(({ p, R, auf }) => ({ p, auf, i: R + r.kante * .7, a: R + r.kante * 1.7 })), H = r.H.map((h, i) => { for (const e of E) { const d = punkt(r.P[i], e.p); if (d > .5) { const w = Math.acos(Math.min(1, d)); if (w < e.a) h = lerp(e.auf, h, stufe(e.i, e.a, w)); } } return h; });
+  return { ...r, H, h: liest(r.N, H) };
 }
-/** alle Höhen einmal auf dem Gitter ausrechnen; danach lesen h(p) und boden(p) nur noch ab (zwischen den Punkten gemittelt) */
-export function gerastert(r, N) {
-  const D = gitter(N), M = N + 3, H = new Float32Array(D.length / 3), G = new Float32Array(H.length), B = new Float32Array(H.length); for (let i = 0, o = 0; i < H.length; i++, o += 3) { const [h, g, b] = r.beide([D[o], D[o + 1], D[o + 2]]); H[i] = h; G[i] = g; B[i] = b; }
-  const liest = H => p => {
-    const x = Math.abs(p[0]), y = Math.abs(p[1]), z = Math.abs(p[2]), s = z >= x && z >= y ? (p[2] > 0 ? 0 : 1) : x >= y ? (p[0] > 0 ? 2 : 3) : p[1] > 0 ? 4 : 5, [m, a, b] = SEITEN[s], t = p[0] * m[0] + p[1] * m[1] + p[2] * m[2];
-    const u = (Math.atan((p[0] * a[0] + p[1] * a[1] + p[2] * a[2]) / t) * 2 / Math.PI + .5) * N + 1, v = (Math.atan((p[0] * b[0] + p[1] * b[1] + p[2] * b[2]) / t) * 2 / Math.PI + .5) * N + 1, i = Math.min(M - 2, Math.floor(u)), j = Math.min(M - 2, Math.floor(v)), o = s * M * M + i * M + j, c = u - i, d = v - j;
-    return (H[o] * (1 - d) + H[o + 1] * d) * (1 - c) + (H[o + M] * (1 - d) + H[o + M + 1] * d) * c;
-  };
-  return { ...r, N, H, G, h: liest(H), boden: liest(B) };
-}
-const SEITEN = [[[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]], [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [1, 0, 0], [0, 0, -1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]]];
-/** Ecken: Richtung (3), Höhe, Normale (3), Glut; r = gerasterte Höhen (mit ebne) oder null für die glatte Kugel, N = Felder je Würfelkante */
-export function bodenNetz(r, N) {
-  const D = gitter(N), M = N + 3, aus = new Float32Array(6 * (N + 1) * (N + 1) * 8), G = new Float32Array(M * M * 8); let o = 0;
-  for (let s = 0; s < 6; s++) {
-    for (let i = 0; i < M; i++) for (let j = 0; j < M; j++) { const c = s * M * M + i * M + j, p = [D[c * 3], D[c * 3 + 1], D[c * 3 + 2]], h = r ? r.flach(p, r.H[c]) : 0, g = r ? r.G[c] : 0, t = (i * M + j) * 8; G[t] = p[0]; G[t + 1] = p[1]; G[t + 2] = p[2]; G[t + 3] = h; G[t + 4] = g; G[t + 5] = p[0] * (1 + h); G[t + 6] = p[1] * (1 + h); G[t + 7] = p[2] * (1 + h); }
-    for (let i = 1; i <= N + 1; i++) for (let j = 1; j <= N + 1; j++) {
-      const t = (i * M + j) * 8, x0 = t - M * 8 + 5, x1 = t + M * 8 + 5, y0 = t - 3, y1 = t + 13, ux = G[x1] - G[x0], uy = G[x1 + 1] - G[x0 + 1], uz = G[x1 + 2] - G[x0 + 2], vx = G[y1] - G[y0], vy = G[y1 + 1] - G[y0 + 1], vz = G[y1 + 2] - G[y0 + 2];
-      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; for (let k = 0; k < 4; k++) aus[o + k] = G[t + k]; aus[o + 4] = nx / l; aus[o + 5] = ny / l; aus[o + 6] = nz / l; aus[o + 7] = G[t + 4]; o += 8;
-    }
+/** Zahlen für die Grafikkarte, 16 je Ecke und jedes Dreieck für sich: Richtung und Höhe · Normale der Fläche und Glut · Mitte der Fläche und Zufall · Rauschen, Fluss, Rauschen der Mitte, Bergstufe */
+export function bodenNetz(r) {
+  const D = r.N.D, aus = new Float32Array(D.length * 48); let o = 0, x = 7;
+  for (const t of D) {
+    const Q = t.map(i => r.P[i].map(v => v * (1 + r.H[i]))), n = norm(kreuz(Q[1].map((v, k) => v - Q[0][k]), Q[2].map((v, k) => v - Q[0][k]))), m = norm([0, 1, 2].map(k => r.P[t[0]][k] + r.P[t[1]][k] + r.P[t[2]][k])), b = (r.B[t[0]] + r.B[t[1]] + r.B[t[2]]) / 3; if (punkt(n, m) < 0) for (let k = 0; k < 3; k++) n[k] = -n[k]; x = (x * 16807) % 2147483647; const zu = x / 2147483647;
+    for (const i of t) { aus.set(r.P[i], o); aus[o + 3] = r.H[i]; aus.set(n, o + 4); aus[o + 7] = r.G[i]; aus.set(m, o + 8); aus[o + 11] = zu; aus[o + 12] = r.B[i]; aus[o + 13] = r.R[i]; aus[o + 14] = b; aus[o + 15] = r.S[i]; o += 16; }
   } return aus;
 }
-export function netzFolge(N) { const l = new Uint16Array(36 * N * N), E = N + 1; let o = 0; for (let s = 0; s < 6; s++) for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const a = s * E * E + i * E + j; l.set([a, a + E, a + E + 1, a, a + E + 1, a + 1], o); o += 6; } return l; }
+/** glatte Kugel als Dreiecke (Startbild) */
+export const glatt = f => { const N = kugelNetz(f); return new Float32Array(N.D.flatMap(t => t.flatMap(i => N.P[i]))); };

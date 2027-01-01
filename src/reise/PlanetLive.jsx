@@ -3,7 +3,7 @@ import { VOLL } from "../logik/flug.js";
 import { LIVE, ladeWelt, malBrocken, malEinfach, raketeFuer } from "../welt/bilder.js";
 import { weltVon } from "../welt/tag.js";
 import { LICHT } from "../welt/maler.js";
-import { BROCKEN_SICHT, aufPol, dinge, flugLage, groesse, kreist, lage, mal, sichtbar, um, wasserVon, weitVon, wende, zerlege } from "../welt/welt.js";
+import { BROCKEN_SICHT, aufPol, dinge, flugLage, kreist, lage, mal, sichtbar, um, wasserVon, weitVon, wende, zerlege } from "../welt/welt.js";
 
 // 700 Der große Planet der Tagesansicht: dreht sich langsam um seine Achse. 705: Der Finger dreht ihn in jede Richtung; losgelassen richtet er sich wieder auf, der Pol mit
 // der Rakete kommt nach oben, und er dreht sich weiter um sie. Er wächst sichtbar vom zuletzt gezeigten Stand auf den neuen.
@@ -46,7 +46,7 @@ export function PlanetLive({ ordnerId, datum, n = 0, d, dreher, rakete = 0, leer
       const zahl = b && !leer ? Math.min(dinge(Z.zeigN), b.enden.length - 1) : 0; if (da == null) da = zahl; else if (zahl > da) { for (let i = da; i < zahl; i++) seit[i] = t + (i - da) * .055; da = zahl; } else da = zahl;
       const lebt = Z.waechst || Math.abs(v) > 2 || t < feder || seit.some(q => t - q < .75);
       if (!immer && !lebt && nr++ % 2 && !s.dran && !kipp && Math.abs(s.schwung) < .05) return;   // ruhiges Drehen: jedes zweite Bild reicht
-      const Q = kipp ? um(achse, kipp) : null, M = frei || (Q ? mal(Q, lage(s.dreh)) : lage(s.dreh)), mehr = leer ? 0 : Math.max(0, Z.n - VOLL), monde = kreist(mehr), hoch = Z.rakete / Math.max(6, zeig / 2), weit = Math.max(leer ? 1.12 : lebt ? 1.05 + 1.8 * (b?.hoch || .44) * Z.dEnde / Math.max(1, zeig) / groesse(Z.n) : weitVon(Z.n), monde ? 2.05 : 0, hoch ? 1.03 + hoch : 0), seite = Math.max(12, zeig * weit), px = Math.min(1240, Math.max(48, Math.ceil(seite * dpr * scharf / 8) * 8));
+      const Q = kipp ? um(achse, kipp) : null, M = frei || (Q ? mal(Q, lage(s.dreh)) : lage(s.dreh)), mehr = leer ? 0 : Math.max(0, Z.n - VOLL), monde = kreist(mehr), hoch = Z.rakete / Math.max(6, zeig / 2), weit = Math.max(leer ? 1.12 : lebt ? 1.05 + 1.8 * (b?.hoch || .6) * Z.dEnde / Math.max(1, zeig) : weitVon(Z.n), monde ? 2.05 : 0, hoch ? 1.03 + hoch : 0), seite = Math.max(12, zeig * weit), px = Math.min(1240, Math.max(48, Math.ceil(seite * dpr * scharf / 8) * 8));
       if (m) { const neig = frei ? um(...(q => [q.achse, q.w])(zerlege(frei))) : Q; b.ringLage = neig || undefined;   // der Ring kippt mit; 719: die Monde nicht, sie ziehen auf ihrer eigenen Bahn weiter
         const bahn = q => flugLage(q, t), sicht = leer ? { ...BROCKEN_SICHT, ding: b.enden[1] } : sichtbar(b, Z.n, mehr); sicht.zeit = t; const hoehen = leer || (Z.waechst ? Z.zeigN : Z.n) < 6 ? 0 : 1; berg = berg == null || RUHIG ? hoehen : Math.abs(hoehen - berg) < .01 ? hoehen : berg + (hoehen - berg) * (1 - Math.exp(-dt * 5)); sicht.berg = berg;   // 720: die Berge wachsen aus dem Boden
         if (lebt && !leer) { sicht.stufe = Z.zeigN < 3 ? 0 : Z.zeigN < 6 ? 1 : 2; sicht.schein = 0; sicht.flug = kreist(Math.max(0, Z.zeigN - VOLL)); const eng = Math.min(1.4, Z.dEnde / Math.max(1, zeig)); sicht.teile = []; for (let i = 0; i < da; i++) { const c = eng * (seit[i] == null ? 1 : plopp(t - seit[i])); if (c > .01) sicht.teile.push({ von: b.enden[i], bis: b.enden[i + 1], M: M.map(q => q * c), T: wende(M, b.orte[i]).map(q => q * (1 - c)) }); } } if (hoch) sicht.extra = [{ f: raketeFuer(m), ...aufPol(M, hoch) }]; m.male(w, px, weit, M, bahn, sicht); }

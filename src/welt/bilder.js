@@ -6,7 +6,7 @@ import { mondFarben } from "./modelle.js";
 import { hex } from "./rauschen.js";
 import { weltVon } from "./tag.js";
 import { palette } from "./themen.js";
-import { BROCKEN_SICHT, GROB, aufPol, bauplan, brocken, dinge, flugLage, kreist, lage, raketenNetz, sichtbar, weitVon } from "./welt.js";
+import { BROCKEN_SICHT, aufPol, bauplan, brocken, dinge, flugLage, kreist, lage, raketenNetz, sichtbar, weitVon } from "./welt.js";
 
 let MALER = null, versucht = 0; const bilder = new Map();
 // 707: fertig aufgebaute Welten bleiben eine Weile geladen – der Aufbau dauert, die Tagesansicht soll sich aber ohne Stocken öffnen
@@ -40,7 +40,7 @@ export function malEinfach(cv, px, weit, plan, n, monde = 0) {
 export function weltBild(ordnerId, { datum, n, mehr = 0 }, px, weit = weitVon(n)) {
   const key = `${ordnerId}|${datum}|${n}|${mehr}|${px}|${weit}`, alt = bilder.get(key); if (alt) return alt;
   const c = document.createElement("canvas"), plan = weltVon(ordnerId, datum), m = holeMaler(); c.width = c.height = px;
-  if (m) { const b = bauplan(plan, n, kreist(mehr), px < 260 ? GROB : 60), w = m.lade(b); m.male(w, px, weit, lage(b.start), q => flugLage(q, 0), sichtbar(b, n, mehr)); c.getContext("2d").drawImage(m.cv, 0, 0); m.wirfWeg(w); } else malEinfach(c, px, weit, plan, n, kreist(mehr));
+  if (m) { const b = bauplan(plan, n, kreist(mehr)), w = m.lade(b); m.male(w, px, weit, lage(b.start), q => flugLage(q, 0), sichtbar(b, n, mehr)); c.getContext("2d").drawImage(m.cv, 0, 0); m.wirfWeg(w); } else malEinfach(c, px, weit, plan, n, kreist(mehr));
   return merke(key, c);
 }
 /** 705: Brocken eines leeren Tages als stehendes Bild (Kantenlänge px, füllt es fast) */

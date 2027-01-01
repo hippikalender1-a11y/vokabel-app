@@ -6131,3 +6131,10 @@ IDEE FUER SPAETER (nicht Teil von 714): andere kleine Raketen fliegen zufaellig 
 - Monde: mondFarben(P) in modelle.js, vier verschiedene Farben der eigenen Welt.
 - PlanetLive: Berge wachsen mit; ist das Geraet zu langsam, wird mit 72 Prozent Schaerfe gezeichnet (zustand().scharf).
 - Aufbau am PC: kleiner Planet 12-15 ms, grosser rund 50 ms (vorher 8-17). Tests: relief720.test.js, e2e/neu720. Startbild-Landschaft unveraendert (glatte Kuppe).
+
+== 721 ENTWURF Low Poly (01.01.2027, nur Testversion, wartet auf Rueckmeldung) ==
+Wunsch: Berge wirkten rund wie Knete; weniger, dafuer groessere Dinge (Handy), comichafter, Low Poly.
+- relief.js neu: Kugel aus groben Dreiecken (Zwanzigflaechner, Feinheit 7-10), wenige grosse Berge je Welt (FORM), Spitze sitzt genau auf einer Ecke.
+- maler.js: V_POLY/F_POLY, jedes Dreieck eine ebene Flaeche; Kuesten/Fluesse/Schnee aus Eckwerten, kein Rauschen je Bildpunkt (rund 4x schneller am PC). Startbild behaelt die glatte Kugel (KUGEL).
+- welt.js: hoechstens 22 statt 90 Dinge, etwa doppelt so gross (mehrMass), hoechstens ein Kleinkram je Ding; schoeneSeite beachtet das Licht.
+- netz.js: Modelle kantig (kantig), ausser der Startrakete. Zurueck auf 720: Commit eb237ca.
