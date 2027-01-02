@@ -6163,3 +6163,5 @@ Entscheidung 02.01.2027: Idee mit den Katzengebaeuden ruht vorerst. Entwuerfe (B
 727 (02.01.2027, Testversion): Berge aus 726 waren zu detailliert und kleinteilig (Nutzer). Jetzt wenige grosse ebene Haenge mit klaren Graten (Grundriss = Stern, stern()/reicht() in relief.js), zwei Nebengipfel, ruhige Schneekappen, keine Koernung; Tafelberge mit eckigem Umriss, Kraterraender glatt.
 
 728 (02.01.2027, Testversion): Berge aus 727 stellenweise zu geometrisch (Nutzer). Grate jetzt geschwungen statt schnurgerade, ungleiche Haenge, weicher Auslauf am Fuss (relief.js, Winkel und Grundriss leicht verbogen); staerker verbogen wirkt es wieder wie Knete.
+
+02.01.2027: 715-728 in die ECHTE App uebernommen (Freigabe Nutzer). Rueckkehrpunkt backup-vor-728 / backup-vor-728-pages (= 714). Update-Probe aus 712, 697 und 713: alles OK.
