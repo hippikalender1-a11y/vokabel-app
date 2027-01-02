@@ -62,21 +62,20 @@ float kl(float g,float v){float w=fwidth(v)*.75+1e-5;return smoothstep(g-w,g+w,v
 float g2(float a,float b,float v){return a<b?smoothstep(a,b,v):1.-smoothstep(b,a,v);}
 void main(){vec3 w=normalize(vW),n=normalize(vP),nb=normalize(vN),f;float spie=0.,gl=0.,nass=0.,fels=0.,schnee=0.,buckel=0.,h=vD.x;
 if(uStufe<.5)f=vec3(.97,.973,1);else if(uStufe<1.5)f=mix(mix(uB[1],uB[2],.45),vec3(1),.25);else{
-vec3 q=w*uFein;float gr1=ra(q*7.+uSaat),gr2=ra(q*23.),korn=ra(q*61.),steil=1.-dot(nb,n),x=vD.z/uHoch.x,s=vD.w;
-f=mix(mix(uB[0],uB[1],g2(.3,.5,h+gr1*.1)),uB[2],g2(.58,.76,h+gr1*.1)*.8);f=mix(f,uB[0],.42*g2(.02,.4,gr1+gr2*.5));f=mix(f,uB[2],.22*g2(.05,.4,-gr1+gr2*.5));f*=1.+.045*korn;
-if(uArt>2.5){vec3 m=mix(uB[0],uB[1],g2(.3,.54,h));float l=kl(.582,h);f=mix(mix(m,uB[2],g2(.53,.575,h)*.75),mix(uInsel,uNatur,g2(.622,.642,h+gr2*.03))*(1.+.06*korn),l);nass=spie=1.-l;}
+vec3 q=w*uFein;float gr1=ra(q*5.+uSaat),gr2=ra(q*11.),steil=1.-dot(nb,n),x=vD.z/uHoch.x,s=vD.w;
+f=mix(mix(uB[0],uB[1],g2(.3,.5,h+gr1*.1)),uB[2],g2(.58,.76,h+gr1*.1)*.8);f=mix(f,uB[0],.42*g2(.02,.4,gr1+gr2*.5));f=mix(f,uB[2],.22*g2(.05,.4,-gr1+gr2*.5));
+if(uArt>2.5){vec3 m=mix(uB[0],uB[1],g2(.3,.54,h));float l=kl(.582,h);f=mix(mix(m,uB[2],g2(.53,.575,h)*.75),mix(uInsel,uNatur,g2(.622,.642,h+gr2*.03)),l);nass=spie=1.-l;}
 else if(uArt>1.5){float b=w.y*6.5*uFein,z=floor(b),m=z+.5,c=max(3.,round(16.*uFein*sqrt(1.-min(.98,m*m/(42.25*uFein*uFein))))),l=atan(w.x,w.z)/6.28318*c+z*.5,e=min(b-z,z+1.-b),t=min(fract(l),1.-fract(l));gl=max(g2(.07,.02,e),g2(.05,.015,t))*.85;f=mix(f,uNetz,gl);spie=.4;}
 else if(uArt>.5){float t=1.-kl(uSee,h),sa=g2(uSee+.05,uSee+.015,h+gr2*.02);f=mix(mix(f,mix(vec3(1.,.93,.76),uB[2],.35),.75*sa),mix(uWasser,mix(uLuft,vec3(1),.2),.05+.42*g2(uSee-.11,uSee,h)),t);nass=spie=t;}
 if(uFluss>0.){float b=uFluss*1.05*(1.-smoothstep(.5,.72,h)),meer=uSee>0.?1.-kl(uSee,h):0.;if(b>.002){float r=abs(vD.y),qf=1.-kl(b,r),u=1.-smoothstep(b,b*1.5,r);if(uLava>.5){f=mix(f,vec3(.16,.05,.14),u*.6);f=mix(f,mix(vec3(1.,.38,.12),vec3(1.,.84,.38),1.-smoothstep(0.,b*.55,r)),qf);gl=max(gl,qf*.92);}else{qf*=1.-meer;f=mix(mix(f,vec3(1),.25*u*(1.-qf)*(1.-meer)),mix(uWasser,uLuft,.14),qf);nass=spie=max(spie,qf);}}}
-if(uHoch.x>0.&&uArt!=2.){float an=g2(.03,.1,s);fels=an*g2(.085,.15,steil+gr2*.05+korn*.025+.1*g2(.25,.8,s));if(uHoch.z>.5)fels=max(fels,g2(.07,.13,steil)*g2(.1,.2,x));if(uLava>.5)fels=max(fels,an);if(uHoch.z<0.)fels=0.;
-float ader=ra(vec3(q.xz*17.,vD.z*58.+q.y*5.)),sch=uHoch.z>.5?vD.z*46.+gr2*.5:vD.z*30.+gr1*1.4+gr2*.6;vec3 c=uFels*(1.+.16*ader+.1*korn);c=mix(c,mix(uB[0],uFels,.45),.34*g2(.0,.35,gr2+ader*.5));
-if(uHoch.z>.5){float z=floor(sch),k=fract(sin(z*78.2)*43.7);c=mix(mix(uFels*.8,mix(uFels,uB[2],.55),k),c,.3)*(1.-.18*g2(.16,.0,fract(sch)));}
-f=mix(f,c,fels);buckel=fels*(ader*.42+gr2*.5+korn*.1);
-if(uHoch.y>0.){schnee=g2(uHoch.y-.05,uHoch.y+.05,s+gr2*.13+korn*.04+vG.y*-.03)*(1.-.92*g2(.3,.52,steil+ader*.07-.16*g2(uHoch.y+.1,1.,s)));f=mix(f,uGipfel*(1.+.03*korn),schnee);buckel*=1.-.8*schnee;}
+if(uHoch.x>0.&&uArt!=2.){float an=g2(.03,.1,s);fels=an*g2(.085,.15,steil+gr2*.02+.1*g2(.25,.8,s));if(uHoch.z>.5)fels=max(fels,g2(.07,.13,steil)*g2(.1,.2,x));if(uLava>.5)fels=max(fels,an);if(uHoch.z<0.)fels=0.;
+float sch=vD.z*24.+gr1*.5;vec3 c=uFels*(1.+.1*gr1);
+if(uHoch.z>.5){float z=floor(sch),k=fract(sin(z*78.2)*43.7);c=mix(mix(uFels*.8,mix(uFels,uB[2],.55),k),c,.3);}
+f=mix(f,c,fels);buckel=fels*gr2*.15;
+if(uHoch.y>0.){schnee=g2(uHoch.y-.02,uHoch.y+.02,s+gr1*.16+gr2*.1);f=mix(f,uGipfel,schnee);buckel*=1.-.8*schnee;}
 spie*=1.-fels;nass*=1.-fels;
 if(vG.x<0.)f=mix(f,mix(f,uB[0],.55),-vG.x);if(vG.x>0.){float a=g2(.3,.42,vG.x);f=mix(f,mix(vec3(1.,.38,.12),vec3(1.,.84,.38),g2(.5,.95,vG.x+gr2*.2)),a);gl=max(gl,a*.95);}}
-buckel+=(1.-max(nass,gl))*korn*.018;
-float mu=clamp(vG.y,-1.,1.)*(1.-max(nass,gl));f*=mu<0.?1.+.5*mu:1.;f=mix(f,min(f*1.16,vec3(1)),max(0.,mu));   // Mulden dunkler, Kanten heller
+float mu=clamp(vG.y,-1.,1.)*(1.-max(nass,gl))*(uHoch.x>0.?mix(.25,1.,g2(.02,.15,vD.w)):1.);f*=mu<0.?1.+.5*mu:1.;f=mix(f,min(f*1.16,vec3(1)),max(0.,mu));   // Mulden dunkler, Kanten heller
 {vec3 dx=dFdx(vP),dy=dFdy(vP),r1=cross(dy,nb),r2=cross(nb,dx);float d=dot(dx,r1);vec3 g=sign(d)*(dFdx(buckel)*r1+dFdy(buckel)*r2)*.016;nb=normalize(abs(d)*nb-g);}}
 nb=normalize(mix(nb,n,nass));float di=dot(nb,L)*smoothstep(-.25,.2,dot(n,L)),sch=di>-.1?hell(.014):1.,li=clamp(di*${LI[1]}+${LI[2]},0.,1.)*(${LI[7]}+(1.-${LI[7]})*sch);vec3 e=misch(f,li,gl);
 if(spie>.02){float g=max(0.,dot(nb,normalize(L+vec3(0,0,1))));e=mix(e,vec3(1),(pow(g,14.)*.2+pow(g,90.)*.45)*spie*sch);}

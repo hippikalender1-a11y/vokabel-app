@@ -6159,3 +6159,5 @@ Gemeint waren einzelne normale Gebaeude mit einem kleinen lustigen Katzenmerkmal
 Entscheidung 02.01.2027: Idee mit den Katzengebaeuden ruht vorerst. Entwuerfe (Bild 194-205) bleiben nur in concept/ liegen, nicht einbauen, nur auf Zuruf weitermachen.
 
 726 (02.01.2027, Testversion): Low Poly verworfen (Nutzer: schaut doch nicht so gut aus). Neues feines Gelaende gegen den Knet-Eindruck der Berge: Grate und Rinnen vom Gipfel abwaerts, Nebengipfel, Fels nur wo es steil ist, Gesteinsschichten bei Tafelbergen, unregelmaessiger Schnee, dunklere Mulden und hellere Kanten. Dinge wieder rund (Modelle wie 720), Groesse wie 721. relief.js (Wuerfelnetz, N 64-100), maler.js V_POLY/F_POLY.
+
+727 (02.01.2027, Testversion): Berge aus 726 waren zu detailliert und kleinteilig (Nutzer). Jetzt wenige grosse ebene Haenge mit klaren Graten (Grundriss = Stern, stern()/reicht() in relief.js), zwei Nebengipfel, ruhige Schneekappen, keine Koernung; Tafelberge mit eckigem Umriss, Kraterraender glatt.
