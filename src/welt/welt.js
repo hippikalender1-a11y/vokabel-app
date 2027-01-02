@@ -31,11 +31,25 @@ const masse = new WeakMap(), mass = netz => { let m = masse.get(netz); if (!m) {
  * Kleineres, nichts ineinander. Die Gruppen füllen sich nacheinander: neue Wörter lassen erst die letzte wachsen, dann entsteht die nächste. Um den Pol bleibt Platz für die Rakete.
  */
 export const POL = .17;   // so weit um den Pol steht nichts (Halbmesser des ausgewachsenen Planeten)
+const abstand = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), landArt = P => P.insel ? h => h > .59 : P.see ? h => h > P.see + .01 : h => h > -.9, wasserArt = h => h < .56;
+/** Mitten der Gruppen: die ersten drei nicht ganz unten, die zweite nicht zu weit von der ersten (man sieht beide), sonst gut verteilt */
+function mitten(P, H, saat) {
+  const z0 = rng(saat * 53 + 7), M = [], land = landArt(P), wo = () => { const y = 1.74 * z0() - .94, w = z0() * 6.283, r = Math.sqrt(1 - y * y); return [Math.cos(w) * r, y, Math.sin(w) * r]; };
+  for (let v = 0; v < 14; v++) { let best = null, wert = -9; for (let k = 0; k < (P.insel ? 260 : 90); k++) { const p = wo(), u = z0(); if (v < 3 && (p[1] < -.35 || p[1] > .6) || !flaeche(H, p, P.insel ? .06 : .13, land)) continue; const e = M.length ? Math.min(...M.map(q => abstand(p, q))) : 1; if (e < (v < 8 ? .62 : .42)) continue; const w = M.length === 1 ? -Math.abs(e - .95) : Math.min(e, 1.1) + u * .25; if (w > wert) { wert = w; best = p; } } if (best) M.push(best); }
+  return M;
+}
+/** 729 andere Anordnung: genau die Dinge der Vorlage O0, wieder in ihren Gruppen, aber an neuen Plätzen; findet eines dort keinen Platz, steht es irgendwo für sich */
+function umstellen(P, H, saat, O0, rho) {
+  const G = mehrMass(rho), M = mitten(P, H, saat), l = [], z = rng(saat * 131 + 41), land = landArt(P); z();
+  for (const o of O0) {
+    const geht = o.art === "boot" ? wasserArt : land, c = M[o.gr], w0 = z() * 6.283, setz = (p, eng, fuss) => { if (Math.acos(Math.min(1, p[1])) < POL / rho + o.R || !l.every(q => abstand(p, q.p) > (q.R + o.R) * eng) || !flaeche(H, p, Math.max(.03, Math.min(.2, o.R * fuss)), geht)) return false; l.push({ ...o, p }); return true; }; let da = false;
+    if (c) { const [a, b] = quer(c); if (!l.some(q => q.gr === o.gr)) da = setz(c, .9, .7); for (let t = 0; t < 90 && !da; t++) { const e = Math.min(1.45, (.08 + t * .01) * G), w = w0 + t * 2.4; da = setz(norm(c.map((q, k) => q * Math.cos(e) + (a[k] * Math.cos(w) + b[k] * Math.sin(w)) * Math.sin(e))), .9, .7); } }
+    for (let t = 0; t < 900 && !da; t++) { const y = 1.8 * z() - .94, w = z() * 6.283, r = Math.sqrt(1 - y * y); da = setz([Math.cos(w) * r, y, Math.sin(w) * r], t < 300 ? 1.1 : t < 600 ? .9 : .78, t < 300 ? .7 : .45); }
+  }
+  return l;
+}
 function gruppen(P, H, saat, key, viele, rho) {
-  const G = mehrMass(rho), z0 = rng(saat * 53 + 7), l = [], M = [], land = P.insel ? h => h > .59 : P.see ? h => h > P.see + .01 : h => h > -.9, wasser = h => h < .56, NATUR = P.n.filter(a => a !== "berg"), BAU = P.b, zeichen = P.w === "rakete" ? "schuessel" : P.w;
-  const wo = () => { const y = 1.74 * z0() - .94, w = z0() * 6.283, r = Math.sqrt(1 - y * y); return [Math.cos(w) * r, y, Math.sin(w) * r]; }, d2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  // Mitten: die ersten drei nicht ganz unten, die zweite Gruppe nicht zu weit von der ersten (man sieht beide), sonst gut verteilt
-  for (let v = 0; v < 14; v++) { let best = null, wert = -9; for (let k = 0; k < (P.insel ? 260 : 90); k++) { const p = wo(), u = z0(); if (v < 3 && (p[1] < -.35 || p[1] > .6) || !flaeche(H, p, P.insel ? .06 : .13, land)) continue; const e = M.length ? Math.min(...M.map(q => d2(p, q))) : 1; if (e < (v < 8 ? .62 : .42)) continue; const w = M.length === 1 ? -Math.abs(e - .95) : Math.min(e, 1.1) + u * .25; if (w > wert) { wert = w; best = p; } } if (best) M.push(best); }
+  const G = mehrMass(rho), l = [], M = mitten(P, H, saat), land = landArt(P), wasser = wasserArt, d2 = abstand, NATUR = P.n.filter(a => a !== "berg"), BAU = P.b, zeichen = P.w === "rakete" ? "schuessel" : P.w;
   // einzelne Dinge zwischen den Gruppen (713): nach jeder zweiten Gruppe eines, mit Abstand zu allem anderen
   const allein = j => { const z = rng(saat * 173 + j * 509 + 29), art = P.flach.length && z() < .3 ? P.flach[j % P.flach.length] : NATUR[Math.floor(z() * NATUR.length)], n = modell(art, P, key), { h, r } = mass(n), s = Math.min(P.flach.includes(art) ? .46 : .45 + .08 * z(), (HOCH - .02) / Math.max(h, .1)) * G, R = r * s * .92, gier = z() * 6.28; for (let v = 0; v < 60; v++) { const y = 1.7 * z() - .9, w = z() * 6.283, q = Math.sqrt(1 - y * y), p = [Math.cos(w) * q, y, Math.sin(w) * q]; if (Math.acos(Math.min(1, y)) < POL / rho + R || !l.every(o => d2(p, o.p) > o.R + R + (v < 40 ? .16 : .05) * G) || !flaeche(H, p, Math.max(.03, Math.min(.2, R * .8)), land)) continue; l.push({ p, s, R, art, gier, zeichen: false }); return; } };
   for (const runde of [0, 1, 2]) M.forEach((c, j) => {   // sind alle Gruppen voll und fehlt noch etwas, wachsen sie in einer zweiten Runde weiter
@@ -44,7 +58,7 @@ function gruppen(P, H, saat, key, viele, rho) {
       const [g1, g2, g3, w0] = [z(), z(), z(), z() * 6.283]; if (l.length >= viele) return;
       const mitte = !i, blick = mitte && (j === 1 || j === 4), flach = i === zahl - 1 && P.flach.length && g1 < .6, art = flach ? P.flach[j % P.flach.length] : blick ? j === 1 ? zeichen : BAU[Math.floor(g2 * BAU.length)] : bau ? mitte || g1 < .62 ? BAU[Math.floor(g2 * BAU.length)] : haupt : mitte || g1 < .72 ? haupt : NATUR[Math.floor(g2 * NATUR.length)];
       const nimm = (art, geht, s0) => { const n = modell(art, P, key), { h, r } = mass(n), s = Math.min(s0, (HOCH - .02) / Math.max(h, .1)) * G, R = r * s * .92;
-        for (let t = 0; t < 90; t++) { const e = Math.min(1.45, mitte ? 0 : (.08 + t * .01) * G), w = w0 + t * 2.4, p = mitte ? c : norm(c.map((q, k) => q * Math.cos(e) + (a[k] * Math.cos(w) + b[k] * Math.sin(w)) * Math.sin(e))); if (Math.acos(Math.min(1, p[1])) < POL / rho + R || !l.every(q => d2(p, q.p) > (q.R + R) * .9) || !flaeche(H, p, Math.max(.03, Math.min(.2, R * .7)), geht)) { if (mitte) break; continue; } return l.push({ p, s, R, art, gier: g3 * 6.28, zeichen: blick }); } return 0; };
+        for (let t = 0; t < 90; t++) { const e = Math.min(1.45, mitte ? 0 : (.08 + t * .01) * G), w = w0 + t * 2.4, p = mitte ? c : norm(c.map((q, k) => q * Math.cos(e) + (a[k] * Math.cos(w) + b[k] * Math.sin(w)) * Math.sin(e))); if (Math.acos(Math.min(1, p[1])) < POL / rho + R || !l.every(q => d2(p, q.p) > (q.R + R) * .9) || !flaeche(H, p, Math.max(.03, Math.min(.2, R * .7)), geht)) { if (mitte) break; continue; } return l.push({ p, s, R, art, gier: g3 * 6.28, zeichen: blick, gr: j }); } return 0; };
       const s0 = flach ? .5 : blick ? .68 : .47 + .09 * g3;   // feste Größe; nur der Blickfang ragt heraus
       if (!nimm(art, land, s0) && P.insel) nimm("boot", wasser, .44); else if (P.insel && i === 2 && l.length < viele) nimm("boot", wasser, .44);
     }
@@ -87,22 +101,28 @@ function glimmen(L, o, i, thema, saat, G) {
 }
 const ECKEN = [[1, 0], [-.5, .87], [-.5, -.87]];
 /** 720: Kleinkram neben einem Ding (721: höchstens eines, dafür groß genug zum Erkennen) */
-function kleinkram(P, o, i, O, H, saat, rho) {
+function kleinkram(P, o, i, O, H, saat, rho, feste) {
   const G = mehrMass(rho);
-  const z = rng(saat * 211 + i * 401 + 77), l = [], land = P.insel ? h => h > .592 : P.see ? h => h > P.see + .012 : h => h > -.9; z(); if (!P.k) return l; const zahl = i % 3 === 2 ? 0 : 1, [a, b] = quer(o.p), d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
-  for (let v = 0; v < 22 && l.length < zahl; v++) { const art = P.k[Math.floor(z() * P.k.length)], s = (.27 + .05 * z()) * G, w = z() * 6.283, e = Math.min(1.2, o.R + (.05 + .17 * z()) * G), p = norm(o.p.map((q, j) => q * Math.cos(e) + (a[j] * Math.cos(w) + b[j] * Math.sin(w)) * Math.sin(e))), r = s * .45; if (Math.acos(Math.min(1, p[1])) < (POL - .03) / rho || !O.every(q => d(p, q.p) > q.R * .95 + r) || !l.every(q => d(p, q.p) > (q.s + s) * .5) || !land(H(p)) || !ECKEN.every(([u, v]) => land(H(norm(p.map((q, j) => q + (a[j] * u + b[j] * v) * Math.max(.02, r))))))) continue; l.push({ p, s, art, gier: z() * 6.283 }); }
+  const z = rng(saat * 211 + i * 401 + 77), l = [], land = P.insel ? h => h > .592 : P.see ? h => h > P.see + .012 : h => h > -.9; z(); if (!P.k) return l; const zahl = feste ? feste.length : i % 3 === 2 ? 0 : 1, [a, b] = quer(o.p), d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  for (let v = 0; v < 22 && l.length < zahl; v++) { const u = Math.floor(z() * P.k.length), art = feste ? feste[l.length] : P.k[u], s = (.27 + .05 * z()) * G, w = z() * 6.283, e = Math.min(1.2, o.R + (.05 + .17 * z()) * G), p = norm(o.p.map((q, j) => q * Math.cos(e) + (a[j] * Math.cos(w) + b[j] * Math.sin(w)) * Math.sin(e))), r = s * .45; if (Math.acos(Math.min(1, p[1])) < (POL - .03) / rho || !O.every(q => d(p, q.p) > q.R * .95 + r) || !l.every(q => d(p, q.p) > (q.s + s) * .5) || !land(H(p)) || !ECKEN.every(([u, v]) => land(H(norm(p.map((q, j) => q + (a[j] * u + b[j] * v) * Math.max(.02, r))))))) continue; l.push({ p, s, art, gier: z() * 6.283 }); }
   return l;
 }
-/** Bauplan der ganzen Welt. o: { thema, saat, ton = Farbdrehung, ring }; n = Vokabeln (danach richten sich Zahl und verhältnismäßige Größe der Dinge), mitFlug = nur so viele Monde bauen */
-export function bauplan({ thema = "wiese", saat = 1, ton = 0, ring = false }, n = VOLL, mitFlug = KREIST.length) {
-  const P = palette(thema, ton), key = thema + ton, S = versatz(saat), rho = groesse(n), grob = P.see || P.fluss || P.insel ? 1 : Math.max(.5, rho), D = [], L = [], enden = [0], scheinEnden = [0]; let ecken = 0;
+/** 729 Anordnung mit etwa gleich viel Land wie das Vorbild: aus acht Möglichkeiten die ähnlichste */
+const PROBE = Array.from({ length: 160 }, (_, i) => { const y = 1 - (i + .5) / 80, r = Math.sqrt(1 - y * y), w = i * 2.39996; return [Math.cos(w) * r, y, Math.sin(w) * r]; });
+function aehnlich(P, S0, saat) { const ufer = P.insel ? .59 : P.see; if (!ufer) return versatz(saat); const anteil = S => { const H = hoehe(S); return PROBE.filter(p => H(p) > ufer).length; }, soll = anteil(S0); let best = null, wert = 999; for (let i = 0; i < 8; i++) { const S = versatz(saat + i * 1009), d = Math.abs(anteil(S) - soll); if (d < wert) { wert = d; best = S; } } return best; }
+const VORLAGEN = new Map();
+/** Bauplan der ganzen Welt. o: { thema, saat = Anordnung, stamm = der Planet selbst (gleich saat: so wie er entstanden ist), ton = Farbdrehung, ring }; n = Vokabeln (danach richten sich Zahl und verhältnismäßige Größe der Dinge), mitFlug = nur so viele Monde bauen */
+export function bauplan({ thema = "wiese", saat = 1, stamm = saat, ton = 0, ring = false }, n = VOLL, mitFlug = KREIST.length) {
+  const P = palette(thema, ton), key = thema + ton, neu = stamm !== saat, S = neu ? aehnlich(P, versatz(stamm), saat) : versatz(saat), rho = groesse(n), grob = P.see || P.fluss || P.insel ? 1 : Math.max(.5, rho), D = [], L = [], enden = [0], scheinEnden = [0]; let ecken = 0;
+  const kennung = `${key}|${stamm}|${n}`; if (neu && !VORLAGEN.has(kennung)) bauplan({ thema, saat: stamm, ton }, n, 0); const V = neu ? VORLAGEN.get(kennung) : null, K = [];
   // 720: Dinge stehen in den Tälern und an den Füßen der Berge, nicht auf den Gipfeln
-  const R0 = relief({ P, thema, S, saat, grob, rho, frei: Math.min(.5, POL / rho) }), H = p => { const h = R0.boden(p); return P.fluss && Math.abs(R0.fluss(p)) < P.fluss * (1 - klemm((h - .5) / .22)) * 1.3 ? -1 : Math.abs(R0.h(p)) > .05 + R0.a * (P.insel ? .4 : .16) ? -9 : h; }, O = gruppen(P, H, saat, key, dinge(n), rho);
-  for (const o of O) o.auf = R0.h(o.p); const R1 = ebne(R0, O); for (const o of O) o.auf = R1.h(o.p);
-  O.forEach((o, i) => { const vorher = D.length; stelle(D, L, modell(o.art, P, key), o.p, o.s, o.gier, o.auf + (P.flach.includes(o.art) ? .012 : 0)); for (const k of kleinkram(P, o, i, O, H, saat, rho)) stelle(D, L, modell(k.art, P, key), k.p, k.s, k.gier, R1.h(k.p) - .002); glimmen(L, o, i, thema, saat, mehrMass(rho)); for (let j = vorher; j < D.length; j++) ecken += D[j].length / 10; enden.push(ecken); scheinEnden.push(L.length / 8); });
-  const flug = KREIST.slice(0, mitFlug).map(([art, nr], i) => ({ art, daten: packe(modell(art, P, key, nr)), s: art === "mond" ? .3 - .025 * nr : art === "station" ? .3 : .26, w0: saat * .7 + i * 2.4, R: 1.6 + (i % 3) * .2, kipp: -.28 + (i % 3) * .26, tempo: 1 - (i % 3) * .18 }));
+  const R0 = relief({ P, thema, S, saat, grob, rho, frei: Math.min(.5, POL / rho), vorlage: V?.berge }), H = p => { const h = R0.boden(p); return P.fluss && Math.abs(R0.fluss(p)) < P.fluss * (1 - klemm((h - .5) / .22)) * 1.3 ? -1 : Math.abs(R0.h(p)) > .05 + R0.a * (P.insel ? .4 : .16) ? -9 : h; }, O = V ? umstellen(P, H, saat, V.O, rho) : gruppen(P, H, saat, key, dinge(n), rho);
+  if (!V) O.forEach((o, i) => { o.nr = i; }); for (const o of O) o.auf = R0.h(o.p); const R1 = ebne(R0, O); for (const o of O) o.auf = R1.h(o.p);
+  O.forEach((o, i) => { const vorher = D.length; stelle(D, L, modell(o.art, P, key), o.p, o.s, o.gier, o.auf + (P.flach.includes(o.art) ? .012 : 0)); const kram = kleinkram(P, o, i, O, H, saat, rho, V?.K[V.O.findIndex(q => q.nr === o.nr)]); K.push(kram.map(k => k.art)); for (const k of kram) stelle(D, L, modell(k.art, P, key), k.p, k.s, k.gier, R1.h(k.p) - .002); glimmen(L, o, i, thema, saat, mehrMass(rho)); for (let j = vorher; j < D.length; j++) ecken += D[j].length / 10; enden.push(ecken); scheinEnden.push(L.length / 8); });
+  if (!V) { VORLAGEN.set(kennung, { O, K, berge: R0.vorlage }); while (VORLAGEN.size > 6) VORLAGEN.delete(VORLAGEN.keys().next().value); }   // die nächste Anordnung braucht sie
+  const flug = KREIST.slice(0, mitFlug).map(([art, nr], i) => ({ art, daten: packe(modell(art, P, key, nr)), s: art === "mond" ? .3 - .025 * nr : art === "station" ? .3 : .26, w0: stamm * .7 + i * 2.4, R: 1.6 + (i % 3) * .2, kipp: -.28 + (i % 3) * .26, tempo: 1 - (i % 3) * .18 }));
   return { P: Object.fromEntries(Object.entries(P).map(([k, v]) => [k, k === "boden" ? v.map(hex) : typeof v === "string" && v[0] === "#" ? hex(v) : v])), saat, versatz: S, fein: Math.max(.34, rho), grob, relief: R1,   // auch das Muster des Bodens bleibt gleich groß (Küsten bleiben, wo sie sind)
-    enden, scheinEnden, orte: O.map(o => o.p.map(v => v * (.99 + o.auf))), hoch: HOCH * mehrMass(rho), ding: fuege(D, ecken * 10), scheine: new Float32Array(L), flug, ring: ring ? hex(P.akzent) : null, start: schoeneSeite(O), dreiecke: ecken / 3 };
+    enden, scheinEnden, arten: O.map(o => o.art), orte: O.map(o => o.p.map(v => v * (.99 + o.auf))), hoch: HOCH * mehrMass(rho), ding: fuege(D, ecken * 10), scheine: new Float32Array(L), flug, ring: ring ? hex(P.akzent) : null, start: schoeneSeite(O), dreiecke: ecken / 3 };
 }
 // ── 705 Rakete auf dem Pol, freies Drehen, Gesteinsbrocken ──
 /** 3 × 3-Matrizen, Spalten hintereinander */

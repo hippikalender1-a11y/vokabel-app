@@ -10,6 +10,7 @@ import { datumKurz, isoZuDatum, istSchulordner, tageAb, tagIso, tagVerschieben, 
 import { tagZahl, tageReihe } from "../logik/tagebuch.js";
 import { SK, lsGet, lsLesen, lsSet } from "../speicher.js";
 import { LIVE, bereiteVor, landBild } from "../welt/bilder.js";
+import { naechsteLandschaft } from "../welt/tag.js";
 import { galaxieBild, rampeMasse, starteRampe } from "./rampeBuehne.js";
 import { MalAnsicht } from "./ReiseAnsicht.jsx";
 import { GROSS, HimmelBild, ahnungG, bildOrte, himmelHoch } from "./SternAhnung.jsx";
@@ -89,6 +90,7 @@ export function RampeAnsicht({ app, ordner }) {
   const tagRef = useRef(null), wurzelRef = useRef(null), fahrtRef = useRef({ war: offenerTag, laeuft: [], vorher: null }), kamera = KAMERAFAHRT && !ruhig(), raketeAuf = x => landung === x.datum && !(x.art === "heute" && unterwegs) && x.richtig > 0;   // geht = Tagesansicht wird gerade verlassen, bleibt bis zum Ende der Blende stehen
   const m = rampeMasse(mass.b, mass.h), S = m.S, gelernt = useMemo(() => woerter.filter(w => (w.f?.score ?? -9) >= 3).length, [woerter]);
   const landTag = landung === heute ? HEUTE : vergangen.find(x => x.datum === landung), dpr = Math.min(2, window.devicePixelRatio || 1) * S;
+  const [, setLandNr] = useState(0);   // 729: andere Landschaft gewählt – Planet und Leiste neu zeichnen
   const land = useMemo(() => landBild(ordner.id, landung || heute, landTag?.richtig || 0, gelernt, m.W, m.R, dpr, { x: (m.rx - m.W / 2) / m.R, halb: (m.k * 22 + 10) / m.R }), [ordner.id, landung, landTag?.richtig, gelernt, m.W, m.R, m.k, dpr]);   // eslint-disable-line react-hooks/exhaustive-deps
   const folgeSig = (h?.heuteKeys || []).join(), worte = useMemo(() => buchstabenfolge(folgeSig ? folgeSig.split(",") : []), [folgeSig]), imTank = entwurf ?? (geschafft ? plus : offen);
   const laune = feld?.art === "tank" ? imTank >= 60 ? "uff" : "ruhig" : geschafft && getan && !plus ? "froh" : "";
@@ -210,7 +212,7 @@ export function RampeAnsicht({ app, ordner }) {
       {feld?.art === "alles" && <><div className="flug-schleier" onClick={() => setFeld(null)}/><div className="flug-feld alles" data-flug-feld="alles" style={{ width: feldB, left: (mass.b - feldB) / 2, top: mass.h * .4 }}><p><b>Alles geübt!</b></p><button className="ta-ok" data-rampe-neue onClick={buchTipp}>Neue Vokabeln</button>{h?.wdhKeys.length > 0 && <button className="ta-worte" data-rampe-wiederholen={h.wdhKeys.length} onClick={() => { setFeld(null); h.wiederhole(); }} {...tt(`Die ${h.wdhKeys.length} unsichersten Wörter noch einmal`)}>Bekannte wiederholen</button>}</div></>}
 
       <div className="rampe-tag" ref={tagRef} aria-hidden={!offenerTag}>{(offenerTag || geht) && <TagAnsicht app={app} ordnerId={ordner.id} tag={tagS} wachs={tagS === tag ? null : wachs} onGewachsen={() => setWachs(null)} mass={mass} ziel={tag.art === "heute" ? ziel : null} frage={tag.art === "heute" && frage} rakete={landung === tag.datum} unterwegs={(tag.art === "heute" && unterwegs) || (landung === tag.datum && tag.fehlt > 0)} galaxie={galaxie} test={test && { termin: test.termin, kurz: kurz(test.termin) }}
-        feld={feld} onFeld={f => { setEntwurf(null); if (f?.art === "zahl" && !grenze) { buchTipp(); return; } setFeld(f); }} onPlanet={planetTipp} onOrdner={() => setBlatt(true)} onStatistik={() => setStatistik(true)} onVerlassen={() => app.geheZuBereich("quiz")} onZu={zu} onWisch={wische} onHeute={() => { setFeld(null); setWahl(heute); }} onHimmel={himmelTipp} onBild={zu}/>}
+        feld={feld} onFeld={f => { setEntwurf(null); if (f?.art === "zahl" && !grenze) { buchTipp(); return; } setFeld(f); }} onPlanet={planetTipp} onLandschaft={() => { naechsteLandschaft(ordner.id, tag.datum); setLandNr(v => v + 1); }} onOrdner={() => setBlatt(true)} onStatistik={() => setStatistik(true)} onVerlassen={() => app.geheZuBereich("quiz")} onZu={zu} onWisch={wische} onHeute={() => { setFeld(null); setWahl(heute); }} onHimmel={himmelTipp} onBild={zu}/>}
         {offenerTag && feld?.art === "zahl" && zahlFeld("zahl", { left: (mass.b - feldB) / 2, top: mass.h * .105 })}
         {offenerTag && feld?.art === "neu" && <ReglerFeld name="neu" titel="Neue Wörter, wenn möglich" text={v => v >= 10 ? `${v} %` : "Auto"} wert={entwurf ?? (plan.neuAnteil || 0)} von={0} bis={100} schritt={10} onEntwurf={v => setEntwurf(v)} onWert={setzeAnteil} style={{ width: feldB, left: (mass.b - feldB) / 2, bottom: mass.h * .19 }} tt={tt}/>}
         {offenerTag && feld?.art === "test" && test && <div className="flug-feld test" data-flug-feld="test" style={{ width: feldB, left: (mass.b - feldB) / 2, bottom: mass.h * .08 }}>

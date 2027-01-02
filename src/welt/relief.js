@@ -31,14 +31,19 @@ const stern = (z, n, g0, g1, t0, t1) => { const l = [], w0 = z() * 6.283; for (l
 const reicht = (l, w) => { while (w < l[0][0]) w += 6.28319; while (w >= l[0][0] + 6.28319) w -= 6.28319; let i = 0; while (i < l.length - 2 && w >= l[i + 1][0]) i++; const [a, p] = l[i], [b, q] = l[i + 1]; return p * q * Math.sin(b - a) / (p * Math.sin(w - a) + q * Math.sin(b - w)); };
 
 /** Boden einer Welt: frei = so weit um den Pol bleibt es eben, rho = Größe des Planeten → { N: Feinheit, H: Höhe, G: Glut (> 0 Lava, < 0 Kraterboden), B: Rauschen des Bodens, R: Fluss, S: wie weit oben am Berg, h(p), boden(p), fluss(p) } */
-export function relief({ P, thema, S, saat, grob = 1, frei = .2, rho = 1 }) {
+export function relief({ P, thema, S, saat, grob = 1, frei = .2, rho = 1, vorlage }) {
   const B = BERGE[thema], z = rng(saat * 37 + 19), q = p => [p[0] * grob + S[0], p[1] * grob + S[1], p[2] * grob + S[2]], boden = ([x, y, w]) => fbm(x * 1.25, y * 1.25, w * 1.25, 3) * 1.5 + .5; z();
   const ufer = P.insel ? .585 : P.see || -9, oben = RICHT.map(p => boden(q(p))).sort((a, b) => a - b), hoch = Math.max(ufer + (P.insel ? .035 : .06), oben[Math.floor(oben.length * .42)]);
   // einzelne Berge: Mitte m, Halbmesser r, Höhe k – möglichst auf hohem Land, nie an der Rakete
   const trocken = (m, e) => { if (ufer < 0) return true; const [a, b] = quer(m); return [0, 1, 2, 3, 4, 5].every(i => boden(q(norm(m.map((c, k) => c + (a[k] * Math.cos(i * 1.047) + b[k] * Math.sin(i * 1.047)) * e)))) > ufer); };   // rund um die Spitze festes Land
   const E = [], [zahl, r0, r1, eng] = FORM[B.art], soll = Math.max(3, Math.round(zahl * lerp(.45, 1, rho)));
-  for (let v = 0; v < 500 && E.length < soll; v++) { const y = 1.8 * z() - .94, w = z() * 6.283, s = Math.sqrt(1 - y * y), m = [Math.cos(w) * s, y, Math.sin(w) * s], g = z(), r = lerp(r0, r1, E.length < 2 ? .7 + .3 * g : g) * (v > 250 ? .8 : 1); if (Math.acos(y) < frei + r * .8 || boden(q(m)) < hoch || !trocken(m, r * (P.insel ? .25 : .45)) || !E.every(e => Math.hypot(...m.map((c, i) => c - e.m[i])) > (e.r + r) * eng)) continue; E.push({ m, r, k: lerp(.55, 1, (r - r0 * .8) / (r1 - r0 * .8)) * (.9 + .1 * g) }); }
-  for (const e of E) {   // Nebengipfel: aus einem Kegel wird ein Bergstock
+  // 729 andere Anordnung: genau die Berge der Vorlage an neuen Stellen (je länger gesucht wird, desto enger dürfen sie stehen)
+  for (const o of vorlage || []) for (let v = 0; v < 700; v++) {
+    const y = 1.8 * z() - .94, w = z() * 6.283, s = Math.sqrt(1 - y * y), m = [Math.cos(w) * s, y, Math.sin(w) * s], lax = v > 350 ? .7 : 1; if (Math.acos(y) < frei + o.r * .8 * lax || boden(q(m)) < (v > 350 ? ufer + .03 : hoch) || !trocken(m, o.r * (P.insel ? .25 : .45) * lax) || !E.every(e => Math.hypot(...m.map((c, i) => c - e.m[i])) > (e.r + o.r) * eng * lax)) continue;
+    const [a, b] = quer(m); E.push({ ...o, m, a, b, spitzen: o.spitzen.map(([p, ...rest]) => { const u = punkt(p, o.a) - punkt(o.m, o.a), t = punkt(p, o.b) - punkt(o.m, o.b); return [norm(m.map((c, k) => c + a[k] * u + b[k] * t)), ...rest]; }) }); break;
+  }
+  if (!vorlage) for (let v = 0; v < 500 && E.length < soll; v++) { const y = 1.8 * z() - .94, w = z() * 6.283, s = Math.sqrt(1 - y * y), m = [Math.cos(w) * s, y, Math.sin(w) * s], g = z(), r = lerp(r0, r1, E.length < 2 ? .7 + .3 * g : g) * (v > 250 ? .8 : 1); if (Math.acos(y) < frei + r * .8 || boden(q(m)) < hoch || !trocken(m, r * (P.insel ? .25 : .45)) || !E.every(e => Math.hypot(...m.map((c, i) => c - e.m[i])) > (e.r + r) * eng)) continue; E.push({ m, r, k: lerp(.55, 1, (r - r0 * .8) / (r1 - r0 * .8)) * (.9 + .1 * g) }); }
+  if (!vorlage) for (const e of E) {   // Nebengipfel: aus einem Kegel wird ein Bergstock
     [e.a, e.b] = quer(e.m); e.c = Math.cos(Math.min(1.5, e.r * 1.4)); e.w = z() * 50; const plan = () => B.art === "kegel" ? stern(z, 7, 1, 1.12, .82, .92) : B.art === "tafel" ? stern(z, 4, .95, 1.1, .78, .92) : B.art === "zacken" ? stern(z, 4, 1, 1.2, .6, .78) : stern(z, 4, 1.02, 1.28, .62, .8); e.spitzen = [[e.m, e.r, e.k, plan()]]; if (B.art !== "spitz" && B.art !== "zacken") continue; const w0 = z() * 6.283, zahl = 2;
     for (let i = 0; i < zahl; i++) { const w = w0 + (i + .6 * z()) / zahl * 6.283, d = e.r * (.34 + .2 * z()); e.spitzen.push([norm(e.m.map((c, k) => c + (e.a[k] * Math.cos(w) + e.b[k] * Math.sin(w)) * d)), e.r * (.58 + .14 * z()), e.k * (.45 + .2 * z()), plan()]); }
   }
@@ -64,7 +69,7 @@ export function relief({ P, thema, S, saat, grob = 1, frei = .2, rho = 1 }) {
     const V = L * rund; H[i] = (o * (1 - Math.min(1, Math.abs(berg) * 2)) + B.a * berg) * V; G[i] = gl * V; Sch[i] = Math.max(0, berg) * V; R[i] += Math.sign(R[i] || 1) * Math.max(0, berg) * .5;
   }
   const W = N + 1 + 2 * RAND, glaetten = F => { const o = Float32Array.from(F); for (let s = 0; s < 6; s++) for (let i = 1; i < W - 1; i++) for (let j = 1; j < W - 1; j++) { const c = s * W * W + i * W + j; F[c] = .52 * o[c] + .08 * (o[c - 1] + o[c + 1] + o[c - W] + o[c + W]) + .04 * (o[c - W - 1] + o[c - W + 1] + o[c + W - 1] + o[c + W + 1]); } }; glaetten(H); glaetten(Sch);   // Grate ohne Zackenrand
-  const r = { N, H, G, B: A, R, S: Sch, a: B.a, tief: B.tief ?? .5, gipfel: B.gipfel, band: B.band || 0, netz: !!P.netz, berge: E.length }; return { ...r, h: liest(N, H), boden: liest(N, A), fluss: liest(N, R) };
+  const r = { N, H, G, B: A, R, S: Sch, a: B.a, tief: B.tief ?? .5, gipfel: B.gipfel, band: B.band || 0, netz: !!P.netz, berge: E.length, vorlage: E }; return { ...r, h: liest(N, H), boden: liest(N, A), fluss: liest(N, R) };
 }
 /** unter jedem Ding einebnen: D = [{ p, R, auf }] */
 export function ebne(r, D) {

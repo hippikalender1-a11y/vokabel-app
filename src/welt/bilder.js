@@ -14,7 +14,7 @@ let MALER = null, versucht = 0; const bilder = new Map();
 export const LIVE = { neu: null, halt: false };
 const WELTEN = new Map(); let RAKETE = null;
 export function ladeWelt(ordnerId, datum, n, leer) {
-  const m = holeMaler(); if (!m) return null; const key = leer ? `leer|${datum}` : `${ordnerId}|${datum}|${n}`; let e = WELTEN.get(key); if (e?.m !== m) e = null;
+  const m = holeMaler(); if (!m) return null; const key = leer ? `leer|${datum}` : `${ordnerId}|${datum}|${n}|${weltVon(ordnerId, datum).saat}`; let e = WELTEN.get(key); if (e?.m !== m) e = null;
   if (e) WELTEN.delete(key); else { const b = leer ? brocken(brockenVon(datum)) : bauplan(weltVon(ordnerId, datum), n); e = { m, b, w: m.lade(b) }; }
   WELTEN.set(key, e); while (WELTEN.size > 6) { const [k, alt] = WELTEN.entries().next().value; WELTEN.delete(k); if (alt.m === m) m.wirfWeg(alt.w); } return e;
 }
@@ -38,8 +38,8 @@ export function malEinfach(cv, px, weit, plan, n, monde = 0) {
 }
 /** Planet eines Tages als stehendes Bild: n = Vokabeln (so viel wächst darauf), px = Kantenlänge, weit = halbe Bildbreite in Planetenradien, mehr = Vokabeln über das Wachsen hinaus (Monde) */
 export function weltBild(ordnerId, { datum, n, mehr = 0 }, px, weit = weitVon(n)) {
-  const key = `${ordnerId}|${datum}|${n}|${mehr}|${px}|${weit}`, alt = bilder.get(key); if (alt) return alt;
-  const c = document.createElement("canvas"), plan = weltVon(ordnerId, datum), m = holeMaler(); c.width = c.height = px;
+  const plan = weltVon(ordnerId, datum), key = `${ordnerId}|${datum}|${plan.saat}|${n}|${mehr}|${px}|${weit}`, alt = bilder.get(key); if (alt) return alt;
+  const c = document.createElement("canvas"), m = holeMaler(); c.width = c.height = px;
   if (m) { const b = bauplan(plan, n, kreist(mehr)), w = m.lade(b); m.male(w, px, weit, lage(b.start), q => flugLage(q, 0), sichtbar(b, n, mehr)); c.getContext("2d").drawImage(m.cv, 0, 0); m.wirfWeg(w); } else malEinfach(c, px, weit, plan, n, kreist(mehr));
   return merke(key, c);
 }
@@ -62,7 +62,7 @@ export function landBild(ordnerId, datum, tag, alle, b, R, dpr, frei) {
   const plan = weltVon(ordnerId, datum), P = palette(plan.thema, plan.ton), n = landDinge(tag, alle), farben = { luft: hex(P.luft), boden: P.boden.map(hex), thema: plan.thema, dinge: n };
   const px = Math.min(1600, Math.round(b * LAND_BREIT * dpr)), key = `land|${ordnerId}|${datum}|${n}|${px}|${Math.round(R)}|${frei ? Math.round(frei.halb * 999) : 0}`, alt = bilder.get(key); if (alt) return alt;
   const m = holeMaler(); if (!m) return { cv: null, ...farben };
-  const weit = b / 2 / R, sicht = weit * LAND_BREIT, l = landschaft(plan, weit, n, frei), w = m.lade(l), cv = document.createElement("canvas"); cv.width = cv.height = px; m.male(w, px, sicht, l.M, () => null, landSicht(l, n), [0, 1 - sicht + LAND_OBEN / R]); const g = cv.getContext("2d"); g.drawImage(m.cv, 0, 0); m.wirfWeg(w);
+  const weit = b / 2 / R, sicht = weit * LAND_BREIT, l = landschaft({ ...plan, saat: plan.stamm }, weit, n, frei), w = m.lade(l), cv = document.createElement("canvas"); cv.width = cv.height = px; m.male(w, px, sicht, l.M, () => null, landSicht(l, n), [0, 1 - sicht + LAND_OBEN / R]); const g = cv.getContext("2d"); g.drawImage(m.cv, 0, 0); m.wirfWeg(w);
   g.globalCompositeOperation = "source-atop"; const d = g.createLinearGradient(0, 0, 0, px * .75); d.addColorStop(0, "rgba(58,40,140,.5)"); d.addColorStop(.62, "rgba(58,40,140,.3)"); d.addColorStop(1, "rgba(52,34,132,.12)"); g.fillStyle = d; g.fillRect(0, 0, px, px);   // Abendluft: die Ferne tritt zurück, Rakete und Katze stehen davor
   g.globalCompositeOperation = "destination-out"; const u = g.createLinearGradient(0, px * .56, 0, px * .86); u.addColorStop(0, "rgba(0,0,0,0)"); u.addColorStop(1, "rgba(0,0,0,1)"); g.fillStyle = u; g.fillRect(0, px * .56, px, px * .44 + 1); for (const s of [0, 1]) { const q = g.createLinearGradient(s * px, 0, s ? px * .9 : px * .1, 0); q.addColorStop(0, "rgba(0,0,0,1)"); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(s * px * .9, 0, px * .1 + 1, px); }   // 703: läuft nach unten in den gemalten Boden aus
   return merke(key, { cv, ...farben });

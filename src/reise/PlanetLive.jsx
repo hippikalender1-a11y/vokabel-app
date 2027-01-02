@@ -14,10 +14,11 @@ import { BROCKEN_SICHT, aufPol, dinge, flugLage, kreist, lage, mal, sichtbar, um
 const plopp = x => x < 0 ? 0 : x < .13 ? 1.75 * (1 - (1 - x / .13) ** 2) : 1 + .75 * Math.exp(-(x - .13) * 8) * Math.cos((x - .13) * 14);
 const ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export function PlanetLive({ ordnerId, datum, n = 0, d, dreher, rakete = 0, leer = false, zeigN = n, dEnde = d, waechst = false }) {
-  const ref = useRef(null), anfang = useRef(null), D = useRef(null); D.current = { n, d, rakete, zeigN, dEnde, waechst };
+  const ref = useRef(null), anfang = useRef(null), D = useRef(null), zuletzt = useRef(null), { saat } = weltVon(ordnerId, datum); D.current = { n, d, rakete, zeigN, dEnde, waechst };
   useLayoutEffect(() => {   // vor dem ersten Zeigen: das erste Bild muss schon stimmen
     const { m, b, w } = ladeWelt(ordnerId, datum, n, leer) || {}, RUHIG = ruhig(), dpr = Math.min(2, devicePixelRatio || 1), plan = weltVon(ordnerId, datum), el = ref.current, cv = m ? m.cv : document.createElement("canvas"); cv.className = "planet-live"; el.append(cv);
-    let id, vor = 0, t = 0, nr = 0, feder = -1, zeig = null, stand = null, frei = null, kipp = 0, achse = [1, 0, 0], v = 0, da = null, berg = null, scharf = 1, lahm = 0, flott = 0; const seit = []; const s = dreher.current; Object.assign(s, { dreh: b?.start || 0, schwung: 0, zx: 0, zy: 0 });
+    let id, vor = 0, t = 0, nr = 0, feder = -1, zeig = null, stand = null, frei = null, kipp = 0, achse = [1, 0, 0], v = 0, da = null, berg = null, scharf = 1, lahm = 0, flott = 0; const seit = []; const s = dreher.current;
+    { const z = zuletzt.current; zuletzt.current = { tag: `${ordnerId}|${datum}`, saat }; if (z?.tag === zuletzt.current.tag && z.saat !== saat && !RUHIG && !leer) { da = 0; berg = 0; } }   // 729: andere Landschaft – Berge und Dinge wachsen neu aus dem Boden Object.assign(s, { dreh: b?.start || 0, schwung: 0, zx: 0, zy: 0 });
     // 718: ab und zu spiegelt sich das Licht einzeln auf dem Wasser – ein Funkeln, das mit dem Boden mitwandert
     const nass = m && !leer && !RUHIG && n >= 6 ? wasserVon(b) : null, glitz = nass && Object.assign(document.createElement("i"), { className: "planet-glitz", innerHTML: '<svg viewBox="-20 -20 40 40"><path d="M0-20Q.700-1.500 9.500 0Q.700 1.500 0 20Q-.700 1.500-9.500 0Q-.700-1.500 0-20z"/></svg>' }); if (glitz) el.append(glitz); let funkel = null, dann = 1.2, M0 = null;
     const SPIEGEL = (h => h.map(q => q / Math.hypot(...h)))([LICHT[0], LICHT[1], LICHT[2] + 1]);
@@ -56,9 +57,9 @@ export function PlanetLive({ ordnerId, datum, n = 0, d, dreher, rakete = 0, leer
       if (s.griff) { const [x, y, z] = s.pol, w = zeig / 2 + Z.rakete * .5; s.griff.style.transform = `translate(-50%,-50%) translate(${(x * w).toFixed(1)}px,${(-y * w).toFixed(1)}px) rotate(${Math.atan2(x, y).toFixed(3)}rad)`; s.griff.style.visibility = z < -.35 ? "hidden" : ""; }
       s.kipp = frei ? zerlege(frei).w : kipp;
     };
-    schritt(0, true); id = requestAnimationFrame(takt); s.stoss = k => { if (RUHIG) return; v += k * 3.1 * D.current.dEnde; feder = t + 1.1; }; anfang.current = () => { zeig = da = berg = null; v = 0; seit.length = 0; schritt(0, true); }; const neu = LIVE.neu = () => schritt(0, true); window.__planet = { zustand: () => ({ dreh: s.dreh, d: zeig, n: D.current.n, thema: leer ? "brocken" : plan.thema, webgl: !!m, pol: s.pol, kipp: s.kipp, scharf, glitz: nass ? s.glitz || 0 : -1, rakete: !!m && D.current.rakete > 0 }) };   // für Tests
+    schritt(0, true); id = requestAnimationFrame(takt); s.stoss = k => { if (RUHIG) return; v += k * 3.1 * D.current.dEnde; feder = t + 1.1; }; anfang.current = () => { zeig = da = berg = null; v = 0; seit.length = 0; schritt(0, true); }; const neu = LIVE.neu = () => schritt(0, true); window.__planet = { zustand: () => ({ dreh: s.dreh, d: zeig, n: D.current.n, thema: leer ? "brocken" : plan.thema, saat: plan.saat, webgl: !!m, pol: s.pol, kipp: s.kipp, scharf, glitz: nass ? s.glitz || 0 : -1, rakete: !!m && D.current.rakete > 0 }) };   // für Tests
     return () => { cancelAnimationFrame(id); if (LIVE.neu === neu) LIVE.neu = null; cv.remove(); glitz?.remove(); s.stoss = null; delete window.__planet; };
-  }, [ordnerId, datum, leer, n]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ordnerId, datum, leer, n, saat]);   // eslint-disable-line react-hooks/exhaustive-deps
   // 710: beginnt er zu wachsen, steht er sofort auf dem zuletzt gezeigten Stand – sonst wäre er (während der Kamerafahrt eingefroren) erst in voller Größe zu sehen
   useLayoutEffect(() => { if (waechst) anfang.current?.(); }, [waechst]);
   return <span className="planet-halter" ref={ref} data-planet={Math.round(d)} data-planet-n={n} data-planet-leer={leer || undefined} data-planet-rakete={rakete > 0 || undefined}/>;

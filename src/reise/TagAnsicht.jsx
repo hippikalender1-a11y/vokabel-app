@@ -3,6 +3,7 @@ import { NSym } from "../symbole.jsx";
 import { SK, lsLesen } from "../speicher.js";
 import { VOLL, planetMasse, ringTeile } from "../logik/flug.js";
 import { holeMaler } from "../welt/bilder.js";
+import { LANDSCHAFTEN, landschaftNr } from "../welt/tag.js";
 import { kreist } from "../welt/welt.js";
 import { Symbol } from "./Knoepfe.jsx";
 import { PlanetLive } from "./PlanetLive.jsx";
@@ -11,7 +12,7 @@ import { Ring, Umlauf, umlaufGrad } from "./TageLeiste.jsx";
 import { galaxieBild } from "./rampeBuehne.js";
 
 // 700 Der Tag im Großen (ganzer Bildschirm, klappt aus der Leiste auf): oben die Steuerung, in der Mitte der Planet mit seinem Ring – der Ring zeigt, wie groß er wird,
-// wenn alles gewusst ist –, darunter die Aufteilung und der nächste Termin. 705: Tipp auf den Planeten: zum Startbild (vor dem Flug: malen, wohin es geht);
+// wenn alles gewusst ist –, darunter die Aufteilung und der nächste Termin. 729: Tipp auf den Planeten: nächste von fünf Landschaften (vor dem Flug, in den leeren Kreis: malen, wohin es geht); Tipp auf die Rakete: zum Startbild;
 // Tipp daneben: in den Sternenhimmel. An anderen Tagen heißt OK „Heute“ und führt dorthin.
 const STERNE = (() => { const z = n => { const x = Math.sin(n * 127.1 + 31.7) * 43758.5453; return x - Math.floor(x); }; return Array.from({ length: 60 }, (_, k) => [z(k + 700), .02 + z(k + 800) * .7, .6 + z(k + 900) * .6, .2 + z(k + 950) * .35]).filter(([x, y]) => y > .28 || (x > .74 && y > .13)).slice(0, 34); })();
 export const Himmelspunkte = () => <svg className="ta-sterne" aria-hidden="true">{STERNE.map(([x, y, r, o], i) => <circle key={i} cx={`${(x * 100).toFixed(1)}%`} cy={`${(y * 100).toFixed(1)}%`} r={r} fill="#fff" opacity={o}/>)}</svg>;
@@ -86,8 +87,8 @@ export function ReglerFeld({ titel, text, wert, von, bis, schritt, onEntwurf, on
  */
 /** Maße der Tagesansicht: b = Breite des Inhalts, g = größter Planet, d / ring = Planet und Ring, R = Halbmesser des Kreises, x / y = seine Mitte auf der Seite */
 export function tagMasse(tag, mass) { const b = Math.min(mass.b, 560), h = mass.h, g = Math.min(b * .66, h * .36), { d, ring } = planetMasse(tag, g); return { b, h, g, d, ring, R: Math.max(d, ring + 3.5, 60) / 2, rakete: g * .2, x: mass.b / 2, y: h * .488 }; }
-export function TagAnsicht({ app, ordnerId, tag, mass, ziel, frage, rakete, unterwegs, galaxie, test, feld, onFeld, onPlanet, onOrdner, onStatistik, onVerlassen, onZu, onWisch, onHeute, onHimmel, onBild, wachs = null, onGewachsen }) {
-  const { tt } = app, { b, h, g, d, ring, R } = tagMasse(tag, mass), dEnde = wachs ? planetMasse({ richtig: wachs.ende, ziel: 1e6 }, g).d : d, flugH = klemm(g * .15, 30, 42), dreher = useRef({ dreh: 0, schwung: 0, zx: 0, zy: 0, dran: false }), z = useRef(null), [worte, setWorte] = useState(false);
+export function TagAnsicht({ app, ordnerId, tag, mass, ziel, frage, rakete, unterwegs, galaxie, test, feld, onFeld, onPlanet, onLandschaft, onOrdner, onStatistik, onVerlassen, onZu, onWisch, onHeute, onHimmel, onBild, wachs = null, onGewachsen }) {
+  const { tt } = app, { b, h, g, d, ring, R } = tagMasse(tag, mass), dEnde = wachs ? planetMasse({ richtig: wachs.ende, ziel: 1e6 }, g).d : d, flugH = klemm(g * .15, 30, 42), dreher = useRef({ dreh: 0, schwung: 0, zx: 0, zy: 0, dran: false }), z = useRef(null), [worte, setWorte] = useState(false), [punkte, setPunkte] = useState(0);
   // 711: ist er vollständig, ploppt er in dem Moment, in dem sich der Ring schließt, noch einmal auf
   const voll = wachs?.phase === "wachsen" && wachs.voll && wachs.n >= wachs.ende; useLayoutEffect(() => { if (voll) dreher.current.stoss?.(1); }, [voll]);
   const teile = ringTeile(tag), hoch = rakete && !unterwegs && !wachs && d > 0 ? g * .2 : 0, leer = !tag.ziel, raum = hoch > 0 && !!holeMaler();
@@ -113,11 +114,12 @@ export function TagAnsicht({ app, ordnerId, tag, mass, ziel, frage, rakete, unte
         {tag.gross && <button className={`ta-zahl${tag.gross.gruen ? " gruen" : ""}`} data-tag-zahl={tag.gross.zahl} disabled={!tag.gross.tipp} style={{ top: h * .125, fontSize: klemm(h * .072, 34, 62) * (tag.gross.gruen ? .8 : 1) }} onClick={e => { e.stopPropagation(); onFeld(feld?.art === "zahl" ? null : { art: "zahl" }); }} {...tt(tag.gross.tipp || "")}>{tag.gross.zahl}</button>}
         {keys.length > 0 && <button className="ta-rund ta-buch" data-tag-worte style={{ top: h * .165 }} onClick={e => { e.stopPropagation(); onFeld(null); setWorte(true); }} aria-label="Wörter dieses Tages" {...tt("Wörter dieses Tages ansehen")}><NSym name="vokabeln" groesse="1.5rem"/></button>}
         {tag.bild?.S && <HimmelBild className="ta-bild" data-tag-bild mass={mass} bild={tag.bild} name={tag.bild.n} onClick={e => { e.stopPropagation(); onBild(); }} aria-label={tag.bild.n || "Sternbild"} {...tt("Zurück zum Startbild – in den freien Himmel tippen zeigt alle Sternbilder")}/>}
-        <button className="ta-planet" data-planet-knopf data-planet-d={Math.round(d)} data-planet-ring={Math.round(ring)} style={{ top: h * .488, width: Math.max(2 * R, 110), height: Math.max(2 * R, 110) }} onClick={e => { e.stopPropagation(); if (Date.now() - (dreher.current.zug || 0) < 250) return; if (feld) { onFeld(null); return; } onPlanet(); }} aria-label={tag.planetTipp || "Planet"} {...tt(tag.planetTipp || "")}>
+        <button className="ta-planet" data-planet-knopf data-planet-d={Math.round(d)} data-planet-ring={Math.round(ring)} style={{ top: h * .488, width: Math.max(2 * R, 110), height: Math.max(2 * R, 110) }} onClick={e => { e.stopPropagation(); if (Date.now() - (dreher.current.zug || 0) < 250) return; if (feld) { onFeld(null); return; } if (d > 0 && !leer && !wachs && !e.target.closest("[data-rakete-griff]")) { onLandschaft(); setPunkte(p => p + 1); return; } onPlanet(); }} aria-label={d > 0 && !leer ? "Andere Landschaft" : tag.planetTipp || "Planet"} {...tt(d > 0 && !leer ? `Antippen: eine andere Landschaft – ${LANDSCHAFTEN} zur Auswahl. Drehen: mit dem Finger ziehen` : tag.planetTipp || "")}>
           {!d && tag.ziel > 0 && <Staub r={R}/>}{!d && ziel?.S && <SternAhnung bild={ziel} r={R}/>}
           {feld?.art === "zahl" && tag.ziel > 0 && <Vorschau g={g} d={d} jetzt={tag.richtig} ziel={tag.ziel}/>}
           {ring > 0 && <Ring teile={teile} r={ring / 2} dick={3.5} luecke={9} klasse={wachs?.phase === "landen" ? "geht" : ""}/>}
           {dEnde > 0 ? <PlanetLive ordnerId={ordnerId} datum={tag.datum} n={wachs ? wachs.ende : tag.richtig} zeigN={wachs ? wachs.n : tag.richtig} d={d} dEnde={dEnde} waechst={!!wachs} dreher={dreher} rakete={raum ? hoch : 0}/> : leer ? <PlanetLive ordnerId={ordnerId} datum={tag.datum} d={BROCKEN} dreher={dreher} leer/> : null}
+          {punkte > 0 && <span className="ta-punkte" key={`${tag.datum}${punkte}`} data-landschaft={landschaftNr(ordnerId, tag.datum)} aria-hidden="true">{Array.from({ length: LANDSCHAFTEN }, (_, i) => <i key={i} className={i === landschaftNr(ordnerId, tag.datum) ? "an" : ""}/>)}</span>}
           {raum && <span className="ta-griff" data-rakete-griff ref={el => { dreher.current.griff = el; }} style={{ width: Math.max(44, hoch), height: Math.max(44, hoch * 1.25) }}/>}
           {frage && !d && <><span className="ta-frage" style={{ bottom: `calc(100% + ${2 * R < 110 ? -(110 - 2 * R) / 2 + 10 : 10}px)` }}>Wohin fliegen wir?</span><b className="ta-raetsel" style={{ fontSize: klemm(2 * R * .42, 26, 120) }}>?</b></>}
           {wachs?.phase === "landen" ? <Landung r={ring / 2} boden={(.985 * dEnde / 2 + g * .1) * .93} h={flugH} h1={g * .2} onBoden={() => dreher.current.stoss?.(-.45)} onFertig={onGewachsen}/> : (unterwegs || wachs) && ring > 0 ? <Umlauf r={ring / 2} runde={wachs?.phase === "runde"}><RaketeKlein h={flugH} fliegt/></Umlauf> : hoch > 0 && !raum ? <span className="ta-rakete" style={{ bottom: `calc(50% + ${d / 2 - klemm(d * .05, 2, 7)}px)` }}><RaketeKlein h={hoch}/></span> : null}
