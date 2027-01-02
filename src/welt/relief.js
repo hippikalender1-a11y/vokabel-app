@@ -51,12 +51,13 @@ export function relief({ P, thema, S, saat, grob = 1, frei = .2, rho = 1 }) {
       if (punkt(p, e.m) < e.c) continue; const { r, k } = e, f = 1 / r, X = p[0] * f + e.w, Y = p[1] * f, Z = p[2] * f, krumm = rau(X * 1.7, Y * 1.7, Z * 1.7); let d = Math.acos(Math.min(1, punkt(p, e.m))) / r;
       if (B.art === "krater") { const t = k * (.6 + r * 1.3); d += .05 * krumm; const strahl = 1 + .25 * krumm; berg += d < .93 ? -.5 * t + 1.35 * t * stufe(.58, .93, d) ** 1.5 : .85 * t * Math.max(0, 1 - (d - .93) / .42) ** 2 * strahl; if (d < .32) berg += .32 * t * (1 - d / .32) ** 1.5; if (d < .72) gl = Math.min(gl, -stufe(.72, .56, d)); continue; }
       let v = 0;
-      if (B.art === "tafel") { d = d / reicht(e.spitzen[0][3], Math.atan2(punkt(p, e.b), punkt(p, e.a))) + .05 * krumm; v = .62 * stufe(.96, .8, d) + .38 * stufe(.62, .5, d) + .12 * Math.max(0, 1 - d) * (d > .8); }
+      if (B.art === "tafel") { d = d / reicht(e.spitzen[0][3], Math.atan2(punkt(p, e.b), punkt(p, e.a))) + .09 * krumm + .035 * rau(X * 3.1, Y * 3.1, Z * 3.1); v = .62 * stufe(.96, .8, d) + .38 * stufe(.62, .5, d) + .12 * Math.max(0, 1 - d) * (d > .8); }
       else if (B.art === "kuppen") v = Math.max(0, 1 - d * d) ** 1.1 * (.96 + .1 * krumm);
       else for (const [m, rs, ks, plan] of e.spitzen) {
-        const D1 = Math.acos(Math.min(1, punkt(p, m))) / rs; if (D1 > 1.35) continue; const u = D1 / reicht(plan, Math.atan2(punkt(p, e.b) - punkt(m, e.b), punkt(p, e.a) - punkt(m, e.a))) + .05 * krumm * Math.min(1, D1 * 2); if (u >= 1) continue;
+        const D1 = Math.acos(Math.min(1, punkt(p, m))) / rs; if (D1 > 1.35) continue; const an = Math.min(1, D1 * 2.2), welle = rau(X * 3.1 + 9, Y * 3.1, Z * 3.1), w1 = Math.atan2(punkt(p, e.b) - punkt(m, e.b), punkt(p, e.a) - punkt(m, e.a)) + an * (.42 * krumm + .1 * welle);   // 728: geschwungene statt schnurgerade Grate
+        const u = D1 / lerp(reicht(plan, w1), .9, .05 + .25 * stufe(.5, 1, D1)) + an * (.09 * rau(X * 1.7 + 20, Y * 1.7, Z * 1.7) + .025 * welle); if (u >= 1) continue;
         if (B.art === "kegel") { const rand = .17, s = (1 - u) ** 1.2 * 1.3; v = D1 < rand ? Math.min(s, .62 + .4 * (D1 / rand) ** 3) : s; gl = Math.max(gl, 1 - stufe(.07, .17, D1)); }
-        else v = Math.max(v, ks * (1 - u) ** (B.art === "zacken" ? 1.3 : 1.15));
+        else v = Math.max(v, ks * (1 - u) ** (B.art === "zacken" ? 1.3 : 1.2));
       }
       if (B.art !== "spitz" && B.art !== "zacken") v *= k; berg = Math.max(berg, v);
     }
