@@ -53,15 +53,10 @@ function gruppen(P, H, saat, key, viele, rho) {
   return l;
 }
 const klemm = v => Math.max(0, Math.min(1, v)), farbe = c => c.map(v => Math.min(1, v / 255));
-/** 722 Glättungswinkel der Modelle: flachere Übergänge (Baumkronen, Dächer runder Türme) sind weich, steilere Kanten scharf; null = Netz bringt eigene Richtungen mit */
-const KANTE = Math.cos(41 * Math.PI / 180), weich = netz => {
-  if (!netz.kantig || netz.hart) return null; const M = new Map(), key = p => p.map(v => Math.round(v * 2e3)).join(); for (const t of netz.t) for (const p of t.P) { const k = key(p); if (!M.has(k)) M.set(k, new Set()); M.get(k).add(t); }
-  return netz.t.map(t => t.P.map((p, k) => { if (t.N[0] !== t.N[1]) return t.N[k]; const e = t.N[0], n = [0, 0, 0]; for (const q of M.get(key(p))) { const u = q.N[0]; if (u[0] * e[0] + u[1] * e[1] + u[2] * e[2] > KANTE) for (let j = 0; j < 3; j++) n[j] += u[j]; } return norm(n); }));
-};
 /** Modell als Zahlenreihe: je Ecke Ort, Richtung, Farbe, Eigenlicht (10 Werte) – einmal je Modell */
 const gepackt = new WeakMap(), packe = netz => {
   let a = gepackt.get(netz); if (a) return a; a = new Float32Array(netz.t.length * 30); let o = 0;
-  const N = weich(netz); for (const [i, t] of netz.t.entries()) { const f = farbe(t.f); for (let k = 0; k < 3; k++) { a.set(t.P[k], o); a.set(N ? N[i][k] : t.N[k], o + 3); a.set(f, o + 6); a[o + 9] = t.gl; o += 10; } } gepackt.set(netz, a); return a;
+  for (const t of netz.t) { const f = farbe(t.f); for (let k = 0; k < 3; k++) { a.set(t.P[k], o); a.set(t.N[k], o + 3); a.set(f, o + 6); a[o + 9] = t.gl; o += 10; } } gepackt.set(netz, a); return a;
 };
 export const fuege = (l, n) => { const a = new Float32Array(n); let o = 0; for (const x of l) { a.set(x, o); o += x.length; } return a; };
 /** Modell auf die Kugel stellen: aus dem flachen Boden wird die Wölbung der Kugel */
