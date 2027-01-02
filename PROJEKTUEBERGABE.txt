@@ -6156,3 +6156,4 @@ Wunsch: Berge wirkten rund wie Knete; weniger, dafuer groessere Dinge (Handy), c
 
 725 (02.01.2027, Testversion): Katzenbauten aus 724 wieder ganz entfernt (Nutzer: keine kompletten Katzen auf den Planeten). Planeten wie 723.
 Gemeint waren einzelne normale Gebaeude mit einem kleinen lustigen Katzenmerkmal (Ohren, Schwanz o. ae.). Zwoelf Entwuerfe in concept/katzenhaeuser725.js (noch NICHT in der App), Bilder mit e2e/_modell725.mjs; warten auf die Auswahl des Nutzers.
+Entscheidung 02.01.2027: Idee mit den Katzengebaeuden ruht vorerst. Entwuerfe (Bild 194-205) bleiben nur in concept/ liegen, nicht einbauen, nur auf Zuruf weitermachen.
