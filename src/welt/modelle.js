@@ -1,11 +1,10 @@
 // 698 Alles, was auf den Welten steht, als räumliches Modell (n = Netz, P = Farben des Themas)
-import { KATZENBAU } from "./katzenbau.js";
 import { Netz, f } from "./netz.js";
 import { hex, mix, rng } from "./rauschen.js";
 const PI = Math.PI, WEISS = [250, 250, 255];
 const fenster = (n, P, x, y, z, b = .1, h = .12, seite = 0) => { n.box(x, y, z, seite ? .02 : b, h, seite ? b : .02, f(P.licht), 1); n.schein([x, y + h / 2, z], .16, P.licht, .35); };
 const spitz = (n, P, x, z, r, y, h) => n.dreh([[r, y], [0, y + h]], 10, f(P.dach), { x, z });
-export const MODELL = { ...KATZENBAU,
+export const MODELL = {
   haus(n, P) { n.box(0, 0, 0, .56, .36, .44, f(P.wand)); n.dach(0, .34, 0, .68, .32, .6, f(P.dach)); n.box(.17, .45, -.1, .09, .27, .09, f(P.dach, -.35)); n.box(.12, 0, .22, .12, .24, .03, f(P.dach, -.45)); fenster(n, P, -.13, .13, .225); fenster(n, P, -.285, .13, 0, .1, .12, 1); fenster(n, P, .285, .13, 0, .1, .12, 1); },
   haeuschen(n, P) { n.box(0, 0, 0, .4, .27, .38, f(P.wand)); n.dreh([[.36, .25], [0, .56]], 4, f(P.akzent), { eckig: true }); fenster(n, P, 0, .08, .195, .1, .12); fenster(n, P, .205, .08, 0, .09, .11, 1); },
   turm(n, P) { n.rohr(.18, .14, 0, .82, 12, f(P.wand)); n.rohr(.2, .2, .8, .9, 12, f(P.wand, -.15)); spitz(n, P, 0, 0, .25, .88, .46); for (const y of [.28, .58]) { fenster(n, P, 0, y, .155, .08); fenster(n, P, .155, y, 0, .08, .12, 1); } n.box(0, 1.32, 0, .015, .2, .015, WEISS); n.tri([0, 1.52, 0], [0, 1.4, 0], [.2, 1.45, .02], f(P.akzent), .4); },
@@ -117,7 +116,7 @@ export const MODELL = { ...KATZENBAU,
   wolle(n, P) { n.kugel(0, .17, 0, .18, f(P.dach, .1), { n: 9 }); for (const a of [.4, 1.5, 2.5]) n.mit({ y: .17, rx: a, rz: a * .7 }, n => n.reif(.177, .014, f(P.dach, .45), { n: 10, k: 3 })); },
   fisch(n, P) { n.mit({ y: .1, rz: .1 }, n => { n.kugel(0, 0, 0, .18, f(P.akzent), { n: 8, flach: .55 }); for (const d of [-.01, .01]) n.tri([-.14, 0, d], [-.3, .11, d], [-.3, -.09, d], f(P.akzent, -.2)); n.kugel(.11, .04, .08, .025, WEISS, { n: 4 }); }); },
   // kreist um die Welt; 720: jeder Mond in einer anderen Farbe seines Planeten, etwas heller
-  mond(n, P, i = 0) { const c = mondFarben(P)[i % 4]; n.kugel(0, 0, 0, .5, mix(hex(c), [255, 250, 245], .2), { n: 9, roh: true }); const z = rng(i + 4); for (let k = 0; k < 7; k++) { const y = z() * 1.4 - .7, w = z() * 6.28, r = Math.sqrt(1 - y * y); n.kugel(Math.cos(w) * r * .43, y * .43, Math.sin(w) * r * .43, .09 + z() * .06, mix(hex(c), [40, 24, 90], .24), { n: 7 }); } if (i % 4 === 0) for (const s of [-1, 1]) n.mit({ x: s * .27, y: .36, rz: -s * .45 }, n => n.dreh([[.2, 0], [0, .4]], 4, mix(hex(c), [255, 250, 245], .28), { eckig: true })); },   // 724: der erste Mond hat Katzenohren
+  mond(n, P, i = 0) { const c = mondFarben(P)[i % 4]; n.kugel(0, 0, 0, .5, mix(hex(c), [255, 250, 245], .2), { n: 9, roh: true }); const z = rng(i + 4); for (let k = 0; k < 7; k++) { const y = z() * 1.4 - .7, w = z() * 6.28, r = Math.sqrt(1 - y * y); n.kugel(Math.cos(w) * r * .43, y * .43, Math.sin(w) * r * .43, .09 + z() * .06, mix(hex(c), [40, 24, 90], .24), { n: 7 }); } },
   satellit(n) { n.box(0, -.22, 0, .3, .44, .3, f("#f1f0ff")); n.box(0, -.05, 0, .32, .12, .32, f("#ffc94f")); for (const s of [-1, 1]) { n.box(s * .52, -.15, 0, .56, .3, .025, f("#4f7df0")); for (let i = 0; i < 4; i++) n.box(s * (.3 + i * .15), -.155, 0, .015, .31, .035, f("#d5e2ff")); } n.mit({ y: .24 }, n => n.dreh([[.03, 0], [.18, .1]], 12, WEISS, { zu: false })); n.kugel(0, .36, 0, .04, f("#ff6f8f"), { n: 6, gl: 1 }); n.schein([0, .36, 0], .15, "#ff6f8f", .8); },
   station(n) { n.reif(.62, .09, f("#e9e8ff"), { n: 26, k: 7 }); for (let i = 0; i < 4; i++) n.mit({ ry: i * PI / 2 }, n => n.box(.3, -.025, 0, .6, .05, .05, f("#b9b8e6"))); n.kugel(0, 0, 0, .19, f("#ffffff"), { n: 14 }); for (let i = 0; i < 14; i++) n.kugel(Math.cos(i * .449) * .7, 0, Math.sin(i * .449) * .7, .026, f("#7ffff0"), { n: 5, gl: 1 }); n.kugel(0, .17, 0, .06, f("#ffd76a"), { n: 7, gl: 1 }); },
   ufo(n) { n.dreh([[.15, -.12], [.6, -.02], [.62, .03], [.3, .13]], 22, f("#cfcbf5")); n.kugel(0, .1, 0, .27, f("#9df5f5"), { n: 14, von: 0, gl: .35 }); for (let i = 0; i < 9; i++) n.kugel(Math.cos(i * .698) * .54, -.02, Math.sin(i * .698) * .54, .045, f("#ffd76a"), { n: 5, gl: 1 }); n.schein([0, -.2, 0], .5, "#7ffff0", .4); },
@@ -128,6 +127,6 @@ export function mondFarben(P) {
   while (l.length < 4) l.push(alle.filter(c => !l.includes(c)).sort((a, b) => Math.min(...l.map(c => d(b, c))) - Math.min(...l.map(c => d(a, c))))[0]); return l;
 }
 /** 723: diese Dinge behalten jede Kante scharf – Stein, Eis, Kristall und die Monde */
-const STEINIG = new Set(["mond", "katzenstatue", "fels", "berg", "vulkan", "saeule", "bogen", "krater", "lava", "steinkreis", "steinchen", "glutstein", "kristall", "splitter", "eisberg", "eissplitter", "geysir"]);
+const STEINIG = new Set(["mond", "fels", "berg", "vulkan", "saeule", "bogen", "krater", "lava", "steinkreis", "steinchen", "glutstein", "kristall", "splitter", "eisberg", "eissplitter", "geysir"]);
 const lager = new Map();
 export function modell(name, P, key, extra) { const k = `${name}|${key}|${extra ?? ""}`; if (!lager.has(k)) { const n = new Netz(); n.kantig = name !== "startrakete"; n.hart = STEINIG.has(name); MODELL[name](n, P, extra); lager.set(k, n); } return lager.get(k); }

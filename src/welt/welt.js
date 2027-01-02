@@ -1,6 +1,5 @@
 // 698 Bauplan einer kleinen Welt: welches Ding wo steht. Rein rechnend. Mit jedem Schwung Wörter kommt etwas dazu, die Orte bleiben dabei gleich.
 // Landdinge stehen nur an Land, Boote nur im Wasser – geprüft wird die ganze Standfläche.
-import { KATZENBAU } from "./katzenbau.js";
 import { modell } from "./modelle.js";
 import { fbm, hex, imFluss, rng } from "./rauschen.js";
 import { ebne, relief } from "./relief.js";
@@ -43,10 +42,10 @@ function gruppen(P, H, saat, key, viele, rho) {
     const z = rng(saat * 131 + j * 977 + runde * 7919 + 11), [a, b] = quer(c), bau = j % 2 === 1, zahl = 3 + Math.floor(z() * 3), haupt = NATUR[(j + Math.floor(z() * NATUR.length)) % NATUR.length];
     for (let i = runde ? 1 : 0; i < zahl; i++) {
       const [g1, g2, g3, w0] = [z(), z(), z(), z() * 6.283]; if (l.length >= viele) return;
-      const katze = i === 1 && !runde || i === 3, mitte = !i, blick = mitte && (j === 1 || j === 4), flach = i === zahl - 1 && P.flach.length && g1 < .6, art = flach ? j % 2 || P.flach.length < 1 ? "pfotensee" : P.flach[j % P.flach.length] : katze ? P.c[(j + (i === 3) + saat) % P.c.length] : blick ? j === 1 ? zeichen : BAU[Math.floor(g2 * BAU.length)] : bau ? mitte || g1 < .62 ? BAU[Math.floor(g2 * BAU.length)] : haupt : mitte || g1 < .72 ? haupt : NATUR[Math.floor(g2 * NATUR.length)];
+      const mitte = !i, blick = mitte && (j === 1 || j === 4), flach = i === zahl - 1 && P.flach.length && g1 < .6, art = flach ? P.flach[j % P.flach.length] : blick ? j === 1 ? zeichen : BAU[Math.floor(g2 * BAU.length)] : bau ? mitte || g1 < .62 ? BAU[Math.floor(g2 * BAU.length)] : haupt : mitte || g1 < .72 ? haupt : NATUR[Math.floor(g2 * NATUR.length)];
       const nimm = (art, geht, s0) => { const n = modell(art, P, key), { h, r } = mass(n), s = Math.min(s0, (HOCH - .02) / Math.max(h, .1)) * G, R = r * s * .92;
         for (let t = 0; t < 90; t++) { const e = Math.min(1.45, mitte ? 0 : (.08 + t * .01) * G), w = w0 + t * 2.4, p = mitte ? c : norm(c.map((q, k) => q * Math.cos(e) + (a[k] * Math.cos(w) + b[k] * Math.sin(w)) * Math.sin(e))); if (Math.acos(Math.min(1, p[1])) < POL / rho + R || !l.every(q => d2(p, q.p) > (q.R + R) * .9) || !flaeche(H, p, Math.max(.03, Math.min(.2, R * .7)), geht)) { if (mitte) break; continue; } return l.push({ p, s, R, art, gier: g3 * 6.28, zeichen: blick }); } return 0; };
-      const s0 = flach ? .5 : blick ? .68 : katze ? .58 : .47 + .09 * g3;   // feste Größe; nur der Blickfang ragt heraus
+      const s0 = flach ? .5 : blick ? .68 : .47 + .09 * g3;   // feste Größe; nur der Blickfang ragt heraus
       if (!nimm(art, land, s0) && P.insel) nimm("boot", wasser, .44); else if (P.insel && i === 2 && l.length < viele) nimm("boot", wasser, .44);
     }
     if (!P.insel && l.length < viele && (j + runde) % 2 === 0) allein(j + runde * 31);
@@ -77,7 +76,7 @@ export function stelle(teile, scheine, netz, [px, py, pz], s, gier, auf = 0) {
 export const NEIGUNG = .38;
 export function lage(dreh, neig = NEIGUNG) { const c = Math.cos(neig), s = Math.sin(neig), C = Math.cos(dreh), S = Math.sin(dreh); return new Float32Array([C, S * s, -S * c, 0, c, s, S, -C * s, C * c]); }
 /** Drehung, bei der die ersten Dinge gut zu sehen sind (das Wahrzeichen zählt dreifach); O = [{ p, zeichen }] */
-export function schoeneSeite(O, neig = NEIGUNG) { let best = 0, wert = -9; for (let k = 0; k < 24; k++) { const w = k / 24 * 6.283; let s = 0; O.slice(0, 12).forEach(({ p, zeichen, art }, i) => { const t = -p[0] * Math.sin(w) + p[2] * Math.cos(w), x = p[0] * Math.cos(w) + p[2] * Math.sin(w), z = p[1] * Math.sin(neig) + t * Math.cos(neig), hell = -.5 * x + .62 * (p[1] * Math.cos(neig) - t * Math.sin(neig)) + .6 * z; s += (z > 0 ? Math.min(z, .7) * (.35 + .65 * klemm(hell + .2)) : -.15) * (zeichen ? 3 : KATZENBAU[art] && art !== "pfotensee" ? 2.6 : i < 5 ? 1.8 : 1); }); if (s > wert) { wert = s; best = w; } } return best; }
+export function schoeneSeite(O, neig = NEIGUNG) { let best = 0, wert = -9; for (let k = 0; k < 24; k++) { const w = k / 24 * 6.283; let s = 0; O.slice(0, 12).forEach(({ p, zeichen }, i) => { const t = -p[0] * Math.sin(w) + p[2] * Math.cos(w), x = p[0] * Math.cos(w) + p[2] * Math.sin(w), z = p[1] * Math.sin(neig) + t * Math.cos(neig), hell = -.5 * x + .62 * (p[1] * Math.cos(neig) - t * Math.sin(neig)) + .6 * z; s += (z > 0 ? Math.min(z, .7) * (.35 + .65 * klemm(hell + .2)) : -.15) * (zeichen ? 3 : i < 5 ? 1.8 : 1); }); if (s > wert) { wert = s; best = w; } } return best; }
 /** was nacheinander um die Welt kreist: je UM_JE Wörter über das Tagesziel hinaus eines */
 export const KREIST = [["mond", 0], ["mond", 1], ["satellit"], ["mond", 2], ["station"], ["mond", 3], ["ufo"]], UM_JE = 20;
 export const kreist = mehr => Math.max(0, Math.min(KREIST.length, Math.floor(mehr / UM_JE)));
@@ -91,15 +90,12 @@ function glimmen(L, o, i, thema, saat, G) {
   if (i < GLIMM_AB) return; const z = rng(saat * 71 + i * 313 + 5), [a, b] = quer(o.p); z();
   for (let k = 0; k < 2; k++) { const w = z() * 6.283, e = o.R * (.7 + .7 * z()) + .03 * G, h = 1 + o.auf + (.03 + .12 * z()) * G, p = norm(o.p.map((q, j) => q + (a[j] * Math.cos(w) + b[j] * Math.sin(w)) * e)); L.push(...p.map(q => q * h), (.075 + .03 * z()) * G, ...farbe(hex(GLIMM[thema][(i + k) % 2])), 1 + Math.floor(z() * 40) + .62); }
 }
-const KRAM = ["pfotchen", "fischfahne", "katzenkopf", "pfotchen", "wolle", "maus"];   // 724: Spuren der Katze
-/** Katzen schauen den Betrachter an: nach Süden, nur ganz unten nach Norden (gier = Zufall 0 … 6,28) */
-const blickt = (art, p, gier) => KATZENBAU[art] || art === "katzenhaus" ? (p[1] > -.3 ? 0 : Math.PI) + (gier / 6.28 - .5) * .7 : gier;
 const ECKEN = [[1, 0], [-.5, .87], [-.5, -.87]];
 /** 720: Kleinkram neben einem Ding (721: höchstens eines, dafür groß genug zum Erkennen) */
 function kleinkram(P, o, i, O, H, saat, rho) {
   const G = mehrMass(rho);
   const z = rng(saat * 211 + i * 401 + 77), l = [], land = P.insel ? h => h > .592 : P.see ? h => h > P.see + .012 : h => h > -.9; z(); if (!P.k) return l; const zahl = i % 3 === 2 ? 0 : 1, [a, b] = quer(o.p), d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
-  for (let v = 0; v < 22 && l.length < zahl; v++) { const art = i % 2 ? KRAM[Math.floor(z() * KRAM.length)] : P.k[Math.floor(z() * P.k.length)], s = (.27 + .05 * z()) * G, w = z() * 6.283, e = Math.min(1.2, o.R + (.05 + .17 * z()) * G), p = norm(o.p.map((q, j) => q * Math.cos(e) + (a[j] * Math.cos(w) + b[j] * Math.sin(w)) * Math.sin(e))), r = s * .45; if (Math.acos(Math.min(1, p[1])) < (POL - .03) / rho || !O.every(q => d(p, q.p) > q.R * .95 + r) || !l.every(q => d(p, q.p) > (q.s + s) * .5) || !land(H(p)) || !ECKEN.every(([u, v]) => land(H(norm(p.map((q, j) => q + (a[j] * u + b[j] * v) * Math.max(.02, r))))))) continue; l.push({ p, s, art, gier: z() * 6.283 }); }
+  for (let v = 0; v < 22 && l.length < zahl; v++) { const art = P.k[Math.floor(z() * P.k.length)], s = (.27 + .05 * z()) * G, w = z() * 6.283, e = Math.min(1.2, o.R + (.05 + .17 * z()) * G), p = norm(o.p.map((q, j) => q * Math.cos(e) + (a[j] * Math.cos(w) + b[j] * Math.sin(w)) * Math.sin(e))), r = s * .45; if (Math.acos(Math.min(1, p[1])) < (POL - .03) / rho || !O.every(q => d(p, q.p) > q.R * .95 + r) || !l.every(q => d(p, q.p) > (q.s + s) * .5) || !land(H(p)) || !ECKEN.every(([u, v]) => land(H(norm(p.map((q, j) => q + (a[j] * u + b[j] * v) * Math.max(.02, r))))))) continue; l.push({ p, s, art, gier: z() * 6.283 }); }
   return l;
 }
 /** Bauplan der ganzen Welt. o: { thema, saat, ton = Farbdrehung, ring }; n = Vokabeln (danach richten sich Zahl und verhältnismäßige Größe der Dinge), mitFlug = nur so viele Monde bauen */
@@ -108,7 +104,7 @@ export function bauplan({ thema = "wiese", saat = 1, ton = 0, ring = false }, n 
   // 720: Dinge stehen in den Tälern und an den Füßen der Berge, nicht auf den Gipfeln
   const R0 = relief({ P, thema, S, saat, grob, rho, frei: Math.min(.5, POL / rho) }), H = p => { const h = R0.boden(p); return P.fluss && Math.abs(R0.fluss(p)) < P.fluss * (1 - klemm((h - .5) / .22)) * 1.3 ? -1 : Math.abs(R0.h(p)) > .05 + R0.a * (P.insel ? .4 : .16) ? -9 : h; }, O = gruppen(P, H, saat, key, dinge(n), rho);
   for (const o of O) o.auf = R0.h(o.p); const R1 = ebne(R0, O); for (const o of O) o.auf = R1.h(o.p);
-  O.forEach((o, i) => { const vorher = D.length; stelle(D, L, modell(o.art, P, key), o.p, o.s, blickt(o.art, o.p, o.gier), o.auf + (P.flach.includes(o.art) || o.art === "pfotensee" ? .012 : 0)); for (const k of kleinkram(P, o, i, O, H, saat, rho)) stelle(D, L, modell(k.art, P, key), k.p, k.s, blickt(k.art, k.p, k.gier), R1.h(k.p) - .002); glimmen(L, o, i, thema, saat, mehrMass(rho)); for (let j = vorher; j < D.length; j++) ecken += D[j].length / 10; enden.push(ecken); scheinEnden.push(L.length / 8); });
+  O.forEach((o, i) => { const vorher = D.length; stelle(D, L, modell(o.art, P, key), o.p, o.s, o.gier, o.auf + (P.flach.includes(o.art) ? .012 : 0)); for (const k of kleinkram(P, o, i, O, H, saat, rho)) stelle(D, L, modell(k.art, P, key), k.p, k.s, k.gier, R1.h(k.p) - .002); glimmen(L, o, i, thema, saat, mehrMass(rho)); for (let j = vorher; j < D.length; j++) ecken += D[j].length / 10; enden.push(ecken); scheinEnden.push(L.length / 8); });
   const flug = KREIST.slice(0, mitFlug).map(([art, nr], i) => ({ art, daten: packe(modell(art, P, key, nr)), s: art === "mond" ? .3 - .025 * nr : art === "station" ? .3 : .26, w0: saat * .7 + i * 2.4, R: 1.6 + (i % 3) * .2, kipp: -.28 + (i % 3) * .26, tempo: 1 - (i % 3) * .18 }));
   return { P: Object.fromEntries(Object.entries(P).map(([k, v]) => [k, k === "boden" ? v.map(hex) : typeof v === "string" && v[0] === "#" ? hex(v) : v])), saat, versatz: S, fein: Math.max(.34, rho), grob, relief: R1,   // auch das Muster des Bodens bleibt gleich groß (Küsten bleiben, wo sie sind)
     enden, scheinEnden, orte: O.map(o => o.p.map(v => v * (.99 + o.auf))), hoch: HOCH * mehrMass(rho), ding: fuege(D, ecken * 10), scheine: new Float32Array(L), flug, ring: ring ? hex(P.akzent) : null, start: schoeneSeite(O), dreiecke: ecken / 3 };

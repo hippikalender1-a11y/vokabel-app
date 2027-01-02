@@ -6153,3 +6153,6 @@ Wunsch: Berge wirkten rund wie Knete; weniger, dafuer groessere Dinge (Handy), c
 == 724 GEBAUT (02.01.2027, nur Testversion) ==
 - Wunsch: katzenartige Gebaeude, als haette sich die Katze ihren Planeten selbst gebaut.
 - src/welt/katzenbau.js: Katzenturm, -burg, -statue, -kuppel, Kratzturm, Napf, Katzenbogen, Pfotensee, dazu Pfotchen, Fischfahne, Katzenkopf als Kleinkram. themen.js: c = Katzenbauten je Welt. welt.js: je Gruppe das 2. und 4. Ding ist ein Katzenbau, blickt() dreht Gesichter zum Betrachter, schoeneSeite zeigt sie. Erster Mond hat Katzenohren.
+
+725 (02.01.2027, Testversion): Katzenbauten aus 724 wieder ganz entfernt (Nutzer: keine kompletten Katzen auf den Planeten). Planeten wie 723.
+Gemeint waren einzelne normale Gebaeude mit einem kleinen lustigen Katzenmerkmal (Ohren, Schwanz o. ae.). Zwoelf Entwuerfe in concept/katzenhaeuser725.js (noch NICHT in der App), Bilder mit e2e/_modell725.mjs; warten auf die Auswahl des Nutzers.
