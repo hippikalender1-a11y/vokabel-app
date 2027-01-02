@@ -6167,3 +6167,5 @@ Entscheidung 02.01.2027: Idee mit den Katzengebaeuden ruht vorerst. Entwuerfe (B
 02.01.2027: 715-728 in die ECHTE App uebernommen (Freigabe Nutzer). Rueckkehrpunkt backup-vor-728 / backup-vor-728-pages (= 714). Update-Probe aus 712, 697 und 713: alles OK.
 
 729 (02.01.2027, Testversion): Tipp auf den Planeten wechselt durch fuenf Landschaften DESSELBEN Planeten (Wunsch Nutzer: bestehende Elemente nur neu anordnen, Meere duerfen mit). Welt, Farben, Ring, Monde, Dinge und Berge bleiben genau gleich (weltVon: stamm = Planet, saat = Anordnung; umstellen() in welt.js, vorlage in relief.js). Gemerkt je Ordner und Tag: vokabel_planeten729_<id>. Zum Startbild: Rakete, Sternbild, Karte oder OK. Landschaft des Startbilds aendert sich nicht mit. Test e2e/neu729.mjs, landschaften729.test.js.
+
+02.01.2027: 729 in die ECHTE App uebernommen (Freigabe Nutzer). Rueckkehrpunkt backup-vor-729 / backup-vor-729-pages (= 728). Update-Probe aus 712, 697 und 728: alles OK.
